@@ -1,19 +1,19 @@
-// Generated from the approved scroll17 mockup (direction-scroll17.html).
+// Generated from the approved scroll27 mockup (direction-scroll27.html).
 // The experimental design is a fully self-contained document; it is served
 // verbatim at /experimental so the root portfolio stays untouched.
 export const MOCKUP_HTML = `<!DOCTYPE html>
-<html lang="en">
+<html lang=\"en\">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset=\"UTF-8\">
+<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">
 <title>Berat Ercevik — Software Engineer &amp; LLM Researcher</title>
 <style>
 :root{
   --ink:#f2f7ff; --body:#a9b8cc; --muted:#7186a0;
   --line:#1e2a3d; --accent:#00c8ff; --bg:#080a10;
   --max:1080px;
-  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --serif:Georgia,"Times New Roman",serif;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;
+  --serif:Georgia,\"Times New Roman\",serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{margin:0;padding:0;box-sizing:border-box}
@@ -68,7 +68,7 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 #heroSub .thesis{font-size:20px;color:var(--ink);margin-top:12px;max-width:660px}
 #heroSub .cta{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
 .scrollcue{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-align:center;z-index:3}
-.scrollcue::after{content:"";display:block;width:2px;height:40px;background:var(--muted);margin:8px auto 0;opacity:.55}
+.scrollcue::after{content:\"\";display:block;width:2px;height:40px;background:var(--muted);margin:8px auto 0;opacity:.55}
 /* ===== ABOUT — focus scroll (no shapes, depth only) ===== */
 #about{}
 #focusWrap{width:min(940px,94vw);margin:0 auto;position:relative}
@@ -116,8 +116,8 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 .h-panel{width:min(620px,82vw);flex:0 0 auto;padding:10px 38px 40px 0;position:relative;overflow:visible;min-height:380px}
 .h-panel:nth-child(2){margin-top:64px}
 .h-panel.end{margin-top:120px}
-.h-panel::after{content:"";position:absolute;left:0;right:38px;bottom:0;height:1px;background:#22314a}
-.h-panel::before{content:"";position:absolute;top:-14px;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),transparent 65%)}
+.h-panel::after{content:\"\";position:absolute;left:0;right:38px;bottom:0;height:1px;background:#22314a}
+.h-panel::before{content:\"\";position:absolute;top:-14px;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),transparent 65%)}
 .h-panel .ghost{position:absolute;bottom:-14px;right:0;font-size:96px;font-weight:900;letter-spacing:-.02em;color:rgba(160,210,255,.045);line-height:1;pointer-events:none;text-transform:uppercase}
 .h-prog{height:3px;background:#16233a;border-radius:2px;margin-top:22px;max-width:var(--max)}
 .h-prog div{height:100%;width:0;background:var(--accent);border-radius:2px}
@@ -187,122 +187,198 @@ footer{border-top:1px solid var(--line);padding:24px;color:var(--muted);font-siz
 }
 body > section, body > footer { position: relative; z-index: 1; }
 </style>
+<style id=\"glassgl-css\">
+/* ===== Reel 20 v3: WebGL liquid glass active — DOM surface painting off ===== */
+html.gl-on .glass-real{
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.gl-on header{
+  background: transparent; border-color: transparent; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html.gl-on .h-panel, html.gl-on .stat, html.gl-on .sk-col,
+html.gl-on .btn, html.gl-on .close-links a{ position: relative; z-index: 2; }
+#glassGL{ position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
+
+#s-hero{ position: relative; }
+#glassLens{ position: absolute; left: 0; top: 0; width: 360px; height: 110px;
+  border-radius: 999px; z-index: 3; cursor: grab; touch-action: none; }
+#glassLens:active{ cursor: grabbing; }
+html.gl-on #glassLens{ z-index: 3; }
+@media (max-width: 640px){ #glassLens{ width: 220px; height: 72px; } }
+</style>
+<style id=\"glassgl-css\">
+/* ===== Reel 20 v3: WebGL liquid glass active — DOM surface painting off ===== */
+html.gl-on .glass-real{
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.gl-on header{
+  background: transparent; border-color: transparent; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html.gl-on .h-panel, html.gl-on .stat, html.gl-on .sk-col,
+html.gl-on .btn, html.gl-on .close-links a{ position: relative; z-index: 2; }
+#glassGL{ position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
+</style>
+<style id=\"glass-css\">
+/* ===== Reel 20: real liquid glass (displacement refraction) ===== */
+header{top:12px;left:50%;right:auto;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));border-radius:18px;border:1px solid rgba(170,225,255,.16);background:rgba(10,15,24,.32);box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
+header nav{max-width:none;height:56px}
+.glass-real{
+  border:1px solid transparent !important;
+  background:
+    radial-gradient(260px circle at var(--mx,50%) var(--my,-30%), rgba(255,255,255,.15), rgba(255,255,255,0) 62%),
+    linear-gradient(rgba(15,23,37,.30), rgba(9,14,24,.32)) padding-box,
+    linear-gradient(135deg, rgba(0,229,255,.42), rgba(255,255,255,.06) 30%, rgba(255,255,255,.02) 68%, rgba(150,110,255,.34)) border-box !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -14px 26px -14px rgba(255,255,255,.06), 0 24px 50px rgba(0,0,0,.35);
+  backdrop-filter: blur(7px) saturate(1.35);
+  -webkit-backdrop-filter: blur(7px) saturate(1.35);
+}
+.btn{border-radius:14px}
+.btn-primary{color:#eaf9ff !important;box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(0,180,255,.28)}
+.btn-primary.glass-real{background:
+    radial-gradient(260px circle at var(--mx,50%) var(--my,-30%), rgba(255,255,255,.22), rgba(255,255,255,0) 62%),
+    linear-gradient(rgba(0,150,215,.34), rgba(0,110,180,.30)) padding-box,
+    linear-gradient(135deg, rgba(140,240,255,.55), rgba(255,255,255,.10) 30%, rgba(255,255,255,.04) 68%, rgba(170,130,255,.40)) border-box !important}
+.pub-card{border-radius:20px}
+.h-panel{border-radius:20px;padding:30px 30px 34px;margin-right:26px}
+.stat{border-radius:16px;padding:20px 18px}
+.sk-col{border-radius:20px;padding:26px 26px 20px}
+.close-links a{display:inline-block;padding:10px 20px;border-radius:999px;color:var(--ink);font-weight:600;font-size:14.5px}
+.tag{background:
+    radial-gradient(120px circle at var(--mx,50%) var(--my,-30%), rgba(255,255,255,.16), rgba(255,255,255,0) 62%),
+    linear-gradient(rgba(20,34,54,.42), rgba(12,20,34,.42)) padding-box,
+    linear-gradient(135deg, rgba(0,229,255,.35), rgba(255,255,255,.05) 40%, rgba(150,110,255,.28)) border-box;
+  border:1px solid transparent;border-radius:999px;padding:3px 11px;
+  backdrop-filter: blur(5px) saturate(1.4); -webkit-backdrop-filter: blur(5px) saturate(1.4)}
+</style>
 </head>
 <body>
+<svg aria-hidden=\"true\" style=\"position:absolute;width:0;height:0;overflow:hidden\"><defs id=\"glassDefs\"></defs></svg>
 
-<canvas id="gpuFlow" aria-hidden="true"></canvas>
-<canvas id="gpuStrand" aria-hidden="true"></canvas>
+
+<canvas id=\"gpuFlow\" aria-hidden=\"true\"></canvas>
+<canvas id=\"gpuStrand\" aria-hidden=\"true\"></canvas>
 
 <header>
   <nav>
-    <span class="brand">Berat Ercevik</span>
-    <div class="links">
-      <a href="#about">About</a>
-      <a href="#pubs">Publications</a>
-      <a href="#exp">Experience</a>
-      <a href="#proj">Projects</a>
-      <a href="#skills">Skills</a>
-      <a class="resume" href="#">Resume</a>
+    <span class=\"brand\">Berat Ercevik</span>
+    <div class=\"links\">
+      <a href=\"#about\">About</a>
+      <a href=\"#pubs\">Publications</a>
+      <a href=\"#exp\">Experience</a>
+      <a href=\"#proj\">Projects</a>
+      <a href=\"#skills\">Skills</a>
+      <a class=\"resume\" href=\"#\">Resume</a>
     </div>
   </nav>
 </header>
 
 <!-- ===== 1 — HERO — you dive IN through the name ===== -->
-<section class="scene" id="s-hero" style="height:175vh">
-  <div class="stage" id="heroStage">
+<section class=\"scene\" id=\"s-hero\" style=\"height:175vh\">
+  <div class=\"stage\" id=\"heroStage\">
     
-    <canvas id="ditherField" aria-hidden="true"></canvas>
-    <div id="heroZoom">
-      <h1 class="sr">Berat Ercevik</h1>
-      <canvas id="stage" aria-label="BERAT spelled out in interactive particles"></canvas>
-      <div id="heroSub">
-        <div class="role">Software Engineer &amp; LLM Researcher</div>
-        <p class="thesis">I study how people really talk to AI in the wild — and how AI gets better at the skills they ask for.</p>
-        <div class="cta">
-          <a class="btn btn-primary" href="#pubs">View publications</a>
-          <a class="btn btn-secondary" href="#close">Get in touch</a>
+    <canvas id=\"ditherField\" aria-hidden=\"true\"></canvas>
+    <div id=\"heroZoom\">
+      <h1 class=\"sr\">Berat Ercevik</h1>
+      <canvas id=\"stage\" aria-label=\"BERAT spelled out in interactive particles\"></canvas>
+<div id=\"glassLens\" aria-hidden=\"true\"></div>
+      <div id=\"heroSub\">
+        <div class=\"role\">Software Engineer &amp; LLM Researcher</div>
+        <p class=\"thesis\">I study how people really talk to AI in the wild — and how AI gets better at the skills they ask for.</p>
+        <div class=\"cta\">
+          <a class=\"btn btn-primary\" href=\"#pubs\">View publications</a>
+          <a class=\"btn btn-secondary\" href=\"#close\">Get in touch</a>
         </div>
       </div>
     </div>
-    <div class="scrollcue">scroll — dive in</div>
-    <div id="heroLand"><p>How people really talk to AI —<br>and how AI gets better at <em>the skills they ask for</em>.</p></div>
+    <div class=\"scrollcue\">scroll — dive in</div>
+    <div id=\"heroLand\"><p>How people really talk to AI —<br>and how AI gets better at <em>the skills they ask for</em>.</p></div>
   </div>
 </section>
 
 <!-- ===== 2 — ABOUT — lines pass through a focus zone ===== -->
-<section class="scene" id="about" style="height:285vh">
-  <div class="stage">
-    <div id="focusWrap">
-            <div id="focusCol">
-        <p class="fline">I write software first.</p>
-        <p class="fline">And I study how large language models behave <em>in the wild</em> — not in a lab, not in a benchmark.</p>
-        <p class="fline">Across <em>millions</em> of real conversations, where people say what they actually mean.</p>
-        <p class="fline small">Recently: an AI Systems Engineer internship building multi-agent pipelines, two papers (ICML 2026 AIWILD and arXiv), and a CS degree at UC Santa Cruz with a 4.0 — finishing December 2026.</p>
+<section class=\"scene\" id=\"about\" style=\"height:285vh\">
+  <div class=\"stage\">
+    <div id=\"focusWrap\">
+            <div id=\"focusCol\">
+        <p class=\"fline\">I write software first.</p>
+        <p class=\"fline\">And I study how large language models behave <em>in the wild</em> — not in a lab, not in a benchmark.</p>
+        <p class=\"fline\">Across <em>millions</em> of real conversations, where people say what they actually mean.</p>
+        <p class=\"fline small\">Recently: an AI Systems Engineer internship building multi-agent pipelines, two papers (ICML 2026 AIWILD and arXiv), and a CS degree at UC Santa Cruz with a 4.0 — finishing December 2026.</p>
       </div>
     </div>
   </div>
 </section>
 
 <!-- ===== 3 — PUBLICATIONS — cards arrive diagonally ===== -->
-<section class="scene" id="pubs" style="height:240vh">
-  <div class="stage">
-    <div id="pubHead"><div class="inner">
+<section class=\"scene\" id=\"pubs\" style=\"height:240vh\">
+  <div class=\"stage\">
+    <div id=\"pubHead\"><div class=\"inner\">
       <h2>Two papers, one question</h2>
     </div></div>
-    <article class="pub-card c1" id="card1">
-      <span class="venue">ICML 2026 — AIWILD Workshop</span>
+    <article class=\"pub-card c1\" id=\"card1\">
+      <span class=\"venue\">ICML 2026 — AIWILD Workshop</span>
       <h3>SkillOptimizer: Agent Skill Optimization Through Subskills Without Task Supervision</h3>
-      <div class="authors">Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang</div>
+      <div class=\"authors\">Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang</div>
       <p>How AI agents can improve at the skills people ask for, without heavy task supervision — by breaking skills down into subskills and optimizing those.</p>
-      <div class="plinks"><span>Paper</span><span>BibTeX</span></div>
-      <div class="dissolve" id="dissolve1"></div>
+      <div class=\"plinks\"><span>Paper</span><span>BibTeX</span></div>
+      <div class=\"dissolve\" id=\"dissolve1\"></div>
     </article>
-    <article class="pub-card c2" id="card2">
-      <canvas id="gpuHolo" aria-hidden="true"></canvas>
-      <span class="venue">arXiv — February 2026</span>
+    <article class=\"pub-card c2\" id=\"card2\">
+      <canvas id=\"gpuHolo\" aria-hidden=\"true\"></canvas>
+      <span class=\"venue\">arXiv — February 2026</span>
       <h3>@GrokSet: A Dataset of Public Grok Conversations</h3>
-      <div class="authors">Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda</div>
+      <div class=\"authors\">Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda</div>
       <p>One of the first large public datasets of real conversations with Grok — what people actually say to AI when nobody's watching.</p>
-      <div class="bigstat">1M+ public posts</div>
-      <div class="plinks"><span>Paper</span><span>BibTeX</span></div>
+      <div class=\"bigstat\">1M+ public posts</div>
+      <div class=\"plinks\"><span>Paper</span><span>BibTeX</span></div>
     </article>
   </div>
 </section>
 
 <!-- ===== 4 — EXPERIENCE — camera pulls OUT ===== -->
-<section id="exp">
-  <div class="wrap">
-    <div id="expZoom">
+<section id=\"exp\">
+  <div class=\"wrap\">
+    <div id=\"expZoom\">
       <h2>Where I've worked</h2>
-      <div class="tl" id="tl">
-        <div class="tl-line"><div class="tl-fill" id="tlFill"></div></div>
-        <div class="tl-item">
-          <span class="tl-dot"></span>
-          <div class="when">APR – AUG 2026</div>
-          <h3>AI Systems Engineer Intern <span class="org">· Stealth Startup</span></h3>
+      <div class=\"tl\" id=\"tl\">
+        <div class=\"tl-line\"><div class=\"tl-fill\" id=\"tlFill\"></div></div>
+        <div class=\"tl-item\">
+          <span class=\"tl-dot\"></span>
+          <div class=\"when\">APR – AUG 2026</div>
+          <h3>AI Systems Engineer Intern <span class=\"org\">· Stealth Startup</span></h3>
           <p>Designed and shipped multi-agent pipelines end to end, including an agent skill-optimization system in the line of my SkillOptimizer research.</p>
-          <div class="tags"><span class="tag">Python</span><span class="tag">LLM Agents</span><span class="tag">Multi-agent Systems</span></div>
+          <div class=\"tags\"><span class=\"tag\">Python</span><span class=\"tag\">LLM Agents</span><span class=\"tag\">Multi-agent Systems</span></div>
         </div>
-        <div class="tl-item">
-          <span class="tl-dot"></span>
-          <div class="when">JUN 2025 – JAN 2026</div>
-          <h3>LLM Researcher <span class="org">· Algoverse</span></h3>
+        <div class=\"tl-item\">
+          <span class=\"tl-dot\"></span>
+          <div class=\"when\">JUN 2025 – JAN 2026</div>
+          <h3>LLM Researcher <span class=\"org\">· Algoverse</span></h3>
           <p>Built data pipelines over 1M+ public posts for @GrokSet and studied how people talk to AI in the wild. Cut inference costs by roughly 50% through batching and prompt optimization.</p>
-          <div class="tags"><span class="tag">Python</span><span class="tag">Data Pipelines</span><span class="tag">NLP</span></div>
+          <div class=\"tags\"><span class=\"tag\">Python</span><span class=\"tag\">Data Pipelines</span><span class=\"tag\">NLP</span></div>
         </div>
-        <div class="tl-item">
-          <span class="tl-dot"></span>
-          <div class="when">APR 2025 – JUN 2026</div>
-          <h3>Data Structures &amp; Algorithms Tutor <span class="org">· UC Santa Cruz</span></h3>
+        <div class=\"tl-item\">
+          <span class=\"tl-dot\"></span>
+          <div class=\"when\">APR 2025 – JUN 2026</div>
+          <h3>Data Structures &amp; Algorithms Tutor <span class=\"org\">· UC Santa Cruz</span></h3>
           <p>Tutored 100+ students per quarter in data structures and algorithms, in sections and one-on-one.</p>
-          <div class="tags"><span class="tag">Teaching</span><span class="tag">Algorithms</span></div>
+          <div class=\"tags\"><span class=\"tag\">Teaching</span><span class=\"tag\">Algorithms</span></div>
         </div>
-        <div class="tl-item">
-          <span class="tl-dot"></span>
-          <div class="when">OCT 2024 – FEB 2025</div>
-          <h3>Software Engineering Intern <span class="org">· Trustd.ai</span></h3>
+        <div class=\"tl-item\">
+          <span class=\"tl-dot\"></span>
+          <div class=\"when\">OCT 2024 – FEB 2025</div>
+          <h3>Software Engineering Intern <span class=\"org\">· Trustd.ai</span></h3>
           <p>Built and tested product features; raised test coverage by roughly 60% on the services I owned.</p>
-          <div class="tags"><span class="tag">TypeScript</span><span class="tag">Testing</span></div>
+          <div class=\"tags\"><span class=\"tag\">TypeScript</span><span class=\"tag\">Testing</span></div>
         </div>
       </div>
     </div>
@@ -310,33 +386,33 @@ body > section, body > footer { position: relative; z-index: 1; }
 </section>
 
 <!-- ===== 5 — PROJECTS — sideways ===== -->
-<section class="scene" id="proj" style="height:320vh">
-  <div class="stage">
+<section class=\"scene\" id=\"proj\" style=\"height:320vh\">
+  <div class=\"stage\">
     
-    <div class="wrap" style="width:100%;margin-bottom:4vh">
+    <div class=\"wrap\" style=\"width:100%;margin-bottom:4vh\">
       <h2>Built because the old way annoyed me</h2>
-      <div class="h-prog"><div id="hProgFill"></div></div>
+      <div class=\"h-prog\"><div id=\"hProgFill\"></div></div>
     </div>
-    <div class="h-wrap">
-      <div class="h-track" id="hTrack">
-        <article class="h-panel">
-          <span class="ghost">Vitae</span>
+    <div class=\"h-wrap\">
+      <div class=\"h-track\" id=\"hTrack\">
+        <article class=\"h-panel\">
+          <span class=\"ghost\">Vitae</span>
           <h3>Vitae</h3>
-          <div class="framing">Version control for resumes</div>
+          <div class=\"framing\">Version control for resumes</div>
           <p>Git-style version control for resumes: branch a version for each application, diff changes, and merge the best parts back — instead of a folder of resume_final_v7.docx files.</p>
-          <div class="metrics">~70% fewer merge conflicts</div>
-          <div class="when">JAN – JUN 2026</div>
+          <div class=\"metrics\">~70% fewer merge conflicts</div>
+          <div class=\"when\">JAN – JUN 2026</div>
         </article>
-        <article class="h-panel">
-          <span class="ghost">Bot</span>
+        <article class=\"h-panel\">
+          <span class=\"ghost\">Bot</span>
           <h3>AI Discord Chatbot</h3>
-          <div class="framing">A Llama 3 chatbot for Discord communities</div>
+          <div class=\"framing\">A Llama 3 chatbot for Discord communities</div>
           <p>A Discord chatbot powered by Llama 3 with per-server configuration, moderation hooks, and conversation memory.</p>
-          <div class="metrics">10K+ messages handled</div>
-          <div class="when">AUG – SEP 2024</div>
+          <div class=\"metrics\">10K+ messages handled</div>
+          <div class=\"when\">AUG – SEP 2024</div>
         </article>
-        <article class="h-panel end">
-          <a href="#">More on GitHub</a>
+        <article class=\"h-panel end\">
+          <a href=\"#\">More on GitHub</a>
         </article>
       </div>
     </div>
@@ -344,77 +420,77 @@ body > section, body > footer { position: relative; z-index: 1; }
 </section>
 
 <!-- ===== 6 — STATS — grow out from center ===== -->
-<div class="seam" aria-hidden="true"></div>
-<section id="stats">
+<div class=\"seam\" aria-hidden=\"true\"></div>
+<section id=\"stats\">
   
-  <div class="wrap">
-    <div class="stats-grid" id="statsGrid">
-      <div class="stat"><div class="num"><span data-count="1" data-suffix="M+">0</span></div><div class="lbl">public posts in the @GrokSet dataset</div></div>
-      <div class="stat"><div class="num"><span data-count="100" data-suffix="+">0</span></div><div class="lbl">students tutored per quarter at UCSC</div></div>
-      <div class="stat"><div class="num"><span data-count="50" data-prefix="~" data-suffix="%">0</span></div><div class="lbl">inference cost cut at Algoverse</div></div>
-      <div class="stat"><div class="num"><span data-count="4.0" data-decimals="1">0</span></div><div class="lbl">GPA, B.S. Computer Science</div></div>
+  <div class=\"wrap\">
+    <div class=\"stats-grid\" id=\"statsGrid\">
+      <div class=\"stat\"><div class=\"num\"><span data-count=\"1\" data-suffix=\"M+\">0</span></div><div class=\"lbl\">public posts in the @GrokSet dataset</div></div>
+      <div class=\"stat\"><div class=\"num\"><span data-count=\"100\" data-suffix=\"+\">0</span></div><div class=\"lbl\">students tutored per quarter at UCSC</div></div>
+      <div class=\"stat\"><div class=\"num\"><span data-count=\"50\" data-prefix=\"~\" data-suffix=\"%\">0</span></div><div class=\"lbl\">inference cost cut at Algoverse</div></div>
+      <div class=\"stat\"><div class=\"num\"><span data-count=\"4.0\" data-decimals=\"1\">0</span></div><div class=\"lbl\">GPA, B.S. Computer Science</div></div>
     </div>
   </div>
 </section>
 
 <!-- ===== 7 — SKILLS — diagonal cascade, tilted marquee ===== -->
-<section id="skills">
-  <div class="wrap">
+<section id=\"skills\">
+  <div class=\"wrap\">
     <h2>The toolkit</h2>
-    <div class="skills-grid" id="skillsGrid">
-      <div class="sk-col">
+    <div class=\"skills-grid\" id=\"skillsGrid\">
+      <div class=\"sk-col\">
         <h3>Languages</h3>
         <ul><li>Python</li><li>TypeScript / JavaScript</li><li>Java</li><li>C / C++</li><li>SQL</li></ul>
       </div>
-      <div class="sk-col">
+      <div class=\"sk-col\">
         <h3>AI / ML</h3>
         <ul><li>LLM agents &amp; evaluation</li><li>Prompt engineering</li><li>Data pipelines</li><li>PyTorch</li><li>NLP</li></ul>
       </div>
-      <div class="sk-col">
+      <div class=\"sk-col\">
         <h3>Tools</h3>
         <ul><li>Git</li><li>React / Next.js</li><li>Node.js</li><li>Docker</li><li>Linux</li></ul>
       </div>
     </div>
   </div>
-  <div class="marquee" aria-hidden="true"><div class="track" id="mtrack"></div></div>
+  <div class=\"marquee\" aria-hidden=\"true\"><div class=\"track\" id=\"mtrack\"></div></div>
 </section>
 
 <!-- ===== 8 — EDUCATION ===== -->
-<section id="edu">
-  <div class="wrap">
-    <h2 style="margin-bottom:34px">Education</h2>
-    <div class="edu-row">
+<section id=\"edu\">
+  <div class=\"wrap\">
+    <h2 style=\"margin-bottom:34px\">Education</h2>
+    <div class=\"edu-row\">
       <div>
         <h3>University of California, Santa Cruz</h3>
         <p>B.S. Computer Science — GPA 4.0 / 4.0</p>
       </div>
-      <div class="when">SEP 2024 – DEC 2026</div>
+      <div class=\"when\">SEP 2024 – DEC 2026</div>
     </div>
   </div>
 </section>
 
 <!-- ===== 9 — CLOSING — starts huge, settles OUT ===== -->
-<section class="scene" id="close" style="height:205vh">
-  <div class="stage">
+<section class=\"scene\" id=\"close\" style=\"height:205vh\">
+  <div class=\"stage\">
     
-    <div class="wrap" style="width:100%">
-      <div id="closeInner">
-        <div id="closeName">BERAT<span class="dot"></span></div>
-        <p style="margin-top:20px;max-width:560px;font-size:17.5px">The fastest way to reach me is the form — I read everything that comes through it. For research questions, start with the papers; for roles, the resume has the full picture.</p>
-        <div class="close-links">
-          <a href="#">Send a message</a>
-          <a href="#">Resume</a>
-          <a href="#">GitHub</a>
-          <a href="#">LinkedIn</a>
-          <a href="#">Google Scholar</a>
+    <div class=\"wrap\" style=\"width:100%\">
+      <div id=\"closeInner\">
+        <div id=\"closeName\">BERAT<span class=\"dot\"></span></div>
+        <p style=\"margin-top:20px;max-width:560px;font-size:17.5px\">The fastest way to reach me is the form — I read everything that comes through it. For research questions, start with the papers; for roles, the resume has the full picture.</p>
+        <div class=\"close-links\">
+          <a href=\"#\">Send a message</a>
+          <a href=\"#\">Resume</a>
+          <a href=\"#\">GitHub</a>
+          <a href=\"#\">LinkedIn</a>
+          <a href=\"#\">Google Scholar</a>
         </div>
-        <div class="sig">— berat ercevik, santa cruz</div>
+        <div class=\"sig\">— berat ercevik, santa cruz</div>
       </div>
     </div>
   </div>
 </section>
 
-<div class="seam" aria-hidden="true"></div>
+<div class=\"seam\" aria-hidden=\"true\"></div>
 <footer>
   <span>© 2026 Berat Ercevik</span>
   <span>Santa Cruz, California</span>
@@ -1061,7 +1137,7 @@ body > section, body > footer { position: relative; z-index: 1; }
    (wavelengthColor / diffraction / pearlColor / etchedPhase), verbatim. */
 (function(){
 'use strict';
-var S = {"hole_scene_wgsl": "struct Params {\\n  resolution: vec2f,\\n  pointer: vec2f,\\n  time: f32,\\n}\\n\\n@group(0) @binding(0) var<uniform> params: Params;\\n\\nconst PI: f32 = 3.14159265359;\\nconst HORIZON: f32 = 1.0;\\nconst ISCO: f32 = 3.0;\\nconst DISK_OUTER: f32 = 9.5;\\n\\nfn hash21(p: vec2f) -> f32 {\\n  var q = fract(p * vec2f(123.34, 456.21));\\n  q += vec2f(dot(q, q + vec2f(45.32)));\\n  return fract(q.x * q.y);\\n}\\n\\nfn noise(p: vec2f) -> f32 {\\n  let i = floor(p);\\n  let f = fract(p);\\n  let u = f * f * (3.0 - 2.0 * f);\\n  return mix(mix(hash21(i), hash21(i + vec2f(1.0, 0.0)), u.x),\\n             mix(hash21(i + vec2f(0.0, 1.0)), hash21(i + vec2f(1.0, 1.0)), u.x), u.y);\\n}\\n\\nfn fbm(p0: vec2f) -> f32 {\\n  var p = p0;\\n  var value = 0.0;\\n  var amplitude = 0.5;\\n  for (var i = 0; i < 4; i++) {\\n    value += amplitude * noise(p);\\n    p = mat2x2f(1.6, 1.2, -1.2, 1.6) * p;\\n    amplitude *= 0.5;\\n  }\\n  return value;\\n}\\n\\nfn geodesicAcceleration(position: vec3f, velocity: vec3f) -> vec3f {\\n  let r2 = dot(position, position);\\n  let angularMomentum = cross(position, velocity);\\n  let h2 = dot(angularMomentum, angularMomentum);\\n  return -1.5 * h2 * position / (r2 * r2 * sqrt(r2));\\n}\\n\\nfn starField(direction: vec3f) -> vec3f {\\n  let d = normalize(direction);\\n  let spherical = vec2f(atan2(d.z, d.x) / (2.0 * PI), asin(clamp(d.y, -1.0, 1.0)) / PI);\\n  let grid = spherical * vec2f(720.0, 360.0);\\n  let cell = floor(grid);\\n  let local = fract(grid) - 0.5;\\n  let seed = hash21(cell);\\n  let radius = mix(0.02, 0.07, seed * seed);\\n  let point = smoothstep(radius, 0.0, length(local)) * step(0.986, seed);\\n  let glow = smoothstep(radius * 4.0, 0.0, length(local)) * step(0.997, seed) * 0.35;\\n  let temperature = hash21(cell + vec2f(17.0, 29.0));\\n  let tint = mix(vec3f(0.48, 0.65, 1.0), vec3f(1.0, 0.72, 0.42), temperature);\\n  return tint * (point * (1.5 + seed * 3.0) + glow);\\n}\\n\\nfn volumeSample(point: vec3f, rayVelocity: vec3f) -> vec4f {\\n  let radius = length(point.xz);\\n  let height = abs(point.y);\\n  if (radius <= ISCO || radius >= DISK_OUTER || height > 0.42) { return vec4f(0.0); }\\n\\n  // Rotated Cartesian turbulence avoids a polar branch-cut seam.\\n  let omega = 0.42 / pow(radius, 1.5);\\n  let swirl = 2.2 * log(radius);\\n  let ang = params.time * omega + swirl;\\n  let c = cos(ang);\\n  let s = sin(ang);\\n  let rc = vec2f(c * point.x - s * point.z, s * point.x + c * point.z);\\n  let broad = fbm(rc * 0.9 + vec2f(0.0, params.time * 0.02));\\n  let detail = fbm(rc * 2.6 + broad * 1.5);\\n  let rings = 0.5 + 0.5 * sin(radius * 8.5 + broad * 6.0);\\n  let clumps = smoothstep(0.26, 0.84, broad * 0.72 + detail * 0.46 + rings * 0.22);\\n\\n  let thickness = mix(0.05, 0.24, smoothstep(ISCO, DISK_OUTER, radius));\\n  let vertical = exp(-pow(height / thickness, 2.0) * 3.4);\\n  let innerFade = smoothstep(ISCO, ISCO + 0.45, radius);\\n  let outerFade = 1.0 - smoothstep(DISK_OUTER - 2.4, DISK_OUTER, radius);\\n  let radial = (DISK_OUTER - radius) / (DISK_OUTER - ISCO);\\n  let radialFalloff = pow(radial, 0.36);\\n  let density = vertical * innerFade * outerFade * radialFalloff * clumps;\\n\\n  let heat = pow(radial, 1.35);\\n  var thermal = mix(vec3f(0.55, 0.14, 0.03), vec3f(1.0, 0.55, 0.16), smoothstep(0.05, 0.55, heat));\\n  thermal = mix(thermal, vec3f(1.0, 0.94, 0.82), pow(heat, 2.4));\\n\\n  let tangent = normalize(vec3f(-point.z, 0.0, point.x));\\n  let orbitalSpeed = min(0.64, 0.94 / sqrt(max(radius - HORIZON, 0.25)));\\n  let towardObserver = dot(tangent, -normalize(rayVelocity));\\n  // Gentle Doppler beaming keeps the threshold bloom nearly symmetric.\\n  let doppler = pow(clamp(1.0 / (1.0 - orbitalSpeed * towardObserver), 0.72, 1.55), 1.5);\\n  let gravitationalRedshift = sqrt(1.0 - HORIZON / radius);\\n  let emission = thermal * density * doppler * gravitationalRedshift * 9.5;\\n  return vec4f(emission, density * 2.1);\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let aspect = params.resolution.x / params.resolution.y;\\n  let screen = (uv * 2.0 - 1.0) * vec2f(aspect, 1.0);\\n\\n  let yaw = params.pointer.x;\\n  let pitch = clamp(params.pointer.y, -1.319, 1.319);\\n  let orbitRadius = 21.0;\\n  let cameraPosition = vec3f(\\n    sin(yaw) * cos(pitch) * orbitRadius,\\n    sin(pitch) * orbitRadius,\\n    cos(yaw) * cos(pitch) * orbitRadius,\\n  );\\n  let forward = normalize(-cameraPosition);\\n  let right = normalize(cross(forward, vec3f(0.0, 1.0, 0.0)));\\n  let up = cross(right, forward);\\n\\n  var position = cameraPosition;\\n  var velocity = normalize(forward * 1.72 + right * screen.x + up * screen.y);\\n  var accumulated = vec3f(0.0);\\n  var transmittance = 1.0;\\n  var escaped = false;\\n\\n  for (var stepIndex = 0; stepIndex < 256; stepIndex++) {\\n    let radius = length(position);\\n    if (radius < HORIZON * 1.015) { break; }\\n    if (radius > 24.0 && stepIndex > 24 && dot(position, velocity) > 0.0) {\\n      escaped = true; break;\\n    }\\n\\n    // Step finer near the horizon where the geodesic curves hardest.\\n    var stepSize = clamp((radius - HORIZON) * 0.07, 0.016, 0.24);\\n\\n    // Cap steps near the thin disk so rays cannot skip its slab.\\n    let rxz = length(position.xz);\\n    if (rxz > ISCO - 0.6 && rxz < DISK_OUTER + 0.6) {\\n      let slab = mix(0.05, 0.24, smoothstep(ISCO, DISK_OUTER, rxz));\\n      let vy = max(abs(velocity.y), 0.001);\\n      let band = slab * 3.0;\\n      let ay = abs(position.y);\\n      if (ay < band) {\\n        stepSize = min(stepSize, (slab * 0.4) / vy);\\n      } else if (position.y * velocity.y < 0.0) {\\n        stepSize = min(stepSize, (ay - band) / vy);\\n      }\\n      stepSize = max(stepSize, 0.004);\\n    }\\n\\n    let previousPosition = position;\\n\\n    let acceleration0 = geodesicAcceleration(position, velocity);\\n    velocity += acceleration0 * (0.5 * stepSize);\\n    position += velocity * stepSize;\\n    let acceleration1 = geodesicAcceleration(position, velocity);\\n    velocity += acceleration1 * (0.5 * stepSize);\\n    velocity = normalize(velocity);\\n\\n    let samplePoint = mix(previousPosition, position, 0.5);\\n    let volume = volumeSample(samplePoint, velocity);\\n    if (volume.a > 0.0001 && transmittance > 0.008) {\\n      let opticalDepth = volume.a * stepSize;\\n      let absorbed = 1.0 - exp(-opticalDepth);\\n      accumulated += volume.rgb * transmittance * absorbed / max(volume.a, 0.001);\\n      transmittance *= exp(-opticalDepth);\\n    }\\n  }\\n\\n  if (escaped) { accumulated += starField(velocity) * transmittance; }\\n\\n  // Linear HDR output; tone mapping and bloom happen in the post pipeline.\\n  return vec4f(accumulated, 1.0);\\n}\\n", "hole_scene_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Params { vec2 resolution; vec2 pointer; float time; };\\nuniform Params params;\\nconst float PI = 3.14159265359;\\nconst float HORIZON = 1.0;\\nconst float ISCO = 3.0;\\nconst float DISK_OUTER = 9.5;\\nfloat hash21(vec2 p);\\nfloat noise(vec2 p);\\nfloat fbm(vec2 p0);\\nvec3 geodesicAcceleration(vec3 position, vec3 velocity);\\nvec3 starField(vec3 direction);\\nvec4 volumeSample(vec3 point, vec3 rayVelocity);\\nvec4 fs_main_impl(vec2 uv);\\nfloat hash21(vec2 p) {\\n  vec2 q = fract(p * vec2(123.34, 456.21));\\n  q += vec2(dot(q, q + vec2(45.32)));\\n  return fract(q.x * q.y);\\n}\\nfloat noise(vec2 p) {\\n  vec2 i = floor(p);\\n  vec2 f = fract(p);\\n  vec2 u = f * f * (3.0 - 2.0 * f);\\n  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);\\n}\\nfloat fbm(vec2 p0) {\\n  vec2 p = p0;\\n  float value = 0.0;\\n  float amplitude = 0.5;\\n  for (int i = 0; i < 4; i++) {\\n    value += amplitude * noise(p);\\n    p = mat2(1.6, 1.2, -1.2, 1.6) * p;\\n    amplitude *= 0.5;\\n  }\\n  return value;\\n}\\nvec3 geodesicAcceleration(vec3 position, vec3 velocity) {\\n  float r2 = dot(position, position);\\n  vec3 angularMomentum = cross(position, velocity);\\n  float h2 = dot(angularMomentum, angularMomentum);\\n  return -1.5 * h2 * position / (r2 * r2 * sqrt(r2));\\n}\\nvec3 starField(vec3 direction) {\\n  vec3 d = normalize(direction);\\n  vec2 spherical = vec2(atan(d.z, d.x) / (2.0 * PI), asin(clamp(d.y, -1.0, 1.0)) / PI);\\n  vec2 grid = spherical * vec2(720.0, 360.0);\\n  vec2 cell = floor(grid);\\n  vec2 local = fract(grid) - 0.5;\\n  float seed = hash21(cell);\\n  float radius = mix(0.02, 0.07, seed * seed);\\n  float point = smoothstep(radius, 0.0, length(local)) * step(0.986, seed);\\n  float glow = smoothstep(radius * 4.0, 0.0, length(local)) * step(0.997, seed) * 0.35;\\n  float temperature = hash21(cell + vec2(17.0, 29.0));\\n  vec3 tint = mix(vec3(0.48, 0.65, 1.0), vec3(1.0, 0.72, 0.42), temperature);\\n  return tint * (point * (1.5 + seed * 3.0) + glow);\\n}\\nvec4 volumeSample(vec3 point, vec3 rayVelocity) {\\n  float radius = length(point.xz);\\n  float height = abs(point.y);\\n  if (radius <= ISCO || radius >= DISK_OUTER || height > 0.42) { return vec4(0.0); }\\n  float omega = 0.42 / pow(radius, 1.5);\\n  float swirl = 2.2 * log(radius);\\n  float ang = params.time * omega + swirl;\\n  float c = cos(ang);\\n  float s = sin(ang);\\n  vec2 rc = vec2(c * point.x - s * point.z, s * point.x + c * point.z);\\n  float broad = fbm(rc * 0.9 + vec2(0.0, params.time * 0.02));\\n  float detail = fbm(rc * 2.6 + broad * 1.5);\\n  float rings = 0.5 + 0.5 * sin(radius * 8.5 + broad * 6.0);\\n  float clumps = smoothstep(0.26, 0.84, broad * 0.72 + detail * 0.46 + rings * 0.22);\\n  float thickness = mix(0.05, 0.24, smoothstep(ISCO, DISK_OUTER, radius));\\n  float vertical = exp(-pow(height / thickness, 2.0) * 3.4);\\n  float innerFade = smoothstep(ISCO, ISCO + 0.45, radius);\\n  float outerFade = 1.0 - smoothstep(DISK_OUTER - 2.4, DISK_OUTER, radius);\\n  float radial = (DISK_OUTER - radius) / (DISK_OUTER - ISCO);\\n  float radialFalloff = pow(radial, 0.36);\\n  float density = vertical * innerFade * outerFade * radialFalloff * clumps;\\n  float heat = pow(radial, 1.35);\\n  vec3 thermal = mix(vec3(0.55, 0.14, 0.03), vec3(1.0, 0.55, 0.16), smoothstep(0.05, 0.55, heat));\\n  thermal = mix(thermal, vec3(1.0, 0.94, 0.82), pow(heat, 2.4));\\n  vec3 tangent = normalize(vec3(-point.z, 0.0, point.x));\\n  float orbitalSpeed = min(0.64, 0.94 / sqrt(max(radius - HORIZON, 0.25)));\\n  float towardObserver = dot(tangent, -normalize(rayVelocity));\\n  float doppler = pow(clamp(1.0 / (1.0 - orbitalSpeed * towardObserver), 0.72, 1.55), 1.5);\\n  float gravitationalRedshift = sqrt(1.0 - HORIZON / radius);\\n  vec3 emission = thermal * density * doppler * gravitationalRedshift * 9.5;\\n  return vec4(emission, density * 2.1);\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  float aspect = params.resolution.x / params.resolution.y;\\n  vec2 screen = (uv * 2.0 - 1.0) * vec2(aspect, 1.0);\\n  float yaw = params.pointer.x;\\n  float pitch = clamp(params.pointer.y, -1.319, 1.319);\\n  float orbitRadius = 21.0;\\n  vec3 cameraPosition = vec3( sin(yaw) * cos(pitch) * orbitRadius, sin(pitch) * orbitRadius, cos(yaw) * cos(pitch) * orbitRadius);\\n  vec3 forward = normalize(-cameraPosition);\\n  vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));\\n  vec3 up = cross(right, forward);\\n  vec3 position = cameraPosition;\\n  vec3 velocity = normalize(forward * 1.72 + right * screen.x + up * screen.y);\\n  vec3 accumulated = vec3(0.0);\\n  float transmittance = 1.0;\\n  bool escaped = false;\\n  for (int stepIndex = 0; stepIndex < 256; stepIndex++) {\\n    float radius = length(position);\\n    if (radius < HORIZON * 1.015) { break; }\\n    if (radius > 24.0 && stepIndex > 24 && dot(position, velocity) > 0.0) {\\n      escaped = true; break;\\n    }\\n    float stepSize = clamp((radius - HORIZON) * 0.07, 0.016, 0.24);\\n    float rxz = length(position.xz);\\n    if (rxz > ISCO - 0.6 && rxz < DISK_OUTER + 0.6) {\\n      float slab = mix(0.05, 0.24, smoothstep(ISCO, DISK_OUTER, rxz));\\n      float vy = max(abs(velocity.y), 0.001);\\n      float band = slab * 3.0;\\n      float ay = abs(position.y);\\n      if (ay < band) {\\n        stepSize = min(stepSize, (slab * 0.4) / vy);\\n      } else if (position.y * velocity.y < 0.0) {\\n        stepSize = min(stepSize, (ay - band) / vy);\\n      }\\n      stepSize = max(stepSize, 0.004);\\n    }\\n    vec3 previousPosition = position;\\n    vec3 acceleration0 = geodesicAcceleration(position, velocity);\\n    velocity += acceleration0 * (0.5 * stepSize);\\n    position += velocity * stepSize;\\n    vec3 acceleration1 = geodesicAcceleration(position, velocity);\\n    velocity += acceleration1 * (0.5 * stepSize);\\n    velocity = normalize(velocity);\\n    vec3 samplePoint = mix(previousPosition, position, 0.5);\\n    vec4 volume = volumeSample(samplePoint, velocity);\\n    if (volume.a > 0.0001 && transmittance > 0.008) {\\n      float opticalDepth = volume.a * stepSize;\\n      float absorbed = 1.0 - exp(-opticalDepth);\\n      accumulated += volume.rgb * transmittance * absorbed / max(volume.a, 0.001);\\n      transmittance *= exp(-opticalDepth);\\n    }\\n  }\\n  if (escaped) { accumulated += starField(velocity) * transmittance; }\\n  return vec4(accumulated, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }", "hole_bright_wgsl": "@group(0) @binding(0) var src: texture_2d<f32>;\\n@group(0) @binding(1) var samp: sampler;\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let color = textureSampleLevel(src, samp, uv, 0.0).rgb;\\n  let luminance = dot(color, vec3f(0.2126, 0.7152, 0.0722));\\n  // Quadratic soft knee around the threshold for smooth highlight roll-in.\\n  let knee = 0.6;\\n  let soft = clamp((luminance - 1.0 + knee) / (2.0 * knee), 0.0, 1.0);\\n  let contribution = max(soft * soft * knee, luminance - 1.0);\\n  let weight = contribution / max(luminance, 0.0001);\\n  return vec4f(color * weight, 1.0);\\n}\\n", "hole_bright_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nuniform sampler2D src;\\nvec4 fs_main_impl(vec2 uv);\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 color = textureLod(src, uv, 0.0).rgb;\\n  float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));\\n  float knee = 0.6;\\n  float soft = clamp((luminance - 1.0 + knee) / (2.0 * knee), 0.0, 1.0);\\n  float contribution = max(soft * soft * knee, luminance - 1.0);\\n  float weight = contribution / max(luminance, 0.0001);\\n  return vec4(color * weight, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }", "hole_blur_wgsl": "struct Blur {\\n  texelSize: vec2f,\\n  direction: vec2f,\\n  radius: f32,\\n}\\n\\n@group(0) @binding(0) var src: texture_2d<f32>;\\n@group(0) @binding(1) var samp: sampler;\\n@group(0) @binding(2) var<uniform> blur: Blur;\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  // 9-tap Gaussian weights.\\n  let weights = array<f32, 5>(0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\\n  let step = blur.texelSize * blur.direction * blur.radius;\\n  var result = textureSampleLevel(src, samp, uv, 0.0).rgb * weights[0];\\n  for (var i = 1; i < 5; i++) {\\n    let offset = step * f32(i);\\n    result += textureSampleLevel(src, samp, uv + offset, 0.0).rgb * weights[i];\\n    result += textureSampleLevel(src, samp, uv - offset, 0.0).rgb * weights[i];\\n  }\\n  return vec4f(result, 1.0);\\n}\\n", "hole_blur_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Blur { vec2 texelSize; vec2 direction; float radius; };\\nuniform sampler2D src;\\nuniform Blur blur;\\nvec4 fs_main_impl(vec2 uv);\\nvec4 fs_main_impl(vec2 uv) {\\n  const float weights[5] = float[5](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\\n  vec2 stp = blur.texelSize * blur.direction * blur.radius;\\n  vec3 result = textureLod(src, uv, 0.0).rgb * weights[0];\\n  for (int i = 1; i < 5; i++) {\\n    vec2 offset = stp * float(i);\\n    result += textureLod(src, uv + offset, 0.0).rgb * weights[i];\\n    result += textureLod(src, uv - offset, 0.0).rgb * weights[i];\\n  }\\n  return vec4(result, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }", "hole_composite_wgsl": "@group(0) @binding(0) var scene: texture_2d<f32>;\\n@group(0) @binding(1) var bloom: texture_2d<f32>;\\n@group(0) @binding(2) var samp: sampler;\\n\\nfn aces(x: vec3f) -> vec3f {\\n  let a = 2.51;\\n  let b = 0.03;\\n  let c = 2.43;\\n  let d = 0.59;\\n  let e = 0.14;\\n  return clamp((x * (a * x + vec3f(b))) / (x * (c * x + vec3f(d)) + vec3f(e)), vec3f(0.0), vec3f(1.0));\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let hdrScene = textureSampleLevel(scene, samp, uv, 0.0).rgb;\\n  let hdrBloom = textureSampleLevel(bloom, samp, uv, 0.0).rgb;\\n  var color = hdrScene + hdrBloom * 0.9;\\n\\n  color *= 1.15;\\n  color = aces(color);\\n\\n  // Subtle cinematic vignette.\\n  let centered = uv - vec2f(0.5);\\n  let vignette = 1.0 - smoothstep(0.55, 1.15, length(centered) * 1.6);\\n  color *= mix(0.72, 1.0, vignette);\\n\\n  color = pow(color, vec3f(1.0 / 2.2));\\n  return vec4f(color, 1.0);\\n}\\n", "hole_composite_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nuniform sampler2D scene;\\nuniform sampler2D bloom;\\nvec3 aces(vec3 x);\\nvec4 fs_main_impl(vec2 uv);\\nvec3 aces(vec3 x) {\\n  float a = 2.51;\\n  float b = 0.03;\\n  float c = 2.43;\\n  float d = 0.59;\\n  float e = 0.14;\\n  return clamp((x * (a * x + vec3(b))) / (x * (c * x + vec3(d)) + vec3(e)), vec3(0.0), vec3(1.0));\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 hdrScene = textureLod(scene, uv, 0.0).rgb;\\n  vec3 hdrBloom = textureLod(bloom, uv, 0.0).rgb;\\n  vec3 color = hdrScene + hdrBloom * 0.9;\\n  color *= 1.15;\\n  color = aces(color);\\n  vec2 centered = uv - vec2(0.5);\\n  float vignette = 1.0 - smoothstep(0.55, 1.15, length(centered) * 1.6);\\n  color *= mix(0.72, 1.0, vignette);\\n  color = pow(color, vec3(1.0 / 2.2));\\n  return vec4(color, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }", "lava_wgsl": "struct U { time: f32, prog: f32, res: vec2f, center: vec2f }\\n@group(0) @binding(0) var<uniform> u: U;\\n\\nexport fn hashU32(value: u32) -> u32 {\\n  var hashed = value;\\n  hashed = (hashed ^ (hashed >> 16u)) * 0x7feb352du;\\n  hashed = (hashed ^ (hashed >> 15u)) * 0x846ca68bu;\\n  hashed = hashed ^ (hashed >> 16u);\\n  return hashed;\\n}\\n\\nexport fn pcg2d(value: vec2u) -> vec2u {\\n  // 2D multi-output variant cross-mixes with the LCG multiplier instead of pcg3d's y*z pattern.\\n  var hashed = value * 1664525u + 1013904223u;\\n  hashed.x = hashed.x + hashed.y * 1664525u;\\n  hashed.y = hashed.y + hashed.x * 1664525u;\\n  hashed = hashed ^ (hashed >> vec2u(16u));\\n  hashed.x = hashed.x + hashed.y * 1664525u;\\n  hashed.y = hashed.y + hashed.x * 1664525u;\\n  hashed = hashed ^ (hashed >> vec2u(16u));\\n  return hashed;\\n}\\n\\nexport fn pcg3d(value: vec3u) -> vec3u {\\n  var hashed = value * 1664525u + 1013904223u;\\n  hashed.x = hashed.x + hashed.y * hashed.z;\\n  hashed.y = hashed.y + hashed.z * hashed.x;\\n  hashed.z = hashed.z + hashed.x * hashed.y;\\n  hashed = hashed ^ (hashed >> vec3u(16u));\\n  hashed.x = hashed.x + hashed.y * hashed.z;\\n  hashed.y = hashed.y + hashed.z * hashed.x;\\n  hashed.z = hashed.z + hashed.x * hashed.y;\\n  hashed = hashed ^ (hashed >> vec3u(16u));\\n  return hashed;\\n}\\n\\nexport fn unitFloat(hash: u32) -> f32 {\\n  return f32(hash >> 8u) * (1.0 / 16777216.0);\\n}\\n\\nexport fn hash3(seed: vec3f) -> vec3f {\\n  let hashed = pcg3d(bitcast<vec3u>(seed));\\n  return vec3f(unitFloat(hashed.x), unitFloat(hashed.y), unitFloat(hashed.z));\\n}\\n\\nexport struct VoronoiSample3 {\\n  f1: f32,\\n  f2: f32,\\n  cell: vec3i,\\n}\\n\\nexport fn voronoi3d(position: vec3f) -> VoronoiSample3 {\\n  let baseCell = vec3i(floor(position));\\n  var nearestDistance = 1.0e20;\\n  var secondDistance = 1.0e20;\\n  var nearestCell = baseCell;\\n\\n  for (var z = -1; z <= 1; z = z + 1) {\\n    for (var y = -1; y <= 1; y = y + 1) {\\n      for (var x = -1; x <= 1; x = x + 1) {\\n        let cell = baseCell + vec3i(x, y, z);\\n        let hashed = pcg3d(bitcast<vec3u>(cell));\\n        let feature = vec3f(f32(cell.x), f32(cell.y), f32(cell.z)) + vec3f(unitFloat(hashed.x), unitFloat(hashed.y), unitFloat(hashed.z));\\n        let distance = length(feature - position);\\n\\n        if (distance < nearestDistance) {\\n          secondDistance = nearestDistance;\\n          nearestDistance = distance;\\n          nearestCell = cell;\\n        } else if (distance < secondDistance) {\\n          secondDistance = distance;\\n        }\\n      }\\n    }\\n  }\\n\\n  return VoronoiSample3(nearestDistance, secondDistance, nearestCell);\\n}\\n\\nexport fn valueNoise3(position: vec3f) -> f32 {\\n  let cell = floor(position);\\n  let local = fract(position);\\n  let fade = local * local * (3.0 - 2.0 * local);\\n  let c000 = hash3(cell + vec3f(0.0, 0.0, 0.0)).x;\\n  let c100 = hash3(cell + vec3f(1.0, 0.0, 0.0)).x;\\n  let c010 = hash3(cell + vec3f(0.0, 1.0, 0.0)).x;\\n  let c110 = hash3(cell + vec3f(1.0, 1.0, 0.0)).x;\\n  let c001 = hash3(cell + vec3f(0.0, 0.0, 1.0)).x;\\n  let c101 = hash3(cell + vec3f(1.0, 0.0, 1.0)).x;\\n  let c011 = hash3(cell + vec3f(0.0, 1.0, 1.0)).x;\\n  let c111 = hash3(cell + vec3f(1.0, 1.0, 1.0)).x;\\n  let bottom = mix(mix(c000, c100, fade.x), mix(c010, c110, fade.x), fade.y);\\n  let top = mix(mix(c001, c101, fade.x), mix(c011, c111, fade.x), fade.y);\\n  return mix(bottom, top, fade.z);\\n}\\n\\nfn gradientAt(cell: vec3f) -> vec3f {\\n  return hash3(cell) * 2.0 - 1.0;\\n}\\n\\nexport fn perlin3(position: vec3f) -> f32 {\\n  let cell = floor(position);\\n  let local = fract(position);\\n  let fade = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);\\n  let d000 = dot(gradientAt(cell + vec3f(0.0, 0.0, 0.0)), local - vec3f(0.0, 0.0, 0.0));\\n  let d100 = dot(gradientAt(cell + vec3f(1.0, 0.0, 0.0)), local - vec3f(1.0, 0.0, 0.0));\\n  let d010 = dot(gradientAt(cell + vec3f(0.0, 1.0, 0.0)), local - vec3f(0.0, 1.0, 0.0));\\n  let d110 = dot(gradientAt(cell + vec3f(1.0, 1.0, 0.0)), local - vec3f(1.0, 1.0, 0.0));\\n  let d001 = dot(gradientAt(cell + vec3f(0.0, 0.0, 1.0)), local - vec3f(0.0, 0.0, 1.0));\\n  let d101 = dot(gradientAt(cell + vec3f(1.0, 0.0, 1.0)), local - vec3f(1.0, 0.0, 1.0));\\n  let d011 = dot(gradientAt(cell + vec3f(0.0, 1.0, 1.0)), local - vec3f(0.0, 1.0, 1.0));\\n  let d111 = dot(gradientAt(cell + vec3f(1.0, 1.0, 1.0)), local - vec3f(1.0, 1.0, 1.0));\\n  let bottom = mix(mix(d000, d100, fade.x), mix(d010, d110, fade.x), fade.y);\\n  let top = mix(mix(d001, d101, fade.x), mix(d011, d111, fade.x), fade.y);\\n  return clamp(mix(bottom, top, fade.z) * 0.72 + 0.5, 0.0, 1.0);\\n}\\n\\nconst octaveRotation: mat3x3f = mat3x3f(\\n  vec3f(0.0, 0.8, 0.6),\\n  vec3f(-0.8, 0.36, -0.48),\\n  vec3f(0.6, -0.48, 0.64),\\n);\\n\\nexport fn fbm3(position: vec3f, octaves: u32) -> f32 {\\n  var total = 0.0;\\n  var amplitude = 0.5;\\n  var sample = position;\\n  var normalization = 0.0;\\n  for (var i = 0u; i < octaves; i++) {\\n    total += perlin3(sample) * amplitude;\\n    normalization += amplitude;\\n    amplitude *= 0.5;\\n    sample = octaveRotation * sample * 2.03 + vec3f(11.5, 5.2, 7.8);\\n  }\\n  return total / max(normalization, 1e-5);\\n}\\n\\nexport fn turbulence3(position: vec3f, octaves: u32) -> f32 {\\n  var total = 0.0;\\n  var amplitude = 0.5;\\n  var sample = position;\\n  var normalization = 0.0;\\n  for (var i = 0u; i < octaves; i++) {\\n    total += abs(perlin3(sample) * 2.0 - 1.0) * amplitude;\\n    normalization += amplitude;\\n    amplitude *= 0.55;\\n    sample = octaveRotation * sample * 2.13 + vec3f(11.5, 5.2, 7.8);\\n  }\\n  return total / max(normalization, 1e-5);\\n}\\n\\nexport fn blackbody(t: f32) -> vec3f {\\n  let x = clamp(t, 0.0, 1.0);\\n  let ember = mix(vec3f(0.0, 0.0, 0.0), vec3f(0.45, 0.015, 0.0), smoothstep(0.0, 0.30, x));\\n  let red = mix(ember, vec3f(1.0, 0.16, 0.01), smoothstep(0.28, 0.55, x));\\n  let orange = mix(red, vec3f(1.0, 0.42, 0.03), smoothstep(0.52, 0.78, x));\\n  return mix(orange, vec3f(1.0, 0.85, 0.45), smoothstep(0.75, 1.0, x));\\n}\\n\\nfn lavaDomain(position: vec3f, t: f32) -> vec3f {\\n  let drift = vec3f(0.05, 0.012, 0.028) * t;\\n  let q = vec3f(\\n    fbm3(position * 1.1 + drift, 3u),\\n    fbm3(position * 1.1 + vec3f(5.2, 1.3, 2.8) + drift * 0.6, 3u),\\n    fbm3(position * 1.1 + vec3f(1.7, 9.2, 3.1), 3u),\\n  );\\n  return position + (q - 0.5) * 0.9;\\n}\\n\\nfn plateEdge(position: vec3f) -> f32 {\\n  let sample = voronoi3d(position);\\n  return sample.f2 - sample.f1;\\n}\\n\\nexport fn meltSkin(position: vec3f, t: f32) -> f32 {\\n  let domain = lavaDomain(position, t);\\n  // Directional warp driven by perlin fbm (the tutorial's warp stage).\\n  let warpA = fbm3(domain * 0.8 + vec3f(4.7, 9.2, 1.3), 3u);\\n  let warpB = fbm3(domain * 0.8 + vec3f(11.0, 3.5, 7.7), 3u);\\n  let warped = domain + vec3f(warpA - 0.5, (warpB - warpA) * 0.5, warpB - 0.5) * 1.1;\\n  // Anisotropic streaks: long along the flow axis, fine across it.\\n  let streaksCoarse = fbm3(warped * vec3f(7.0, 1.8, 7.0), 4u);\\n  let streaksFine = fbm3(warped * vec3f(16.0, 3.5, 16.0) + vec3f(3.0, 21.0, 9.0), 3u);\\n  let skin = streaksCoarse * 0.72 + streaksFine * 0.28;\\n  // Soft remap: the viscous, merged look of slowly cooling rock.\\n  return smoothstep(0.38, 0.72, skin);\\n}\\n\\nexport fn lavaGlow(position: vec3f, t: f32) -> vec2f {\\n  let parts = glowParts(position, t);\\n  // Recombine exactly as the original single-function form did: the seeped\\n  // fringe joins the seep-independent heat, then the pulse, then the clamp.\\n  let grain = turbulence3(position * 19.0, 5u);\\n  let seep = smoothstep(0.62, 0.25, grain);\\n  let pulse = 0.9 + 0.1 * sin(t * 0.7 + parts.z * 6.2831853);\\n  return vec2f(clamp((parts.x + parts.w * seep) * pulse, 0.0, 1.0), parts.y);\\n}\\n\\nfn glowParts(position: vec3f, t: f32) -> vec4f {\\n  let domain = lavaDomain(position, t);\\n  // Fine wiggle so voronoi boundaries stop looking ruler-straight.\\n  let wiggle = domain + (vec3f(\\n    valueNoise3(domain * 6.0),\\n    valueNoise3(domain * 6.0 + 11.7),\\n    valueNoise3(domain * 6.0 + 23.3),\\n  ) - 0.5) * 0.22;\\n\\n  let primary = plateEdge(wiggle * 0.75);\\n  let secondary = plateEdge(wiggle * 1.9 + vec3f(7.1, 3.7, 1.9));\\n\\n  // Not every crack is active: many have cooled shut.\\n  let activity = 0.12 + 0.88 * smoothstep(0.35, 0.8, fbm3(domain * 0.7 + vec3f(0.0, 0.0, 0.02) * t, 3u));\\n\\n  // --- continuous melt: crack cores plus washes, laminar ---\\n  let coreWidth = 0.028 + 0.05 * fbm3(domain * 1.3 + vec3f(42.0, 13.0, 27.0), 3u);\\n  let core = smoothstep(coreWidth, 0.0, primary);\\n  let window = smoothstep(0.6, 0.78, fbm3(domain * 0.5, 4u));\\n  let flank = smoothstep(0.28, 0.04, primary) * smoothstep(0.53, 0.76, fbm3(domain * 1.1 + vec3f(17.0, 2.0, 12.0), 3u));\\n  let wash = clamp(window + flank * 0.9, 0.0, 1.0);\\n  let islands = smoothstep(0.42, 0.68, fbm3(domain * 2.1 + vec3f(6.0, 21.0, 9.0), 4u));\\n  let meltMask = clamp(core * (0.4 + 0.6 * activity) + wash * (1.0 - islands * 0.92), 0.0, 1.0);\\n\\n  // Contact rims burn white where fresh interior is exposed: at the outer\\n  // edges of washes and around the crust islands floating on them.\\n  let washRim = smoothstep(0.02, 0.2, wash) * smoothstep(0.75, 0.28, wash);\\n  let islandRim = islands * (1.0 - islands) * 4.0 * wash;\\n  let rim = clamp(washRim + islandRim * 0.6, 0.0, 1.0) * (0.4 + 0.6 * activity);\\n\\n  // The melt cools as a soft streaky skin: where the skin field fills in,\\n  // heat drops and the surface merges back toward rock; fresh rivulets stay\\n  // hot between the cooled bands. Crack cores are freshly torn and barely\\n  // skin over.\\n  let skin = meltSkin(position, t);\\n  let coreHeat = core * (0.4 + 0.6 * activity) * (1.0 - skin * 0.25);\\n  let washHeat = wash * (1.0 - islands * 0.92) * (1.0 - skin * 0.95);\\n  let meltHeat = clamp(coreHeat + washHeat, 0.0, 1.0) * (0.72 + 0.28 * activity) + rim * 0.55;\\n  // The fuller the cooled skin, the more the surface is rock again: carve\\n  // it out of the liquid mask so shading follows.\\n  let skinned = smoothstep(0.55, 0.9, skin) * wash * 0.9;\\n\\n  // --- fringe over solid crust ---\\n  // A wide thermal gradient eases the rock-to-melt transition: crust near\\n  // any melt sits on a broad dim-red base instead of jumping to black.\\n  let warmWide = clamp(smoothstep(0.32, 0.0, primary) * 0.8 + smoothstep(0.1, 0.6, wash), 0.0, 1.0);\\n  let warmFalloff = warmWide * warmWide;\\n  let fine = smoothstep(0.035, 0.0, secondary) * 0.4 * activity * activity;\\n  let halo = smoothstep(0.38, 0.0, primary) * 0.22 * (0.3 + 0.7 * activity);\\n  let creviceFine = smoothstep(0.52, 0.24, fbm3(position * 13.0, 4u));\\n  let creviceCoarse = smoothstep(0.48, 0.28, fbm3(position * 5.5 + vec3f(3.0, 9.0, 1.0), 3u)) * 0.6;\\n  let crevice = max(creviceFine, creviceCoarse);\\n  let embers = crevice * warmWide * (0.25 + 0.75 * activity) * 0.7;\\n  // Same grain register as microDetail, so the seep sits in the crevices of\\n  // the micro normals you actually see.\\n  let glowBase = warmFalloff * 0.15;\\n  let heatSansSeep = meltHeat + glowBase * (1.0 - meltMask);\\n  let fringeSeepable = (fine + halo + embers) * (1.0 - meltMask);\\n\\n  let phase = fbm3(domain, 2u);\\n  return vec4f(heatSansSeep, clamp(meltMask - skinned + rim * 0.5, 0.0, 1.0), phase, fringeSeepable);\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let p = vec3f(uv * vec2f(4.2, 2.4) + vec2f(u.prog * 0.8, 0.0), 0.35);\\n  let glow = lavaGlow(p, u.time * 0.5 + u.prog * 2.0);\\n  let heat: f32 = glow.x;\\n  let melt: f32 = glow.y;\\n  var col = vec3f(0.008, 0.010, 0.018) + vec3f(0.014, 0.015, 0.022) * melt;\\n  let burn: f32 = pow(clamp(heat, 0.0, 1.2), 1.7);\\n  col += blackbody(clamp(heat, 0.0, 1.0)) * burn * 0.85;\\n  let vig = smoothstep(1.25, 0.45, length((uv - vec2f(0.5, 0.42)) * vec2f(1.15, 1.0)));\\n  col *= 0.35 + 0.65 * vig;\\n  return vec4f(col, 1.0);\\n}\\n", "lava_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct U { float time; float prog; vec2 res; vec2 center; };\\nstruct VoronoiSample3 { float f1; float f2; ivec3 cell; };\\nuniform U u;\\nuint hashU32(uint value);\\nuvec2 pcg2d(uvec2 value);\\nuvec3 pcg3d(uvec3 value);\\nfloat unitFloat(uint hash);\\nvec3 hash3(vec3 seed);\\nVoronoiSample3 voronoi3d(vec3 position);\\nfloat valueNoise3(vec3 position);\\nvec3 gradientAt(vec3 cell);\\nfloat perlin3(vec3 position);\\nfloat fbm3(vec3 position, uint octaves);\\nfloat turbulence3(vec3 position, uint octaves);\\nvec3 blackbody(float t);\\nvec3 lavaDomain(vec3 position, float t);\\nfloat plateEdge(vec3 position);\\nfloat meltSkin(vec3 position, float t);\\nvec2 lavaGlow(vec3 position, float t);\\nvec4 glowParts(vec3 position, float t);\\nvec4 fs_main_impl(vec2 uv);\\nuint hashU32(uint value) {\\n  uint hashed = value;\\n  hashed = (hashed ^ (hashed >> 16u)) * 0x7feb352du;\\n  hashed = (hashed ^ (hashed >> 15u)) * 0x846ca68bu;\\n  hashed = hashed ^ (hashed >> 16u);\\n  return hashed;\\n}\\nuvec2 pcg2d(uvec2 value) {\\n  uvec2 hashed = value * 1664525u + 1013904223u;\\n  hashed.x = hashed.x + hashed.y * 1664525u;\\n  hashed.y = hashed.y + hashed.x * 1664525u;\\n  hashed = hashed ^ (hashed >> uvec2(16u));\\n  hashed.x = hashed.x + hashed.y * 1664525u;\\n  hashed.y = hashed.y + hashed.x * 1664525u;\\n  hashed = hashed ^ (hashed >> uvec2(16u));\\n  return hashed;\\n}\\nuvec3 pcg3d(uvec3 value) {\\n  uvec3 hashed = value * 1664525u + 1013904223u;\\n  hashed.x = hashed.x + hashed.y * hashed.z;\\n  hashed.y = hashed.y + hashed.z * hashed.x;\\n  hashed.z = hashed.z + hashed.x * hashed.y;\\n  hashed = hashed ^ (hashed >> uvec3(16u));\\n  hashed.x = hashed.x + hashed.y * hashed.z;\\n  hashed.y = hashed.y + hashed.z * hashed.x;\\n  hashed.z = hashed.z + hashed.x * hashed.y;\\n  hashed = hashed ^ (hashed >> uvec3(16u));\\n  return hashed;\\n}\\nfloat unitFloat(uint hash) {\\n  return float(hash >> 8u) * (1.0 / 16777216.0);\\n}\\nvec3 hash3(vec3 seed) {\\n  uvec3 hashed = pcg3d(uvec3(floatBitsToUint(seed.x), floatBitsToUint(seed.y), floatBitsToUint(seed.z)));\\n  return vec3(unitFloat(hashed.x), unitFloat(hashed.y), unitFloat(hashed.z));\\n}\\nVoronoiSample3 voronoi3d(vec3 position) {\\n  ivec3 baseCell = ivec3(floor(position));\\n  float nearestDistance = 1.0e20;\\n  float secondDistance = 1.0e20;\\n  ivec3 nearestCell = baseCell;\\n  for (int z = -1; z <= 1; z = z + 1) {\\n    for (int y = -1; y <= 1; y = y + 1) {\\n      for (int x = -1; x <= 1; x = x + 1) {\\n        ivec3 cell = baseCell + ivec3(x, y, z);\\n        uvec3 hashed = pcg3d(uvec3(cell));\\n        vec3 feature = vec3(float(cell.x), float(cell.y), float(cell.z)) + vec3(unitFloat(hashed.x), unitFloat(hashed.y), unitFloat(hashed.z));\\n        float distance = length(feature - position);\\n        if (distance < nearestDistance) {\\n          secondDistance = nearestDistance;\\n          nearestDistance = distance;\\n          nearestCell = cell;\\n        } else if (distance < secondDistance) {\\n          secondDistance = distance;\\n        }\\n      }\\n    }\\n  }\\n  return VoronoiSample3(nearestDistance, secondDistance, nearestCell);\\n}\\nfloat valueNoise3(vec3 position) {\\n  vec3 cell = floor(position);\\n  vec3 local = fract(position);\\n  vec3 fade = local * local * (3.0 - 2.0 * local);\\n  float c000 = hash3(cell + vec3(0.0, 0.0, 0.0)).x;\\n  float c100 = hash3(cell + vec3(1.0, 0.0, 0.0)).x;\\n  float c010 = hash3(cell + vec3(0.0, 1.0, 0.0)).x;\\n  float c110 = hash3(cell + vec3(1.0, 1.0, 0.0)).x;\\n  float c001 = hash3(cell + vec3(0.0, 0.0, 1.0)).x;\\n  float c101 = hash3(cell + vec3(1.0, 0.0, 1.0)).x;\\n  float c011 = hash3(cell + vec3(0.0, 1.0, 1.0)).x;\\n  float c111 = hash3(cell + vec3(1.0, 1.0, 1.0)).x;\\n  float bottom = mix(mix(c000, c100, fade.x), mix(c010, c110, fade.x), fade.y);\\n  float top = mix(mix(c001, c101, fade.x), mix(c011, c111, fade.x), fade.y);\\n  return mix(bottom, top, fade.z);\\n}\\nvec3 gradientAt(vec3 cell) {\\n  return hash3(cell) * 2.0 - 1.0;\\n}\\nfloat perlin3(vec3 position) {\\n  vec3 cell = floor(position);\\n  vec3 local = fract(position);\\n  vec3 fade = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);\\n  float d000 = dot(gradientAt(cell + vec3(0.0, 0.0, 0.0)), local - vec3(0.0, 0.0, 0.0));\\n  float d100 = dot(gradientAt(cell + vec3(1.0, 0.0, 0.0)), local - vec3(1.0, 0.0, 0.0));\\n  float d010 = dot(gradientAt(cell + vec3(0.0, 1.0, 0.0)), local - vec3(0.0, 1.0, 0.0));\\n  float d110 = dot(gradientAt(cell + vec3(1.0, 1.0, 0.0)), local - vec3(1.0, 1.0, 0.0));\\n  float d001 = dot(gradientAt(cell + vec3(0.0, 0.0, 1.0)), local - vec3(0.0, 0.0, 1.0));\\n  float d101 = dot(gradientAt(cell + vec3(1.0, 0.0, 1.0)), local - vec3(1.0, 0.0, 1.0));\\n  float d011 = dot(gradientAt(cell + vec3(0.0, 1.0, 1.0)), local - vec3(0.0, 1.0, 1.0));\\n  float d111 = dot(gradientAt(cell + vec3(1.0, 1.0, 1.0)), local - vec3(1.0, 1.0, 1.0));\\n  float bottom = mix(mix(d000, d100, fade.x), mix(d010, d110, fade.x), fade.y);\\n  float top = mix(mix(d001, d101, fade.x), mix(d011, d111, fade.x), fade.y);\\n  return clamp(mix(bottom, top, fade.z) * 0.72 + 0.5, 0.0, 1.0);\\n}\\nconst mat3 octaveRotation = mat3( vec3(0.0, 0.8, 0.6), vec3(-0.8, 0.36, -0.48), vec3(0.6, -0.48, 0.64));\\nfloat fbm3(vec3 position, uint octaves) {\\n  float total = 0.0;\\n  float amplitude = 0.5;\\n  vec3 smp = position;\\n  float normalization = 0.0;\\n  for (uint i = 0u; i < octaves; i++) {\\n    total += perlin3(smp) * amplitude;\\n    normalization += amplitude;\\n    amplitude *= 0.5;\\n    smp = octaveRotation * smp * 2.03 + vec3(11.5, 5.2, 7.8);\\n  }\\n  return total / max(normalization, 1e-5);\\n}\\nfloat turbulence3(vec3 position, uint octaves) {\\n  float total = 0.0;\\n  float amplitude = 0.5;\\n  vec3 smp = position;\\n  float normalization = 0.0;\\n  for (uint i = 0u; i < octaves; i++) {\\n    total += abs(perlin3(smp) * 2.0 - 1.0) * amplitude;\\n    normalization += amplitude;\\n    amplitude *= 0.55;\\n    smp = octaveRotation * smp * 2.13 + vec3(11.5, 5.2, 7.8);\\n  }\\n  return total / max(normalization, 1e-5);\\n}\\nvec3 blackbody(float t) {\\n  float x = clamp(t, 0.0, 1.0);\\n  vec3 ember = mix(vec3(0.0, 0.0, 0.0), vec3(0.45, 0.015, 0.0), smoothstep(0.0, 0.30, x));\\n  vec3 red = mix(ember, vec3(1.0, 0.16, 0.01), smoothstep(0.28, 0.55, x));\\n  vec3 orange = mix(red, vec3(1.0, 0.42, 0.03), smoothstep(0.52, 0.78, x));\\n  return mix(orange, vec3(1.0, 0.85, 0.45), smoothstep(0.75, 1.0, x));\\n}\\nvec3 lavaDomain(vec3 position, float t) {\\n  vec3 drift = vec3(0.05, 0.012, 0.028) * t;\\n  vec3 q = vec3( fbm3(position * 1.1 + drift, 3u), fbm3(position * 1.1 + vec3(5.2, 1.3, 2.8) + drift * 0.6, 3u), fbm3(position * 1.1 + vec3(1.7, 9.2, 3.1), 3u));\\n  return position + (q - 0.5) * 0.9;\\n}\\nfloat plateEdge(vec3 position) {\\n  VoronoiSample3 smp = voronoi3d(position);\\n  return smp.f2 - smp.f1;\\n}\\nfloat meltSkin(vec3 position, float t) {\\n  vec3 domain = lavaDomain(position, t);\\n  float warpA = fbm3(domain * 0.8 + vec3(4.7, 9.2, 1.3), 3u);\\n  float warpB = fbm3(domain * 0.8 + vec3(11.0, 3.5, 7.7), 3u);\\n  vec3 warped = domain + vec3(warpA - 0.5, (warpB - warpA) * 0.5, warpB - 0.5) * 1.1;\\n  float streaksCoarse = fbm3(warped * vec3(7.0, 1.8, 7.0), 4u);\\n  float streaksFine = fbm3(warped * vec3(16.0, 3.5, 16.0) + vec3(3.0, 21.0, 9.0), 3u);\\n  float skin = streaksCoarse * 0.72 + streaksFine * 0.28;\\n  return smoothstep(0.38, 0.72, skin);\\n}\\nvec2 lavaGlow(vec3 position, float t) {\\n  vec4 parts = glowParts(position, t);\\n  float grain = turbulence3(position * 19.0, 5u);\\n  float seep = smoothstep(0.62, 0.25, grain);\\n  float pulse = 0.9 + 0.1 * sin(t * 0.7 + parts.z * 6.2831853);\\n  return vec2(clamp((parts.x + parts.w * seep) * pulse, 0.0, 1.0), parts.y);\\n}\\nvec4 glowParts(vec3 position, float t) {\\n  vec3 domain = lavaDomain(position, t);\\n  vec3 wiggle = domain + (vec3( valueNoise3(domain * 6.0), valueNoise3(domain * 6.0 + 11.7), valueNoise3(domain * 6.0 + 23.3)) - 0.5) * 0.22;\\n  float primary = plateEdge(wiggle * 0.75);\\n  float secondary = plateEdge(wiggle * 1.9 + vec3(7.1, 3.7, 1.9));\\n  float activity = 0.12 + 0.88 * smoothstep(0.35, 0.8, fbm3(domain * 0.7 + vec3(0.0, 0.0, 0.02) * t, 3u));\\n  float coreWidth = 0.028 + 0.05 * fbm3(domain * 1.3 + vec3(42.0, 13.0, 27.0), 3u);\\n  float core = smoothstep(coreWidth, 0.0, primary);\\n  float window = smoothstep(0.6, 0.78, fbm3(domain * 0.5, 4u));\\n  float flank = smoothstep(0.28, 0.04, primary) * smoothstep(0.53, 0.76, fbm3(domain * 1.1 + vec3(17.0, 2.0, 12.0), 3u));\\n  float wash = clamp(window + flank * 0.9, 0.0, 1.0);\\n  float islands = smoothstep(0.42, 0.68, fbm3(domain * 2.1 + vec3(6.0, 21.0, 9.0), 4u));\\n  float meltMask = clamp(core * (0.4 + 0.6 * activity) + wash * (1.0 - islands * 0.92), 0.0, 1.0);\\n  float washRim = smoothstep(0.02, 0.2, wash) * smoothstep(0.75, 0.28, wash);\\n  float islandRim = islands * (1.0 - islands) * 4.0 * wash;\\n  float rim = clamp(washRim + islandRim * 0.6, 0.0, 1.0) * (0.4 + 0.6 * activity);\\n  float skin = meltSkin(position, t);\\n  float coreHeat = core * (0.4 + 0.6 * activity) * (1.0 - skin * 0.25);\\n  float washHeat = wash * (1.0 - islands * 0.92) * (1.0 - skin * 0.95);\\n  float meltHeat = clamp(coreHeat + washHeat, 0.0, 1.0) * (0.72 + 0.28 * activity) + rim * 0.55;\\n  float skinned = smoothstep(0.55, 0.9, skin) * wash * 0.9;\\n  float warmWide = clamp(smoothstep(0.32, 0.0, primary) * 0.8 + smoothstep(0.1, 0.6, wash), 0.0, 1.0);\\n  float warmFalloff = warmWide * warmWide;\\n  float fine = smoothstep(0.035, 0.0, secondary) * 0.4 * activity * activity;\\n  float halo = smoothstep(0.38, 0.0, primary) * 0.22 * (0.3 + 0.7 * activity);\\n  float creviceFine = smoothstep(0.52, 0.24, fbm3(position * 13.0, 4u));\\n  float creviceCoarse = smoothstep(0.48, 0.28, fbm3(position * 5.5 + vec3(3.0, 9.0, 1.0), 3u)) * 0.6;\\n  float crevice = max(creviceFine, creviceCoarse);\\n  float embers = crevice * warmWide * (0.25 + 0.75 * activity) * 0.7;\\n  float glowBase = warmFalloff * 0.15;\\n  float heatSansSeep = meltHeat + glowBase * (1.0 - meltMask);\\n  float fringeSeepable = (fine + halo + embers) * (1.0 - meltMask);\\n  float phase = fbm3(domain, 2u);\\n  return vec4(heatSansSeep, clamp(meltMask - skinned + rim * 0.5, 0.0, 1.0), phase, fringeSeepable);\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 p = vec3(uv * vec2(4.2, 2.4) + vec2(u.prog * 0.8, 0.0), 0.35);\\n  vec2 glow = lavaGlow(p, u.time * 0.5 + u.prog * 2.0);\\n  float heat = glow.x;\\n  float melt = glow.y;\\n  vec3 col = vec3(0.008, 0.010, 0.018) + vec3(0.014, 0.015, 0.022) * melt;\\n  float burn = pow(clamp(heat, 0.0, 1.2), 1.7);\\n  col += blackbody(clamp(heat, 0.0, 1.0)) * burn * 0.85;\\n  float vig = smoothstep(1.25, 0.45, length((uv - vec2(0.5, 0.42)) * vec2(1.15, 1.0)));\\n  col *= 0.35 + 0.65 * vig;\\n  return vec4(col, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }", "grating_wgsl": "struct U { time: f32, prog: f32, res: vec2f, center: vec2f }\\n@group(0) @binding(0) var<uniform> u: U;\\n\\nfn wavelengthColor(wavelength: f32) -> vec3f {\\n  let response = (vec3f(wavelength) - vec3f(0.610, 0.545, 0.460)) / vec3f(0.045, 0.038, 0.032);\\n  let visible = smoothstep(0.380, 0.410, wavelength) * (1.0 - smoothstep(0.700, 0.780, wavelength));\\n  return exp(-0.5 * response * response) * visible;\\n}\\n\\nfn diffraction(across: vec2f, lightAndView: vec2f, spacing: f32) -> vec3f {\\n  let pathDifference = spacing * abs(dot(lightAndView, across));\\n  let along = dot(lightAndView, vec2f(-across.y, across.x));\\n  // Finite, imperfect groove patches broaden the directional reflection.\\n  let envelope = exp(-along * along / 0.36);\\n  var reflected = vec3f(0);\\n  for (var order = 1; order <= 3; order++) {\\n    let m = f32(order);\\n    reflected += wavelengthColor(pathDifference / m) / (m * m);\\n  }\\n  return reflected * envelope;\\n}\\n\\nfn pearlColor(phase: f32) -> vec3f {\\n  return vec3f(0.55, 0.52, 0.64) + vec3f(0.43, 0.40, 0.34)\\n    * cos(6.2831853 * (phase + vec3f(0.05, 0.38, 0.63)));\\n}\\n\\nfn etchedPhase(p: vec2f) -> f32 {\\n  // Warp the surface before tracing contours, so their spacing flows in soft waves.\\n  let warp = vec2f(\\n    sin(p.y * 7.0 + sin(p.x * 4.0)) * 0.085,\\n    sin(p.x * 6.0 - p.y * 3.0) * 0.07\\n  );\\n  let q = p + warp - vec2f(0.13, 0.08);\\n  let radius = length(q * vec2f(1.0, 0.76));\\n  return radius * 142.0 + sin(atan2(q.y, q.x) * 3.0 + radius * 8.0) * 1.7;\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let p = (uv - vec2f(0.5)) * vec2f(u.res.x / max(u.res.y, 1.0), 1.0) * 2.2;\\n  let phase: f32 = etchedPhase(p * 1.4);\\n  let across = normalize(vec2f(sin(p.y * 7.0 + sin(p.x * 4.0)), cos(p.x * 6.0 - p.y * 3.0)) + vec2f(0.001, 0.0));\\n  let lightPos = vec2f(mix(-0.9, 0.9, u.prog), 0.35);\\n  let delta = p - lightPos;\\n  let spotlight: f32 = exp(-dot(delta * vec2f(1.05, 0.72), delta * vec2f(1.05, 0.72)) * 2.6);\\n  let lightAndView = vec2f(0.6, 0.8) - delta * 0.7;\\n  let dif = diffraction(across, lightAndView, 1.65);\\n  let pearl = pearlColor(dot(lightAndView, vec2f(0.48, -0.32)) + p.y * 0.32 + phase * 0.003);\\n  var col = vec3f(0.045, 0.050, 0.062);\\n  col += pearl * spotlight * 0.30 * (0.25 + u.prog);\\n  col += dif * spotlight * 0.55 * (0.30 + u.prog * 0.90);\\n  col += vec3f(0.10, 0.11, 0.13) * pow(1.0 - abs(sin(phase)), 8.0) * 0.40;\\n  return vec4f(col, 1.0);\\n}\\n", "grating_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct U { float time; float prog; vec2 res; vec2 center; };\\nuniform U u;\\nvec3 wavelengthColor(float wavelength);\\nvec3 diffraction(vec2 across, vec2 lightAndView, float spacing);\\nvec3 pearlColor(float phase);\\nfloat etchedPhase(vec2 p);\\nvec4 fs_main_impl(vec2 uv);\\nvec3 wavelengthColor(float wavelength) {\\n  vec3 response = (vec3(wavelength) - vec3(0.610, 0.545, 0.460)) / vec3(0.045, 0.038, 0.032);\\n  float visible = smoothstep(0.380, 0.410, wavelength) * (1.0 - smoothstep(0.700, 0.780, wavelength));\\n  return exp(-0.5 * response * response) * visible;\\n}\\nvec3 diffraction(vec2 across, vec2 lightAndView, float spacing) {\\n  float pathDifference = spacing * abs(dot(lightAndView, across));\\n  float along = dot(lightAndView, vec2(-across.y, across.x));\\n  float envelope = exp(-along * along / 0.36);\\n  vec3 reflected = vec3(0);\\n  for (int order = 1; order <= 3; order++) {\\n    float m = float(order);\\n    reflected += wavelengthColor(pathDifference / m) / (m * m);\\n  }\\n  return reflected * envelope;\\n}\\nvec3 pearlColor(float phase) {\\n  return vec3(0.55, 0.52, 0.64) + vec3(0.43, 0.40, 0.34)\\n    * cos(6.2831853 * (phase + vec3(0.05, 0.38, 0.63)));\\n}\\nfloat etchedPhase(vec2 p) {\\n  vec2 warp = vec2( sin(p.y * 7.0 + sin(p.x * 4.0)) * 0.085, sin(p.x * 6.0 - p.y * 3.0) * 0.07 );\\n  vec2 q = p + warp - vec2(0.13, 0.08);\\n  float radius = length(q * vec2(1.0, 0.76));\\n  return radius * 142.0 + sin(atan(q.y, q.x) * 3.0 + radius * 8.0) * 1.7;\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  vec2 p = (uv - vec2(0.5)) * vec2(u.res.x / max(u.res.y, 1.0), 1.0) * 2.2;\\n  float phase = etchedPhase(p * 1.4);\\n  vec2 across = normalize(vec2(sin(p.y * 7.0 + sin(p.x * 4.0)), cos(p.x * 6.0 - p.y * 3.0)) + vec2(0.001, 0.0));\\n  vec2 lightPos = vec2(mix(-0.9, 0.9, u.prog), 0.35);\\n  vec2 delta = p - lightPos;\\n  float spotlight = exp(-dot(delta * vec2(1.05, 0.72), delta * vec2(1.05, 0.72)) * 2.6);\\n  vec2 lightAndView = vec2(0.6, 0.8) - delta * 0.7;\\n  vec3 dif = diffraction(across, lightAndView, 1.65);\\n  vec3 pearl = pearlColor(dot(lightAndView, vec2(0.48, -0.32)) + p.y * 0.32 + phase * 0.003);\\n  vec3 col = vec3(0.045, 0.050, 0.062);\\n  col += pearl * spotlight * 0.30 * (0.25 + u.prog);\\n  col += dif * spotlight * 0.55 * (0.30 + u.prog * 0.90);\\n  col += vec3(0.10, 0.11, 0.13) * pow(1.0 - abs(sin(phase)), 8.0) * 0.40;\\n  return vec4(col, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }"};
+var S = {\"hole_scene_wgsl\": \"struct Params {\\n  resolution: vec2f,\\n  pointer: vec2f,\\n  time: f32,\\n}\\n\\n@group(0) @binding(0) var<uniform> params: Params;\\n\\nconst PI: f32 = 3.14159265359;\\nconst HORIZON: f32 = 1.0;\\nconst ISCO: f32 = 3.0;\\nconst DISK_OUTER: f32 = 9.5;\\n\\nfn hash21(p: vec2f) -> f32 {\\n  var q = fract(p * vec2f(123.34, 456.21));\\n  q += vec2f(dot(q, q + vec2f(45.32)));\\n  return fract(q.x * q.y);\\n}\\n\\nfn noise(p: vec2f) -> f32 {\\n  let i = floor(p);\\n  let f = fract(p);\\n  let u = f * f * (3.0 - 2.0 * f);\\n  return mix(mix(hash21(i), hash21(i + vec2f(1.0, 0.0)), u.x),\\n             mix(hash21(i + vec2f(0.0, 1.0)), hash21(i + vec2f(1.0, 1.0)), u.x), u.y);\\n}\\n\\nfn fbm(p0: vec2f) -> f32 {\\n  var p = p0;\\n  var value = 0.0;\\n  var amplitude = 0.5;\\n  for (var i = 0; i < 4; i++) {\\n    value += amplitude * noise(p);\\n    p = mat2x2f(1.6, 1.2, -1.2, 1.6) * p;\\n    amplitude *= 0.5;\\n  }\\n  return value;\\n}\\n\\nfn geodesicAcceleration(position: vec3f, velocity: vec3f) -> vec3f {\\n  let r2 = dot(position, position);\\n  let angularMomentum = cross(position, velocity);\\n  let h2 = dot(angularMomentum, angularMomentum);\\n  return -1.5 * h2 * position / (r2 * r2 * sqrt(r2));\\n}\\n\\nfn starField(direction: vec3f) -> vec3f {\\n  let d = normalize(direction);\\n  let spherical = vec2f(atan2(d.z, d.x) / (2.0 * PI), asin(clamp(d.y, -1.0, 1.0)) / PI);\\n  let grid = spherical * vec2f(720.0, 360.0);\\n  let cell = floor(grid);\\n  let local = fract(grid) - 0.5;\\n  let seed = hash21(cell);\\n  let radius = mix(0.02, 0.07, seed * seed);\\n  let point = smoothstep(radius, 0.0, length(local)) * step(0.986, seed);\\n  let glow = smoothstep(radius * 4.0, 0.0, length(local)) * step(0.997, seed) * 0.35;\\n  let temperature = hash21(cell + vec2f(17.0, 29.0));\\n  let tint = mix(vec3f(0.48, 0.65, 1.0), vec3f(1.0, 0.72, 0.42), temperature);\\n  return tint * (point * (1.5 + seed * 3.0) + glow);\\n}\\n\\nfn volumeSample(point: vec3f, rayVelocity: vec3f) -> vec4f {\\n  let radius = length(point.xz);\\n  let height = abs(point.y);\\n  if (radius <= ISCO || radius >= DISK_OUTER || height > 0.42) { return vec4f(0.0); }\\n\\n  // Rotated Cartesian turbulence avoids a polar branch-cut seam.\\n  let omega = 0.42 / pow(radius, 1.5);\\n  let swirl = 2.2 * log(radius);\\n  let ang = params.time * omega + swirl;\\n  let c = cos(ang);\\n  let s = sin(ang);\\n  let rc = vec2f(c * point.x - s * point.z, s * point.x + c * point.z);\\n  let broad = fbm(rc * 0.9 + vec2f(0.0, params.time * 0.02));\\n  let detail = fbm(rc * 2.6 + broad * 1.5);\\n  let rings = 0.5 + 0.5 * sin(radius * 8.5 + broad * 6.0);\\n  let clumps = smoothstep(0.26, 0.84, broad * 0.72 + detail * 0.46 + rings * 0.22);\\n\\n  let thickness = mix(0.05, 0.24, smoothstep(ISCO, DISK_OUTER, radius));\\n  let vertical = exp(-pow(height / thickness, 2.0) * 3.4);\\n  let innerFade = smoothstep(ISCO, ISCO + 0.45, radius);\\n  let outerFade = 1.0 - smoothstep(DISK_OUTER - 2.4, DISK_OUTER, radius);\\n  let radial = (DISK_OUTER - radius) / (DISK_OUTER - ISCO);\\n  let radialFalloff = pow(radial, 0.36);\\n  let density = vertical * innerFade * outerFade * radialFalloff * clumps;\\n\\n  let heat = pow(radial, 1.35);\\n  var thermal = mix(vec3f(0.55, 0.14, 0.03), vec3f(1.0, 0.55, 0.16), smoothstep(0.05, 0.55, heat));\\n  thermal = mix(thermal, vec3f(1.0, 0.94, 0.82), pow(heat, 2.4));\\n\\n  let tangent = normalize(vec3f(-point.z, 0.0, point.x));\\n  let orbitalSpeed = min(0.64, 0.94 / sqrt(max(radius - HORIZON, 0.25)));\\n  let towardObserver = dot(tangent, -normalize(rayVelocity));\\n  // Gentle Doppler beaming keeps the threshold bloom nearly symmetric.\\n  let doppler = pow(clamp(1.0 / (1.0 - orbitalSpeed * towardObserver), 0.72, 1.55), 1.5);\\n  let gravitationalRedshift = sqrt(1.0 - HORIZON / radius);\\n  let emission = thermal * density * doppler * gravitationalRedshift * 9.5;\\n  return vec4f(emission, density * 2.1);\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let aspect = params.resolution.x / params.resolution.y;\\n  let screen = (uv * 2.0 - 1.0) * vec2f(aspect, 1.0);\\n\\n  let yaw = params.pointer.x;\\n  let pitch = clamp(params.pointer.y, -1.319, 1.319);\\n  let orbitRadius = 21.0;\\n  let cameraPosition = vec3f(\\n    sin(yaw) * cos(pitch) * orbitRadius,\\n    sin(pitch) * orbitRadius,\\n    cos(yaw) * cos(pitch) * orbitRadius,\\n  );\\n  let forward = normalize(-cameraPosition);\\n  let right = normalize(cross(forward, vec3f(0.0, 1.0, 0.0)));\\n  let up = cross(right, forward);\\n\\n  var position = cameraPosition;\\n  var velocity = normalize(forward * 1.72 + right * screen.x + up * screen.y);\\n  var accumulated = vec3f(0.0);\\n  var transmittance = 1.0;\\n  var escaped = false;\\n\\n  for (var stepIndex = 0; stepIndex < 256; stepIndex++) {\\n    let radius = length(position);\\n    if (radius < HORIZON * 1.015) { break; }\\n    if (radius > 24.0 && stepIndex > 24 && dot(position, velocity) > 0.0) {\\n      escaped = true; break;\\n    }\\n\\n    // Step finer near the horizon where the geodesic curves hardest.\\n    var stepSize = clamp((radius - HORIZON) * 0.07, 0.016, 0.24);\\n\\n    // Cap steps near the thin disk so rays cannot skip its slab.\\n    let rxz = length(position.xz);\\n    if (rxz > ISCO - 0.6 && rxz < DISK_OUTER + 0.6) {\\n      let slab = mix(0.05, 0.24, smoothstep(ISCO, DISK_OUTER, rxz));\\n      let vy = max(abs(velocity.y), 0.001);\\n      let band = slab * 3.0;\\n      let ay = abs(position.y);\\n      if (ay < band) {\\n        stepSize = min(stepSize, (slab * 0.4) / vy);\\n      } else if (position.y * velocity.y < 0.0) {\\n        stepSize = min(stepSize, (ay - band) / vy);\\n      }\\n      stepSize = max(stepSize, 0.004);\\n    }\\n\\n    let previousPosition = position;\\n\\n    let acceleration0 = geodesicAcceleration(position, velocity);\\n    velocity += acceleration0 * (0.5 * stepSize);\\n    position += velocity * stepSize;\\n    let acceleration1 = geodesicAcceleration(position, velocity);\\n    velocity += acceleration1 * (0.5 * stepSize);\\n    velocity = normalize(velocity);\\n\\n    let samplePoint = mix(previousPosition, position, 0.5);\\n    let volume = volumeSample(samplePoint, velocity);\\n    if (volume.a > 0.0001 && transmittance > 0.008) {\\n      let opticalDepth = volume.a * stepSize;\\n      let absorbed = 1.0 - exp(-opticalDepth);\\n      accumulated += volume.rgb * transmittance * absorbed / max(volume.a, 0.001);\\n      transmittance *= exp(-opticalDepth);\\n    }\\n  }\\n\\n  if (escaped) { accumulated += starField(velocity) * transmittance; }\\n\\n  // Linear HDR output; tone mapping and bloom happen in the post pipeline.\\n  return vec4f(accumulated, 1.0);\\n}\\n\", \"hole_scene_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Params { vec2 resolution; vec2 pointer; float time; };\\nuniform Params params;\\nconst float PI = 3.14159265359;\\nconst float HORIZON = 1.0;\\nconst float ISCO = 3.0;\\nconst float DISK_OUTER = 9.5;\\nfloat hash21(vec2 p);\\nfloat noise(vec2 p);\\nfloat fbm(vec2 p0);\\nvec3 geodesicAcceleration(vec3 position, vec3 velocity);\\nvec3 starField(vec3 direction);\\nvec4 volumeSample(vec3 point, vec3 rayVelocity);\\nvec4 fs_main_impl(vec2 uv);\\nfloat hash21(vec2 p) {\\n  vec2 q = fract(p * vec2(123.34, 456.21));\\n  q += vec2(dot(q, q + vec2(45.32)));\\n  return fract(q.x * q.y);\\n}\\nfloat noise(vec2 p) {\\n  vec2 i = floor(p);\\n  vec2 f = fract(p);\\n  vec2 u = f * f * (3.0 - 2.0 * f);\\n  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);\\n}\\nfloat fbm(vec2 p0) {\\n  vec2 p = p0;\\n  float value = 0.0;\\n  float amplitude = 0.5;\\n  for (int i = 0; i < 4; i++) {\\n    value += amplitude * noise(p);\\n    p = mat2(1.6, 1.2, -1.2, 1.6) * p;\\n    amplitude *= 0.5;\\n  }\\n  return value;\\n}\\nvec3 geodesicAcceleration(vec3 position, vec3 velocity) {\\n  float r2 = dot(position, position);\\n  vec3 angularMomentum = cross(position, velocity);\\n  float h2 = dot(angularMomentum, angularMomentum);\\n  return -1.5 * h2 * position / (r2 * r2 * sqrt(r2));\\n}\\nvec3 starField(vec3 direction) {\\n  vec3 d = normalize(direction);\\n  vec2 spherical = vec2(atan(d.z, d.x) / (2.0 * PI), asin(clamp(d.y, -1.0, 1.0)) / PI);\\n  vec2 grid = spherical * vec2(720.0, 360.0);\\n  vec2 cell = floor(grid);\\n  vec2 local = fract(grid) - 0.5;\\n  float seed = hash21(cell);\\n  float radius = mix(0.02, 0.07, seed * seed);\\n  float point = smoothstep(radius, 0.0, length(local)) * step(0.986, seed);\\n  float glow = smoothstep(radius * 4.0, 0.0, length(local)) * step(0.997, seed) * 0.35;\\n  float temperature = hash21(cell + vec2(17.0, 29.0));\\n  vec3 tint = mix(vec3(0.48, 0.65, 1.0), vec3(1.0, 0.72, 0.42), temperature);\\n  return tint * (point * (1.5 + seed * 3.0) + glow);\\n}\\nvec4 volumeSample(vec3 point, vec3 rayVelocity) {\\n  float radius = length(point.xz);\\n  float height = abs(point.y);\\n  if (radius <= ISCO || radius >= DISK_OUTER || height > 0.42) { return vec4(0.0); }\\n  float omega = 0.42 / pow(radius, 1.5);\\n  float swirl = 2.2 * log(radius);\\n  float ang = params.time * omega + swirl;\\n  float c = cos(ang);\\n  float s = sin(ang);\\n  vec2 rc = vec2(c * point.x - s * point.z, s * point.x + c * point.z);\\n  float broad = fbm(rc * 0.9 + vec2(0.0, params.time * 0.02));\\n  float detail = fbm(rc * 2.6 + broad * 1.5);\\n  float rings = 0.5 + 0.5 * sin(radius * 8.5 + broad * 6.0);\\n  float clumps = smoothstep(0.26, 0.84, broad * 0.72 + detail * 0.46 + rings * 0.22);\\n  float thickness = mix(0.05, 0.24, smoothstep(ISCO, DISK_OUTER, radius));\\n  float vertical = exp(-pow(height / thickness, 2.0) * 3.4);\\n  float innerFade = smoothstep(ISCO, ISCO + 0.45, radius);\\n  float outerFade = 1.0 - smoothstep(DISK_OUTER - 2.4, DISK_OUTER, radius);\\n  float radial = (DISK_OUTER - radius) / (DISK_OUTER - ISCO);\\n  float radialFalloff = pow(radial, 0.36);\\n  float density = vertical * innerFade * outerFade * radialFalloff * clumps;\\n  float heat = pow(radial, 1.35);\\n  vec3 thermal = mix(vec3(0.55, 0.14, 0.03), vec3(1.0, 0.55, 0.16), smoothstep(0.05, 0.55, heat));\\n  thermal = mix(thermal, vec3(1.0, 0.94, 0.82), pow(heat, 2.4));\\n  vec3 tangent = normalize(vec3(-point.z, 0.0, point.x));\\n  float orbitalSpeed = min(0.64, 0.94 / sqrt(max(radius - HORIZON, 0.25)));\\n  float towardObserver = dot(tangent, -normalize(rayVelocity));\\n  float doppler = pow(clamp(1.0 / (1.0 - orbitalSpeed * towardObserver), 0.72, 1.55), 1.5);\\n  float gravitationalRedshift = sqrt(1.0 - HORIZON / radius);\\n  vec3 emission = thermal * density * doppler * gravitationalRedshift * 9.5;\\n  return vec4(emission, density * 2.1);\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  float aspect = params.resolution.x / params.resolution.y;\\n  vec2 screen = (uv * 2.0 - 1.0) * vec2(aspect, 1.0);\\n  float yaw = params.pointer.x;\\n  float pitch = clamp(params.pointer.y, -1.319, 1.319);\\n  float orbitRadius = 21.0;\\n  vec3 cameraPosition = vec3( sin(yaw) * cos(pitch) * orbitRadius, sin(pitch) * orbitRadius, cos(yaw) * cos(pitch) * orbitRadius);\\n  vec3 forward = normalize(-cameraPosition);\\n  vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));\\n  vec3 up = cross(right, forward);\\n  vec3 position = cameraPosition;\\n  vec3 velocity = normalize(forward * 1.72 + right * screen.x + up * screen.y);\\n  vec3 accumulated = vec3(0.0);\\n  float transmittance = 1.0;\\n  bool escaped = false;\\n  for (int stepIndex = 0; stepIndex < 256; stepIndex++) {\\n    float radius = length(position);\\n    if (radius < HORIZON * 1.015) { break; }\\n    if (radius > 24.0 && stepIndex > 24 && dot(position, velocity) > 0.0) {\\n      escaped = true; break;\\n    }\\n    float stepSize = clamp((radius - HORIZON) * 0.07, 0.016, 0.24);\\n    float rxz = length(position.xz);\\n    if (rxz > ISCO - 0.6 && rxz < DISK_OUTER + 0.6) {\\n      float slab = mix(0.05, 0.24, smoothstep(ISCO, DISK_OUTER, rxz));\\n      float vy = max(abs(velocity.y), 0.001);\\n      float band = slab * 3.0;\\n      float ay = abs(position.y);\\n      if (ay < band) {\\n        stepSize = min(stepSize, (slab * 0.4) / vy);\\n      } else if (position.y * velocity.y < 0.0) {\\n        stepSize = min(stepSize, (ay - band) / vy);\\n      }\\n      stepSize = max(stepSize, 0.004);\\n    }\\n    vec3 previousPosition = position;\\n    vec3 acceleration0 = geodesicAcceleration(position, velocity);\\n    velocity += acceleration0 * (0.5 * stepSize);\\n    position += velocity * stepSize;\\n    vec3 acceleration1 = geodesicAcceleration(position, velocity);\\n    velocity += acceleration1 * (0.5 * stepSize);\\n    velocity = normalize(velocity);\\n    vec3 samplePoint = mix(previousPosition, position, 0.5);\\n    vec4 volume = volumeSample(samplePoint, velocity);\\n    if (volume.a > 0.0001 && transmittance > 0.008) {\\n      float opticalDepth = volume.a * stepSize;\\n      float absorbed = 1.0 - exp(-opticalDepth);\\n      accumulated += volume.rgb * transmittance * absorbed / max(volume.a, 0.001);\\n      transmittance *= exp(-opticalDepth);\\n    }\\n  }\\n  if (escaped) { accumulated += starField(velocity) * transmittance; }\\n  return vec4(accumulated, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\", \"hole_bright_wgsl\": \"@group(0) @binding(0) var src: texture_2d<f32>;\\n@group(0) @binding(1) var samp: sampler;\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let color = textureSampleLevel(src, samp, uv, 0.0).rgb;\\n  let luminance = dot(color, vec3f(0.2126, 0.7152, 0.0722));\\n  // Quadratic soft knee around the threshold for smooth highlight roll-in.\\n  let knee = 0.6;\\n  let soft = clamp((luminance - 1.0 + knee) / (2.0 * knee), 0.0, 1.0);\\n  let contribution = max(soft * soft * knee, luminance - 1.0);\\n  let weight = contribution / max(luminance, 0.0001);\\n  return vec4f(color * weight, 1.0);\\n}\\n\", \"hole_bright_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nuniform sampler2D src;\\nvec4 fs_main_impl(vec2 uv);\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 color = textureLod(src, uv, 0.0).rgb;\\n  float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));\\n  float knee = 0.6;\\n  float soft = clamp((luminance - 1.0 + knee) / (2.0 * knee), 0.0, 1.0);\\n  float contribution = max(soft * soft * knee, luminance - 1.0);\\n  float weight = contribution / max(luminance, 0.0001);\\n  return vec4(color * weight, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\", \"hole_blur_wgsl\": \"struct Blur {\\n  texelSize: vec2f,\\n  direction: vec2f,\\n  radius: f32,\\n}\\n\\n@group(0) @binding(0) var src: texture_2d<f32>;\\n@group(0) @binding(1) var samp: sampler;\\n@group(0) @binding(2) var<uniform> blur: Blur;\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  // 9-tap Gaussian weights.\\n  let weights = array<f32, 5>(0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\\n  let step = blur.texelSize * blur.direction * blur.radius;\\n  var result = textureSampleLevel(src, samp, uv, 0.0).rgb * weights[0];\\n  for (var i = 1; i < 5; i++) {\\n    let offset = step * f32(i);\\n    result += textureSampleLevel(src, samp, uv + offset, 0.0).rgb * weights[i];\\n    result += textureSampleLevel(src, samp, uv - offset, 0.0).rgb * weights[i];\\n  }\\n  return vec4f(result, 1.0);\\n}\\n\", \"hole_blur_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Blur { vec2 texelSize; vec2 direction; float radius; };\\nuniform sampler2D src;\\nuniform Blur blur;\\nvec4 fs_main_impl(vec2 uv);\\nvec4 fs_main_impl(vec2 uv) {\\n  const float weights[5] = float[5](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\\n  vec2 stp = blur.texelSize * blur.direction * blur.radius;\\n  vec3 result = textureLod(src, uv, 0.0).rgb * weights[0];\\n  for (int i = 1; i < 5; i++) {\\n    vec2 offset = stp * float(i);\\n    result += textureLod(src, uv + offset, 0.0).rgb * weights[i];\\n    result += textureLod(src, uv - offset, 0.0).rgb * weights[i];\\n  }\\n  return vec4(result, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\", \"hole_composite_wgsl\": \"@group(0) @binding(0) var scene: texture_2d<f32>;\\n@group(0) @binding(1) var bloom: texture_2d<f32>;\\n@group(0) @binding(2) var samp: sampler;\\n\\nfn aces(x: vec3f) -> vec3f {\\n  let a = 2.51;\\n  let b = 0.03;\\n  let c = 2.43;\\n  let d = 0.59;\\n  let e = 0.14;\\n  return clamp((x * (a * x + vec3f(b))) / (x * (c * x + vec3f(d)) + vec3f(e)), vec3f(0.0), vec3f(1.0));\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let hdrScene = textureSampleLevel(scene, samp, uv, 0.0).rgb;\\n  let hdrBloom = textureSampleLevel(bloom, samp, uv, 0.0).rgb;\\n  var color = hdrScene + hdrBloom * 0.9;\\n\\n  color *= 1.15;\\n  color = aces(color);\\n\\n  // Subtle cinematic vignette.\\n  let centered = uv - vec2f(0.5);\\n  let vignette = 1.0 - smoothstep(0.55, 1.15, length(centered) * 1.6);\\n  color *= mix(0.72, 1.0, vignette);\\n\\n  color = pow(color, vec3f(1.0 / 2.2));\\n  return vec4f(color, 1.0);\\n}\\n\", \"hole_composite_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nuniform sampler2D scene;\\nuniform sampler2D bloom;\\nvec3 aces(vec3 x);\\nvec4 fs_main_impl(vec2 uv);\\nvec3 aces(vec3 x) {\\n  float a = 2.51;\\n  float b = 0.03;\\n  float c = 2.43;\\n  float d = 0.59;\\n  float e = 0.14;\\n  return clamp((x * (a * x + vec3(b))) / (x * (c * x + vec3(d)) + vec3(e)), vec3(0.0), vec3(1.0));\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 hdrScene = textureLod(scene, uv, 0.0).rgb;\\n  vec3 hdrBloom = textureLod(bloom, uv, 0.0).rgb;\\n  vec3 color = hdrScene + hdrBloom * 0.9;\\n  color *= 1.15;\\n  color = aces(color);\\n  vec2 centered = uv - vec2(0.5);\\n  float vignette = 1.0 - smoothstep(0.55, 1.15, length(centered) * 1.6);\\n  color *= mix(0.72, 1.0, vignette);\\n  color = pow(color, vec3(1.0 / 2.2));\\n  return vec4(color, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\", \"lava_wgsl\": \"struct U { time: f32, prog: f32, res: vec2f, center: vec2f }\\n@group(0) @binding(0) var<uniform> u: U;\\n\\nexport fn hashU32(value: u32) -> u32 {\\n  var hashed = value;\\n  hashed = (hashed ^ (hashed >> 16u)) * 0x7feb352du;\\n  hashed = (hashed ^ (hashed >> 15u)) * 0x846ca68bu;\\n  hashed = hashed ^ (hashed >> 16u);\\n  return hashed;\\n}\\n\\nexport fn pcg2d(value: vec2u) -> vec2u {\\n  // 2D multi-output variant cross-mixes with the LCG multiplier instead of pcg3d's y*z pattern.\\n  var hashed = value * 1664525u + 1013904223u;\\n  hashed.x = hashed.x + hashed.y * 1664525u;\\n  hashed.y = hashed.y + hashed.x * 1664525u;\\n  hashed = hashed ^ (hashed >> vec2u(16u));\\n  hashed.x = hashed.x + hashed.y * 1664525u;\\n  hashed.y = hashed.y + hashed.x * 1664525u;\\n  hashed = hashed ^ (hashed >> vec2u(16u));\\n  return hashed;\\n}\\n\\nexport fn pcg3d(value: vec3u) -> vec3u {\\n  var hashed = value * 1664525u + 1013904223u;\\n  hashed.x = hashed.x + hashed.y * hashed.z;\\n  hashed.y = hashed.y + hashed.z * hashed.x;\\n  hashed.z = hashed.z + hashed.x * hashed.y;\\n  hashed = hashed ^ (hashed >> vec3u(16u));\\n  hashed.x = hashed.x + hashed.y * hashed.z;\\n  hashed.y = hashed.y + hashed.z * hashed.x;\\n  hashed.z = hashed.z + hashed.x * hashed.y;\\n  hashed = hashed ^ (hashed >> vec3u(16u));\\n  return hashed;\\n}\\n\\nexport fn unitFloat(hash: u32) -> f32 {\\n  return f32(hash >> 8u) * (1.0 / 16777216.0);\\n}\\n\\nexport fn hash3(seed: vec3f) -> vec3f {\\n  let hashed = pcg3d(bitcast<vec3u>(seed));\\n  return vec3f(unitFloat(hashed.x), unitFloat(hashed.y), unitFloat(hashed.z));\\n}\\n\\nexport struct VoronoiSample3 {\\n  f1: f32,\\n  f2: f32,\\n  cell: vec3i,\\n}\\n\\nexport fn voronoi3d(position: vec3f) -> VoronoiSample3 {\\n  let baseCell = vec3i(floor(position));\\n  var nearestDistance = 1.0e20;\\n  var secondDistance = 1.0e20;\\n  var nearestCell = baseCell;\\n\\n  for (var z = -1; z <= 1; z = z + 1) {\\n    for (var y = -1; y <= 1; y = y + 1) {\\n      for (var x = -1; x <= 1; x = x + 1) {\\n        let cell = baseCell + vec3i(x, y, z);\\n        let hashed = pcg3d(bitcast<vec3u>(cell));\\n        let feature = vec3f(f32(cell.x), f32(cell.y), f32(cell.z)) + vec3f(unitFloat(hashed.x), unitFloat(hashed.y), unitFloat(hashed.z));\\n        let distance = length(feature - position);\\n\\n        if (distance < nearestDistance) {\\n          secondDistance = nearestDistance;\\n          nearestDistance = distance;\\n          nearestCell = cell;\\n        } else if (distance < secondDistance) {\\n          secondDistance = distance;\\n        }\\n      }\\n    }\\n  }\\n\\n  return VoronoiSample3(nearestDistance, secondDistance, nearestCell);\\n}\\n\\nexport fn valueNoise3(position: vec3f) -> f32 {\\n  let cell = floor(position);\\n  let local = fract(position);\\n  let fade = local * local * (3.0 - 2.0 * local);\\n  let c000 = hash3(cell + vec3f(0.0, 0.0, 0.0)).x;\\n  let c100 = hash3(cell + vec3f(1.0, 0.0, 0.0)).x;\\n  let c010 = hash3(cell + vec3f(0.0, 1.0, 0.0)).x;\\n  let c110 = hash3(cell + vec3f(1.0, 1.0, 0.0)).x;\\n  let c001 = hash3(cell + vec3f(0.0, 0.0, 1.0)).x;\\n  let c101 = hash3(cell + vec3f(1.0, 0.0, 1.0)).x;\\n  let c011 = hash3(cell + vec3f(0.0, 1.0, 1.0)).x;\\n  let c111 = hash3(cell + vec3f(1.0, 1.0, 1.0)).x;\\n  let bottom = mix(mix(c000, c100, fade.x), mix(c010, c110, fade.x), fade.y);\\n  let top = mix(mix(c001, c101, fade.x), mix(c011, c111, fade.x), fade.y);\\n  return mix(bottom, top, fade.z);\\n}\\n\\nfn gradientAt(cell: vec3f) -> vec3f {\\n  return hash3(cell) * 2.0 - 1.0;\\n}\\n\\nexport fn perlin3(position: vec3f) -> f32 {\\n  let cell = floor(position);\\n  let local = fract(position);\\n  let fade = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);\\n  let d000 = dot(gradientAt(cell + vec3f(0.0, 0.0, 0.0)), local - vec3f(0.0, 0.0, 0.0));\\n  let d100 = dot(gradientAt(cell + vec3f(1.0, 0.0, 0.0)), local - vec3f(1.0, 0.0, 0.0));\\n  let d010 = dot(gradientAt(cell + vec3f(0.0, 1.0, 0.0)), local - vec3f(0.0, 1.0, 0.0));\\n  let d110 = dot(gradientAt(cell + vec3f(1.0, 1.0, 0.0)), local - vec3f(1.0, 1.0, 0.0));\\n  let d001 = dot(gradientAt(cell + vec3f(0.0, 0.0, 1.0)), local - vec3f(0.0, 0.0, 1.0));\\n  let d101 = dot(gradientAt(cell + vec3f(1.0, 0.0, 1.0)), local - vec3f(1.0, 0.0, 1.0));\\n  let d011 = dot(gradientAt(cell + vec3f(0.0, 1.0, 1.0)), local - vec3f(0.0, 1.0, 1.0));\\n  let d111 = dot(gradientAt(cell + vec3f(1.0, 1.0, 1.0)), local - vec3f(1.0, 1.0, 1.0));\\n  let bottom = mix(mix(d000, d100, fade.x), mix(d010, d110, fade.x), fade.y);\\n  let top = mix(mix(d001, d101, fade.x), mix(d011, d111, fade.x), fade.y);\\n  return clamp(mix(bottom, top, fade.z) * 0.72 + 0.5, 0.0, 1.0);\\n}\\n\\nconst octaveRotation: mat3x3f = mat3x3f(\\n  vec3f(0.0, 0.8, 0.6),\\n  vec3f(-0.8, 0.36, -0.48),\\n  vec3f(0.6, -0.48, 0.64),\\n);\\n\\nexport fn fbm3(position: vec3f, octaves: u32) -> f32 {\\n  var total = 0.0;\\n  var amplitude = 0.5;\\n  var sample = position;\\n  var normalization = 0.0;\\n  for (var i = 0u; i < octaves; i++) {\\n    total += perlin3(sample) * amplitude;\\n    normalization += amplitude;\\n    amplitude *= 0.5;\\n    sample = octaveRotation * sample * 2.03 + vec3f(11.5, 5.2, 7.8);\\n  }\\n  return total / max(normalization, 1e-5);\\n}\\n\\nexport fn turbulence3(position: vec3f, octaves: u32) -> f32 {\\n  var total = 0.0;\\n  var amplitude = 0.5;\\n  var sample = position;\\n  var normalization = 0.0;\\n  for (var i = 0u; i < octaves; i++) {\\n    total += abs(perlin3(sample) * 2.0 - 1.0) * amplitude;\\n    normalization += amplitude;\\n    amplitude *= 0.55;\\n    sample = octaveRotation * sample * 2.13 + vec3f(11.5, 5.2, 7.8);\\n  }\\n  return total / max(normalization, 1e-5);\\n}\\n\\nexport fn blackbody(t: f32) -> vec3f {\\n  let x = clamp(t, 0.0, 1.0);\\n  let ember = mix(vec3f(0.0, 0.0, 0.0), vec3f(0.45, 0.015, 0.0), smoothstep(0.0, 0.30, x));\\n  let red = mix(ember, vec3f(1.0, 0.16, 0.01), smoothstep(0.28, 0.55, x));\\n  let orange = mix(red, vec3f(1.0, 0.42, 0.03), smoothstep(0.52, 0.78, x));\\n  return mix(orange, vec3f(1.0, 0.85, 0.45), smoothstep(0.75, 1.0, x));\\n}\\n\\nfn lavaDomain(position: vec3f, t: f32) -> vec3f {\\n  let drift = vec3f(0.05, 0.012, 0.028) * t;\\n  let q = vec3f(\\n    fbm3(position * 1.1 + drift, 3u),\\n    fbm3(position * 1.1 + vec3f(5.2, 1.3, 2.8) + drift * 0.6, 3u),\\n    fbm3(position * 1.1 + vec3f(1.7, 9.2, 3.1), 3u),\\n  );\\n  return position + (q - 0.5) * 0.9;\\n}\\n\\nfn plateEdge(position: vec3f) -> f32 {\\n  let sample = voronoi3d(position);\\n  return sample.f2 - sample.f1;\\n}\\n\\nexport fn meltSkin(position: vec3f, t: f32) -> f32 {\\n  let domain = lavaDomain(position, t);\\n  // Directional warp driven by perlin fbm (the tutorial's warp stage).\\n  let warpA = fbm3(domain * 0.8 + vec3f(4.7, 9.2, 1.3), 3u);\\n  let warpB = fbm3(domain * 0.8 + vec3f(11.0, 3.5, 7.7), 3u);\\n  let warped = domain + vec3f(warpA - 0.5, (warpB - warpA) * 0.5, warpB - 0.5) * 1.1;\\n  // Anisotropic streaks: long along the flow axis, fine across it.\\n  let streaksCoarse = fbm3(warped * vec3f(7.0, 1.8, 7.0), 4u);\\n  let streaksFine = fbm3(warped * vec3f(16.0, 3.5, 16.0) + vec3f(3.0, 21.0, 9.0), 3u);\\n  let skin = streaksCoarse * 0.72 + streaksFine * 0.28;\\n  // Soft remap: the viscous, merged look of slowly cooling rock.\\n  return smoothstep(0.38, 0.72, skin);\\n}\\n\\nexport fn lavaGlow(position: vec3f, t: f32) -> vec2f {\\n  let parts = glowParts(position, t);\\n  // Recombine exactly as the original single-function form did: the seeped\\n  // fringe joins the seep-independent heat, then the pulse, then the clamp.\\n  let grain = turbulence3(position * 19.0, 5u);\\n  let seep = smoothstep(0.62, 0.25, grain);\\n  let pulse = 0.9 + 0.1 * sin(t * 0.7 + parts.z * 6.2831853);\\n  return vec2f(clamp((parts.x + parts.w * seep) * pulse, 0.0, 1.0), parts.y);\\n}\\n\\nfn glowParts(position: vec3f, t: f32) -> vec4f {\\n  let domain = lavaDomain(position, t);\\n  // Fine wiggle so voronoi boundaries stop looking ruler-straight.\\n  let wiggle = domain + (vec3f(\\n    valueNoise3(domain * 6.0),\\n    valueNoise3(domain * 6.0 + 11.7),\\n    valueNoise3(domain * 6.0 + 23.3),\\n  ) - 0.5) * 0.22;\\n\\n  let primary = plateEdge(wiggle * 0.75);\\n  let secondary = plateEdge(wiggle * 1.9 + vec3f(7.1, 3.7, 1.9));\\n\\n  // Not every crack is active: many have cooled shut.\\n  let activity = 0.12 + 0.88 * smoothstep(0.35, 0.8, fbm3(domain * 0.7 + vec3f(0.0, 0.0, 0.02) * t, 3u));\\n\\n  // --- continuous melt: crack cores plus washes, laminar ---\\n  let coreWidth = 0.028 + 0.05 * fbm3(domain * 1.3 + vec3f(42.0, 13.0, 27.0), 3u);\\n  let core = smoothstep(coreWidth, 0.0, primary);\\n  let window = smoothstep(0.6, 0.78, fbm3(domain * 0.5, 4u));\\n  let flank = smoothstep(0.28, 0.04, primary) * smoothstep(0.53, 0.76, fbm3(domain * 1.1 + vec3f(17.0, 2.0, 12.0), 3u));\\n  let wash = clamp(window + flank * 0.9, 0.0, 1.0);\\n  let islands = smoothstep(0.42, 0.68, fbm3(domain * 2.1 + vec3f(6.0, 21.0, 9.0), 4u));\\n  let meltMask = clamp(core * (0.4 + 0.6 * activity) + wash * (1.0 - islands * 0.92), 0.0, 1.0);\\n\\n  // Contact rims burn white where fresh interior is exposed: at the outer\\n  // edges of washes and around the crust islands floating on them.\\n  let washRim = smoothstep(0.02, 0.2, wash) * smoothstep(0.75, 0.28, wash);\\n  let islandRim = islands * (1.0 - islands) * 4.0 * wash;\\n  let rim = clamp(washRim + islandRim * 0.6, 0.0, 1.0) * (0.4 + 0.6 * activity);\\n\\n  // The melt cools as a soft streaky skin: where the skin field fills in,\\n  // heat drops and the surface merges back toward rock; fresh rivulets stay\\n  // hot between the cooled bands. Crack cores are freshly torn and barely\\n  // skin over.\\n  let skin = meltSkin(position, t);\\n  let coreHeat = core * (0.4 + 0.6 * activity) * (1.0 - skin * 0.25);\\n  let washHeat = wash * (1.0 - islands * 0.92) * (1.0 - skin * 0.95);\\n  let meltHeat = clamp(coreHeat + washHeat, 0.0, 1.0) * (0.72 + 0.28 * activity) + rim * 0.55;\\n  // The fuller the cooled skin, the more the surface is rock again: carve\\n  // it out of the liquid mask so shading follows.\\n  let skinned = smoothstep(0.55, 0.9, skin) * wash * 0.9;\\n\\n  // --- fringe over solid crust ---\\n  // A wide thermal gradient eases the rock-to-melt transition: crust near\\n  // any melt sits on a broad dim-red base instead of jumping to black.\\n  let warmWide = clamp(smoothstep(0.32, 0.0, primary) * 0.8 + smoothstep(0.1, 0.6, wash), 0.0, 1.0);\\n  let warmFalloff = warmWide * warmWide;\\n  let fine = smoothstep(0.035, 0.0, secondary) * 0.4 * activity * activity;\\n  let halo = smoothstep(0.38, 0.0, primary) * 0.22 * (0.3 + 0.7 * activity);\\n  let creviceFine = smoothstep(0.52, 0.24, fbm3(position * 13.0, 4u));\\n  let creviceCoarse = smoothstep(0.48, 0.28, fbm3(position * 5.5 + vec3f(3.0, 9.0, 1.0), 3u)) * 0.6;\\n  let crevice = max(creviceFine, creviceCoarse);\\n  let embers = crevice * warmWide * (0.25 + 0.75 * activity) * 0.7;\\n  // Same grain register as microDetail, so the seep sits in the crevices of\\n  // the micro normals you actually see.\\n  let glowBase = warmFalloff * 0.15;\\n  let heatSansSeep = meltHeat + glowBase * (1.0 - meltMask);\\n  let fringeSeepable = (fine + halo + embers) * (1.0 - meltMask);\\n\\n  let phase = fbm3(domain, 2u);\\n  return vec4f(heatSansSeep, clamp(meltMask - skinned + rim * 0.5, 0.0, 1.0), phase, fringeSeepable);\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let p = vec3f(uv * vec2f(4.2, 2.4) + vec2f(u.prog * 0.8, 0.0), 0.35);\\n  let glow = lavaGlow(p, u.time * 0.5 + u.prog * 2.0);\\n  let heat: f32 = glow.x;\\n  let melt: f32 = glow.y;\\n  var col = vec3f(0.008, 0.010, 0.018) + vec3f(0.014, 0.015, 0.022) * melt;\\n  let burn: f32 = pow(clamp(heat, 0.0, 1.2), 1.7);\\n  col += blackbody(clamp(heat, 0.0, 1.0)) * burn * 0.85;\\n  let vig = smoothstep(1.25, 0.45, length((uv - vec2f(0.5, 0.42)) * vec2f(1.15, 1.0)));\\n  col *= 0.35 + 0.65 * vig;\\n  return vec4f(col, 1.0);\\n}\\n\", \"lava_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct U { float time; float prog; vec2 res; vec2 center; };\\nstruct VoronoiSample3 { float f1; float f2; ivec3 cell; };\\nuniform U u;\\nuint hashU32(uint value);\\nuvec2 pcg2d(uvec2 value);\\nuvec3 pcg3d(uvec3 value);\\nfloat unitFloat(uint hash);\\nvec3 hash3(vec3 seed);\\nVoronoiSample3 voronoi3d(vec3 position);\\nfloat valueNoise3(vec3 position);\\nvec3 gradientAt(vec3 cell);\\nfloat perlin3(vec3 position);\\nfloat fbm3(vec3 position, uint octaves);\\nfloat turbulence3(vec3 position, uint octaves);\\nvec3 blackbody(float t);\\nvec3 lavaDomain(vec3 position, float t);\\nfloat plateEdge(vec3 position);\\nfloat meltSkin(vec3 position, float t);\\nvec2 lavaGlow(vec3 position, float t);\\nvec4 glowParts(vec3 position, float t);\\nvec4 fs_main_impl(vec2 uv);\\nuint hashU32(uint value) {\\n  uint hashed = value;\\n  hashed = (hashed ^ (hashed >> 16u)) * 0x7feb352du;\\n  hashed = (hashed ^ (hashed >> 15u)) * 0x846ca68bu;\\n  hashed = hashed ^ (hashed >> 16u);\\n  return hashed;\\n}\\nuvec2 pcg2d(uvec2 value) {\\n  uvec2 hashed = value * 1664525u + 1013904223u;\\n  hashed.x = hashed.x + hashed.y * 1664525u;\\n  hashed.y = hashed.y + hashed.x * 1664525u;\\n  hashed = hashed ^ (hashed >> uvec2(16u));\\n  hashed.x = hashed.x + hashed.y * 1664525u;\\n  hashed.y = hashed.y + hashed.x * 1664525u;\\n  hashed = hashed ^ (hashed >> uvec2(16u));\\n  return hashed;\\n}\\nuvec3 pcg3d(uvec3 value) {\\n  uvec3 hashed = value * 1664525u + 1013904223u;\\n  hashed.x = hashed.x + hashed.y * hashed.z;\\n  hashed.y = hashed.y + hashed.z * hashed.x;\\n  hashed.z = hashed.z + hashed.x * hashed.y;\\n  hashed = hashed ^ (hashed >> uvec3(16u));\\n  hashed.x = hashed.x + hashed.y * hashed.z;\\n  hashed.y = hashed.y + hashed.z * hashed.x;\\n  hashed.z = hashed.z + hashed.x * hashed.y;\\n  hashed = hashed ^ (hashed >> uvec3(16u));\\n  return hashed;\\n}\\nfloat unitFloat(uint hash) {\\n  return float(hash >> 8u) * (1.0 / 16777216.0);\\n}\\nvec3 hash3(vec3 seed) {\\n  uvec3 hashed = pcg3d(uvec3(floatBitsToUint(seed.x), floatBitsToUint(seed.y), floatBitsToUint(seed.z)));\\n  return vec3(unitFloat(hashed.x), unitFloat(hashed.y), unitFloat(hashed.z));\\n}\\nVoronoiSample3 voronoi3d(vec3 position) {\\n  ivec3 baseCell = ivec3(floor(position));\\n  float nearestDistance = 1.0e20;\\n  float secondDistance = 1.0e20;\\n  ivec3 nearestCell = baseCell;\\n  for (int z = -1; z <= 1; z = z + 1) {\\n    for (int y = -1; y <= 1; y = y + 1) {\\n      for (int x = -1; x <= 1; x = x + 1) {\\n        ivec3 cell = baseCell + ivec3(x, y, z);\\n        uvec3 hashed = pcg3d(uvec3(cell));\\n        vec3 feature = vec3(float(cell.x), float(cell.y), float(cell.z)) + vec3(unitFloat(hashed.x), unitFloat(hashed.y), unitFloat(hashed.z));\\n        float distance = length(feature - position);\\n        if (distance < nearestDistance) {\\n          secondDistance = nearestDistance;\\n          nearestDistance = distance;\\n          nearestCell = cell;\\n        } else if (distance < secondDistance) {\\n          secondDistance = distance;\\n        }\\n      }\\n    }\\n  }\\n  return VoronoiSample3(nearestDistance, secondDistance, nearestCell);\\n}\\nfloat valueNoise3(vec3 position) {\\n  vec3 cell = floor(position);\\n  vec3 local = fract(position);\\n  vec3 fade = local * local * (3.0 - 2.0 * local);\\n  float c000 = hash3(cell + vec3(0.0, 0.0, 0.0)).x;\\n  float c100 = hash3(cell + vec3(1.0, 0.0, 0.0)).x;\\n  float c010 = hash3(cell + vec3(0.0, 1.0, 0.0)).x;\\n  float c110 = hash3(cell + vec3(1.0, 1.0, 0.0)).x;\\n  float c001 = hash3(cell + vec3(0.0, 0.0, 1.0)).x;\\n  float c101 = hash3(cell + vec3(1.0, 0.0, 1.0)).x;\\n  float c011 = hash3(cell + vec3(0.0, 1.0, 1.0)).x;\\n  float c111 = hash3(cell + vec3(1.0, 1.0, 1.0)).x;\\n  float bottom = mix(mix(c000, c100, fade.x), mix(c010, c110, fade.x), fade.y);\\n  float top = mix(mix(c001, c101, fade.x), mix(c011, c111, fade.x), fade.y);\\n  return mix(bottom, top, fade.z);\\n}\\nvec3 gradientAt(vec3 cell) {\\n  return hash3(cell) * 2.0 - 1.0;\\n}\\nfloat perlin3(vec3 position) {\\n  vec3 cell = floor(position);\\n  vec3 local = fract(position);\\n  vec3 fade = local * local * local * (local * (local * 6.0 - 15.0) + 10.0);\\n  float d000 = dot(gradientAt(cell + vec3(0.0, 0.0, 0.0)), local - vec3(0.0, 0.0, 0.0));\\n  float d100 = dot(gradientAt(cell + vec3(1.0, 0.0, 0.0)), local - vec3(1.0, 0.0, 0.0));\\n  float d010 = dot(gradientAt(cell + vec3(0.0, 1.0, 0.0)), local - vec3(0.0, 1.0, 0.0));\\n  float d110 = dot(gradientAt(cell + vec3(1.0, 1.0, 0.0)), local - vec3(1.0, 1.0, 0.0));\\n  float d001 = dot(gradientAt(cell + vec3(0.0, 0.0, 1.0)), local - vec3(0.0, 0.0, 1.0));\\n  float d101 = dot(gradientAt(cell + vec3(1.0, 0.0, 1.0)), local - vec3(1.0, 0.0, 1.0));\\n  float d011 = dot(gradientAt(cell + vec3(0.0, 1.0, 1.0)), local - vec3(0.0, 1.0, 1.0));\\n  float d111 = dot(gradientAt(cell + vec3(1.0, 1.0, 1.0)), local - vec3(1.0, 1.0, 1.0));\\n  float bottom = mix(mix(d000, d100, fade.x), mix(d010, d110, fade.x), fade.y);\\n  float top = mix(mix(d001, d101, fade.x), mix(d011, d111, fade.x), fade.y);\\n  return clamp(mix(bottom, top, fade.z) * 0.72 + 0.5, 0.0, 1.0);\\n}\\nconst mat3 octaveRotation = mat3( vec3(0.0, 0.8, 0.6), vec3(-0.8, 0.36, -0.48), vec3(0.6, -0.48, 0.64));\\nfloat fbm3(vec3 position, uint octaves) {\\n  float total = 0.0;\\n  float amplitude = 0.5;\\n  vec3 smp = position;\\n  float normalization = 0.0;\\n  for (uint i = 0u; i < octaves; i++) {\\n    total += perlin3(smp) * amplitude;\\n    normalization += amplitude;\\n    amplitude *= 0.5;\\n    smp = octaveRotation * smp * 2.03 + vec3(11.5, 5.2, 7.8);\\n  }\\n  return total / max(normalization, 1e-5);\\n}\\nfloat turbulence3(vec3 position, uint octaves) {\\n  float total = 0.0;\\n  float amplitude = 0.5;\\n  vec3 smp = position;\\n  float normalization = 0.0;\\n  for (uint i = 0u; i < octaves; i++) {\\n    total += abs(perlin3(smp) * 2.0 - 1.0) * amplitude;\\n    normalization += amplitude;\\n    amplitude *= 0.55;\\n    smp = octaveRotation * smp * 2.13 + vec3(11.5, 5.2, 7.8);\\n  }\\n  return total / max(normalization, 1e-5);\\n}\\nvec3 blackbody(float t) {\\n  float x = clamp(t, 0.0, 1.0);\\n  vec3 ember = mix(vec3(0.0, 0.0, 0.0), vec3(0.45, 0.015, 0.0), smoothstep(0.0, 0.30, x));\\n  vec3 red = mix(ember, vec3(1.0, 0.16, 0.01), smoothstep(0.28, 0.55, x));\\n  vec3 orange = mix(red, vec3(1.0, 0.42, 0.03), smoothstep(0.52, 0.78, x));\\n  return mix(orange, vec3(1.0, 0.85, 0.45), smoothstep(0.75, 1.0, x));\\n}\\nvec3 lavaDomain(vec3 position, float t) {\\n  vec3 drift = vec3(0.05, 0.012, 0.028) * t;\\n  vec3 q = vec3( fbm3(position * 1.1 + drift, 3u), fbm3(position * 1.1 + vec3(5.2, 1.3, 2.8) + drift * 0.6, 3u), fbm3(position * 1.1 + vec3(1.7, 9.2, 3.1), 3u));\\n  return position + (q - 0.5) * 0.9;\\n}\\nfloat plateEdge(vec3 position) {\\n  VoronoiSample3 smp = voronoi3d(position);\\n  return smp.f2 - smp.f1;\\n}\\nfloat meltSkin(vec3 position, float t) {\\n  vec3 domain = lavaDomain(position, t);\\n  float warpA = fbm3(domain * 0.8 + vec3(4.7, 9.2, 1.3), 3u);\\n  float warpB = fbm3(domain * 0.8 + vec3(11.0, 3.5, 7.7), 3u);\\n  vec3 warped = domain + vec3(warpA - 0.5, (warpB - warpA) * 0.5, warpB - 0.5) * 1.1;\\n  float streaksCoarse = fbm3(warped * vec3(7.0, 1.8, 7.0), 4u);\\n  float streaksFine = fbm3(warped * vec3(16.0, 3.5, 16.0) + vec3(3.0, 21.0, 9.0), 3u);\\n  float skin = streaksCoarse * 0.72 + streaksFine * 0.28;\\n  return smoothstep(0.38, 0.72, skin);\\n}\\nvec2 lavaGlow(vec3 position, float t) {\\n  vec4 parts = glowParts(position, t);\\n  float grain = turbulence3(position * 19.0, 5u);\\n  float seep = smoothstep(0.62, 0.25, grain);\\n  float pulse = 0.9 + 0.1 * sin(t * 0.7 + parts.z * 6.2831853);\\n  return vec2(clamp((parts.x + parts.w * seep) * pulse, 0.0, 1.0), parts.y);\\n}\\nvec4 glowParts(vec3 position, float t) {\\n  vec3 domain = lavaDomain(position, t);\\n  vec3 wiggle = domain + (vec3( valueNoise3(domain * 6.0), valueNoise3(domain * 6.0 + 11.7), valueNoise3(domain * 6.0 + 23.3)) - 0.5) * 0.22;\\n  float primary = plateEdge(wiggle * 0.75);\\n  float secondary = plateEdge(wiggle * 1.9 + vec3(7.1, 3.7, 1.9));\\n  float activity = 0.12 + 0.88 * smoothstep(0.35, 0.8, fbm3(domain * 0.7 + vec3(0.0, 0.0, 0.02) * t, 3u));\\n  float coreWidth = 0.028 + 0.05 * fbm3(domain * 1.3 + vec3(42.0, 13.0, 27.0), 3u);\\n  float core = smoothstep(coreWidth, 0.0, primary);\\n  float window = smoothstep(0.6, 0.78, fbm3(domain * 0.5, 4u));\\n  float flank = smoothstep(0.28, 0.04, primary) * smoothstep(0.53, 0.76, fbm3(domain * 1.1 + vec3(17.0, 2.0, 12.0), 3u));\\n  float wash = clamp(window + flank * 0.9, 0.0, 1.0);\\n  float islands = smoothstep(0.42, 0.68, fbm3(domain * 2.1 + vec3(6.0, 21.0, 9.0), 4u));\\n  float meltMask = clamp(core * (0.4 + 0.6 * activity) + wash * (1.0 - islands * 0.92), 0.0, 1.0);\\n  float washRim = smoothstep(0.02, 0.2, wash) * smoothstep(0.75, 0.28, wash);\\n  float islandRim = islands * (1.0 - islands) * 4.0 * wash;\\n  float rim = clamp(washRim + islandRim * 0.6, 0.0, 1.0) * (0.4 + 0.6 * activity);\\n  float skin = meltSkin(position, t);\\n  float coreHeat = core * (0.4 + 0.6 * activity) * (1.0 - skin * 0.25);\\n  float washHeat = wash * (1.0 - islands * 0.92) * (1.0 - skin * 0.95);\\n  float meltHeat = clamp(coreHeat + washHeat, 0.0, 1.0) * (0.72 + 0.28 * activity) + rim * 0.55;\\n  float skinned = smoothstep(0.55, 0.9, skin) * wash * 0.9;\\n  float warmWide = clamp(smoothstep(0.32, 0.0, primary) * 0.8 + smoothstep(0.1, 0.6, wash), 0.0, 1.0);\\n  float warmFalloff = warmWide * warmWide;\\n  float fine = smoothstep(0.035, 0.0, secondary) * 0.4 * activity * activity;\\n  float halo = smoothstep(0.38, 0.0, primary) * 0.22 * (0.3 + 0.7 * activity);\\n  float creviceFine = smoothstep(0.52, 0.24, fbm3(position * 13.0, 4u));\\n  float creviceCoarse = smoothstep(0.48, 0.28, fbm3(position * 5.5 + vec3(3.0, 9.0, 1.0), 3u)) * 0.6;\\n  float crevice = max(creviceFine, creviceCoarse);\\n  float embers = crevice * warmWide * (0.25 + 0.75 * activity) * 0.7;\\n  float glowBase = warmFalloff * 0.15;\\n  float heatSansSeep = meltHeat + glowBase * (1.0 - meltMask);\\n  float fringeSeepable = (fine + halo + embers) * (1.0 - meltMask);\\n  float phase = fbm3(domain, 2u);\\n  return vec4(heatSansSeep, clamp(meltMask - skinned + rim * 0.5, 0.0, 1.0), phase, fringeSeepable);\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 p = vec3(uv * vec2(4.2, 2.4) + vec2(u.prog * 0.8, 0.0), 0.35);\\n  vec2 glow = lavaGlow(p, u.time * 0.5 + u.prog * 2.0);\\n  float heat = glow.x;\\n  float melt = glow.y;\\n  vec3 col = vec3(0.008, 0.010, 0.018) + vec3(0.014, 0.015, 0.022) * melt;\\n  float burn = pow(clamp(heat, 0.0, 1.2), 1.7);\\n  col += blackbody(clamp(heat, 0.0, 1.0)) * burn * 0.85;\\n  float vig = smoothstep(1.25, 0.45, length((uv - vec2(0.5, 0.42)) * vec2(1.15, 1.0)));\\n  col *= 0.35 + 0.65 * vig;\\n  return vec4(col, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\", \"grating_wgsl\": \"struct U { time: f32, prog: f32, res: vec2f, center: vec2f }\\n@group(0) @binding(0) var<uniform> u: U;\\n\\nfn wavelengthColor(wavelength: f32) -> vec3f {\\n  let response = (vec3f(wavelength) - vec3f(0.610, 0.545, 0.460)) / vec3f(0.045, 0.038, 0.032);\\n  let visible = smoothstep(0.380, 0.410, wavelength) * (1.0 - smoothstep(0.700, 0.780, wavelength));\\n  return exp(-0.5 * response * response) * visible;\\n}\\n\\nfn diffraction(across: vec2f, lightAndView: vec2f, spacing: f32) -> vec3f {\\n  let pathDifference = spacing * abs(dot(lightAndView, across));\\n  let along = dot(lightAndView, vec2f(-across.y, across.x));\\n  // Finite, imperfect groove patches broaden the directional reflection.\\n  let envelope = exp(-along * along / 0.36);\\n  var reflected = vec3f(0);\\n  for (var order = 1; order <= 3; order++) {\\n    let m = f32(order);\\n    reflected += wavelengthColor(pathDifference / m) / (m * m);\\n  }\\n  return reflected * envelope;\\n}\\n\\nfn pearlColor(phase: f32) -> vec3f {\\n  return vec3f(0.55, 0.52, 0.64) + vec3f(0.43, 0.40, 0.34)\\n    * cos(6.2831853 * (phase + vec3f(0.05, 0.38, 0.63)));\\n}\\n\\nfn etchedPhase(p: vec2f) -> f32 {\\n  // Warp the surface before tracing contours, so their spacing flows in soft waves.\\n  let warp = vec2f(\\n    sin(p.y * 7.0 + sin(p.x * 4.0)) * 0.085,\\n    sin(p.x * 6.0 - p.y * 3.0) * 0.07\\n  );\\n  let q = p + warp - vec2f(0.13, 0.08);\\n  let radius = length(q * vec2f(1.0, 0.76));\\n  return radius * 142.0 + sin(atan2(q.y, q.x) * 3.0 + radius * 8.0) * 1.7;\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let p = (uv - vec2f(0.5)) * vec2f(u.res.x / max(u.res.y, 1.0), 1.0) * 2.2;\\n  let phase: f32 = etchedPhase(p * 1.4);\\n  let across = normalize(vec2f(sin(p.y * 7.0 + sin(p.x * 4.0)), cos(p.x * 6.0 - p.y * 3.0)) + vec2f(0.001, 0.0));\\n  let lightPos = vec2f(mix(-0.9, 0.9, u.prog), 0.35);\\n  let delta = p - lightPos;\\n  let spotlight: f32 = exp(-dot(delta * vec2f(1.05, 0.72), delta * vec2f(1.05, 0.72)) * 2.6);\\n  let lightAndView = vec2f(0.6, 0.8) - delta * 0.7;\\n  let dif = diffraction(across, lightAndView, 1.65);\\n  let pearl = pearlColor(dot(lightAndView, vec2f(0.48, -0.32)) + p.y * 0.32 + phase * 0.003);\\n  var col = vec3f(0.045, 0.050, 0.062);\\n  col += pearl * spotlight * 0.30 * (0.25 + u.prog);\\n  col += dif * spotlight * 0.55 * (0.30 + u.prog * 0.90);\\n  col += vec3f(0.10, 0.11, 0.13) * pow(1.0 - abs(sin(phase)), 8.0) * 0.40;\\n  return vec4f(col, 1.0);\\n}\\n\", \"grating_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct U { float time; float prog; vec2 res; vec2 center; };\\nuniform U u;\\nvec3 wavelengthColor(float wavelength);\\nvec3 diffraction(vec2 across, vec2 lightAndView, float spacing);\\nvec3 pearlColor(float phase);\\nfloat etchedPhase(vec2 p);\\nvec4 fs_main_impl(vec2 uv);\\nvec3 wavelengthColor(float wavelength) {\\n  vec3 response = (vec3(wavelength) - vec3(0.610, 0.545, 0.460)) / vec3(0.045, 0.038, 0.032);\\n  float visible = smoothstep(0.380, 0.410, wavelength) * (1.0 - smoothstep(0.700, 0.780, wavelength));\\n  return exp(-0.5 * response * response) * visible;\\n}\\nvec3 diffraction(vec2 across, vec2 lightAndView, float spacing) {\\n  float pathDifference = spacing * abs(dot(lightAndView, across));\\n  float along = dot(lightAndView, vec2(-across.y, across.x));\\n  float envelope = exp(-along * along / 0.36);\\n  vec3 reflected = vec3(0);\\n  for (int order = 1; order <= 3; order++) {\\n    float m = float(order);\\n    reflected += wavelengthColor(pathDifference / m) / (m * m);\\n  }\\n  return reflected * envelope;\\n}\\nvec3 pearlColor(float phase) {\\n  return vec3(0.55, 0.52, 0.64) + vec3(0.43, 0.40, 0.34)\\n    * cos(6.2831853 * (phase + vec3(0.05, 0.38, 0.63)));\\n}\\nfloat etchedPhase(vec2 p) {\\n  vec2 warp = vec2( sin(p.y * 7.0 + sin(p.x * 4.0)) * 0.085, sin(p.x * 6.0 - p.y * 3.0) * 0.07 );\\n  vec2 q = p + warp - vec2(0.13, 0.08);\\n  float radius = length(q * vec2(1.0, 0.76));\\n  return radius * 142.0 + sin(atan(q.y, q.x) * 3.0 + radius * 8.0) * 1.7;\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  vec2 p = (uv - vec2(0.5)) * vec2(u.res.x / max(u.res.y, 1.0), 1.0) * 2.2;\\n  float phase = etchedPhase(p * 1.4);\\n  vec2 across = normalize(vec2(sin(p.y * 7.0 + sin(p.x * 4.0)), cos(p.x * 6.0 - p.y * 3.0)) + vec2(0.001, 0.0));\\n  vec2 lightPos = vec2(mix(-0.9, 0.9, u.prog), 0.35);\\n  vec2 delta = p - lightPos;\\n  float spotlight = exp(-dot(delta * vec2(1.05, 0.72), delta * vec2(1.05, 0.72)) * 2.6);\\n  vec2 lightAndView = vec2(0.6, 0.8) - delta * 0.7;\\n  vec3 dif = diffraction(across, lightAndView, 1.65);\\n  vec3 pearl = pearlColor(dot(lightAndView, vec2(0.48, -0.32)) + p.y * 0.32 + phase * 0.003);\\n  vec3 col = vec3(0.045, 0.050, 0.062);\\n  col += pearl * spotlight * 0.30 * (0.25 + u.prog);\\n  col += dif * spotlight * 0.55 * (0.30 + u.prog * 0.90);\\n  col += vec3(0.10, 0.11, 0.13) * pow(1.0 - abs(sin(phase)), 8.0) * 0.40;\\n  return vec4(col, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\"};
 var U = window.__gpuU || { hero: 0, close: 0, holo: 0 };
 var RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var ERRS = window.__gpuErrors = [];
@@ -1156,7 +1232,7 @@ async function holeWebGPU(cv){
 /* ---------------- BLACK HOLE — WebGL2 chain ---------------- */
 function holeWebGL2(cv){
   try {
-    var gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+    var gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
     if (!gl) return false;
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return false;
     function sh(type, src){ var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
@@ -1282,7 +1358,7 @@ async function fxWebGPU(cv, wgsl, getProg, fixedTime){
 }
 function fxWebGL2(cv, fsrc, getProg, fixedTime){
   try {
-    var gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+    var gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
     if (!gl) return false;
     function sh(type, src){ var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o);
       if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { ERRS.push('fx glsl: ' + gl.getShaderInfoLog(o)); throw new Error('compile'); } return o; }
@@ -1349,7 +1425,7 @@ heroFx();
 <script>
 /* vgpu REAL ASSET #4: raymarched fractal (vercel-labs/vgpu) — verbatim WGSL + GLSL ES 3.00 port, same HDR bloom chain as the black hole, behind the stats band */
 (function () {
-  const S = {"fr_scene_wgsl": "struct Params {\\n  resolution: vec2f,\\n  yaw: f32,\\n  pitch: f32,\\n}\\n@group(0) @binding(0) var<uniform> params: Params;\\n\\nconst V0 = vec3f(0.0, 1.0, 0.0);\\nconst V1 = vec3f(0.94280904158, -0.33333333333, 0.0);\\nconst V2 = vec3f(-0.47140452079, -0.33333333333, 0.81649658093);\\nconst V3 = vec3f(-0.47140452079, -0.33333333333, -0.81649658093);\\n\\nfn closestVertex(p: vec3f) -> vec3f {\\n  var vertex = V0;\\n  var score = dot(p, V0);\\n  let score1 = dot(p, V1);\\n  if (score1 > score) {\\n    score = score1;\\n    vertex = V1;\\n  }\\n  let score2 = dot(p, V2);\\n  if (score2 > score) {\\n    score = score2;\\n    vertex = V2;\\n  }\\n  let score3 = dot(p, V3);\\n  if (score3 > score) {\\n    vertex = V3;\\n  }\\n  return vertex;\\n}\\n\\nfn fractalDistance(point: vec3f) -> f32 {\\n  var p = point;\\n  for (var level = 0; level < 6; level++) {\\n    p = 2.0 * p - closestVertex(p);\\n  }\\n  let d = max(\\n    max(dot(-V0, p), dot(-V1, p)),\\n    max(dot(-V2, p), dot(-V3, p)),\\n  ) - 0.33333333333;\\n  return d / 64.0;\\n}\\n\\nfn clipPlane(ro: vec3f, rd: vec3f, normal: vec3f, interval: vec2f) -> vec2f {\\n  let a = dot(normal, ro) - 0.33333333333;\\n  let b = dot(normal, rd);\\n  if (abs(b) < 0.000001) {\\n    if (a > 0.0) {\\n      return vec2f(1.0, -1.0);\\n    }\\n    return interval;\\n  }\\n  let t = -a / b;\\n  if (b < 0.0) {\\n    return vec2f(max(interval.x, t), interval.y);\\n  }\\n  return vec2f(interval.x, min(interval.y, t));\\n}\\n\\nfn outerInterval(ro: vec3f, rd: vec3f) -> vec2f {\\n  var bound = vec2f(-100000.0, 100000.0);\\n  bound = clipPlane(ro, rd, -V0, bound);\\n  bound = clipPlane(ro, rd, -V1, bound);\\n  bound = clipPlane(ro, rd, -V2, bound);\\n  bound = clipPlane(ro, rd, -V3, bound);\\n  return bound;\\n}\\n\\nfn normalAt(p: vec3f, e: f32) -> vec3f {\\n  let k0 = vec3f(1.0, -1.0, -1.0);\\n  let k1 = vec3f(-1.0, -1.0, 1.0);\\n  let k2 = vec3f(-1.0, 1.0, -1.0);\\n  let k3 = vec3f(1.0, 1.0, 1.0);\\n  return normalize(k0 * fractalDistance(p + k0 * e) + k1 * fractalDistance(p + k1 * e) +\\n    k2 * fractalDistance(p + k2 * e) + k3 * fractalDistance(p + k3 * e));\\n}\\n\\nfn ambientOcclusion(p: vec3f, n: vec3f) -> f32 {\\n  let d0 = fractalDistance(p + n * 0.012);\\n  let d1 = fractalDistance(p + n * 0.028);\\n  let d2 = fractalDistance(p + n * 0.060);\\n  let d3 = fractalDistance(p + n * 0.120);\\n  let occlusion = max(0.0, 0.012 - d0) * 8.0 + max(0.0, 0.028 - d1) * 3.0 +\\n    max(0.0, 0.060 - d2) * 1.2 + max(0.0, 0.120 - d3) * 0.35;\\n  return clamp(1.0 - occlusion, 0.55, 1.0);\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let cp = cos(params.pitch);\\n  let sp = sin(params.pitch);\\n  let cy = cos(params.yaw);\\n  let sy = sin(params.yaw);\\n  let orbitTarget = vec3f(0.0, 0.18, 0.0);\\n  let orbitOffset = vec3f(3.15 * sy * cp, 3.15 * sp, 3.15 * cy * cp);\\n  let ro = orbitTarget + orbitOffset;\\n  let forward = normalize(orbitTarget - ro);\\n  let right = normalize(cross(forward, vec3f(0.0, 1.0, 0.0)));\\n  let up = cross(right, forward);\\n  var screen = uv * 2.0 - 1.0;\\n  screen.y = -screen.y;\\n  screen.x *= params.resolution.x / max(params.resolution.y, 1.0);\\n  let rd = normalize(forward + (right * screen.x + up * screen.y) * 0.32491969623);\\n  let bound = outerInterval(ro, rd);\\n  if (bound.x > bound.y || bound.y < 0.0) {\\n    return vec4f(0.0, 0.0, 0.0, 1.0);\\n  }\\n\\n  var t = max(bound.x, 0.0);\\n  var eps = 0.0;\\n  var hit = false;\\n  for (var step = 0; step < 96; step++) {\\n    let d = fractalDistance(ro + rd * t);\\n    eps = max(0.0008, 0.0003 * t);\\n    if (d < eps) {\\n      hit = true;\\n      break;\\n    }\\n    t += max(d * 0.8, eps * 0.5);\\n    if (t > bound.y || t > 6.0) {\\n      break;\\n    }\\n  }\\n  if (!hit || t > bound.y + eps || t > 6.0) {\\n    return vec4f(0.0, 0.0, 0.0, 1.0);\\n  }\\n  let p = ro + rd * t;\\n  let n = normalAt(p, max(0.0015, 2.0 * eps));\\n  let light = normalize(vec3f(-0.55, 0.78, 0.30));\\n  let diffuse = max(dot(n, light), 0.0);\\n  let ao = ambientOcclusion(p, n);\\n  let color = vec3f(ao * (0.11 + 1.55 * diffuse));\\n  return vec4f(color, 1.0);\\n}\\n", "fr_scene_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Params { vec2 resolution; float yaw; float pitch; };\\nuniform Params params;\\nconst vec3 V0 = vec3(0.0, 1.0, 0.0);\\nconst vec3 V1 = vec3(0.94280904158, -0.33333333333, 0.0);\\nconst vec3 V2 = vec3(-0.47140452079, -0.33333333333, 0.81649658093);\\nconst vec3 V3 = vec3(-0.47140452079, -0.33333333333, -0.81649658093);\\nvec3 closestVertex(vec3 p);\\nfloat fractalDistance(vec3 point);\\nvec2 clipPlane(vec3 ro, vec3 rd, vec3 normal, vec2 interval);\\nvec2 outerInterval(vec3 ro, vec3 rd);\\nvec3 normalAt(vec3 p, float e);\\nfloat ambientOcclusion(vec3 p, vec3 n);\\nvec4 fs_main_impl(vec2 uv);\\nvec3 closestVertex(vec3 p) {\\n  vec3 vertex = V0;\\n  float score = dot(p, V0);\\n  float score1 = dot(p, V1);\\n  if (score1 > score) {\\n    score = score1;\\n    vertex = V1;\\n  }\\n  float score2 = dot(p, V2);\\n  if (score2 > score) {\\n    score = score2;\\n    vertex = V2;\\n  }\\n  float score3 = dot(p, V3);\\n  if (score3 > score) {\\n    vertex = V3;\\n  }\\n  return vertex;\\n}\\nfloat fractalDistance(vec3 point) {\\n  vec3 p = point;\\n  for (int level = 0; level < 6; level++) {\\n    p = 2.0 * p - closestVertex(p);\\n  }\\n  float d = max( max(dot(-V0, p), dot(-V1, p)), max(dot(-V2, p), dot(-V3, p))) - 0.33333333333;\\n  return d / 64.0;\\n}\\nvec2 clipPlane(vec3 ro, vec3 rd, vec3 normal, vec2 interval) {\\n  float a = dot(normal, ro) - 0.33333333333;\\n  float b = dot(normal, rd);\\n  if (abs(b) < 0.000001) {\\n    if (a > 0.0) {\\n      return vec2(1.0, -1.0);\\n    }\\n    return interval;\\n  }\\n  float t = -a / b;\\n  if (b < 0.0) {\\n    return vec2(max(interval.x, t), interval.y);\\n  }\\n  return vec2(interval.x, min(interval.y, t));\\n}\\nvec2 outerInterval(vec3 ro, vec3 rd) {\\n  vec2 bound = vec2(-100000.0, 100000.0);\\n  bound = clipPlane(ro, rd, -V0, bound);\\n  bound = clipPlane(ro, rd, -V1, bound);\\n  bound = clipPlane(ro, rd, -V2, bound);\\n  bound = clipPlane(ro, rd, -V3, bound);\\n  return bound;\\n}\\nvec3 normalAt(vec3 p, float e) {\\n  vec3 k0 = vec3(1.0, -1.0, -1.0);\\n  vec3 k1 = vec3(-1.0, -1.0, 1.0);\\n  vec3 k2 = vec3(-1.0, 1.0, -1.0);\\n  vec3 k3 = vec3(1.0, 1.0, 1.0);\\n  return normalize(k0 * fractalDistance(p + k0 * e) + k1 * fractalDistance(p + k1 * e) + k2 * fractalDistance(p + k2 * e) + k3 * fractalDistance(p + k3 * e));\\n}\\nfloat ambientOcclusion(vec3 p, vec3 n) {\\n  float d0 = fractalDistance(p + n * 0.012);\\n  float d1 = fractalDistance(p + n * 0.028);\\n  float d2 = fractalDistance(p + n * 0.060);\\n  float d3 = fractalDistance(p + n * 0.120);\\n  float occlusion = max(0.0, 0.012 - d0) * 8.0 + max(0.0, 0.028 - d1) * 3.0 + max(0.0, 0.060 - d2) * 1.2 + max(0.0, 0.120 - d3) * 0.35;\\n  return clamp(1.0 - occlusion, 0.55, 1.0);\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  float cp = cos(params.pitch);\\n  float sp = sin(params.pitch);\\n  float cy = cos(params.yaw);\\n  float sy = sin(params.yaw);\\n  vec3 orbitTarget = vec3(0.0, 0.18, 0.0);\\n  vec3 orbitOffset = vec3(3.15 * sy * cp, 3.15 * sp, 3.15 * cy * cp);\\n  vec3 ro = orbitTarget + orbitOffset;\\n  vec3 forward = normalize(orbitTarget - ro);\\n  vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));\\n  vec3 up = cross(right, forward);\\n  vec2 screen = uv * 2.0 - 1.0;\\n  screen.y = -screen.y;\\n  screen.x *= params.resolution.x / max(params.resolution.y, 1.0);\\n  vec3 rd = normalize(forward + (right * screen.x + up * screen.y) * 0.32491969623);\\n  vec2 bound = outerInterval(ro, rd);\\n  if (bound.x > bound.y || bound.y < 0.0) {\\n    return vec4(0.0, 0.0, 0.0, 1.0);\\n  }\\n  float t = max(bound.x, 0.0);\\n  float eps = 0.0;\\n  bool hit = false;\\n  for (int stp = 0; stp < 96; stp++) {\\n    float d = fractalDistance(ro + rd * t);\\n    eps = max(0.0008, 0.0003 * t);\\n    if (d < eps) {\\n      hit = true;\\n      break;\\n    }\\n    t += max(d * 0.8, eps * 0.5);\\n    if (t > bound.y || t > 6.0) {\\n      break;\\n    }\\n  }\\n  if (!hit || t > bound.y + eps || t > 6.0) {\\n    return vec4(0.0, 0.0, 0.0, 1.0);\\n  }\\n  vec3 p = ro + rd * t;\\n  vec3 n = normalAt(p, max(0.0015, 2.0 * eps));\\n  vec3 light = normalize(vec3(-0.55, 0.78, 0.30));\\n  float diffuse = max(dot(n, light), 0.0);\\n  float ao = ambientOcclusion(p, n);\\n  vec3 color = vec3(ao * (0.11 + 1.55 * diffuse));\\n  return vec4(color, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }", "fr_bright_wgsl": "@group(0) @binding(0) var src: texture_2d<f32>;\\n@group(0) @binding(1) var samp: sampler;\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let color = textureSampleLevel(src, samp, uv, 0.0).rgb;\\n  let luminance = dot(color, vec3f(0.2126, 0.7152, 0.0722));\\n  // Quadratic soft knee around the threshold for smooth highlight roll-in.\\n  let knee = 0.25;\\n  let soft = clamp((luminance - 1.0 + knee) / (2.0 * knee), 0.0, 1.0);\\n  let softContribution = soft * soft * knee;\\n  let contribution = max(softContribution, luminance - 1.0);\\n  let weight = contribution / max(luminance, 0.0001);\\n  return vec4f(color * max(weight, 0.0), 1.0);\\n}\\n", "fr_bright_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nuniform sampler2D src;\\nvec4 fs_main_impl(vec2 uv);\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 color = textureLod(src, uv, 0.0).rgb;\\n  float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));\\n  float knee = 0.25;\\n  float soft = clamp((luminance - 1.0 + knee) / (2.0 * knee), 0.0, 1.0);\\n  float softContribution = soft * soft * knee;\\n  float contribution = max(softContribution, luminance - 1.0);\\n  float weight = contribution / max(luminance, 0.0001);\\n  return vec4(color * max(weight, 0.0), 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }", "fr_blur_wgsl": "struct Blur {\\n  texelSize: vec2f,\\n  direction: vec2f,\\n}\\n\\n@group(0) @binding(0) var src: texture_2d<f32>;\\n@group(0) @binding(1) var samp: sampler;\\n@group(0) @binding(2) var<uniform> blur: Blur;\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  // 9-tap Gaussian weights.\\n  let weights = array<f32, 5>(0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\\n  let step = blur.texelSize * blur.direction * 1.6;\\n  var result = textureSampleLevel(src, samp, uv, 0.0).rgb * weights[0];\\n  for (var i = 1; i < 5; i++) {\\n    let offset = step * f32(i);\\n    result += textureSampleLevel(src, samp, uv + offset, 0.0).rgb * weights[i];\\n    result += textureSampleLevel(src, samp, uv - offset, 0.0).rgb * weights[i];\\n  }\\n  return vec4f(result, 1.0);\\n}\\n", "fr_blur_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Blur { vec2 texelSize; vec2 direction; };\\nuniform sampler2D src;\\nuniform Blur blur;\\nvec4 fs_main_impl(vec2 uv);\\nvec4 fs_main_impl(vec2 uv) {\\n  const float weights[5] = float[5](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\\n  vec2 stp = blur.texelSize * blur.direction * 1.6;\\n  vec3 result = textureLod(src, uv, 0.0).rgb * weights[0];\\n  for (int i = 1; i < 5; i++) {\\n    vec2 offset = stp * float(i);\\n    result += textureLod(src, uv + offset, 0.0).rgb * weights[i];\\n    result += textureLod(src, uv - offset, 0.0).rgb * weights[i];\\n  }\\n  return vec4(result, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }", "fr_composite_wgsl": "struct Composite {\\n  bloomStrength: f32,\\n}\\n\\n@group(0) @binding(0) var scene: texture_2d<f32>;\\n@group(0) @binding(1) var bloom: texture_2d<f32>;\\n@group(0) @binding(2) var samp: sampler;\\n@group(0) @binding(3) var<uniform> composite: Composite;\\n\\nfn aces(x: vec3f) -> vec3f {\\n  let a = 2.51;\\n  let b = 0.03;\\n  let c = 2.43;\\n  let d = 0.59;\\n  let e = 0.14;\\n  return clamp(\\n    (x * (a * x + vec3f(b))) / (x * (c * x + vec3f(d)) + vec3f(e)),\\n    vec3f(0.0),\\n    vec3f(1.0),\\n  );\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let hdrScene = textureSampleLevel(scene, samp, uv, 0.0).rgb;\\n  let hdrBloom = textureSampleLevel(bloom, samp, uv, 0.0).rgb;\\n  var color = hdrScene + hdrBloom * composite.bloomStrength;\\n\\n  color *= 1.05;\\n  color = aces(color);\\n\\n  color = pow(color, vec3f(1.0 / 2.2));\\n  return vec4f(color, 1.0);\\n}\\n", "fr_composite_glsl": "#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Composite { float bloomStrength; };\\nuniform sampler2D scene;\\nuniform sampler2D bloom;\\nuniform Composite composite;\\nvec3 aces(vec3 x);\\nvec4 fs_main_impl(vec2 uv);\\nvec3 aces(vec3 x) {\\n  float a = 2.51;\\n  float b = 0.03;\\n  float c = 2.43;\\n  float d = 0.59;\\n  float e = 0.14;\\n  return clamp( (x * (a * x + vec3(b))) / (x * (c * x + vec3(d)) + vec3(e)), vec3(0.0), vec3(1.0));\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 hdrScene = textureLod(scene, uv, 0.0).rgb;\\n  vec3 hdrBloom = textureLod(bloom, uv, 0.0).rgb;\\n  vec3 color = hdrScene + hdrBloom * composite.bloomStrength;\\n  color *= 1.05;\\n  color = aces(color);\\n  color = pow(color, vec3(1.0 / 2.2));\\n  return vec4(color, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }"};
+  const S = {\"fr_scene_wgsl\": \"struct Params {\\n  resolution: vec2f,\\n  yaw: f32,\\n  pitch: f32,\\n}\\n@group(0) @binding(0) var<uniform> params: Params;\\n\\nconst V0 = vec3f(0.0, 1.0, 0.0);\\nconst V1 = vec3f(0.94280904158, -0.33333333333, 0.0);\\nconst V2 = vec3f(-0.47140452079, -0.33333333333, 0.81649658093);\\nconst V3 = vec3f(-0.47140452079, -0.33333333333, -0.81649658093);\\n\\nfn closestVertex(p: vec3f) -> vec3f {\\n  var vertex = V0;\\n  var score = dot(p, V0);\\n  let score1 = dot(p, V1);\\n  if (score1 > score) {\\n    score = score1;\\n    vertex = V1;\\n  }\\n  let score2 = dot(p, V2);\\n  if (score2 > score) {\\n    score = score2;\\n    vertex = V2;\\n  }\\n  let score3 = dot(p, V3);\\n  if (score3 > score) {\\n    vertex = V3;\\n  }\\n  return vertex;\\n}\\n\\nfn fractalDistance(point: vec3f) -> f32 {\\n  var p = point;\\n  for (var level = 0; level < 6; level++) {\\n    p = 2.0 * p - closestVertex(p);\\n  }\\n  let d = max(\\n    max(dot(-V0, p), dot(-V1, p)),\\n    max(dot(-V2, p), dot(-V3, p)),\\n  ) - 0.33333333333;\\n  return d / 64.0;\\n}\\n\\nfn clipPlane(ro: vec3f, rd: vec3f, normal: vec3f, interval: vec2f) -> vec2f {\\n  let a = dot(normal, ro) - 0.33333333333;\\n  let b = dot(normal, rd);\\n  if (abs(b) < 0.000001) {\\n    if (a > 0.0) {\\n      return vec2f(1.0, -1.0);\\n    }\\n    return interval;\\n  }\\n  let t = -a / b;\\n  if (b < 0.0) {\\n    return vec2f(max(interval.x, t), interval.y);\\n  }\\n  return vec2f(interval.x, min(interval.y, t));\\n}\\n\\nfn outerInterval(ro: vec3f, rd: vec3f) -> vec2f {\\n  var bound = vec2f(-100000.0, 100000.0);\\n  bound = clipPlane(ro, rd, -V0, bound);\\n  bound = clipPlane(ro, rd, -V1, bound);\\n  bound = clipPlane(ro, rd, -V2, bound);\\n  bound = clipPlane(ro, rd, -V3, bound);\\n  return bound;\\n}\\n\\nfn normalAt(p: vec3f, e: f32) -> vec3f {\\n  let k0 = vec3f(1.0, -1.0, -1.0);\\n  let k1 = vec3f(-1.0, -1.0, 1.0);\\n  let k2 = vec3f(-1.0, 1.0, -1.0);\\n  let k3 = vec3f(1.0, 1.0, 1.0);\\n  return normalize(k0 * fractalDistance(p + k0 * e) + k1 * fractalDistance(p + k1 * e) +\\n    k2 * fractalDistance(p + k2 * e) + k3 * fractalDistance(p + k3 * e));\\n}\\n\\nfn ambientOcclusion(p: vec3f, n: vec3f) -> f32 {\\n  let d0 = fractalDistance(p + n * 0.012);\\n  let d1 = fractalDistance(p + n * 0.028);\\n  let d2 = fractalDistance(p + n * 0.060);\\n  let d3 = fractalDistance(p + n * 0.120);\\n  let occlusion = max(0.0, 0.012 - d0) * 8.0 + max(0.0, 0.028 - d1) * 3.0 +\\n    max(0.0, 0.060 - d2) * 1.2 + max(0.0, 0.120 - d3) * 0.35;\\n  return clamp(1.0 - occlusion, 0.55, 1.0);\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let cp = cos(params.pitch);\\n  let sp = sin(params.pitch);\\n  let cy = cos(params.yaw);\\n  let sy = sin(params.yaw);\\n  let orbitTarget = vec3f(0.0, 0.18, 0.0);\\n  let orbitOffset = vec3f(3.15 * sy * cp, 3.15 * sp, 3.15 * cy * cp);\\n  let ro = orbitTarget + orbitOffset;\\n  let forward = normalize(orbitTarget - ro);\\n  let right = normalize(cross(forward, vec3f(0.0, 1.0, 0.0)));\\n  let up = cross(right, forward);\\n  var screen = uv * 2.0 - 1.0;\\n  screen.y = -screen.y;\\n  screen.x *= params.resolution.x / max(params.resolution.y, 1.0);\\n  let rd = normalize(forward + (right * screen.x + up * screen.y) * 0.32491969623);\\n  let bound = outerInterval(ro, rd);\\n  if (bound.x > bound.y || bound.y < 0.0) {\\n    return vec4f(0.0, 0.0, 0.0, 1.0);\\n  }\\n\\n  var t = max(bound.x, 0.0);\\n  var eps = 0.0;\\n  var hit = false;\\n  for (var step = 0; step < 96; step++) {\\n    let d = fractalDistance(ro + rd * t);\\n    eps = max(0.0008, 0.0003 * t);\\n    if (d < eps) {\\n      hit = true;\\n      break;\\n    }\\n    t += max(d * 0.8, eps * 0.5);\\n    if (t > bound.y || t > 6.0) {\\n      break;\\n    }\\n  }\\n  if (!hit || t > bound.y + eps || t > 6.0) {\\n    return vec4f(0.0, 0.0, 0.0, 1.0);\\n  }\\n  let p = ro + rd * t;\\n  let n = normalAt(p, max(0.0015, 2.0 * eps));\\n  let light = normalize(vec3f(-0.55, 0.78, 0.30));\\n  let diffuse = max(dot(n, light), 0.0);\\n  let ao = ambientOcclusion(p, n);\\n  let color = vec3f(ao * (0.11 + 1.55 * diffuse));\\n  return vec4f(color, 1.0);\\n}\\n\", \"fr_scene_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Params { vec2 resolution; float yaw; float pitch; };\\nuniform Params params;\\nconst vec3 V0 = vec3(0.0, 1.0, 0.0);\\nconst vec3 V1 = vec3(0.94280904158, -0.33333333333, 0.0);\\nconst vec3 V2 = vec3(-0.47140452079, -0.33333333333, 0.81649658093);\\nconst vec3 V3 = vec3(-0.47140452079, -0.33333333333, -0.81649658093);\\nvec3 closestVertex(vec3 p);\\nfloat fractalDistance(vec3 point);\\nvec2 clipPlane(vec3 ro, vec3 rd, vec3 normal, vec2 interval);\\nvec2 outerInterval(vec3 ro, vec3 rd);\\nvec3 normalAt(vec3 p, float e);\\nfloat ambientOcclusion(vec3 p, vec3 n);\\nvec4 fs_main_impl(vec2 uv);\\nvec3 closestVertex(vec3 p) {\\n  vec3 vertex = V0;\\n  float score = dot(p, V0);\\n  float score1 = dot(p, V1);\\n  if (score1 > score) {\\n    score = score1;\\n    vertex = V1;\\n  }\\n  float score2 = dot(p, V2);\\n  if (score2 > score) {\\n    score = score2;\\n    vertex = V2;\\n  }\\n  float score3 = dot(p, V3);\\n  if (score3 > score) {\\n    vertex = V3;\\n  }\\n  return vertex;\\n}\\nfloat fractalDistance(vec3 point) {\\n  vec3 p = point;\\n  for (int level = 0; level < 6; level++) {\\n    p = 2.0 * p - closestVertex(p);\\n  }\\n  float d = max( max(dot(-V0, p), dot(-V1, p)), max(dot(-V2, p), dot(-V3, p))) - 0.33333333333;\\n  return d / 64.0;\\n}\\nvec2 clipPlane(vec3 ro, vec3 rd, vec3 normal, vec2 interval) {\\n  float a = dot(normal, ro) - 0.33333333333;\\n  float b = dot(normal, rd);\\n  if (abs(b) < 0.000001) {\\n    if (a > 0.0) {\\n      return vec2(1.0, -1.0);\\n    }\\n    return interval;\\n  }\\n  float t = -a / b;\\n  if (b < 0.0) {\\n    return vec2(max(interval.x, t), interval.y);\\n  }\\n  return vec2(interval.x, min(interval.y, t));\\n}\\nvec2 outerInterval(vec3 ro, vec3 rd) {\\n  vec2 bound = vec2(-100000.0, 100000.0);\\n  bound = clipPlane(ro, rd, -V0, bound);\\n  bound = clipPlane(ro, rd, -V1, bound);\\n  bound = clipPlane(ro, rd, -V2, bound);\\n  bound = clipPlane(ro, rd, -V3, bound);\\n  return bound;\\n}\\nvec3 normalAt(vec3 p, float e) {\\n  vec3 k0 = vec3(1.0, -1.0, -1.0);\\n  vec3 k1 = vec3(-1.0, -1.0, 1.0);\\n  vec3 k2 = vec3(-1.0, 1.0, -1.0);\\n  vec3 k3 = vec3(1.0, 1.0, 1.0);\\n  return normalize(k0 * fractalDistance(p + k0 * e) + k1 * fractalDistance(p + k1 * e) + k2 * fractalDistance(p + k2 * e) + k3 * fractalDistance(p + k3 * e));\\n}\\nfloat ambientOcclusion(vec3 p, vec3 n) {\\n  float d0 = fractalDistance(p + n * 0.012);\\n  float d1 = fractalDistance(p + n * 0.028);\\n  float d2 = fractalDistance(p + n * 0.060);\\n  float d3 = fractalDistance(p + n * 0.120);\\n  float occlusion = max(0.0, 0.012 - d0) * 8.0 + max(0.0, 0.028 - d1) * 3.0 + max(0.0, 0.060 - d2) * 1.2 + max(0.0, 0.120 - d3) * 0.35;\\n  return clamp(1.0 - occlusion, 0.55, 1.0);\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  float cp = cos(params.pitch);\\n  float sp = sin(params.pitch);\\n  float cy = cos(params.yaw);\\n  float sy = sin(params.yaw);\\n  vec3 orbitTarget = vec3(0.0, 0.18, 0.0);\\n  vec3 orbitOffset = vec3(3.15 * sy * cp, 3.15 * sp, 3.15 * cy * cp);\\n  vec3 ro = orbitTarget + orbitOffset;\\n  vec3 forward = normalize(orbitTarget - ro);\\n  vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));\\n  vec3 up = cross(right, forward);\\n  vec2 screen = uv * 2.0 - 1.0;\\n  screen.y = -screen.y;\\n  screen.x *= params.resolution.x / max(params.resolution.y, 1.0);\\n  vec3 rd = normalize(forward + (right * screen.x + up * screen.y) * 0.32491969623);\\n  vec2 bound = outerInterval(ro, rd);\\n  if (bound.x > bound.y || bound.y < 0.0) {\\n    return vec4(0.0, 0.0, 0.0, 1.0);\\n  }\\n  float t = max(bound.x, 0.0);\\n  float eps = 0.0;\\n  bool hit = false;\\n  for (int stp = 0; stp < 96; stp++) {\\n    float d = fractalDistance(ro + rd * t);\\n    eps = max(0.0008, 0.0003 * t);\\n    if (d < eps) {\\n      hit = true;\\n      break;\\n    }\\n    t += max(d * 0.8, eps * 0.5);\\n    if (t > bound.y || t > 6.0) {\\n      break;\\n    }\\n  }\\n  if (!hit || t > bound.y + eps || t > 6.0) {\\n    return vec4(0.0, 0.0, 0.0, 1.0);\\n  }\\n  vec3 p = ro + rd * t;\\n  vec3 n = normalAt(p, max(0.0015, 2.0 * eps));\\n  vec3 light = normalize(vec3(-0.55, 0.78, 0.30));\\n  float diffuse = max(dot(n, light), 0.0);\\n  float ao = ambientOcclusion(p, n);\\n  vec3 color = vec3(ao * (0.11 + 1.55 * diffuse));\\n  return vec4(color, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\", \"fr_bright_wgsl\": \"@group(0) @binding(0) var src: texture_2d<f32>;\\n@group(0) @binding(1) var samp: sampler;\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let color = textureSampleLevel(src, samp, uv, 0.0).rgb;\\n  let luminance = dot(color, vec3f(0.2126, 0.7152, 0.0722));\\n  // Quadratic soft knee around the threshold for smooth highlight roll-in.\\n  let knee = 0.25;\\n  let soft = clamp((luminance - 1.0 + knee) / (2.0 * knee), 0.0, 1.0);\\n  let softContribution = soft * soft * knee;\\n  let contribution = max(softContribution, luminance - 1.0);\\n  let weight = contribution / max(luminance, 0.0001);\\n  return vec4f(color * max(weight, 0.0), 1.0);\\n}\\n\", \"fr_bright_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nuniform sampler2D src;\\nvec4 fs_main_impl(vec2 uv);\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 color = textureLod(src, uv, 0.0).rgb;\\n  float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));\\n  float knee = 0.25;\\n  float soft = clamp((luminance - 1.0 + knee) / (2.0 * knee), 0.0, 1.0);\\n  float softContribution = soft * soft * knee;\\n  float contribution = max(softContribution, luminance - 1.0);\\n  float weight = contribution / max(luminance, 0.0001);\\n  return vec4(color * max(weight, 0.0), 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\", \"fr_blur_wgsl\": \"struct Blur {\\n  texelSize: vec2f,\\n  direction: vec2f,\\n}\\n\\n@group(0) @binding(0) var src: texture_2d<f32>;\\n@group(0) @binding(1) var samp: sampler;\\n@group(0) @binding(2) var<uniform> blur: Blur;\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  // 9-tap Gaussian weights.\\n  let weights = array<f32, 5>(0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\\n  let step = blur.texelSize * blur.direction * 1.6;\\n  var result = textureSampleLevel(src, samp, uv, 0.0).rgb * weights[0];\\n  for (var i = 1; i < 5; i++) {\\n    let offset = step * f32(i);\\n    result += textureSampleLevel(src, samp, uv + offset, 0.0).rgb * weights[i];\\n    result += textureSampleLevel(src, samp, uv - offset, 0.0).rgb * weights[i];\\n  }\\n  return vec4f(result, 1.0);\\n}\\n\", \"fr_blur_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Blur { vec2 texelSize; vec2 direction; };\\nuniform sampler2D src;\\nuniform Blur blur;\\nvec4 fs_main_impl(vec2 uv);\\nvec4 fs_main_impl(vec2 uv) {\\n  const float weights[5] = float[5](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);\\n  vec2 stp = blur.texelSize * blur.direction * 1.6;\\n  vec3 result = textureLod(src, uv, 0.0).rgb * weights[0];\\n  for (int i = 1; i < 5; i++) {\\n    vec2 offset = stp * float(i);\\n    result += textureLod(src, uv + offset, 0.0).rgb * weights[i];\\n    result += textureLod(src, uv - offset, 0.0).rgb * weights[i];\\n  }\\n  return vec4(result, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\", \"fr_composite_wgsl\": \"struct Composite {\\n  bloomStrength: f32,\\n}\\n\\n@group(0) @binding(0) var scene: texture_2d<f32>;\\n@group(0) @binding(1) var bloom: texture_2d<f32>;\\n@group(0) @binding(2) var samp: sampler;\\n@group(0) @binding(3) var<uniform> composite: Composite;\\n\\nfn aces(x: vec3f) -> vec3f {\\n  let a = 2.51;\\n  let b = 0.03;\\n  let c = 2.43;\\n  let d = 0.59;\\n  let e = 0.14;\\n  return clamp(\\n    (x * (a * x + vec3f(b))) / (x * (c * x + vec3f(d)) + vec3f(e)),\\n    vec3f(0.0),\\n    vec3f(1.0),\\n  );\\n}\\n\\n@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {\\n  let hdrScene = textureSampleLevel(scene, samp, uv, 0.0).rgb;\\n  let hdrBloom = textureSampleLevel(bloom, samp, uv, 0.0).rgb;\\n  var color = hdrScene + hdrBloom * composite.bloomStrength;\\n\\n  color *= 1.05;\\n  color = aces(color);\\n\\n  color = pow(color, vec3f(1.0 / 2.2));\\n  return vec4f(color, 1.0);\\n}\\n\", \"fr_composite_glsl\": \"#version 300 es\\nprecision highp float;\\nprecision highp int;\\nstruct Composite { float bloomStrength; };\\nuniform sampler2D scene;\\nuniform sampler2D bloom;\\nuniform Composite composite;\\nvec3 aces(vec3 x);\\nvec4 fs_main_impl(vec2 uv);\\nvec3 aces(vec3 x) {\\n  float a = 2.51;\\n  float b = 0.03;\\n  float c = 2.43;\\n  float d = 0.59;\\n  float e = 0.14;\\n  return clamp( (x * (a * x + vec3(b))) / (x * (c * x + vec3(d)) + vec3(e)), vec3(0.0), vec3(1.0));\\n}\\nvec4 fs_main_impl(vec2 uv) {\\n  vec3 hdrScene = textureLod(scene, uv, 0.0).rgb;\\n  vec3 hdrBloom = textureLod(bloom, uv, 0.0).rgb;\\n  vec3 color = hdrScene + hdrBloom * composite.bloomStrength;\\n  color *= 1.05;\\n  color = aces(color);\\n  color = pow(color, vec3(1.0 / 2.2));\\n  return vec4(color, 1.0);\\n}\\nin vec2 vUv;\\nout vec4 fragOut;\\nvoid main() { fragOut = fs_main_impl(vUv); }\"};
   const cv = document.getElementById('gpuFractal');
   if (!cv || !S) return;
   const statsEl = document.getElementById('stats');
@@ -1442,7 +1518,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; g
     (function loop() { requestAnimationFrame(loop); if (visible) frame(); })();
   }
   function bootGL() {
-    const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+    const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
     if (!gl) throw new Error('no webgl2');
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float RT');
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -1549,7 +1625,7 @@ void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; g
    texture-based port of the identical math on WebGL2. Reel 17 effect #1: liquid cursor reveal.
    Drives #gpuFlow behind the projects panels: real pointer stirs it, scrolling stirs it, idle emitters keep it alive. */
 (function () {
-  const S = {"fl_advvel": "struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<uniform> input: Input;\\n@group(0) @binding(2) var<storage, read> src: array<vec2f>;\\n@group(0) @binding(3) var<storage, read_write> dst: array<vec2f>;\\n\\nfn sample_velocity(p: vec2f) -> vec2f {\\n  let coord = clamp(p * vec2f(grid.size) - 0.5, vec2f(0), vec2f(grid.size) - 1.0);\\n  let cell = vec2i(floor(coord));\\n  let f = fract(coord);\\n  let bottom = mix(src[index_of(cell, grid.size)], src[index_of(cell + vec2i(1, 0), grid.size)], f.x);\\n  let top = mix(src[index_of(cell + vec2i(0, 1), grid.size)], src[index_of(cell + vec2i(1, 1), grid.size)], f.x);\\n  return mix(bottom, top, f.y);\\n}\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let cell = vec2i(id.xy);\\n  let p = cell_uv(cell, grid.size);\\n  let aspect = f32(grid.size.x) / f32(grid.size.y);\\n  let dt = 1.0 / 60.0;\\n  let source_velocity = src[index_of(cell, grid.size)];\\n  let backtrace = clamp(p - dt * source_velocity, 0.5 / vec2f(grid.size), 1.0 - 0.5 / vec2f(grid.size));\\n  var velocity = 0.98 * sample_velocity(backtrace);\\n\\n  let weight_a = emitter_weight(p, input.idle_a, aspect);\\n  let weight_b = emitter_weight(p, input.idle_b, aspect);\\n  let time = f32(input.step) / 60.0;\\n  let tangent_a = vec2f(0.28 * 0.73 * cos(0.73 * time), 0.22 * 1.09 * cos(1.09 * time + 0.4));\\n  let tangent_b = vec2f(0.26 * 0.61 * cos(0.61 * time + 3.14159265), 0.24 * 0.97 * cos(0.97 * time + 2.1));\\n  velocity += dt * (weight_a * (2.6 * tangent_a + 2.0 * vec2f(-tangent_a.y, tangent_a.x))\\n                  + weight_b * (2.6 * tangent_b - 2.0 * vec2f(-tangent_b.y, tangent_b.x)));\\n\\n  if (input.pointer_active > 0.0) {\\n    let weight = segment_weight(p, input.pointer_from, input.pointer_to, 0.002, aspect);\\n    velocity += weight * input.pointer_velocity * 0.8;\\n  }\\n\\n  let speed = length(velocity);\\n  if (speed > 2.5) { velocity *= 2.5 / speed; }\\n  dst[index_of(cell, grid.size)] = velocity;\\n}\\n", "fl_curl": "struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<storage, read> velocity: array<vec2f>;\\n@group(0) @binding(2) var<storage, read_write> curl: array<f32>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let left = velocity[index_of(p - vec2i(1, 0), grid.size)].y;\\n  let right = velocity[index_of(p + vec2i(1, 0), grid.size)].y;\\n  let top = velocity[index_of(p + vec2i(0, 1), grid.size)].x;\\n  let bottom = velocity[index_of(p - vec2i(0, 1), grid.size)].x;\\n  curl[index_of(p, grid.size)] = 0.5 * (right - left - top + bottom);\\n}\\n", "fl_vort": "struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<storage, read> src: array<vec2f>;\\n@group(0) @binding(2) var<storage, read> curl: array<f32>;\\n@group(0) @binding(3) var<storage, read_write> dst: array<vec2f>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let left = abs(curl[index_of(p - vec2i(1, 0), grid.size)]);\\n  let right = abs(curl[index_of(p + vec2i(1, 0), grid.size)]);\\n  let top = abs(curl[index_of(p + vec2i(0, 1), grid.size)]);\\n  let bottom = abs(curl[index_of(p - vec2i(0, 1), grid.size)]);\\n  let center = curl[index_of(p, grid.size)];\\n\\n  var force = 0.5 * vec2f(top - bottom, right - left);\\n  force /= length(force) + 0.0001;\\n  force *= 20.0 * center;\\n  force.y *= -1.0;\\n\\n  var velocity = src[index_of(p, grid.size)] + force / 60.0;\\n  let speed = length(velocity);\\n  if (speed > 2.5) { velocity *= 2.5 / speed; }\\n  dst[index_of(p, grid.size)] = velocity;\\n}\\n", "fl_div": "struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<storage, read> velocity: array<vec2f>;\\n@group(0) @binding(2) var<storage, read_write> divergence: array<f32>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let last = vec2i(grid.size) - 1;\\n  let l = select(velocity[index_of(p - vec2i(1, 0), grid.size)].x, 0.0, p.x == 0);\\n  let r = select(velocity[index_of(p + vec2i(1, 0), grid.size)].x, 0.0, p.x == last.x);\\n  let b = select(velocity[index_of(p - vec2i(0, 1), grid.size)].y, 0.0, p.y == 0);\\n  let t = select(velocity[index_of(p + vec2i(0, 1), grid.size)].y, 0.0, p.y == last.y);\\n  divergence[index_of(p, grid.size)] =\\n    (r - l)*.5*f32(grid.size.x) + (t - b)*.5*f32(grid.size.y);\\n}\\n", "fl_pres": "struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\nstruct PressureParams {\\n  decay: f32,\\n}\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<uniform> params: PressureParams;\\n@group(0) @binding(2) var<storage, read> src: array<f32>;\\n@group(0) @binding(3) var<storage, read> divergence: array<f32>;\\n@group(0) @binding(4) var<storage, read_write> dst: array<f32>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let i = index_of(p, grid.size);\\n  let center = src[i];\\n  let last = vec2i(grid.size) - 1;\\n  let left = select(src[index_of(p - vec2i(1, 0), grid.size)], center, p.x == 0) * params.decay;\\n  let right = select(src[index_of(p + vec2i(1, 0), grid.size)], center, p.x == last.x) * params.decay;\\n  let bottom = select(src[index_of(p - vec2i(0, 1), grid.size)], center, p.y == 0) * params.decay;\\n  let top = select(src[index_of(p + vec2i(0, 1), grid.size)], center, p.y == last.y) * params.decay;\\n  let wx = f32(grid.size.x * grid.size.x);\\n  let wy = f32(grid.size.y * grid.size.y);\\n  dst[i] = ((left + right) * wx + (bottom + top) * wy - divergence[i]) / (2.0 * wx + 2.0 * wy);\\n}\\n", "fl_proj": "struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<storage, read> src: array<vec2f>;\\n@group(0) @binding(2) var<storage, read> pressure: array<f32>;\\n@group(0) @binding(3) var<storage, read_write> dst: array<vec2f>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let last = vec2i(grid.size) - 1;\\n  let c = pressure[index_of(p, grid.size)];\\n  let l = select(pressure[index_of(p - vec2i(1, 0), grid.size)], c, p.x == 0);\\n  let r = select(pressure[index_of(p + vec2i(1, 0), grid.size)], c, p.x == last.x);\\n  let b = select(pressure[index_of(p - vec2i(0, 1), grid.size)], c, p.y == 0);\\n  let t = select(pressure[index_of(p + vec2i(0, 1), grid.size)], c, p.y == last.y);\\n  var u = src[index_of(p, grid.size)] - vec2f(\\n    (r - l)*.5*f32(grid.size.x),\\n    (t - b)*.5*f32(grid.size.y),\\n  );\\n  if (p.x == 0 && u.x < 0.0) { u.x = 0.0; }\\n  if (p.x == last.x && u.x > 0.0) { u.x = 0.0; }\\n  if (p.y == 0 && u.y < 0.0) { u.y = 0.0; }\\n  if (p.y == last.y && u.y > 0.0) { u.y = 0.0; }\\n  let s = length(u);\\n  if (s > 2.5) { u *= 2.5 / s; }\\n  dst[index_of(p, grid.size)] = u;\\n}\\n", "fl_advdye": "struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<uniform> input: Input;\\n@group(0) @binding(2) var<storage, read> src: array<vec4f>;\\n@group(0) @binding(3) var<storage, read> velocity: array<vec2f>;\\n@group(0) @binding(4) var<storage, read_write> dst: array<vec4f>;\\n\\nfn sample_dye(p: vec2f) -> vec4f {\\n  let coord = clamp(p * vec2f(grid.dye_size) - 0.5, vec2f(0), vec2f(grid.dye_size) - 1.0);\\n  let cell = vec2i(floor(coord));\\n  let f = fract(coord);\\n  let bottom = mix(src[index_of(cell, grid.dye_size)], src[index_of(cell + vec2i(1, 0), grid.dye_size)], f.x);\\n  let top = mix(\\n    src[index_of(cell + vec2i(0, 1), grid.dye_size)],\\n    src[index_of(cell + vec2i(1, 1), grid.dye_size)],\\n    f.x,\\n  );\\n  return mix(bottom, top, f.y);\\n}\\n\\nfn sample_velocity(p: vec2f) -> vec2f {\\n  let coord = clamp(p * vec2f(grid.size) - 0.5, vec2f(0), vec2f(grid.size) - 1.0);\\n  let cell = vec2i(floor(coord));\\n  let f = fract(coord);\\n  let bottom = mix(velocity[index_of(cell, grid.size)], velocity[index_of(cell + vec2i(1, 0), grid.size)], f.x);\\n  let top = mix(\\n    velocity[index_of(cell + vec2i(0, 1), grid.size)],\\n    velocity[index_of(cell + vec2i(1, 1), grid.size)],\\n    f.x,\\n  );\\n  return mix(bottom, top, f.y);\\n}\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.dye_size)) { return; }\\n  let cell = vec2i(id.xy);\\n  let p = cell_uv(cell, grid.dye_size);\\n  let aspect = f32(grid.size.x) / f32(grid.size.y);\\n  let backtrace = clamp(p - sample_velocity(p) / 60.0, 0.5 / vec2f(grid.dye_size), 1.0 - 0.5 / vec2f(grid.dye_size));\\n  var color = 0.97 * sample_dye(backtrace);\\n\\n  color += vec4f(0.05, 0.48, 1.0, 1.0) * emitter_weight(p, input.idle_a, aspect) * 0.10;\\n  color += vec4f(0.45, 0.2, 1.0, 1.0) * emitter_weight(p, input.idle_b, aspect) * 0.095;\\n  if (input.pointer_active > 0.0) {\\n    let weight = segment_weight(p, input.pointer_from, input.pointer_to, 0.002, aspect);\\n    color += input.pointer_color * weight * 0.30;\\n  }\\n\\n  dst[index_of(cell, grid.dye_size)] = clamp(color, vec4f(0), vec4f(4));\\n}\\n", "fl_disp": "struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\nstruct DisplayConfig {\\n  output_size: vec2f,\\n}\\nconst DYE_SIZE = vec2u(512, 288);\\n@group(0) @binding(0) var<uniform> config: DisplayConfig;\\n@group(0) @binding(1) var<storage, read> dye: array<vec4f>;\\n\\nfn sample_dye(p: vec2f) -> vec3f {\\n  let grid = clamp(p * vec2f(DYE_SIZE) - 0.5, vec2f(0), vec2f(DYE_SIZE) - 1.0);\\n  let cell = vec2i(floor(grid));\\n  let f = fract(grid);\\n  let bottom = mix(dye[index_of(cell, DYE_SIZE)].rgb, dye[index_of(cell + vec2i(1, 0), DYE_SIZE)].rgb, f.x);\\n  let top = mix(dye[index_of(cell + vec2i(0, 1), DYE_SIZE)].rgb, dye[index_of(cell + vec2i(1, 1), DYE_SIZE)].rgb, f.x);\\n  return mix(bottom, top, f.y);\\n}\\n\\n@fragment\\nfn fragment_main(@builtin(position) position: vec4f) -> @location(0) vec4f {\\n  var uv = position.xy / config.output_size;\\n  uv.y = 1.0 - uv.y; // WebGPU fragment coordinates start at the top; the solver's +Y points up.\\n  let density = sample_dye(uv);\\n  let color = 1.0 - exp(-density * 1.35);\\n  let vignette = 0.68 + 0.32 * pow(max(0.0, 1.0 - dot(uv - 0.5, uv - 0.5) * 1.9), 1.5);\\n  return vec4f((vec3f(0.003, 0.005, 0.014) + color) * vignette, 1.0);\\n}\\n"};
+  const S = {\"fl_advvel\": \"struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<uniform> input: Input;\\n@group(0) @binding(2) var<storage, read> src: array<vec2f>;\\n@group(0) @binding(3) var<storage, read_write> dst: array<vec2f>;\\n\\nfn sample_velocity(p: vec2f) -> vec2f {\\n  let coord = clamp(p * vec2f(grid.size) - 0.5, vec2f(0), vec2f(grid.size) - 1.0);\\n  let cell = vec2i(floor(coord));\\n  let f = fract(coord);\\n  let bottom = mix(src[index_of(cell, grid.size)], src[index_of(cell + vec2i(1, 0), grid.size)], f.x);\\n  let top = mix(src[index_of(cell + vec2i(0, 1), grid.size)], src[index_of(cell + vec2i(1, 1), grid.size)], f.x);\\n  return mix(bottom, top, f.y);\\n}\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let cell = vec2i(id.xy);\\n  let p = cell_uv(cell, grid.size);\\n  let aspect = f32(grid.size.x) / f32(grid.size.y);\\n  let dt = 1.0 / 60.0;\\n  let source_velocity = src[index_of(cell, grid.size)];\\n  let backtrace = clamp(p - dt * source_velocity, 0.5 / vec2f(grid.size), 1.0 - 0.5 / vec2f(grid.size));\\n  var velocity = 0.98 * sample_velocity(backtrace);\\n\\n  let weight_a = emitter_weight(p, input.idle_a, aspect);\\n  let weight_b = emitter_weight(p, input.idle_b, aspect);\\n  let time = f32(input.step) / 60.0;\\n  let tangent_a = vec2f(0.28 * 0.73 * cos(0.73 * time), 0.22 * 1.09 * cos(1.09 * time + 0.4));\\n  let tangent_b = vec2f(0.26 * 0.61 * cos(0.61 * time + 3.14159265), 0.24 * 0.97 * cos(0.97 * time + 2.1));\\n  velocity += dt * (weight_a * (2.6 * tangent_a + 2.0 * vec2f(-tangent_a.y, tangent_a.x))\\n                  + weight_b * (2.6 * tangent_b - 2.0 * vec2f(-tangent_b.y, tangent_b.x)));\\n\\n  if (input.pointer_active > 0.0) {\\n    let weight = segment_weight(p, input.pointer_from, input.pointer_to, 0.002, aspect);\\n    velocity += weight * input.pointer_velocity * 0.8;\\n  }\\n\\n  let speed = length(velocity);\\n  if (speed > 2.5) { velocity *= 2.5 / speed; }\\n  dst[index_of(cell, grid.size)] = velocity;\\n}\\n\", \"fl_curl\": \"struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<storage, read> velocity: array<vec2f>;\\n@group(0) @binding(2) var<storage, read_write> curl: array<f32>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let left = velocity[index_of(p - vec2i(1, 0), grid.size)].y;\\n  let right = velocity[index_of(p + vec2i(1, 0), grid.size)].y;\\n  let top = velocity[index_of(p + vec2i(0, 1), grid.size)].x;\\n  let bottom = velocity[index_of(p - vec2i(0, 1), grid.size)].x;\\n  curl[index_of(p, grid.size)] = 0.5 * (right - left - top + bottom);\\n}\\n\", \"fl_vort\": \"struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<storage, read> src: array<vec2f>;\\n@group(0) @binding(2) var<storage, read> curl: array<f32>;\\n@group(0) @binding(3) var<storage, read_write> dst: array<vec2f>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let left = abs(curl[index_of(p - vec2i(1, 0), grid.size)]);\\n  let right = abs(curl[index_of(p + vec2i(1, 0), grid.size)]);\\n  let top = abs(curl[index_of(p + vec2i(0, 1), grid.size)]);\\n  let bottom = abs(curl[index_of(p - vec2i(0, 1), grid.size)]);\\n  let center = curl[index_of(p, grid.size)];\\n\\n  var force = 0.5 * vec2f(top - bottom, right - left);\\n  force /= length(force) + 0.0001;\\n  force *= 20.0 * center;\\n  force.y *= -1.0;\\n\\n  var velocity = src[index_of(p, grid.size)] + force / 60.0;\\n  let speed = length(velocity);\\n  if (speed > 2.5) { velocity *= 2.5 / speed; }\\n  dst[index_of(p, grid.size)] = velocity;\\n}\\n\", \"fl_div\": \"struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<storage, read> velocity: array<vec2f>;\\n@group(0) @binding(2) var<storage, read_write> divergence: array<f32>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let last = vec2i(grid.size) - 1;\\n  let l = select(velocity[index_of(p - vec2i(1, 0), grid.size)].x, 0.0, p.x == 0);\\n  let r = select(velocity[index_of(p + vec2i(1, 0), grid.size)].x, 0.0, p.x == last.x);\\n  let b = select(velocity[index_of(p - vec2i(0, 1), grid.size)].y, 0.0, p.y == 0);\\n  let t = select(velocity[index_of(p + vec2i(0, 1), grid.size)].y, 0.0, p.y == last.y);\\n  divergence[index_of(p, grid.size)] =\\n    (r - l)*.5*f32(grid.size.x) + (t - b)*.5*f32(grid.size.y);\\n}\\n\", \"fl_pres\": \"struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\nstruct PressureParams {\\n  decay: f32,\\n}\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<uniform> params: PressureParams;\\n@group(0) @binding(2) var<storage, read> src: array<f32>;\\n@group(0) @binding(3) var<storage, read> divergence: array<f32>;\\n@group(0) @binding(4) var<storage, read_write> dst: array<f32>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let i = index_of(p, grid.size);\\n  let center = src[i];\\n  let last = vec2i(grid.size) - 1;\\n  let left = select(src[index_of(p - vec2i(1, 0), grid.size)], center, p.x == 0) * params.decay;\\n  let right = select(src[index_of(p + vec2i(1, 0), grid.size)], center, p.x == last.x) * params.decay;\\n  let bottom = select(src[index_of(p - vec2i(0, 1), grid.size)], center, p.y == 0) * params.decay;\\n  let top = select(src[index_of(p + vec2i(0, 1), grid.size)], center, p.y == last.y) * params.decay;\\n  let wx = f32(grid.size.x * grid.size.x);\\n  let wy = f32(grid.size.y * grid.size.y);\\n  dst[i] = ((left + right) * wx + (bottom + top) * wy - divergence[i]) / (2.0 * wx + 2.0 * wy);\\n}\\n\", \"fl_proj\": \"struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<storage, read> src: array<vec2f>;\\n@group(0) @binding(2) var<storage, read> pressure: array<f32>;\\n@group(0) @binding(3) var<storage, read_write> dst: array<vec2f>;\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.size)) { return; }\\n  let p = vec2i(id.xy);\\n  let last = vec2i(grid.size) - 1;\\n  let c = pressure[index_of(p, grid.size)];\\n  let l = select(pressure[index_of(p - vec2i(1, 0), grid.size)], c, p.x == 0);\\n  let r = select(pressure[index_of(p + vec2i(1, 0), grid.size)], c, p.x == last.x);\\n  let b = select(pressure[index_of(p - vec2i(0, 1), grid.size)], c, p.y == 0);\\n  let t = select(pressure[index_of(p + vec2i(0, 1), grid.size)], c, p.y == last.y);\\n  var u = src[index_of(p, grid.size)] - vec2f(\\n    (r - l)*.5*f32(grid.size.x),\\n    (t - b)*.5*f32(grid.size.y),\\n  );\\n  if (p.x == 0 && u.x < 0.0) { u.x = 0.0; }\\n  if (p.x == last.x && u.x > 0.0) { u.x = 0.0; }\\n  if (p.y == 0 && u.y < 0.0) { u.y = 0.0; }\\n  if (p.y == last.y && u.y > 0.0) { u.y = 0.0; }\\n  let s = length(u);\\n  if (s > 2.5) { u *= 2.5 / s; }\\n  dst[index_of(p, grid.size)] = u;\\n}\\n\", \"fl_advdye\": \"struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\n@group(0) @binding(0) var<uniform> grid: Grid;\\n@group(0) @binding(1) var<uniform> input: Input;\\n@group(0) @binding(2) var<storage, read> src: array<vec4f>;\\n@group(0) @binding(3) var<storage, read> velocity: array<vec2f>;\\n@group(0) @binding(4) var<storage, read_write> dst: array<vec4f>;\\n\\nfn sample_dye(p: vec2f) -> vec4f {\\n  let coord = clamp(p * vec2f(grid.dye_size) - 0.5, vec2f(0), vec2f(grid.dye_size) - 1.0);\\n  let cell = vec2i(floor(coord));\\n  let f = fract(coord);\\n  let bottom = mix(src[index_of(cell, grid.dye_size)], src[index_of(cell + vec2i(1, 0), grid.dye_size)], f.x);\\n  let top = mix(\\n    src[index_of(cell + vec2i(0, 1), grid.dye_size)],\\n    src[index_of(cell + vec2i(1, 1), grid.dye_size)],\\n    f.x,\\n  );\\n  return mix(bottom, top, f.y);\\n}\\n\\nfn sample_velocity(p: vec2f) -> vec2f {\\n  let coord = clamp(p * vec2f(grid.size) - 0.5, vec2f(0), vec2f(grid.size) - 1.0);\\n  let cell = vec2i(floor(coord));\\n  let f = fract(coord);\\n  let bottom = mix(velocity[index_of(cell, grid.size)], velocity[index_of(cell + vec2i(1, 0), grid.size)], f.x);\\n  let top = mix(\\n    velocity[index_of(cell + vec2i(0, 1), grid.size)],\\n    velocity[index_of(cell + vec2i(1, 1), grid.size)],\\n    f.x,\\n  );\\n  return mix(bottom, top, f.y);\\n}\\n\\n@compute @workgroup_size(8, 8)\\nfn main(@builtin(global_invocation_id) id: vec3u) {\\n  if (any(id.xy >= grid.dye_size)) { return; }\\n  let cell = vec2i(id.xy);\\n  let p = cell_uv(cell, grid.dye_size);\\n  let aspect = f32(grid.size.x) / f32(grid.size.y);\\n  let backtrace = clamp(p - sample_velocity(p) / 60.0, 0.5 / vec2f(grid.dye_size), 1.0 - 0.5 / vec2f(grid.dye_size));\\n  var color = 0.97 * sample_dye(backtrace);\\n\\n  color += vec4f(0.05, 0.48, 1.0, 1.0) * emitter_weight(p, input.idle_a, aspect) * 0.10;\\n  color += vec4f(0.45, 0.2, 1.0, 1.0) * emitter_weight(p, input.idle_b, aspect) * 0.095;\\n  if (input.pointer_active > 0.0) {\\n    let weight = segment_weight(p, input.pointer_from, input.pointer_to, 0.002, aspect);\\n    color += input.pointer_color * weight * 0.30;\\n  }\\n\\n  dst[index_of(cell, grid.dye_size)] = clamp(color, vec4f(0), vec4f(4));\\n}\\n\", \"fl_disp\": \"struct Grid {\\n  size: vec2u,\\n  dye_size: vec2u,\\n}\\n\\nstruct Input {\\n  step: u32,\\n  pointer_active: f32,\\n  pointer_from: vec2f,\\n  pointer_to: vec2f,\\n  pointer_velocity: vec2f,\\n  pointer_color: vec4f,\\n  idle_a: vec4f,\\n  idle_b: vec4f,\\n}\\n\\nfn index_of(p: vec2i, size: vec2u) -> u32 {\\n  let q = clamp(p, vec2i(0), vec2i(size) - 1);\\n  return u32(q.y) * size.x + u32(q.x);\\n}\\n\\nfn cell_uv(p: vec2i, size: vec2u) -> vec2f {\\n  return (vec2f(p) + 0.5) / vec2f(size);\\n}\\n\\nfn segment_weight(\\n  p: vec2f,\\n  a: vec2f,\\n  b: vec2f,\\n  radius_squared: f32,\\n  aspect: f32,\\n) -> f32 {\\n  let scale = vec2f(aspect, 1.0);\\n  let point = p * scale;\\n  let origin = a * scale;\\n  let delta = (b - a) * scale;\\n  let t = clamp(dot(point - origin, delta) / max(dot(delta, delta), 1e-7), 0.0, 1.0);\\n  let d = point - (origin + t * delta);\\n  return exp(-dot(d, d) / radius_squared);\\n}\\n\\nfn emitter_weight(p: vec2f, emitter: vec4f, aspect: f32) -> f32 {\\n  let d = (p - emitter.xy) * vec2f(aspect, 1.0);\\n  return exp(-dot(d, d) / emitter.w) * emitter.z;\\n}\\n\\nstruct DisplayConfig {\\n  output_size: vec2f,\\n}\\nconst DYE_SIZE = vec2u(512, 288);\\n@group(0) @binding(0) var<uniform> config: DisplayConfig;\\n@group(0) @binding(1) var<storage, read> dye: array<vec4f>;\\n\\nfn sample_dye(p: vec2f) -> vec3f {\\n  let grid = clamp(p * vec2f(DYE_SIZE) - 0.5, vec2f(0), vec2f(DYE_SIZE) - 1.0);\\n  let cell = vec2i(floor(grid));\\n  let f = fract(grid);\\n  let bottom = mix(dye[index_of(cell, DYE_SIZE)].rgb, dye[index_of(cell + vec2i(1, 0), DYE_SIZE)].rgb, f.x);\\n  let top = mix(dye[index_of(cell + vec2i(0, 1), DYE_SIZE)].rgb, dye[index_of(cell + vec2i(1, 1), DYE_SIZE)].rgb, f.x);\\n  return mix(bottom, top, f.y);\\n}\\n\\n@fragment\\nfn fragment_main(@builtin(position) position: vec4f) -> @location(0) vec4f {\\n  var uv = position.xy / config.output_size;\\n  uv.y = 1.0 - uv.y; // WebGPU fragment coordinates start at the top; the solver's +Y points up.\\n  let density = sample_dye(uv);\\n  let color = 1.0 - exp(-density * 1.35);\\n  let vignette = 0.68 + 0.32 * pow(max(0.0, 1.0 - dot(uv - 0.5, uv - 0.5) * 1.9), 1.5);\\n  return vec4f((vec3f(0.003, 0.005, 0.014) + color) * vignette, 1.0);\\n}\\n\"};
   const cv = document.getElementById('gpuFlow');
   if (!cv || !S) return;
   const projEl = document.getElementById('proj');
@@ -1842,7 +1918,7 @@ void main() {
   O = vec4((vec3(0.003, 0.005, 0.014) + color) * vig, 1.0);
 }\`;
   function bootGL() {
-    const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+    const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
     if (!gl) throw new Error('no webgl2');
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float RT');
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -1943,7 +2019,7 @@ void main() {
       [0, 50, 42, 1.0, 1, 0, 0],
       [hero.top + hero.h - vh, 50, 42, 1.3, 0.6, 0.35, 0],
       [about.top + about.h * 0.45, 74, 24, 0.55, 0.55, 1, 0],
-      [pubs.top + pubs.h * 0.5, 88, 30, 1.05, 0.6, 1, 1],
+      [pubs.top + pubs.h * 0.5, 83, 30, 1.05, 0.6, 1, 1],
       [exp.top - vh * 0.25, 88, 30, 1.05, 0, 1, 1],
       [close.top - vh * 0.95, 76, 40, 0.8, 0, 0, 0],
       [close.top + close.h * 0.35, 76, 40, 0.8, 0.5, 0, 0]
@@ -2104,6 +2180,604 @@ void main() {
 })();
 
 </script>
+
+<script>
+/* ===== Reel 20: liquid-glass refraction engine =====
+   For each glass surface, generate a displacement map from a rounded-rect
+   SDF at the element's own aspect ratio, wire it into a dedicated SVG
+   feDisplacementMap filter, and point the element's backdrop-filter at it.
+   The backdrop (particle name, strand, fluid) is sampled live, so the rim
+   bends whatever is behind the surface, every frame. Center displacement
+   is zero: text stays perfectly sharp. */
+(function(){
+  var SURFACES = [
+    ['header', 95], ['.btn', 60], ['.pub-card', 190], ['.h-panel', 170],
+    ['.stat', 110], ['.sk-col', 130], ['.close-links a', 50]
+  ];
+  var defs = document.getElementById('glassDefs');
+  if(!defs) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  function makeMap(w, h){
+    var s = Math.min(1, 512/Math.max(w,h));
+    var W = Math.max(8, Math.round(w*s)), H = Math.max(8, Math.round(h*s));
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var cx = cv.getContext('2d'); var img = cx.createImageData(W,H); var d = img.data;
+    var a = W/2, b = H/2, rad = Math.min(W,H)*0.18, band = Math.min(W,H)*0.60;
+    for(var y=0;y<H;y++){ for(var x=0;x<W;x++){
+      var px = x-a+0.5, py = y-b+0.5;
+      var qx = Math.abs(px)-(a-rad), qy = Math.abs(py)-(b-rad);
+      var ax = Math.max(qx,0), ay = Math.max(qy,0);
+      var sdf = Math.sqrt(ax*ax+ay*ay) + Math.min(Math.max(qx,qy),0);
+      var depth = Math.min(1, Math.max(0,-sdf)/band);
+      var fall = 0.22 + 0.78*Math.pow(1-depth, 1.35);
+      var gx = px/(a*a), gy = py/(b*b); var gl = Math.sqrt(gx*gx+gy*gy)||1;
+      var i = (y*W+x)*4;
+      d[i]   = 128 + (gx/gl)*fall*126;
+      d[i+1] = 128 + (gy/gl)*fall*126;
+      d[i+2] = 128; d[i+3] = 255;
+    }}
+    cx.putImageData(img,0,0);
+    return { url: cv.toDataURL(), w: W, h: H };
+  }
+  var jobs = [];
+  SURFACES.forEach(function(pair){
+    document.querySelectorAll(pair[0]).forEach(function(el){ jobs.push({el: el, scale: pair[1]}); });
+  });
+  var uid = 0;
+  function apply(job){
+    var el = job.el, r = el.getBoundingClientRect();
+    var w = Math.round(r.width), h = Math.round(r.height);
+    if(w < 8 || h < 8) return;
+    if(job.w === w && job.h === h && job.filter) return;
+    job.w = w; job.h = h;
+    var m = makeMap(w, h);
+    if(!job.filter){
+      var f = document.createElementNS(NS,'filter');
+      f.setAttribute('color-interpolation-filters','sRGB');
+      f.setAttribute('x','-5%'); f.setAttribute('y','-5%');
+      f.setAttribute('width','110%'); f.setAttribute('height','110%');
+      var fe = document.createElementNS(NS,'feImage');
+      fe.setAttribute('preserveAspectRatio','none');
+      fe.setAttribute('result','map');
+      var dm = document.createElementNS(NS,'feDisplacementMap');
+      dm.setAttribute('in','SourceGraphic'); dm.setAttribute('in2','map');
+      dm.setAttribute('xChannelSelector','R'); dm.setAttribute('yChannelSelector','G');
+      f.appendChild(fe); f.appendChild(dm);
+      defs.appendChild(f);
+      job.filter = f; job.fe = fe; job.dm = dm;
+      f.id = 'gf' + (uid++);
+      el.classList.add('glass-real');
+    }
+    job.fe.setAttribute('href', m.url);
+    job.fe.setAttribute('width', w); job.fe.setAttribute('height', h);
+    job.dm.setAttribute('scale', job.scale);
+    el.style.backdropFilter = 'url(#' + job.filter.id + ') blur(0.7px) saturate(1.45) brightness(1.05)';
+    el.style.webkitBackdropFilter = 'url(#' + job.filter.id + ') blur(0.7px) saturate(1.45) brightness(1.05)';
+  }
+  function applyAll(){ jobs.forEach(apply); }
+  if(document.readyState === 'complete') applyAll();
+  else window.addEventListener('load', applyAll);
+  var rt; window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(applyAll, 220); });
+  /* pointer-tracked specular sheen */
+  var SEL = 'header, .btn, .pub-card, .h-panel, .stat, .sk-col, .close-links a, .tag';
+  document.addEventListener('pointermove', function(e){
+    var g = e.target.closest ? e.target.closest(SEL) : null;
+    if(!g) return;
+    var r = g.getBoundingClientRect();
+    g.style.setProperty('--mx', ((e.clientX-r.left)/r.width*100).toFixed(1)+'%');
+    g.style.setProperty('--my', ((e.clientY-r.top)/r.height*100).toFixed(1)+'%');
+  }, {passive:true});
+  window.__glass = jobs;
+})();
+</script>
+
+<canvas id=\"glassGL\" aria-hidden=\"true\"></canvas>
+<script>
+/* ===== Liquid glass, Apple-faithful core — WebGPU engine (scroll26) ===== */
+window.__startWebGPUGlass = async function(){
+  if(!navigator.gpu) return false;
+  var adapter = await navigator.gpu.requestAdapter();
+  if(!adapter) return false;
+  var device = await adapter.requestDevice();
+  var canvas = document.getElementById('glassGL');
+  var ctx = canvas.getContext('webgpu');
+  if(!ctx) return false;
+  var format = navigator.gpu.getPreferredCanvasFormat();
+  ctx.configure({ device: device, format: format, alphaMode: 'premultiplied' });
+  
+  var SURFACES = [
+    ['#glassLens',    { height: 34, amount: 44, ca: 1.25, gain: 1.3, tint: [0.03,0.06,0.10], ta: 0.10 }],
+    ['header',        { height: 24, amount: 18, ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }],
+    ['.btn-primary',  { height: 14, amount: 12, ca: 0.70, tint: [0.00,0.36,0.55], ta: 0.16 }],
+    ['.btn',          { height: 14, amount: 12, ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }],
+    ['.pub-card',     { height: 30, amount: 30, ca: 0.90, tint: [0.04,0.07,0.12], ta: 0.05 }],
+    ['.h-panel',      { height: 28, amount: 28, ca: 0.90, tint: [0.04,0.07,0.12], ta: 0.05 }],
+    ['.stat',         { height: 18, amount: 18, ca: 0.80, tint: [0.04,0.07,0.12], ta: 0.05 }],
+    ['.sk-col',       { height: 24, amount: 24, ca: 0.80, tint: [0.04,0.07,0.12], ta: 0.05 }],
+    ['.close-links a',{ height: 10, amount: 9,  ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }]
+  ];
+  function collectJobs(){
+    var jobs = [];
+    SURFACES.forEach(function(pair){
+      document.querySelectorAll(pair[0]).forEach(function(el){
+        if(jobs.some(function(j){ return j.el === el; })) return;
+        var cs = getComputedStyle(el);
+        jobs.push({ el: el, cfg: pair[1], rad: parseFloat(cs.borderTopLeftRadius) || 16 });
+      });
+    });
+    return jobs;
+  }
+  function composite(cx, BG, S, W, H){
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.globalAlpha = 1; cx.filter = 'none';
+    cx.fillStyle = '#080a10'; cx.fillRect(0, 0, W, H);
+    for(var i = 0; i < BG.length; i++){
+      var c = BG[i], r = c.getBoundingClientRect();
+      if(r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth || r.width < 2) continue;
+      var cs = getComputedStyle(c);
+      cx.globalAlpha = parseFloat(cs.opacity);
+      cx.filter = (cs.filter && cs.filter !== 'none') ? cs.filter : 'none';
+      try { cx.drawImage(c, r.left * S, r.top * S, r.width * S, r.height * S); } catch(err) {}
+    }
+    cx.globalAlpha = 1; cx.filter = 'none';
+  }
+  function makeMotion(light){
+    var st = { m: 0, pt: 0, sy: window.scrollY, lx: light.x, ly: light.y };
+    return function(){
+      var now = performance.now();
+      if(!st.pt){ st.pt = now; return 0; }
+      var sv = Math.abs(window.scrollY - st.sy); st.sy = window.scrollY;
+      var pv = Math.hypot(light.x - st.lx, light.y - st.ly); st.lx = light.x; st.ly = light.y;
+      var target = Math.min(1.3, sv * 0.055 + pv * 0.010);
+      st.m += (target - st.m) * 0.30;
+      st.m *= 0.94;
+      return st.m;
+    };
+  }
+
+  var jobs = collectJobs();
+  if(!jobs.length) return false;
+
+  var WGSL = [
+    'struct U {',
+    '  rect: vec4f, shape: vec4f, res: vec2f, tint: vec3f, rad: f32,',
+    '  height: f32, amount: f32, ca: f32, ta: f32, motion: f32, gain: f32,',
+    '};',
+    '@group(0) @binding(0) var<uniform> u: U;',
+    '@group(0) @binding(1) var tex: texture_2d<f32>;',
+    '@group(0) @binding(2) var samp: sampler;',
+    '@vertex fn vs(@location(0) pos: vec2f) -> @builtin(position) vec4f {',
+    '  let p = u.rect.xy + (pos * 0.5 + 0.5) * u.rect.zw;',
+    '  return vec4f(p.x / u.res.x * 2.0 - 1.0, 1.0 - p.y / u.res.y * 2.0, 0.0, 1.0);',
+    '}',
+    'fn sdRB(p: vec2f, b: vec2f, r: f32) -> f32 {',
+    '  let q = abs(p) - b + r;',
+    '  return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;',
+    '}',
+    'fn gradRB(p: vec2f, b: vec2f, r: f32) -> vec2f {',
+    '  let q = abs(p) - (b - vec2f(r));',
+    '  var g: vec2f;',
+    '  if (q.x > 0.0 && q.y > 0.0) { g = normalize(q); }',
+    '  else if (q.x > q.y) { g = vec2f(1.0, 0.0); }',
+    '  else { g = vec2f(0.0, 1.0); }',
+    '  return g * sign(p);',
+    '}',
+    'fn circleMap(x: f32) -> f32 { return 1.0 - sqrt(max(1.0 - x * x, 0.0)); }',
+    '@fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {',
+    '  let frag = fc.xy;',
+    '  let c = u.shape.xy + u.shape.zw * 0.5;',
+    '  let p = frag - c;',
+    '  let b = u.shape.zw * 0.5;',
+    '  let d = sdRB(p, b, u.rad);',
+    '  let shR = 26.0;',
+    '  let grad = gradRB(p, b, u.rad);',
+    '  let t = clamp(-d / u.height, 0.0, 1.0);',
+    '  let disp = circleMap(1.0 - t) * (-u.amount);',
+    '  var base = frag + disp * grad;',
+    '  base += -p * 0.015 * t;',
+    '  let uv = base / u.res;',
+    '  let r2 = clamp(length(p / max(b, vec2f(1.0))), 0.0, 1.0);',
+    '  let caI = u.ca * (0.30 + 0.70 * r2 * r2) * (0.22 + u.motion);',
+    '  let dcu = disp * grad * caI / u.res;',
+    '  var col = vec3f(0.0);',
+    '  col.r += textureSample(tex, samp, uv + dcu).r / 3.5;',
+    '  var s = textureSample(tex, samp, uv + dcu * 0.6667); col.r += s.r / 3.5; col.g += s.g * 0.5 / 3.5;',
+    '  s = textureSample(tex, samp, uv + dcu * 0.3333); col.r += s.r / 3.5; col.g += s.g / 3.5;',
+    '  s = textureSample(tex, samp, uv); col.g += s.g / 3.5;',
+    '  s = textureSample(tex, samp, uv - dcu * 0.3333); col.g += s.g / 3.5; col.b += s.b / 3.5;',
+    '  s = textureSample(tex, samp, uv - dcu * 0.6667); col.b += s.b * 1.5 / 3.5;',
+    '  s = textureSample(tex, samp, uv - dcu); col.r += s.r * 0.5 / 3.5; col.b += s.b / 3.5;',
+    '  let lum = dot(col, vec3f(0.299, 0.587, 0.114));',
+    '  col = mix(vec3f(lum), col, 1.5);',
+    '  col = mix(col, u.tint, u.ta);',
+    '  col *= u.gain;',
+    '  let ish = pow(clamp(1.0 - (-d) / 9.0, 0.0, 1.0), 2.0) * (0.25 + 0.75 * max(-grad.y, 0.0));',
+    '  col *= 1.0 - ish * 0.15;',
+    '  let hl = 0.25 + 0.75 * max(dot(grad, normalize(vec2f(-0.7071, -0.7071))), 0.0);',
+    '  let hw = exp(-pow((-d - 0.4) / 0.7, 2.0));',
+    '  col += hw * hl * 0.30 * vec3f(0.95, 0.98, 1.0);',
+    '  if (d > shR) { return vec4f(0.0); }',
+    '  if (d > 0.0) { let sh = 1.0 - d / shR; return vec4f(0.0, 0.0, 0.0, 0.36 * sh * sh); }',
+    '  return vec4f(col, 0.97);',
+    '}'
+  ].join('\\n');
+  var module = device.createShaderModule({ code: WGSL });
+  var info = await module.getCompilationInfo();
+  var errs = info.messages.filter(function(m){ return m.type === 'error'; });
+  if(errs.length){ window.__wgslErrors = errs.map(function(m){ return m.message; }); return false; }
+
+  var STRIDE = 256;
+  var ubuf = device.createBuffer({ size: STRIDE * jobs.length, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  var sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  var tex = null;
+  function makeTex(w, h){
+    return device.createTexture({ size: [w, h], format: 'rgba8unorm',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT });
+  }
+  var bindGroups = [];
+  function makeBindGroups(){
+    bindGroups = jobs.map(function(job, j){
+      return device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: ubuf, offset: j * STRIDE, size: 96 } },
+          { binding: 1, resource: tex.createView() },
+          { binding: 2, resource: sampler }
+        ]
+      });
+    });
+  }
+  var vbuf = device.createBuffer({ size: 32, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+  device.queue.writeBuffer(vbuf, 0, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]));
+  var pipeline = device.createRenderPipeline({
+    layout: 'auto',
+    vertex: { module: module, entryPoint: 'vs', buffers: [{ arrayStride: 8, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }] }] },
+    fragment: { module: module, entryPoint: 'fs', targets: [{ format: format, blend: {
+      color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+      alpha: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' }
+    } }] },
+    primitive: { topology: 'triangle-strip' }
+  });
+
+  var comp = document.createElement('canvas');
+  var cx = comp.getContext('2d');
+  var BG = ['gpuFlow', 'gpuStrand', 'ditherField', 'stage'].map(function(id){ return document.getElementById(id); }).filter(Boolean);
+  var S = 0.8, W = 0, H = 0;
+  function resize(){
+    W = Math.round(innerWidth * S); H = Math.round(innerHeight * S);
+    canvas.width = W; canvas.height = H; comp.width = W; comp.height = H;
+    if(tex) tex.destroy();
+    tex = makeTex(W, H);
+    makeBindGroups();
+  }
+  resize();
+  addEventListener('resize', resize);
+  var light = { x: innerWidth / 2, y: 120 };
+  addEventListener('pointermove', function(e){ light.x = e.clientX; light.y = e.clientY; }, { passive: true });
+  var motion = makeMotion(light);
+
+  var SHADOW = 26;
+  var udata = new Float32Array(24);
+  function frame(){
+    requestAnimationFrame(frame);
+    var mv = motion();
+    composite(cx, BG, S, W, H);
+    device.queue.copyExternalImageToTexture({ source: comp }, { texture: tex }, [W, H]);
+    var visible = [];
+    for(var j = 0; j < jobs.length; j++){
+      var job = jobs[j], el = job.el;
+      var r = el.getBoundingClientRect();
+      if(r.bottom < -30 || r.top > innerHeight + 30 || r.width < 8 || r.height < 8) continue;
+      var ecs = getComputedStyle(el);
+      if(parseFloat(ecs.opacity) < 0.05 || ecs.visibility === 'hidden') continue;
+      visible.push({ idx: j, job: job, r: r });
+    }
+    for(var k = 0; k < visible.length; k++){
+      var v = visible[k], cfg = v.job.cfg, rr = v.r;
+      var sx = rr.left * S, sy = rr.top * S, sw = rr.width * S, shgt = rr.height * S;
+      udata[0] = sx - SHADOW; udata[1] = sy - SHADOW; udata[2] = sw + SHADOW * 2; udata[3] = shgt + SHADOW * 2;
+      udata[4] = sx; udata[5] = sy; udata[6] = sw; udata[7] = shgt;
+      udata[8] = W; udata[9] = H;
+      udata[10] = 0; udata[11] = 0;
+      udata[12] = cfg.tint[0]; udata[13] = cfg.tint[1]; udata[14] = cfg.tint[2];
+      udata[15] = Math.min(v.job.rad * S, shgt / 2);
+      udata[16] = cfg.height * S; udata[17] = cfg.amount * S; udata[18] = cfg.ca; udata[19] = cfg.ta; udata[20] = mv; udata[21] = cfg.gain || 1.0;
+      device.queue.writeBuffer(ubuf, v.idx * STRIDE, udata);
+    }
+    var encoder = device.createCommandEncoder();
+    var pass = encoder.beginRenderPass({
+      colorAttachments: [{ view: ctx.getCurrentTexture().createView(),
+        clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }]
+    });
+    pass.setPipeline(pipeline);
+    pass.setVertexBuffer(0, vbuf);
+    for(var m = 0; m < visible.length; m++){
+      pass.setBindGroup(0, bindGroups[visible[m].idx]);
+      pass.draw(4);
+    }
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+  }
+  requestAnimationFrame(frame);
+  document.documentElement.classList.add('gl-on');
+  window.__glassGPU = jobs;
+  return true;
+};
+
+
+/* ===== Liquid glass, Apple-faithful core — WebGL2 fallback (scroll26) ===== */
+window.__startWebGLGlass = function(){
+  var canvas = document.getElementById('glassGL');
+  var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false });
+  if(!gl){ return; }
+  
+  var SURFACES = [
+    ['#glassLens',    { height: 34, amount: 44, ca: 1.25, gain: 1.3, tint: [0.03,0.06,0.10], ta: 0.10 }],
+    ['header',        { height: 24, amount: 18, ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }],
+    ['.btn-primary',  { height: 14, amount: 12, ca: 0.70, tint: [0.00,0.36,0.55], ta: 0.16 }],
+    ['.btn',          { height: 14, amount: 12, ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }],
+    ['.pub-card',     { height: 30, amount: 30, ca: 0.90, tint: [0.04,0.07,0.12], ta: 0.05 }],
+    ['.h-panel',      { height: 28, amount: 28, ca: 0.90, tint: [0.04,0.07,0.12], ta: 0.05 }],
+    ['.stat',         { height: 18, amount: 18, ca: 0.80, tint: [0.04,0.07,0.12], ta: 0.05 }],
+    ['.sk-col',       { height: 24, amount: 24, ca: 0.80, tint: [0.04,0.07,0.12], ta: 0.05 }],
+    ['.close-links a',{ height: 10, amount: 9,  ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }]
+  ];
+  function collectJobs(){
+    var jobs = [];
+    SURFACES.forEach(function(pair){
+      document.querySelectorAll(pair[0]).forEach(function(el){
+        if(jobs.some(function(j){ return j.el === el; })) return;
+        var cs = getComputedStyle(el);
+        jobs.push({ el: el, cfg: pair[1], rad: parseFloat(cs.borderTopLeftRadius) || 16 });
+      });
+    });
+    return jobs;
+  }
+  function composite(cx, BG, S, W, H){
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.globalAlpha = 1; cx.filter = 'none';
+    cx.fillStyle = '#080a10'; cx.fillRect(0, 0, W, H);
+    for(var i = 0; i < BG.length; i++){
+      var c = BG[i], r = c.getBoundingClientRect();
+      if(r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth || r.width < 2) continue;
+      var cs = getComputedStyle(c);
+      cx.globalAlpha = parseFloat(cs.opacity);
+      cx.filter = (cs.filter && cs.filter !== 'none') ? cs.filter : 'none';
+      try { cx.drawImage(c, r.left * S, r.top * S, r.width * S, r.height * S); } catch(err) {}
+    }
+    cx.globalAlpha = 1; cx.filter = 'none';
+  }
+  function makeMotion(light){
+    var st = { m: 0, pt: 0, sy: window.scrollY, lx: light.x, ly: light.y };
+    return function(){
+      var now = performance.now();
+      if(!st.pt){ st.pt = now; return 0; }
+      var sv = Math.abs(window.scrollY - st.sy); st.sy = window.scrollY;
+      var pv = Math.hypot(light.x - st.lx, light.y - st.ly); st.lx = light.x; st.ly = light.y;
+      var target = Math.min(1.3, sv * 0.055 + pv * 0.010);
+      st.m += (target - st.m) * 0.30;
+      st.m *= 0.94;
+      return st.m;
+    };
+  }
+
+  var jobs = collectJobs();
+  if(!jobs.length) return;
+
+  var VS = '#version 300 es\\n' +
+    'layout(location=0) in vec2 a_pos;\\n' +
+    'uniform vec4 u_rect; uniform vec2 u_res;\\n' +
+    'void main(){ vec2 p = u_rect.xy + (a_pos * 0.5 + 0.5) * u_rect.zw;\\n' +
+    '  gl_Position = vec4(p / u_res * 2.0 - 1.0, 0.0, 1.0); }';
+  var FS = '#version 300 es\\n' +
+    'precision highp float;\\n' +
+    'uniform sampler2D u_tex; uniform vec2 u_res;\\n' +
+    'uniform vec4 u_rect; uniform vec4 u_shape; uniform float u_rad;\\n' +
+    'uniform float u_height; uniform float u_amount; uniform float u_ca;\\n' +
+    'uniform vec3 u_tint; uniform float u_ta; uniform float u_motion; uniform float u_gain;\\n' +
+    'out vec4 o;\\n' +
+    'float sdRB(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r;\\n' +
+    '  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }\\n' +
+    'vec2 gradRB(vec2 p, vec2 b, float r){\\n' +
+    '  vec2 q = abs(p) - (b - vec2(r)); vec2 g;\\n' +
+    '  if(q.x > 0.0 && q.y > 0.0) g = normalize(q);\\n' +
+    '  else if(q.x > q.y) g = vec2(1.0, 0.0);\\n' +
+    '  else g = vec2(0.0, 1.0);\\n' +
+    '  return g * sign(p); }\\n' +
+    'float circleMap(float x){ return 1.0 - sqrt(max(1.0 - x * x, 0.0)); }\\n' +
+    'void main(){\\n' +
+    '  vec2 frag = gl_FragCoord.xy;\\n' +
+    '  vec2 c = u_shape.xy + u_shape.zw * 0.5;\\n' +
+    '  vec2 p = frag - c; vec2 b = u_shape.zw * 0.5;\\n' +
+    '  float d = sdRB(p, b, u_rad);\\n' +
+    '  float shR = 26.0;\\n' +
+    '  if(d > shR) discard;\\n' +
+    '  if(d > 0.0){ float s = 1.0 - d / shR; o = vec4(0.0, 0.0, 0.0, 0.36 * s * s); return; }\\n' +
+    '  vec2 grad = gradRB(p, b, u_rad);\\n' +
+    '  float t = clamp(-d / u_height, 0.0, 1.0);\\n' +
+    '  float disp = circleMap(1.0 - t) * (-u_amount);\\n' +
+    '  vec2 base = frag + disp * grad;\\n' +
+    '  base += -p * 0.015 * t;\\n' +
+    '  vec2 uv = base / u_res;\\n' +
+    '  float r2 = clamp(length(p / max(b, vec2(1.0))), 0.0, 1.0);\\n' +
+    '  float caI = u_ca * (0.30 + 0.70 * r2 * r2) * (0.22 + u_motion);\\n' +
+    '  vec2 dcu = disp * grad * caI / u_res;\\n' +
+    '  vec3 col = vec3(0.0); vec3 s;\\n' +
+    '  col.r += texture(u_tex, uv + dcu).r / 3.5;\\n' +
+    '  s = texture(u_tex, uv + dcu * 0.6667).rgb; col.r += s.r / 3.5; col.g += s.g * 0.5 / 3.5;\\n' +
+    '  s = texture(u_tex, uv + dcu * 0.3333).rgb; col.r += s.r / 3.5; col.g += s.g / 3.5;\\n' +
+    '  s = texture(u_tex, uv).rgb; col.g += s.g / 3.5;\\n' +
+    '  s = texture(u_tex, uv - dcu * 0.3333).rgb; col.g += s.g / 3.5; col.b += s.b / 3.5;\\n' +
+    '  s = texture(u_tex, uv - dcu * 0.6667).rgb; col.b += s.b * 1.5 / 3.5;\\n' +
+    '  s = texture(u_tex, uv - dcu).rgb; col.r += s.r * 0.5 / 3.5; col.b += s.b / 3.5;\\n' +
+    '  float lum = dot(col, vec3(0.299, 0.587, 0.114));\\n' +
+    '  col = mix(vec3(lum), col, 1.5);\\n' +
+    '  col = mix(col, u_tint, u_ta);\\n' +
+    '  col *= u_gain;\\n' +
+    '  float ish = pow(clamp(1.0 - (-d) / 9.0, 0.0, 1.0), 2.0) * (0.25 + 0.75 * max(grad.y, 0.0));\\n' +
+    '  col *= 1.0 - ish * 0.15;\\n' +
+    '  float hl = 0.25 + 0.75 * max(dot(grad, normalize(vec2(-0.7071, 0.7071))), 0.0);\\n' +
+    '  float hw = exp(-pow((-d - 0.4) / 0.7, 2.0));\\n' +
+    '  col += hw * hl * 0.30 * vec3(0.95, 0.98, 1.0);\\n' +
+    '  o = vec4(col, 0.97);\\n' +
+    '}';
+  function sh(type, src){ var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  var prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){ return; }
+  gl.useProgram(prog);
+  var quad = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  var U = {};
+  ['u_tex','u_res','u_rect','u_shape','u_rad','u_height','u_amount','u_ca','u_tint','u_ta','u_motion','u_gain'].forEach(function(name){ U[name] = gl.getUniformLocation(prog, name); });
+
+  var tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+
+  var comp = document.createElement('canvas');
+  var cx = comp.getContext('2d');
+  var BG = ['gpuFlow', 'gpuStrand', 'ditherField', 'stage'].map(function(id){ return document.getElementById(id); }).filter(Boolean);
+  var S = 0.8, W = 0, H = 0;
+  function resize(){
+    W = Math.round(innerWidth * S); H = Math.round(innerHeight * S);
+    canvas.width = W; canvas.height = H; comp.width = W; comp.height = H;
+    gl.viewport(0, 0, W, H);
+  }
+  resize();
+  addEventListener('resize', resize);
+  var light = { x: innerWidth / 2, y: 120 };
+  addEventListener('pointermove', function(e){ light.x = e.clientX; light.y = e.clientY; }, { passive: true });
+  var motion = makeMotion(light);
+
+  var SHADOW = 26;
+  function frame(){
+    requestAnimationFrame(frame);
+    var mv = motion();
+    composite(cx, BG, S, W, H);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, comp);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1i(U.u_tex, 0);
+    gl.uniform2f(U.u_res, W, H);
+    gl.uniform1f(U.u_motion, mv);
+    for(var j = 0; j < jobs.length; j++){
+      var job = jobs[j], el = job.el, cfg = job.cfg;
+      var r = el.getBoundingClientRect();
+      if(r.bottom < -30 || r.top > innerHeight + 30 || r.width < 8 || r.height < 8) continue;
+      var ecs = getComputedStyle(el);
+      if(parseFloat(ecs.opacity) < 0.05 || ecs.visibility === 'hidden') continue;
+      var sx = r.left * S, syGL = H - (r.top * S + r.height * S);
+      var sw = r.width * S, shgt = r.height * S;
+      gl.uniform4f(U.u_shape, sx, syGL, sw, shgt);
+      gl.uniform4f(U.u_rect, sx - SHADOW, syGL - SHADOW, sw + SHADOW * 2, shgt + SHADOW * 2);
+      gl.uniform1f(U.u_rad, Math.min(job.rad * S, shgt / 2));
+      gl.uniform1f(U.u_height, cfg.height * S);
+      gl.uniform1f(U.u_amount, cfg.amount * S);
+      gl.uniform1f(U.u_ca, cfg.ca);
+      gl.uniform3f(U.u_tint, cfg.tint[0], cfg.tint[1], cfg.tint[2]);
+      gl.uniform1f(U.u_ta, cfg.ta);
+      gl.uniform1f(U.u_gain, cfg.gain || 1.0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+  requestAnimationFrame(frame);
+  document.documentElement.classList.add('gl-on');
+  window.__glassGL = jobs;
+};
+
+</script>
+
+<script>
+/* ===== The hero lens: spring-follow + drag (scroll26) ===== */
+(function(){
+  var el = document.getElementById('glassLens');
+  var hero = document.getElementById('s-hero');
+  if(!el || !hero) return;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var pos = null, vel = { x: 0, y: 0 }, target = null, dragging = false, dragOff = { x: 0, y: 0 };
+  var ptr = { x: -9999, y: -9999 }, lastAct = 0;
+  var op = el.offsetParent || hero;
+  function opBox(){ return op.getBoundingClientRect(); }
+  function scaleF(){ var r = opBox(); return op.offsetWidth ? (r.width / op.offsetWidth) : 1; }
+  function homePos(){
+    var sr = document.getElementById('stage').getBoundingClientRect();
+    var r = opBox(), sc = scaleF();
+    return { x: (sr.left + sr.width * 0.52 - r.left) / sc, y: (sr.top + sr.height * 0.30 - r.top) / sc };
+  }
+  function clampPos(p){
+    var r = opBox(), sc = scaleF(), w = el.offsetWidth, h = el.offsetHeight;
+    p.x = Math.max(-30, Math.min(r.width / sc - w + 30, p.x));
+    p.y = Math.max(-14, Math.min(r.height / sc - h + 14, p.y));
+    return p;
+  }
+  function place(){ el.style.transform = 'translate(' + pos.x.toFixed(1) + 'px,' + pos.y.toFixed(1) + 'px)'; }
+  function init(){ pos = homePos(); place(); }
+  init();
+  addEventListener('resize', function(){ if(pos) clampPos(pos); });
+  addEventListener('pointermove', function(e){
+    ptr.x = e.clientX; ptr.y = e.clientY;
+    if(dragging) return;
+    var hr = hero.getBoundingClientRect();
+    if(e.clientX >= hr.left && e.clientX <= hr.right && e.clientY >= hr.top && e.clientY <= hr.bottom){
+      var r = opBox(), sc = scaleF();
+      target = clampPos({ x: (e.clientX - r.left) / sc - el.offsetWidth / 2, y: (e.clientY - r.top) / sc - el.offsetHeight / 2 });
+      lastAct = performance.now();
+    }
+  }, { passive: true });
+  el.addEventListener('pointerdown', function(e){
+    dragging = true; lastAct = performance.now();
+    var r = opBox(), sc = scaleF();
+    dragOff.x = (e.clientX - r.left) / sc - pos.x; dragOff.y = (e.clientY - r.top) / sc - pos.y;
+    try { el.setPointerCapture(e.pointerId); } catch(err) {}
+    e.preventDefault();
+  });
+  el.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    var r = opBox(), sc = scaleF();
+    target = clampPos({ x: (e.clientX - r.left) / sc - dragOff.x, y: (e.clientY - r.top) / sc - dragOff.y });
+    lastAct = performance.now();
+  });
+  function endDrag(){ dragging = false; lastAct = performance.now(); }
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+  if(!reduce){
+    (function loop(){
+      requestAnimationFrame(loop);
+      if(!pos) return;
+      if(!dragging && performance.now() - lastAct > 2600) target = homePos();
+      if(!target) target = homePos();
+      var k = dragging ? 0.075 : 0.016, damp = dragging ? 0.68 : 0.815;
+      vel.x = (vel.x + (target.x - pos.x) * k) * damp;
+      vel.y = (vel.y + (target.y - pos.y) * k) * damp;
+      pos.x += vel.x; pos.y += vel.y;
+      place();
+    })();
+  }
+  window.__lens = el;
+})();
+</script>
+
+
+<script>
+(async function(){
+  var ok = false;
+  try { ok = await window.__startWebGPUGlass(); } catch(e) { ok = false; }
+  if(!ok){ window.__startWebGLGlass(); }
+})();
+</script>
+
 </body>
 </html>
 `;
