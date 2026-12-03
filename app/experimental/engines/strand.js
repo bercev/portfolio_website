@@ -1,0 +1,191 @@
+/* THE CONVERSATION strand: driver (coil, About thread, closing re-coil) + renderer with elastic grab and synthesized UI sounds. */
+
+/* scroll16 — ONE signature object, carried through the page: THE CONVERSATION.
+   A double strand of dialogue particles (white = human, cyan = AI) from Berat's research:
+   coiled into an orb behind the hero name, uncoiling as you dive, flowing through About,
+   threading the publication stack, gone for Experience/Projects, re-coiled at the close.
+   The fluid span (Projects -> Stats -> Skills) is unchanged from scroll13. */
+(function () {
+  var flow = document.getElementById('gpuFlow');
+  function el(id) { return document.getElementById(id); }
+  function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  var secs = {};
+  function measure() {
+    ['s-hero', 'about', 'pubs', 'exp', 'proj', 'stats', 'skills', 'close'].forEach(function (id) {
+      var e = el(id); if (e) secs[id] = { top: e.offsetTop, h: e.offsetHeight };
+    });
+  }
+  measure();
+  addEventListener('resize', measure);
+  /* keyframes: [scrollY, left%, top%, scale, opacity, morph(0 orb -> 1 strand), vert(0 horiz -> 1 vert)] */
+  function strandKeys() {
+    var vh = innerHeight;
+    var hero = secs['s-hero'], about = secs['about'], pubs = secs['pubs'], exp = secs['exp'], close = secs['close'];
+    if (!hero || !close) return null;
+    return [
+      [0, 50, 42, 1.0, 1, 0, 0],
+      [hero.top + hero.h - vh, 50, 42, 1.3, 0.6, 0.35, 0],
+      [about.top + about.h * 0.45, 74, 24, 0.55, 0.55, 1, 0],
+      [pubs.top + pubs.h * 0.5, 83, 30, 1.05, 0.6, 1, 1],
+      [exp.top - vh * 0.25, 88, 30, 1.05, 0, 1, 1],
+      [close.top - vh * 0.95, 76, 40, 0.8, 0, 0, 0],
+      [close.top + close.h * 0.35, 76, 40, 0.8, 0.5, 0, 0]
+    ];
+  }
+  function sample(keys, y) {
+    if (y <= keys[0][0]) return keys[0].slice(1);
+    for (var i = 1; i < keys.length; i++) {
+      if (y <= keys[i][0]) {
+        var a = keys[i - 1], b = keys[i], t = (y - a[0]) / Math.max(1, b[0] - a[0]);
+        return [lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t), lerp(a[4], b[4], t), lerp(a[5], b[5], t), lerp(a[6], b[6], t)];
+      }
+    }
+    return keys[keys.length - 1].slice(1);
+  }
+  function fluidOpacity() {
+    var vh = innerHeight, proj = secs['proj'], skills = secs['skills'], close = secs['close'];
+    if (!proj || !close) return 0;
+    var y = scrollY;
+    var inAt = proj.top - vh * 0.9, inDone = proj.top - vh * 0.15;
+    var outStart = (skills ? skills.top + skills.h : proj.top + proj.h) - vh * 0.55;
+    var outDone = close.top - vh * 0.5;
+    if (y < inAt || y > outDone) return 0;
+    if (y < inDone) return 1.0 * (y - inAt) / Math.max(1, inDone - inAt);
+    if (y > outStart) return 1.0 * (1 - (y - outStart) / Math.max(1, outDone - outStart));
+    return 1.0;
+  }
+  function frame() {
+    requestAnimationFrame(frame);
+    var keys = strandKeys();
+    if (keys) {
+      var st = sample(keys, scrollY);
+      window.__strand = { x: st[0] * innerWidth / 100, y: st[1] * innerHeight / 100, s: st[2], o: st[3], m: st[4], vert: st[5] };
+    }
+    if (flow) {
+      var fo = fluidOpacity();
+      flow.style.opacity = fo.toFixed(3);
+      flow.style.display = fo <= 0.004 ? 'none' : 'block';
+    }
+  }
+  requestAnimationFrame(frame);
+})();
+
+
+
+/* scroll17 — renders THE CONVERSATION (white = human voice, cyan = AI voice) and gives it
+   Bencho-style gestures, mapped onto Berat's own surfaces: grab the strand and pull it —
+   it stretches elastically and snaps back with a soft synthesized tick. The black hole is
+   gone; every interaction here belongs to his content. Plus the fluid scroll-energy grade. */
+(function () {
+  var cv = document.getElementById('gpuStrand');
+  var flow = document.getElementById('gpuFlow');
+  var ctx = cv ? cv.getContext('2d') : null;
+  var DPR = Math.min(1.5, window.devicePixelRatio || 1);
+  function size() { if (cv) { cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; } }
+  size(); addEventListener('resize', size);
+  var N = 1500, ps = [];
+  for (var i = 0; i < N; i++) {
+    var v = i % 2;
+    ps.push({ t: Math.random(), v: v, j: (Math.random() - 0.5) * 7, ph: Math.random() * 6.283,
+      c: v ? '#00c8ff' : '#e9f4ff', s: (i % 7 === 0) ? 2.6 : 1.9, tw: 0.6 + Math.random() * 0.4 });
+  }
+  /* --- synthesized UI sounds (WebAudio, no assets — the Bencho sounds idea) --- */
+  var AC = null;
+  function ensureAudio() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+    if (AC && AC.state === 'suspended') AC.resume();
+  }
+  window.__pop = function (power) {
+    if (!AC) return; var t0 = AC.currentTime;
+    var o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle';
+    o.frequency.setValueAtTime(300 + power * 120, t0);
+    o.frequency.exponentialRampToValueAtTime(65, t0 + 0.16);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.10 * Math.min(1.2, power), t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.24);
+  };
+  window.__snap = function (k) {
+    if (!AC) return; var t0 = AC.currentTime;
+    var o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(210, t0);
+    o.frequency.exponentialRampToValueAtTime(95, t0 + 0.1);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.05 * k + 0.01, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.16);
+  };
+  /* --- elastic grab: pull the conversation, it snaps back --- */
+  var pull = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, on: false };
+  function clampV(v, m) { return Math.max(-m, Math.min(m, v)); }
+  window.addEventListener('pointerdown', function (e) {
+    ensureAudio();
+    if (e.target.closest && e.target.closest('a,button')) return;
+    var st = window.__strand; if (!st || st.o < 0.05) return;
+    var dx = e.clientX - st.x, dyy = e.clientY - st.y;
+    var RX = (st.m > 0.5 ? (st.vert ? 90 : 400) : 210) * st.s + 60;
+    var RY = (st.m > 0.5 ? (st.vert ? 400 : 90) : 210) * st.s + 60;
+    if (Math.abs(dx) < RX && Math.abs(dyy) < RY) { e.preventDefault(); document.body.classList.add('strand-grabbing'); pull.on = true; pull.tx = clampV(dx, 160); pull.ty = clampV(dyy, 160); }
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!pull.on) return;
+    var st = window.__strand; if (!st) return;
+    pull.tx = clampV(e.clientX - st.x, 160); pull.ty = clampV(e.clientY - st.y, 160);
+  });
+  window.addEventListener('pointerup', function () {
+    if (!pull.on) return;
+    pull.on = false;
+    document.body.classList.remove('strand-grabbing');
+    var mag = Math.hypot(pull.x, pull.y);
+    if (mag > 40 && window.__snap) window.__snap(Math.min(1, mag / 140));
+  });
+  var lastY = scrollY, vel = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    var dy = Math.abs(scrollY - lastY); lastY = scrollY;
+    vel += (Math.min(1, dy / 60) - vel) * 0.08;
+    if (flow) flow.style.filter = 'saturate(' + (1.15 + vel * 0.45).toFixed(3) + ') brightness(' + (1.06 + vel * 0.2).toFixed(3) + ')';
+    if (pull.on) { pull.x += (pull.tx - pull.x) * 0.35; pull.y += (pull.ty - pull.y) * 0.35; pull.vx = 0; pull.vy = 0; }
+    else {
+      pull.vx = (pull.vx - pull.x * 0.025) * 0.86; pull.x += pull.vx;
+      pull.vy = (pull.vy - pull.y * 0.025) * 0.86; pull.y += pull.vy;
+    }
+    if (!ctx) return;
+    var st = window.__strand;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (!st || st.o < 0.01) return;
+    var cx = st.x * DPR, cy = st.y * DPR, time = t / 1000;
+    if (st.m < 0.55) {
+      var gr = 190 * st.s * DPR, grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, gr);
+      grd.addColorStop(0, 'rgba(0,160,255,' + (0.10 * (1 - st.m) * st.o).toFixed(3) + ')');
+      grd.addColorStop(1, 'rgba(0,160,255,0)');
+      ctx.fillStyle = grd; ctx.fillRect(cx - gr, cy - gr, gr * 2, gr * 2);
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < N; i++) {
+      var p = ps[i];
+      var ang = p.t * 31.4 + time * 0.07 + p.v * 3.14159;
+      var rad = st.s * (20 + 108 * p.t) * DPR;
+      var ox = Math.cos(ang) * rad, oy = Math.sin(ang) * rad * 0.82;
+      var along = (p.t - 0.5) * 760 * st.s * DPR;
+      var perp = (Math.sin(p.t * 15.7 - time * 1.4) * 24 + (p.v ? 14 : -14)) * st.s * DPR + p.j * DPR;
+      var hx = along, hy = perp;
+      var vx = perp, vy = along;
+      var sx = hx + (vx - hx) * st.vert, sy = hy + (vy - hy) * st.vert;
+      var wgt = st.m > 0.5 ? Math.sin(3.14159 * p.t) : (0.35 + 0.65 * p.t);
+      var x = cx + ox + (sx - ox) * st.m + pull.x * wgt * DPR;
+      var y = cy + oy + (sy - oy) * st.m + pull.y * wgt * DPR;
+      ctx.globalAlpha = Math.max(0, Math.min(1, st.o * p.tw * (0.6 + 0.4 * Math.sin(time * 2 + p.ph * 3))));
+      ctx.fillStyle = p.c;
+      ctx.fillRect(x, y, p.s * DPR, p.s * DPR);
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+  requestAnimationFrame(frame);
+})();
+
+
+export {};
