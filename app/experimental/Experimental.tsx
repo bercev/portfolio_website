@@ -116,7 +116,6 @@ function Hero() {
         </div>
       </div>
     </div>
-    <div className="scrollcue">scroll — dive in</div>
     <div id="heroLand" aria-hidden="true"><p>Two voices — a person, and a model —<br /><em>talking.</em></p></div>
   </div>
 </section>
@@ -327,7 +326,6 @@ function Skills() {
       </div>
     </div>
   </div>
-  <div className="marquee" aria-hidden="true"><div className="track" id="mtrack"></div></div>
 </section>
     </>
   );
