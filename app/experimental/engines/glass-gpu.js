@@ -13,7 +13,6 @@ window.__startWebGPUGlass = async function(){
   ctx.configure({ device: device, format: format, alphaMode: 'premultiplied' });
   
   var SURFACES = [
-    ['#glassLens',    { height: 34, amount: 44, ca: 1.25, gain: 1.3, tint: [0.03,0.06,0.10], ta: 0.10 }],
     ['header',        { height: 24, amount: 18, ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }],
     ['.btn-primary',  { height: 14, amount: 12, ca: 0.70, tint: [0.00,0.36,0.55], ta: 0.16 }],
     ['.btn',          { height: 14, amount: 12, ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }],
@@ -239,7 +238,6 @@ window.__startWebGLGlass = function(){
   if(!gl){ return; }
   
   var SURFACES = [
-    ['#glassLens',    { height: 34, amount: 44, ca: 1.25, gain: 1.3, tint: [0.03,0.06,0.10], ta: 0.10 }],
     ['header',        { height: 24, amount: 18, ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }],
     ['.btn-primary',  { height: 14, amount: 12, ca: 0.70, tint: [0.00,0.36,0.55], ta: 0.16 }],
     ['.btn',          { height: 14, amount: 12, ca: 0.70, tint: [0.05,0.09,0.14], ta: 0.07 }],
