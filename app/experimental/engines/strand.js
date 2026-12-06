@@ -57,6 +57,7 @@
   }
   function frame() {
     requestAnimationFrame(frame);
+    if (document.hidden) return;
     var keys = strandKeys();
     if (keys) {
       var st = sample(keys, scrollY);
@@ -97,6 +98,7 @@
     if (AC && AC.state === 'suspended') AC.resume();
   }
   window.__pop = function (power) {
+    ensureAudio();
     if (!AC) return; var t0 = AC.currentTime;
     var o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle';
     o.frequency.setValueAtTime(300 + power * 120, t0);
@@ -107,6 +109,7 @@
     o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.24);
   };
   window.__snap = function (k) {
+    ensureAudio();
     if (!AC) return; var t0 = AC.currentTime;
     var o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine';
     o.frequency.setValueAtTime(210, t0);
@@ -116,33 +119,48 @@
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
     o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.16);
   };
-  /* --- elastic grab: pull the conversation, it snaps back --- */
+  /* --- elastic grab: pull the conversation, it snaps back.
+     The grab only engages after a deliberate 6px drag inside a tight hitbox
+     around the strand itself — plain clicks and text selection pass through,
+     and touch pointers never grab (the thumb owns the scroll). --- */
   var pull = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, on: false };
+  var pending = null;
   function clampV(v, m) { return Math.max(-m, Math.min(m, v)); }
   window.addEventListener('pointerdown', function (e) {
-    ensureAudio();
+    if (e.pointerType === 'touch') return;
     if (e.target.closest && e.target.closest('a,button')) return;
     var st = window.__strand; if (!st || st.o < 0.05) return;
     var dx = e.clientX - st.x, dyy = e.clientY - st.y;
-    var RX = (st.m > 0.5 ? (st.vert ? 90 : 400) : 210) * st.s + 60;
-    var RY = (st.m > 0.5 ? (st.vert ? 400 : 90) : 210) * st.s + 60;
-    if (Math.abs(dx) < RX && Math.abs(dyy) < RY) { e.preventDefault(); document.body.classList.add('strand-grabbing'); pull.on = true; pull.tx = clampV(dx, 160); pull.ty = clampV(dyy, 160); }
+    var RX = (st.m > 0.5 ? (st.vert ? 60 : 260) : 130) * st.s + 30;
+    var RY = (st.m > 0.5 ? (st.vert ? 260 : 60) : 130) * st.s + 30;
+    if (Math.abs(dx) < RX && Math.abs(dyy) < RY) { pending = { x: e.clientX, y: e.clientY, dx: dx, dy: dyy }; }
   });
   window.addEventListener('pointermove', function (e) {
+    if (pending && !pull.on) {
+      if (Math.hypot(e.clientX - pending.x, e.clientY - pending.y) < 6) return;
+      pull.on = true;
+      document.body.classList.add('strand-grabbing');
+    }
     if (!pull.on) return;
     var st = window.__strand; if (!st) return;
     pull.tx = clampV(e.clientX - st.x, 160); pull.ty = clampV(e.clientY - st.y, 160);
   });
   window.addEventListener('pointerup', function () {
+    pending = null;
     if (!pull.on) return;
     pull.on = false;
     document.body.classList.remove('strand-grabbing');
     var mag = Math.hypot(pull.x, pull.y);
     if (mag > 40 && window.__snap) window.__snap(Math.min(1, mag / 140));
   });
+  window.addEventListener('pointercancel', function () {
+    pending = null;
+    if (pull.on) { pull.on = false; document.body.classList.remove('strand-grabbing'); }
+  });
   var lastY = scrollY, vel = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    if (document.hidden) return;
     var dy = Math.abs(scrollY - lastY); lastY = scrollY;
     vel += (Math.min(1, dy / 60) - vel) * 0.08;
     if (flow) flow.style.filter = 'saturate(' + (1.15 + vel * 0.45).toFixed(3) + ') brightness(' + (1.06 + vel * 0.2).toFixed(3) + ')';

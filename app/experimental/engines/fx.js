@@ -4,6 +4,9 @@
    #5 genie scroll — publication cards pinch with scroll velocity, snap back at rest
    #9 cylinder carousel — project panels bend around a tilted cylinder while travelling */
 (function () {
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var MOB = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+  if (RM || MOB) return; /* settled, flat panels for reduced-motion and mobile */
   var card1 = document.getElementById('card1'), card2 = document.getElementById('card2');
   var panels = Array.prototype.slice.call(document.querySelectorAll('.h-panel'));
   var projEl = document.getElementById('proj');
@@ -15,7 +18,7 @@
     requestAnimationFrame(loop);
     var y = window.scrollY, v = y - lastY; lastY = y;
     vel += (Math.abs(v) - vel) * 0.35;
-    var target = 1 - Math.min(0.085, vel * 0.0016);
+    var target = 1 - Math.min(0.03, vel * 0.0016);
     var next = pinch + (target - pinch) * (target < pinch ? 0.5 : 0.12);
     if (Math.abs(next - pinch) > 0.0004) {
       pinch = next;
@@ -32,9 +35,8 @@
           var pr = panels[i].getBoundingClientRect();
           if (pr.width === 0) continue;
           var off = (pr.left + pr.width / 2 - vw / 2) / vw; /* -0.5..0.5 across screen */
-          var ry = (-off * 30).toFixed(2);
-          var tz = (-Math.abs(off) * 150).toFixed(0);
-          var t = 'rotateY(' + ry + 'deg) translateZ(' + tz + 'px)';
+          var ry = (-off * 10).toFixed(2);
+          var t = 'rotateY(' + ry + 'deg)';
           if (panels[i].style.transform !== t) panels[i].style.transform = t;
         }
       }
