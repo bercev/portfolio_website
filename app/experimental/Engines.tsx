@@ -15,11 +15,9 @@ export default function Engines() {
       await import("./engines/gpu-layer.js");
       await import("./engines/gpu-assets.js");
       await import("./engines/fx.js");
-      await import("./engines/fluid.js");
       await import("./engines/strand.js");
       await import("./engines/glass-svg.js");
       await import("./engines/glass-gpu.js");
-      await import("./engines/lens.js");
       let ok = false;
       try {
         ok = await (w.__startWebGPUGlass as () => Promise<boolean>)();

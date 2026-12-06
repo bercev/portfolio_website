@@ -52,7 +52,7 @@ function FixedLayersTop() {
 <svg aria-hidden="true" style={{ position: "absolute", width: "0", height: "0", overflow: "hidden" }}><defs id="glassDefs"></defs></svg>
 
 
-<canvas id="gpuFlow" aria-hidden="true"></canvas>
+
 <canvas id="gpuStrand" aria-hidden="true"></canvas>
     </>
   );
@@ -106,7 +106,6 @@ function Hero() {
     <div id="heroZoom">
       <h1 className="sr">Berat Ercevik</h1>
       <canvas id="stage" role="img" aria-label="BERAT spelled out in interactive particles"></canvas>
-<div id="glassLens" aria-hidden="true"></div>
       <div id="heroSub">
         <div className="role">Software Engineer &amp; LLM Researcher</div>
         <p className="thesis">I study how people really talk to AI in the wild — and how AI gets better at the skills they ask for.</p>
@@ -115,11 +114,10 @@ function Hero() {
           <a className="btn btn-secondary" href="#close">Get in touch</a>
           <a className="textlink" href="#pubs">View publications</a>
         </div>
-        <p className="proof">UC Santa Cruz · B.S. Computer Science · GPA 4.0 · Graduating Dec 2026 · ICML 2026 · Open to new-grad SWE &amp; Applied AI roles</p>
       </div>
     </div>
     <div className="scrollcue">scroll — dive in</div>
-    <div id="heroLand" aria-hidden="true"><p>Finishing at UC Santa Cruz this December —<br /><em>now looking for new-grad SWE &amp; Applied AI roles.</em></p></div>
+    <div id="heroLand" aria-hidden="true"><p>Two voices — a person, and a model —<br /><em>talking.</em></p></div>
   </div>
 </section>
     </>
@@ -165,7 +163,6 @@ function Publications() {
       <div className="dissolve" id="dissolve1"></div>
     </article>
     <article className="pub-card c2" id="card2">
-      <canvas id="gpuHolo" aria-hidden="true"></canvas>
       <span className="venue">arXiv — February 2026</span>
       <h3>@GrokSet: Multi-party Human–LLM Interactions in Social Media</h3>
       <div className="authors">Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda</div>
@@ -374,7 +371,7 @@ function Closing() {
     <div className="wrap" style={{ width: "100%" }}>
       <div id="closeInner">
         <div id="closeName">BERAT<span className="dot"></span></div>
-        <p style={{ marginTop: "20px", maxWidth: "560px", fontSize: "17.5px" }}>The fastest way to reach me is email — I read everything that comes through it. For research questions, start with the papers; for roles, the resume has the full picture.</p>
+        <p style={{ marginTop: "20px", maxWidth: "560px", fontSize: "17.5px" }}>The fastest way to reach me is email — I read everything that comes through it.</p>
         <div className="close-links">
           <a href={EMAIL_HREF}>Send a message</a>
           <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
