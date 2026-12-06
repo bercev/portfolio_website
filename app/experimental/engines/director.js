@@ -366,8 +366,6 @@
   io3.observe($('#skillsGrid'));
   io3.observe($('#statsGrid'));
 
-  var mItems = 'LLM Research <em>—</em> Software Engineering <em>—</em> ICML 2026 <em>—</em> Agent Systems <em>—</em> UC Santa Cruz <em>—</em> ';
-  $('#mtrack').innerHTML = mItems + mItems + mItems + mItems;
 })();
 
 export {};
