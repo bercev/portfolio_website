@@ -241,6 +241,14 @@ header nav{max-width:none;height:56px}
     linear-gradient(rgba(0,150,215,.34), rgba(0,110,180,.30)) padding-box,
     linear-gradient(135deg, rgba(140,240,255,.55), rgba(255,255,255,.10) 30%, rgba(255,255,255,.04) 68%, rgba(170,130,255,.40)) border-box !important}
 .pub-card{border-radius:20px}
+.pub-card.glass-real{
+  background:
+    radial-gradient(260px circle at var(--mx,50%) var(--my,-30%), rgba(255,255,255,.10), rgba(255,255,255,0) 62%),
+    linear-gradient(rgba(13,20,33,.88), rgba(8,12,21,.90)) padding-box,
+    linear-gradient(135deg, rgba(0,229,255,.42), rgba(255,255,255,.06) 30%, rgba(255,255,255,.02) 68%, rgba(150,110,255,.34)) border-box !important;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
 .h-panel{border-radius:20px;padding:30px 30px 34px;margin-right:26px}
 .stat{border-radius:16px;padding:20px 18px}
 .sk-col{border-radius:20px;padding:26px 26px 20px}
