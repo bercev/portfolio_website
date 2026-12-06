@@ -6,6 +6,7 @@
   var hero = document.getElementById('s-hero');
   if(!el || !hero) return;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   var pos = null, vel = { x: 0, y: 0 }, target = null, dragging = false, dragOff = { x: 0, y: 0 };
   var ptr = { x: -9999, y: -9999 }, lastAct = 0;
   var op = el.offsetParent || hero;
@@ -14,6 +15,10 @@
   function homePos(){
     var sr = document.getElementById('stage').getBoundingClientRect();
     var r = opBox(), sc = scaleF();
+    if (COARSE){
+      /* touch: park the lens in the empty band above the name, clear of every letterform */
+      return { x: (sr.left + sr.width * 0.5 - el.offsetWidth / 2 - r.left) / sc, y: (sr.top - el.offsetHeight - 22 - r.top) / sc };
+    }
     return { x: (sr.left + sr.width * 0.52 - r.left) / sc, y: (sr.top + sr.height * 0.30 - r.top) / sc };
   }
   function clampPos(p){
@@ -27,6 +32,7 @@
   init();
   addEventListener('resize', function(){ if(pos) clampPos(pos); });
   addEventListener('pointermove', function(e){
+    if (COARSE) return;
     ptr.x = e.clientX; ptr.y = e.clientY;
     if(dragging) return;
     var hr = hero.getBoundingClientRect();
@@ -37,6 +43,7 @@
     }
   }, { passive: true });
   el.addEventListener('pointerdown', function(e){
+    if (COARSE) return;
     dragging = true; lastAct = performance.now();
     var r = opBox(), sc = scaleF();
     dragOff.x = (e.clientX - r.left) / sc - pos.x; dragOff.y = (e.clientY - r.top) / sc - pos.y;
