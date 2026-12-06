@@ -284,7 +284,7 @@
       var t = clamp((pp - 0.05) / 0.5, 0, 1);
       var e = 1 - Math.pow(1 - t, 2);
       card1.style.transform = 'translate(calc(-50% - ' + (e * 4) + 'vw), calc(-50% - ' + (e * 3.5) + 'vh)) scale(' + (1 - e * 0.07) + ')';
-      card1.style.filter = 'brightness(' + (1 - e * 0.25) + ')';
+      card1.style.filter = 'brightness(' + (1 - e * 0.5) + ')';
       card2.style.transform = 'translate(calc(-50% + ' + ((1 - e) * 30) + 'vw), calc(-50% + ' + ((1 - e) * 34) + 'vh)) rotate(' + ((1 - e) * -5) + 'deg)';
       var dv = $('#dissolve1'); if (dv) dv.style.opacity = e * 0.5;
       if (window.__gpuU) window.__gpuU.holo = e;
