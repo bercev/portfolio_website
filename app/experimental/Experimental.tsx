@@ -74,7 +74,7 @@ function Header() {
       <a href="#edu">Education</a>
       <GlassButton asChild size="sm" className="nav-resume"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
     </div>
-    <GlassButton size="sm" className="menu-btn" aria-expanded={open} aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
+    <GlassButton size="sm" material="tinted" className="menu-btn bg-[#141d2e] text-white" aria-expanded={open} aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
   </nav>
   </GlassCard>
   {open && (
@@ -369,7 +369,7 @@ function Closing() {
         <div id="closeName">BERAT<span className="dot"></span></div>
         <p style={{ marginTop: "20px", maxWidth: "560px", fontSize: "17.5px" }}>The fastest way to reach me is email — I read everything that comes through it.</p>
         <div className="close-links">
-          <GlassButtonGroup size="lg">
+          <GlassButtonGroup size="lg" material="clear">
             <GlassButtonGroupItem asChild><a href={EMAIL_HREF}>Send a message</a></GlassButtonGroupItem>
             <GlassButtonGroupItem asChild><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButtonGroupItem>
             <GlassButtonGroupItem asChild><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButtonGroupItem>
