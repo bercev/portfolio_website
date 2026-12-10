@@ -232,3 +232,14 @@ nav .links a.active{color:var(--ink);font-weight:600}
   .stat{transition:none}
   .sk-col{transition:none}
 }
+
+/* Glass CSS fallback is always dark on this page: the library's fallback
+   follows the visitor's OS theme, so a light-mode visitor (or no WebGL2 /
+   no JS) got white surfaces with pale text until the engine booted.
+   Once a surface is glass-ready the engine paints it and this stops applying. */
+[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){
+  background-color:rgb(28 32 40/var(--glass-card-tint-dark,62%));
+  border-color:rgba(255,255,255,.16);
+}
+a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
+button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
