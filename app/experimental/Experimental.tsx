@@ -74,7 +74,7 @@ function Header() {
       <a href="#edu">Education</a>
       <GlassButton asChild size="sm" className="nav-resume"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
     </div>
-    <GlassButton size="sm" material="tinted" className="menu-btn text-white" style={{ backgroundColor: "#141d2e" }} aria-expanded={open} aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
+    <GlassButton size="sm" material="tinted" className="menu-btn bg-[#141d2e] text-white" aria-expanded={open} aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
   </nav>
   </GlassCard>
   {open && (
@@ -151,7 +151,7 @@ function Publications() {
     <div id="pubHead"><div className="inner">
       <h2>Two papers, one question</h2>
     </div></div>
-    <GlassCard live tint={0.9} blur={5} className="pub-card c1" id="card1">
+    <GlassCard live tint={0.97} blur={5} className="pub-card c1" id="card1">
       <span className="venue">ICML 2026 — AIWILD Workshop</span>
       <h3>SkillOptimizer: Agent Skill Optimization Through Subskills Without Task Supervision</h3>
       <div className="authors">Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang</div>
@@ -159,7 +159,7 @@ function Publications() {
       <div className="plinks"><GlassButton asChild size="sm"><a href="https://openreview.net/forum?id=nZYF0aPAMP" target="_blank" rel="noreferrer">Paper</a></GlassButton><BibButton bib={BIB_SKILL} /></div>
       <div className="dissolve" id="dissolve1"></div>
     </GlassCard>
-    <GlassCard live tint={0.9} blur={5} className="pub-card c2" id="card2">
+    <GlassCard live tint={0.97} blur={5} className="pub-card c2" id="card2">
       <span className="venue">arXiv — February 2026</span>
       <h3>@GrokSet: Multi-party Human–LLM Interactions in Social Media</h3>
       <div className="authors">Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda</div>
