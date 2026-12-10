@@ -1,6 +1,7 @@
 /* Ported verbatim from the scroll27 mockup's style blocks (design + glass). */
 
 :root{
+  color-scheme: dark;
   --ink:#f2f7ff; --body:#a9b8cc; --muted:#8498b3;
   --line:#1e2a3d; --accent:#00c8ff; --bg:#080a10;
   --max:1080px;
