@@ -145,6 +145,7 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 #closeName{font-size:clamp(56px,11.5vw,164px);font-weight:800;letter-spacing:-.04em;line-height:.98;color:var(--ink);white-space:nowrap}
 #closeName .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--accent);margin-left:.06em}
 .close-links{margin-top:36px;display:flex;gap:12px;flex-wrap:wrap}
+.close-links a{color:var(--ink)}
 .sig{font-size:19px;font-weight:600;color:var(--ink);margin-top:40px;letter-spacing:-.01em}
 footer{border-top:1px solid var(--line);padding:24px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;max-width:var(--max);margin:0 auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
