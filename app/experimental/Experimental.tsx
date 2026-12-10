@@ -78,7 +78,7 @@ function Header() {
   </nav>
   </GlassCard>
   {open && (
-    <GlassCard live className="m-menu">
+    <GlassCard live tint={0.97} blur={5} className="m-menu">
       <a href="#about" onClick={close}>About</a>
       <a href="#pubs" onClick={close}>Publications</a>
       <a href="#exp" onClick={close}>Experience</a>
