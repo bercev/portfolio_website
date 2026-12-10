@@ -19,10 +19,6 @@ nav .brand{font-weight:800;color:var(--ink);font-size:16.5px}
 nav .links{display:flex;gap:28px;align-items:center}
 nav .links a{color:var(--body);font-size:15px}
 nav .links a:hover{color:var(--ink)}
-nav .resume{border:1px solid #31435c;color:var(--ink);padding:7px 14px;border-radius:8px;font-weight:600}
-.btn{display:inline-block;padding:11px 22px;border-radius:9px;font-size:15.5px;font-weight:600;border:1px solid transparent}
-.btn-primary{background:var(--accent);color:#03222f}
-.btn-secondary{background:transparent;color:var(--ink);border-color:#31435c}
 h2{font-size:clamp(30px,4.4vw,44px);color:var(--ink);font-weight:800;letter-spacing:-.025em;line-height:1.1}
 .kicker{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:16px}
 .scene{position:relative}
@@ -41,8 +37,6 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 #proj .wrap,#proj .h-wrap{position:relative;z-index:1}
 #close .wrap{position:relative;z-index:1}
 #gpuHolo{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block;border-radius:inherit}
-#card2>*:not(#gpuHolo){position:relative;z-index:1}
-#card2::before{z-index:2}
 #heroZoom{position:relative;z-index:2}
 .pub-card{overflow:hidden}
 .dissolve{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:3}
@@ -59,8 +53,6 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 #heroSub .role{font-size:21px;color:var(--accent);font-weight:700}
 #heroSub .thesis{font-size:20px;color:var(--ink);margin-top:12px;max-width:660px}
 #heroSub .cta{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
-.scrollcue{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-align:center;z-index:3}
-.scrollcue::after{content:"";display:block;width:2px;height:40px;background:var(--muted);margin:8px auto 0;opacity:.55}
 /* ===== ABOUT — focus scroll (no shapes, depth only) ===== */
 #about{}
 #focusWrap{width:min(940px,94vw);margin:0 auto;position:relative}
@@ -73,8 +65,8 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 /* ===== PUBLICATIONS — diagonal stack ===== */
 #pubs{}
 .pub-card{position:absolute;left:50%;top:50%;width:min(880px,92vw);border-radius:20px;padding:38px 42px;will-change:transform,filter}
-.pub-card.c1{background:#12233a;border:1px solid #1f3a5c;z-index:1}
-.pub-card.c2{background:#07090d;border:1px solid #175373;z-index:2}
+.pub-card.c1{z-index:1}
+.pub-card.c2{z-index:2}
 .pub-card .venue{font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
 .pub-card h3{font-size:clamp(23px,3.2vw,33px);color:var(--ink);font-weight:800;letter-spacing:-.02em;line-height:1.25;margin-top:12px}
 .pub-card .authors{font-size:14.5px;color:var(--muted);margin-top:10px}
@@ -100,17 +92,14 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 .tl-item .when{font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:.04em}
 .tl-item p{margin-top:6px;font-size:15.5px;max-width:680px}
 .tags{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap}
-.tag{font-size:12px;color:#9fd9f2;background:#101825;padding:2px 9px;border-radius:6px;font-family:var(--mono)}
 /* ===== PROJECTS — sideways ===== */
 #proj{}
 .h-wrap{overflow:hidden;width:100%;perspective:1150px}
 .h-track{display:flex;gap:28px;width:max-content;padding:0 6vw;will-change:transform;align-items:flex-start;transform-style:preserve-3d}
-.h-panel{width:min(620px,82vw);flex:0 0 auto;padding:10px 38px 40px 0;position:relative;overflow:visible;min-height:380px}
+.h-panel{width:min(620px,82vw);flex:0 0 auto;position:relative;min-height:380px}
 .h-panel:nth-child(2){margin-top:64px}
 .h-panel.end{margin-top:120px}
-.h-panel::after{content:"";position:absolute;left:0;right:38px;bottom:0;height:1px;background:#22314a}
-.h-panel::before{content:"";position:absolute;top:-14px;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),transparent 65%)}
-.h-panel .ghost{position:absolute;bottom:-14px;right:0;font-size:96px;font-weight:800;letter-spacing:-.02em;color:rgba(160,210,255,.045);line-height:1;pointer-events:none;text-transform:uppercase}
+.h-panel .ghost{position:absolute;bottom:8px;right:16px;font-size:96px;font-weight:800;letter-spacing:-.02em;color:rgba(160,210,255,.045);line-height:1;pointer-events:none;text-transform:uppercase}
 .h-prog{height:3px;background:#16233a;border-radius:2px;margin-top:22px;max-width:var(--max)}
 .h-prog div{height:100%;width:0;background:var(--accent);border-radius:2px}
 .h-panel .idx{font-size:15px;font-weight:800;color:#2b4a6b;font-family:var(--mono)}
@@ -120,7 +109,6 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 .h-panel .metrics{margin-top:18px;font-size:clamp(28px,3.8vw,42px);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 .h-panel .when{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:6px}
 .h-panel.end{display:flex;align-items:center;justify-content:flex-start}
-.h-panel.end a{font-size:20px;font-weight:700}
 /* ===== STATS — grow from center + count ===== */
 #stats{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:64px 0;overflow:hidden}
 #gpuFractal{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.5;pointer-events:none;transform:scale(1.5);filter:brightness(.9) sepia(.55) hue-rotate(165deg) saturate(2.2)}
@@ -144,13 +132,10 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 .sk-col h3{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);margin-bottom:12px;font-family:var(--mono)}
 .sk-col ul{list-style:none}
 .sk-col li{font-size:19px;font-weight:600;color:var(--ink);padding:4px 0;letter-spacing:-.01em}
-.marquee{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:76px -30px 0;overflow:hidden;white-space:nowrap;padding:13px 0;transform:rotate(-3.2deg);background:#0a0e16}
-.marquee .track{display:inline-block;animation:mscroll 24s linear infinite;font-weight:800;font-size:16px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.marquee .track em{font-style:normal;color:var(--accent);margin:0 16px}
-@keyframes mscroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 /* ===== EDUCATION ===== */
 #edu{padding:56px 0 100px}
-.edu-row{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-top:1px solid var(--line);padding-top:26px}
+.edu-row{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-radius:20px;padding:24px 26px}
+.edu-row + .edu-row{margin-top:18px}
 .edu-row h3{font-size:20px;color:var(--ink);font-weight:700}
 .edu-row .when{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
 .edu-row p{font-size:15.5px;margin-top:4px}
@@ -160,14 +145,12 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 #closeName{font-size:clamp(56px,11.5vw,164px);font-weight:800;letter-spacing:-.04em;line-height:.98;color:var(--ink);white-space:nowrap}
 #closeName .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--accent);margin-left:.06em}
 .close-links{margin-top:36px;display:flex;gap:12px;flex-wrap:wrap}
-.close-links a{font-weight:600;font-size:16px;border:1.5px solid #31435c;color:var(--ink);border-radius:999px;padding:11px 24px}
-.close-links a:first-child{background:var(--accent);border-color:var(--accent);color:#03222f}
 .sig{font-size:19px;font-weight:600;color:var(--ink);margin-top:40px;letter-spacing:-.01em}
 footer{border-top:1px solid var(--line);padding:24px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;max-width:var(--max);margin:0 auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:640px){
   nav .links a{display:none}
-  nav .links a.resume{display:inline-block}
+  nav .links a.nav-resume{display:inline-flex}
   #stage{height:180px}
   .pub-card{padding:28px 24px}
   .fline{margin-bottom:8vh}
@@ -180,78 +163,19 @@ footer{border-top:1px solid var(--line);padding:24px;color:var(--muted);font-siz
 body > section, body > footer { position: relative; z-index: 1; }
 
 
-/* ===== Reel 20 v3: WebGL liquid glass active — DOM surface painting off ===== */
-html.gl-on .glass-real{
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-html.gl-on header{
-  background: transparent; border-color: transparent; box-shadow: none;
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-}
-html.gl-on .h-panel, html.gl-on .stat, html.gl-on .sk-col,
-html.gl-on .btn, html.gl-on .close-links a{ position: relative; z-index: 2; }
-#glassGL{ position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
-
-#s-hero{ position: relative; }
-#glassLens{ position: absolute; left: 0; top: 0; width: 360px; height: 110px;
-  border-radius: 999px; z-index: 3; cursor: grab; touch-action: none; }
-#glassLens:active{ cursor: grabbing; }
-html.gl-on #glassLens{ z-index: 3; }
-@media (max-width: 640px){ #glassLens{ width: 220px; height: 72px; } }
 
 
-/* ===== Reel 20 v3: WebGL liquid glass active — DOM surface painting off ===== */
-html.gl-on .glass-real{
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-html.gl-on header{
-  background: transparent; border-color: transparent; box-shadow: none;
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-}
-html.gl-on .h-panel, html.gl-on .stat, html.gl-on .sk-col,
-html.gl-on .btn, html.gl-on .close-links a{ position: relative; z-index: 2; }
-#glassGL{ position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
 
 
-/* ===== Reel 20: real liquid glass (displacement refraction) ===== */
-header{top:12px;left:50%;right:auto;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));border-radius:18px;border:1px solid rgba(170,225,255,.16);background:rgba(10,15,24,.32);box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
-header nav{max-width:none;height:56px}
-.glass-real{
-  border:1px solid transparent !important;
-  background:
-    radial-gradient(260px circle at var(--mx,50%) var(--my,-30%), rgba(255,255,255,.15), rgba(255,255,255,0) 62%),
-    linear-gradient(rgba(15,23,37,.30), rgba(9,14,24,.32)) padding-box,
-    linear-gradient(135deg, rgba(0,229,255,.42), rgba(255,255,255,.06) 30%, rgba(255,255,255,.02) 68%, rgba(150,110,255,.34)) border-box !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -14px 26px -14px rgba(255,255,255,.06), 0 24px 50px rgba(0,0,0,.35);
-  backdrop-filter: blur(7px) saturate(1.35);
-  -webkit-backdrop-filter: blur(7px) saturate(1.35);
-}
-.btn{border-radius:14px}
-.btn-primary{color:#eaf9ff !important;box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(0,180,255,.28)}
-.btn-primary.glass-real{background:
-    radial-gradient(260px circle at var(--mx,50%) var(--my,-30%), rgba(255,255,255,.22), rgba(255,255,255,0) 62%),
-    linear-gradient(rgba(0,150,215,.34), rgba(0,110,180,.30)) padding-box,
-    linear-gradient(135deg, rgba(140,240,255,.55), rgba(255,255,255,.10) 30%, rgba(255,255,255,.04) 68%, rgba(170,130,255,.40)) border-box !important}
-.pub-card{border-radius:20px}
-.pub-card.c2.glass-real{
-  /* the top card of the stack sits over another bright card, not over the
-     dark page: it needs a nearly opaque face or the paper beneath ghosts
-     through the glass. Longhand + !important: the glass shorthand gets
-     dropped by some engines, the longhand always lands. */
-  background-color: rgba(8,12,20,.97) !important;
-}
+
+/* ===== Liquid Glass (components/liquid-glass) — the components paint
+   themselves; these rules only carry the layout the old glass block held. */
+header{top:12px;left:50%;right:auto;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));background:transparent;border-bottom:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+header nav{max-width:none;height:56px;padding:0 10px 0 22px}
+.navshell{border-radius:18px}
 .h-panel{border-radius:20px;padding:30px 30px 34px;margin-right:26px}
 .stat{border-radius:16px;padding:20px 18px}
 .sk-col{border-radius:20px;padding:26px 26px 20px}
-.close-links a{display:inline-block;padding:10px 20px;border-radius:999px;color:var(--ink);font-weight:600;font-size:14.5px}
 .tag{background:
     radial-gradient(120px circle at var(--mx,50%) var(--my,-30%), rgba(255,255,255,.16), rgba(255,255,255,0) 62%),
     linear-gradient(rgba(20,34,54,.42), rgba(12,20,34,.42)) padding-box,
@@ -267,25 +191,18 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 .skip:focus{top:12px}
 #scrollProg{position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;z-index:120}
 nav .links a.active{color:var(--ink);font-weight:600}
-nav .resume{display:inline-flex;align-items:center;min-height:44px}
-.menu-btn{display:none;background:none;border:1px solid #31435c;color:var(--ink);border-radius:9px;min-width:44px;min-height:44px;font-size:18px;cursor:pointer;align-items:center;justify-content:center}
-.m-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;background:rgba(9,13,22,.97);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column}
+.menu-btn{display:none;min-width:44px;min-height:44px;font-size:18px;cursor:pointer;align-items:center;justify-content:center}
+.m-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;border-radius:16px;padding:10px;display:flex;flex-direction:column}
 .m-menu a{color:var(--body);font-size:16.5px;font-weight:600;padding:12px 14px;border-radius:10px}
 .m-menu a:hover,.m-menu a.active{color:var(--ink);background:rgba(0,200,255,.08)}
 .proof{margin-top:20px;font-family:var(--mono);font-size:13.5px;letter-spacing:.03em;color:var(--body);max-width:760px;line-height:1.7}
-.textlink{align-self:center;color:var(--accent);font-weight:600;font-size:15.5px;padding:11px 6px}
 .pub-card .authors{color:var(--body)}
 .pub-card p{max-width:640px}
 .tl-item p{max-width:640px}
 .pub-card .venue{font-size:13.5px;letter-spacing:.08em}
 .kicker{font-size:13.5px;letter-spacing:.1em}
-.scrollcue{color:var(--body);font-size:12.5px;letter-spacing:.14em}
 .pub-card .plinks{display:flex;gap:8px;align-items:center}
-.pub-card .plinks a{color:var(--accent);padding:9px 10px 9px 0;margin-right:8px}
-.bibbtn{background:none;border:0;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:9px 10px 9px 0}
-.code-link{display:inline-block;margin-top:16px;font-weight:600;font-size:15.5px}
 .edu-sub{color:var(--muted);font-size:14.5px;margin-top:6px;max-width:640px}
-.close-links a{display:inline-flex;align-items:center;min-height:44px}
 #proj .stage{padding-top:92px}
 @media (min-width:641px){.m-menu{display:none}}
 @media (max-width:640px){
@@ -306,12 +223,10 @@ nav .resume{display:inline-flex;align-items:center;min-height:44px}
   .h-panel:nth-child(2){margin-top:0}
   .h-panel.end{margin-top:0}
   .h-prog{display:none}
-  #glassLens{pointer-events:none}
-  #heroSub .cta .btn{flex:1 1 140px;text-align:center}
+  #heroSub .cta a{flex:1 1 140px;text-align:center}
 }
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
-  .marquee .track{animation:none}
   .stat{transition:none}
   .sk-col{transition:none}
 }

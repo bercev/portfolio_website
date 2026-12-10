@@ -5,6 +5,7 @@
    started by <Engines/> after mount. */
 import { useState } from "react";
 import Engines from "./Engines";
+import { GlassBadge, GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from "@/components/liquid-glass";
 
 const RESUME_HREF = "/assets/documents/resume.pdf";
 const GITHUB_HREF = "https://github.com/bercev";
@@ -29,9 +30,8 @@ const BIB_GROK = `@article{ercevik2026grokset,
 function BibButton({ bib }: { bib: string }) {
   const [label, setLabel] = useState("BibTeX");
   return (
-    <button
-      type="button"
-      className="bibbtn"
+    <GlassButton
+      size="sm"
       onClick={() => {
         if (navigator.clipboard) {
           navigator.clipboard.writeText(bib).then(() => {
@@ -42,17 +42,13 @@ function BibButton({ bib }: { bib: string }) {
       }}
     >
       {label}
-    </button>
+    </GlassButton>
   );
 }
 
 function FixedLayersTop() {
   return (
     <>
-<svg aria-hidden="true" style={{ position: "absolute", width: "0", height: "0", overflow: "hidden" }}><defs id="glassDefs"></defs></svg>
-
-
-
 <canvas id="gpuStrand" aria-hidden="true"></canvas>
     </>
   );
@@ -66,6 +62,7 @@ function Header() {
 <a className="skip" href="#about">Skip to content</a>
 <div id="scrollProg" aria-hidden="true"></div>
 <header>
+  <GlassCard live className="navshell">
   <nav>
     <a className="brand" href="#s-hero">Berat Ercevik</a>
     <div className="links">
@@ -75,12 +72,13 @@ function Header() {
       <a href="#proj">Projects</a>
       <a href="#skills">Skills</a>
       <a href="#edu">Education</a>
-      <a className="resume" href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+      <GlassButton asChild size="sm" className="nav-resume"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
     </div>
-    <button type="button" className="menu-btn" aria-expanded={open} aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</button>
+    <GlassButton size="sm" className="menu-btn" aria-expanded={open} aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
   </nav>
+  </GlassCard>
   {open && (
-    <div className="m-menu">
+    <GlassCard live className="m-menu">
       <a href="#about" onClick={close}>About</a>
       <a href="#pubs" onClick={close}>Publications</a>
       <a href="#exp" onClick={close}>Experience</a>
@@ -88,7 +86,7 @@ function Header() {
       <a href="#skills" onClick={close}>Skills</a>
       <a href="#edu" onClick={close}>Education</a>
       <a href={RESUME_HREF} target="_blank" rel="noreferrer" onClick={close}>Resume</a>
-    </div>
+    </GlassCard>
   )}
 </header>
     </>
@@ -110,9 +108,9 @@ function Hero() {
         <div className="role">Software Engineer &amp; LLM Researcher</div>
         <p className="thesis">I study how people really talk to AI in the wild — and how AI gets better at the skills they ask for.</p>
         <div className="cta">
-          <a className="btn btn-primary" href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
-          <a className="btn btn-secondary" href="#close">Get in touch</a>
-          <a className="textlink" href="#pubs">View publications</a>
+          <GlassButton asChild size="lg" material="tinted" className="bg-[#00c8ff] font-semibold text-[#03222f]"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
+          <GlassButton asChild size="lg"><a href="#close">Get in touch</a></GlassButton>
+          <GlassButton asChild size="lg"><a href="#pubs">View publications</a></GlassButton>
         </div>
       </div>
     </div>
@@ -153,22 +151,22 @@ function Publications() {
     <div id="pubHead"><div className="inner">
       <h2>Two papers, one question</h2>
     </div></div>
-    <article className="pub-card c1" id="card1">
+    <GlassCard live tint={0.8} className="pub-card c1" id="card1">
       <span className="venue">ICML 2026 — AIWILD Workshop</span>
       <h3>SkillOptimizer: Agent Skill Optimization Through Subskills Without Task Supervision</h3>
       <div className="authors">Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang</div>
       <p>How AI agents can improve at the skills people ask for, without heavy task supervision — by breaking skills down into subskills and optimizing those.</p>
-      <div className="plinks"><a href="https://openreview.net/forum?id=nZYF0aPAMP" target="_blank" rel="noreferrer">Paper</a><BibButton bib={BIB_SKILL} /></div>
+      <div className="plinks"><GlassButton asChild size="sm"><a href="https://openreview.net/forum?id=nZYF0aPAMP" target="_blank" rel="noreferrer">Paper</a></GlassButton><BibButton bib={BIB_SKILL} /></div>
       <div className="dissolve" id="dissolve1"></div>
-    </article>
-    <article className="pub-card c2" id="card2">
+    </GlassCard>
+    <GlassCard live tint={0.8} className="pub-card c2" id="card2">
       <span className="venue">arXiv — February 2026</span>
       <h3>@GrokSet: Multi-party Human–LLM Interactions in Social Media</h3>
       <div className="authors">Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda</div>
       <p>One of the first large public datasets of real conversations with Grok — what people actually say to AI when nobody's watching.</p>
       <div className="bigstat">1.09M tweets</div>
-      <div className="plinks"><a href="https://arxiv.org/abs/2602.21236" target="_blank" rel="noreferrer">Paper</a><BibButton bib={BIB_GROK} /></div>
-    </article>
+      <div className="plinks"><GlassButton asChild size="sm"><a href="https://arxiv.org/abs/2602.21236" target="_blank" rel="noreferrer">Paper</a></GlassButton><BibButton bib={BIB_GROK} /></div>
+    </GlassCard>
   </div>
 </section>
     </>
@@ -190,42 +188,42 @@ function Experience() {
           <div className="when">AUG – DEC 2026</div>
           <h3>Software Developer Intern <span className="org">· Orchestrade</span></h3>
           <p>Building a .NET desktop tool that resolves merge conflicts across tickets and SVN changes — manual patching time down 30% so far. Improved a LightGBM root-cause model for failed test suites, lifting recall@3 by 40%, with inference wired into automated build reports.</p>
-          <div className="tags"><span className="tag">C#</span><span className="tag">.NET</span><span className="tag">LightGBM</span><span className="tag">Python</span></div>
+          <div className="tags"><GlassBadge>C#</GlassBadge><GlassBadge>.NET</GlassBadge><GlassBadge>LightGBM</GlassBadge><GlassBadge>Python</GlassBadge></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">APR – AUG 2026</div>
           <h3>AI Systems Engineer Intern <span className="org">· GenPlay AI</span></h3>
           <p>Built a multi-agent system with Google ADK that generates software from multimodal inputs, with a Ralph loop refining outputs through execution and feedback. Agents build and test in isolated Docker sandboxes via Claude Code and MCP; automated QA reached 95% visual and semantic similarity in unsupervised 2D game generation.</p>
-          <div className="tags"><span className="tag">Python</span><span className="tag">Google ADK</span><span className="tag">MCP</span><span className="tag">Docker</span></div>
+          <div className="tags"><GlassBadge>Python</GlassBadge><GlassBadge>Google ADK</GlassBadge><GlassBadge>MCP</GlassBadge><GlassBadge>Docker</GlassBadge></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">OCT 2025 – JUN 2026</div>
           <h3>Undergraduate Researcher <span className="org">· UC Santa Cruz</span></h3>
           <p>Built an LLM agent evaluation framework for SWE-bench on mini-swe-agent, and a four-stage skill generation pipeline over SciCode and OfficeQA. Integrated SciCode into Harbor to evaluate the generated skill packs — a 6.85% relative improvement in average task scores.</p>
-          <div className="tags"><span className="tag">Python</span><span className="tag">LLM Evaluation</span><span className="tag">SWE-bench</span><span className="tag">Benchmarking</span></div>
+          <div className="tags"><GlassBadge>Python</GlassBadge><GlassBadge>LLM Evaluation</GlassBadge><GlassBadge>SWE-bench</GlassBadge><GlassBadge>Benchmarking</GlassBadge></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">JUN 2025 – JAN 2026</div>
           <h3>LLM Researcher <span className="org">· Algoverse</span></h3>
           <p>Built the collection pipeline behind @GrokSet: 1.09M tweets across 182K conversations. Mixed-effects analysis found Grok received 8.3% fewer likes and 37.5% fewer replies than human participants in the same conversations; also ran BERTopic modeling and a Botometer study over 28K+ accounts.</p>
-          <div className="tags"><span className="tag">Python</span><span className="tag">SQLite</span><span className="tag">BERTopic</span><span className="tag">Data Analysis</span></div>
+          <div className="tags"><GlassBadge>Python</GlassBadge><GlassBadge>SQLite</GlassBadge><GlassBadge>BERTopic</GlassBadge><GlassBadge>Data Analysis</GlassBadge></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">APR 2025 – DEC 2026</div>
           <h3>Course Assistant / Tutor &amp; Grader <span className="org">· UC Santa Cruz</span></h3>
           <p>Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving 100+ students per quarter.</p>
-          <div className="tags"><span className="tag">Teaching</span><span className="tag">Algorithms</span><span className="tag">Grading</span></div>
+          <div className="tags"><GlassBadge>Teaching</GlassBadge><GlassBadge>Algorithms</GlassBadge><GlassBadge>Grading</GlassBadge></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">OCT 2024 – FEB 2025</div>
           <h3>Software Engineering Intern <span className="org">· Trustd</span></h3>
           <p>Built a full-stack Next.js admin dashboard managing thousands of user records over REST APIs and MongoDB, with Playwright end-to-end and Jest tests integrated into an AWS Amplify CI/CD pipeline.</p>
-          <div className="tags"><span className="tag">TypeScript</span><span className="tag">Next.js</span><span className="tag">MongoDB</span><span className="tag">AWS</span></div>
+          <div className="tags"><GlassBadge>TypeScript</GlassBadge><GlassBadge>Next.js</GlassBadge><GlassBadge>MongoDB</GlassBadge><GlassBadge>AWS</GlassBadge></div>
         </div>
       </div>
     </div>
@@ -248,34 +246,34 @@ function Projects() {
     </div>
     <div className="h-wrap">
       <div className="h-track" id="hTrack">
-        <article className="h-panel">
+        <GlassCard live className="h-panel">
           <span className="ghost">Vitae</span>
           <h3>Vitae</h3>
           <div className="framing">Version control for resumes</div>
           <p>Git-style version control for resumes, built with a team of five: branch a version for each application, diff changes, and merge the best parts back. Gemini-powered tailoring and bullet refinement, PostgreSQL on Neon, Clerk auth.</p>
           <div className="metrics">~70% fewer merge conflicts</div>
           <div className="when">JAN – JUN 2026</div>
-        </article>
-        <article className="h-panel">
+        </GlassCard>
+        <GlassCard live className="h-panel">
           <span className="ghost">Retention</span>
           <h3>Retention</h3>
           <div className="framing">An iOS app that gives your attention back</div>
           <p>A productivity app with study tools, configurable screen-time limits, and app blocking — custom Swift native modules bridging Apple&apos;s FamilyControls, DeviceActivity, and ManagedSettings frameworks, plus Gemini-powered study features.</p>
           <div className="metrics">Native Swift bridges</div>
           <div className="when">JUN 2025 – JAN 2026</div>
-        </article>
-        <article className="h-panel">
+        </GlassCard>
+        <GlassCard live className="h-panel">
           <span className="ghost">Bot</span>
           <h3>AI Discord Chatbot</h3>
           <div className="framing">A Llama 3 chatbot for Discord communities</div>
           <p>A Llama 3 assistant for a Discord community of 50+ members: a multi-agent RAG system with self-correction, retrieving over the server&apos;s indexed message history.</p>
           <div className="metrics">10K+ messages indexed</div>
           <div className="when">AUG – SEP 2024</div>
-          <a className="code-link" href="https://github.com/bercev/Discord-Chatbot-AI" target="_blank" rel="noreferrer">View code</a>
-        </article>
-        <article className="h-panel end">
-          <a href={GITHUB_HREF} target="_blank" rel="noreferrer">More on GitHub</a>
-        </article>
+          <GlassButton asChild size="sm"><a href="https://github.com/bercev/Discord-Chatbot-AI" target="_blank" rel="noreferrer">View code</a></GlassButton>
+        </GlassCard>
+        <GlassCard live className="h-panel end">
+          <GlassButton asChild size="lg"><a href={GITHUB_HREF} target="_blank" rel="noreferrer">More on GitHub</a></GlassButton>
+        </GlassCard>
       </div>
     </div>
   </div>
@@ -293,10 +291,10 @@ function Stats() {
   
   <div className="wrap">
     <div className="stats-grid" id="statsGrid">
-      <div className="stat"><div className="num"><span data-count="1.09" data-decimals="2" data-suffix="M">1.09<i>M</i></span></div><div className="lbl">tweets in @GrokSet, across 182K conversations</div></div>
-      <div className="stat"><div className="num"><span data-count="100" data-suffix="+">100<i>+</i></span></div><div className="lbl">students per quarter in courses I support at UCSC</div></div>
-      <div className="stat"><div className="num"><span data-count="40" data-prefix="+" data-suffix="%">+40<i>%</i></span></div><div className="lbl">recall@3 gain on Orchestrade&apos;s root-cause model</div></div>
-      <div className="stat"><div className="num"><span data-count="4.0" data-decimals="1">4.0</span></div><div className="lbl">GPA, B.S. Computer Science</div></div>
+      <GlassCard className="stat"><div className="num"><span data-count="1.09" data-decimals="2" data-suffix="M">1.09<i>M</i></span></div><div className="lbl">tweets in @GrokSet, across 182K conversations</div></GlassCard>
+      <GlassCard className="stat"><div className="num"><span data-count="100" data-suffix="+">100<i>+</i></span></div><div className="lbl">students per quarter in courses I support at UCSC</div></GlassCard>
+      <GlassCard className="stat"><div className="num"><span data-count="40" data-prefix="+" data-suffix="%">+40<i>%</i></span></div><div className="lbl">recall@3 gain on Orchestrade&apos;s root-cause model</div></GlassCard>
+      <GlassCard className="stat"><div className="num"><span data-count="4.0" data-decimals="1">4.0</span></div><div className="lbl">GPA, B.S. Computer Science</div></GlassCard>
     </div>
   </div>
 </section>
@@ -312,18 +310,18 @@ function Skills() {
   <div className="wrap">
     <h2>The toolkit</h2>
     <div className="skills-grid" id="skillsGrid">
-      <div className="sk-col">
+      <GlassCard className="sk-col">
         <h3>Languages</h3>
         <ul><li>Python</li><li>C#</li><li>TypeScript</li><li>C / C++</li><li>Java</li><li>SQL</li></ul>
-      </div>
-      <div className="sk-col">
+      </GlassCard>
+      <GlassCard className="sk-col">
         <h3>AI / Research</h3>
         <ul><li>LLM evaluation &amp; benchmarking</li><li>Multi-agent systems</li><li>Data collection &amp; analysis</li><li>BERTopic · NLP</li><li>LangChain</li></ul>
-      </div>
-      <div className="sk-col">
+      </GlassCard>
+      <GlassCard className="sk-col">
         <h3>Tools</h3>
         <ul><li>React / Next.js</li><li>.NET</li><li>React Native</li><li>PostgreSQL / MongoDB</li><li>Docker</li><li>AWS</li></ul>
-      </div>
+      </GlassCard>
     </div>
   </div>
 </section>
@@ -338,21 +336,21 @@ function Education() {
 <section id="edu">
   <div className="wrap">
     <h2 style={{ marginBottom: "34px" }}>Education</h2>
-    <div className="edu-row">
+    <GlassCard className="edu-row">
       <div>
         <h3>University of California, Santa Cruz</h3>
         <p>B.S. Computer Science — GPA 4.0 / 4.0</p>
         <p className="edu-sub">Coursework: Data Structures &amp; Algorithms · Algorithm Analysis · Artificial Intelligence · Machine Learning · Compiler Design · Cryptography</p>
       </div>
       <div className="when">SEP 2024 – DEC 2026</div>
-    </div>
-    <div className="edu-row">
+    </GlassCard>
+    <GlassCard className="edu-row">
       <div>
         <h3>Honors</h3>
         <p>Dean&apos;s Honors — six quarters · Campus Merit Scholarship</p>
       </div>
       <div className="when">2024 – 2026</div>
-    </div>
+    </GlassCard>
   </div>
 </section>
     </>
@@ -371,10 +369,12 @@ function Closing() {
         <div id="closeName">BERAT<span className="dot"></span></div>
         <p style={{ marginTop: "20px", maxWidth: "560px", fontSize: "17.5px" }}>The fastest way to reach me is email — I read everything that comes through it.</p>
         <div className="close-links">
-          <a href={EMAIL_HREF}>Send a message</a>
-          <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
-          <a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a>
-          <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a>
+          <GlassButtonGroup size="lg">
+            <GlassButtonGroupItem asChild><a href={EMAIL_HREF}>Send a message</a></GlassButtonGroupItem>
+            <GlassButtonGroupItem asChild><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButtonGroupItem>
+            <GlassButtonGroupItem asChild><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButtonGroupItem>
+            <GlassButtonGroupItem asChild><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButtonGroupItem>
+          </GlassButtonGroup>
         </div>
         <div className="sig">— berat ercevik, santa cruz</div>
       </div>
@@ -386,7 +386,7 @@ function Closing() {
 <footer>
   <span>© 2026 Berat Ercevik</span>
   <span>Santa Cruz, California</span>
-  <a href="#s-hero">Back to top</a>
+  <GlassButton asChild size="sm"><a href="#s-hero">Back to top</a></GlassButton>
 </footer>
     </>
   );
@@ -408,7 +408,6 @@ export default function Experimental() {
         <Education />
         <Closing />
       </main>
-      <canvas id="glassGL" aria-hidden="true"></canvas>
       <Engines />
     </>
   );

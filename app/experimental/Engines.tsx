@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 
 /* Starts the scroll27 canvas engines in the same order the mockup's
-   <script> blocks ran, after the markup has mounted. The glass boot
-   (WebGPU first, WebGL2 fallback) runs last, as in the mockup. */
+   <script> blocks ran, after the markup has mounted. Glass is no longer
+   an engine here: the Liquid Glass components (components/liquid-glass)
+   run their own shared WebGL2 engine. */
 export default function Engines() {
   useEffect(() => {
     const w = window as unknown as Record<string, unknown>;
@@ -16,15 +17,6 @@ export default function Engines() {
       await import("./engines/gpu-assets.js");
       await import("./engines/fx.js");
       await import("./engines/strand.js");
-      await import("./engines/glass-svg.js");
-      await import("./engines/glass-gpu.js");
-      let ok = false;
-      try {
-        ok = await (w.__startWebGPUGlass as () => Promise<boolean>)();
-      } catch {
-        ok = false;
-      }
-      if (!ok) (w.__startWebGLGlass as () => void)();
     })();
   }, []);
   return null;
