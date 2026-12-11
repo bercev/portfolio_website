@@ -49,6 +49,8 @@ const NOSCRIPT_CSS = `
 .h-panel:nth-child(2){margin-top:0}
 .h-panel.end{margin-top:0}
 .h-prog{display:none}
+.stat{transform:none}
+.sk-col{transform:none}
 `;
 
 export default function ExperimentalPage() {
