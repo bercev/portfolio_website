@@ -57,6 +57,16 @@ function FixedLayersTop() {
 function Header() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      (document.querySelector(".menu-btn") as HTMLElement | null)?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <>
 <a className="skip" href="#about">Skip to content</a>
@@ -74,11 +84,11 @@ function Header() {
       <a href="#edu">Education</a>
       <GlassButton asChild size="sm" className="nav-resume"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
     </div>
-    <GlassButton size="sm" material="tinted" className="menu-btn bg-[#141d2e] text-white" aria-expanded={open} aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
+    <GlassButton size="sm" material="tinted" className="menu-btn bg-[#141d2e] text-white" aria-expanded={open} aria-controls="m-menu" aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
   </nav>
   </GlassCard>
   {open && (
-    <GlassCard live tint={0.97} blur={5} className="m-menu">
+    <GlassCard live tint={0.97} blur={5} className="m-menu" id="m-menu">
       <a href="#about" onClick={close}>About</a>
       <a href="#pubs" onClick={close}>Publications</a>
       <a href="#exp" onClick={close}>Experience</a>
