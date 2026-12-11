@@ -244,3 +244,33 @@ nav .links a.active{color:var(--ink);font-weight:600}
 }
 a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
 button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
+
+/* Tablet nav: brand wrapped to two lines at 768px — tighten the link row
+   instead of squeezing the brand. */
+@media (min-width:641px) and (max-width:920px){
+  header nav{padding:0 8px 0 18px}
+  nav .brand{white-space:nowrap;flex-shrink:0}
+  nav .links{gap:16px}
+  nav .links a{font-size:14.5px}
+}
+/* Short viewports (landscape phones): pinned card scenes are taller than
+   the screen, so cards clipped behind the nav. Use the same static stack
+   mobile uses, and shrink the hero name stage so the CTAs fit. */
+@media (max-height:500px){
+  #stage{height:34dvh}
+  #heroSub .thesis{font-size:17px;margin-top:8px}
+  #heroSub .cta{margin-top:16px}
+  #pubs{height:auto !important}
+  #pubs .stage{position:relative;height:auto;overflow:visible;display:block;padding:96px 0 48px}
+  #pubHead{position:relative;top:auto;opacity:1 !important;transform:none !important;margin-bottom:22px}
+  #pubs .pub-card{position:relative;left:auto;top:auto;transform:none !important;filter:none !important;margin:0 auto 22px}
+  #pubs .dissolve{display:none}
+  #proj{height:auto !important}
+  #proj .stage{position:relative;height:auto;overflow:visible;display:block;padding:88px 0 32px}
+  .h-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:8px}
+  .h-track{transform:none !important;padding:0 20px}
+  .h-panel{transform:none !important;scroll-snap-align:start;min-height:0}
+  .h-panel:nth-child(2){margin-top:0}
+  .h-panel.end{margin-top:0}
+  .h-prog{display:none}
+}
