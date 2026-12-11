@@ -3,7 +3,7 @@
 /* scroll27 as native React components: same markup, classes and text as the
    approved mockup. All canvas/engine behaviour lives in ./engines and is
    started by <Engines/> after mount. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Engines from "./Engines";
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from "@/components/liquid-glass";
 
@@ -392,7 +392,43 @@ function Closing() {
   );
 }
 
+/* Keyboard focus inside the pinned scenes: the browser can't scroll a
+   transformed card/panel into view, so tabbing landed on invisible links.
+   When focus arrives by keyboard and the target isn't fully on screen,
+   scroll the scene to the progress where that card/panel is settled. */
+function useSceneFocus() {
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const t = e.target as HTMLElement;
+      if (!t.matches?.(":focus-visible") || window.innerWidth <= 640) return;
+      const vh = window.innerHeight;
+      const r = t.getBoundingClientRect();
+      if (r.top >= 70 && r.bottom <= vh && r.left >= 0 && r.right <= window.innerWidth) return;
+      const sceneY = (el: HTMLElement, p: number) =>
+        el.offsetTop + p * Math.max(1, el.offsetHeight - vh);
+      let y: number | null = null;
+      const pubs = document.getElementById("pubs");
+      const proj = document.getElementById("proj");
+      if (pubs && t.closest("#card1")) y = sceneY(pubs, 0.12);
+      else if (pubs && t.closest("#card2")) y = sceneY(pubs, 0.62);
+      else if (proj) {
+        const panel = t.closest(".h-panel") as HTMLElement | null;
+        const track = document.getElementById("hTrack");
+        if (panel && track) {
+          const max = Math.max(1, track.scrollWidth - window.innerWidth * 0.94);
+          const p = (panel.offsetLeft + panel.offsetWidth / 2 - window.innerWidth / 2) / max;
+          y = sceneY(proj, Math.min(1, Math.max(0, p)));
+        }
+      }
+      if (y !== null) window.scrollTo({ top: y, behavior: "smooth" });
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+  }, []);
+}
+
 export default function Experimental() {
+  useSceneFocus();
   return (
     <>
       <FixedLayersTop />
