@@ -32,13 +32,25 @@ function BibButton({ bib }: { bib: string }) {
   return (
     <GlassButton
       size="sm"
-      onClick={() => {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(bib).then(() => {
-            setLabel("Copied");
-            setTimeout(() => setLabel("BibTeX"), 1600);
-          }).catch(() => setLabel("BibTeX"));
+      onClick={async () => {
+        // Clipboard API needs a secure context; fall back to a temporary
+        // textarea so the button never silently does nothing.
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(bib);
+          ok = true;
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = bib;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { ok = document.execCommand("copy"); } catch { ok = false; }
+          ta.remove();
         }
+        setLabel(ok ? "Copied" : "Copy failed");
+        setTimeout(() => setLabel("BibTeX"), 1600);
       }}
     >
       {label}
