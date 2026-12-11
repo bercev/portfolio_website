@@ -1,5 +1,4 @@
 import { Analytics } from "@vercel/analytics/next";
-import { Agentation } from "agentation";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
 
@@ -7,6 +6,7 @@ import { SkipLink } from "@/components/chrome/skip-link";
 import TabTitleDelight from "@/components/chrome/tab-title-delight";
 import BelowSurfaceDelights from "@/components/chrome/below-surface-delights";
 
+import AgentationDev from "@/components/providers/agentation-dev";
 import { LenisProvider } from "@/components/providers/lenis-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 
@@ -161,9 +161,7 @@ export default function RootLayout({
           <LenisProvider>{children}</LenisProvider>
         </ThemeProvider>
         <Analytics />
-        {process.env.NODE_ENV === "development" ? (
-          <Agentation endpoint="http://localhost:4747" />
-        ) : null}
+        <AgentationDev />
       </body>
     </html>
   );
