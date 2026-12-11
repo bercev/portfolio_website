@@ -274,3 +274,30 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   .h-panel.end{margin-top:0}
   .h-prog{display:none}
 }
+
+/* Print: pinned scenes, fixed canvases and entrance transforms produce an
+   11-page overlap with shrunken stats. Print the static stack instead,
+   dark-on-white (browsers drop backgrounds by default). */
+@media print{
+  :root{--ink:#111;--body:#333;--muted:#555;--accent:#0077a8;--bg:#fff;--line:#ccc}
+  body{background:#fff;color:var(--body)}
+  header,#scrollProg,.skip,canvas,.seam,.h-prog,#heroLand,.dissolve,.h-panel .ghost{display:none !important}
+  .scene{height:auto !important}
+  .stage{position:relative;height:auto;overflow:visible;display:block;padding:24px 0}
+  #heroStage{padding-top:24px}
+  #stage{display:none}
+  .fline{opacity:1 !important;filter:none !important;transform:none !important;margin-bottom:16px}
+  #pubHead{position:relative;top:auto;opacity:1 !important;transform:none !important;margin-bottom:18px}
+  #pubs .pub-card{position:relative;left:auto;top:auto;transform:none !important;filter:none !important;margin:0 auto 18px;width:auto}
+  .h-wrap{overflow:visible}
+  .h-track{transform:none !important;flex-wrap:wrap;width:auto;padding:0}
+  .h-panel{transform:none !important;min-height:0;width:100%;margin:0 0 18px !important}
+  .stat,.sk-col{transform:none !important}
+  #expZoom,#closeInner{transform:none !important;opacity:1 !important}
+  #exp,#skills,#edu{padding:36px 0}
+  [data-glass-host]{background:#fff !important;color:var(--body) !important;border:1px solid #ccc !important;box-shadow:none !important}
+  [data-glass-host] h3,[data-glass-host] .num,[data-glass-host] li{color:var(--ink) !important}
+  .tagchip{color:#075a7d !important}
+  a{color:var(--accent) !important}
+  section{break-inside:avoid-page}
+}
