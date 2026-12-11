@@ -403,14 +403,19 @@ function useSceneFocus() {
       if (!t.matches?.(":focus-visible") || window.innerWidth <= 640) return;
       const vh = window.innerHeight;
       const r = t.getBoundingClientRect();
-      if (r.top >= 70 && r.bottom <= vh && r.left >= 0 && r.right <= window.innerWidth) return;
+      // Already comfortably on screen (e.g. tabbing within a settled card):
+      // leave the scroll alone. A sliver at the viewport edge still counts
+      // as not settled — the card is mid-arrival there.
+      if (r.top >= 70 && r.bottom <= vh - 120 && r.left >= 0 && r.right <= window.innerWidth) return;
       const sceneY = (el: HTMLElement, p: number) =>
         el.offsetTop + p * Math.max(1, el.offsetHeight - vh);
       let y: number | null = null;
       const pubs = document.getElementById("pubs");
       const proj = document.getElementById("proj");
+      const close = document.getElementById("close");
       if (pubs && t.closest("#card1")) y = sceneY(pubs, 0.12);
       else if (pubs && t.closest("#card2")) y = sceneY(pubs, 0.62);
+      else if (close && t.closest("#closeInner")) y = sceneY(close, 0.75);
       else if (proj) {
         const panel = t.closest(".h-panel") as HTMLElement | null;
         const track = document.getElementById("hTrack");
