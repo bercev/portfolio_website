@@ -188,7 +188,10 @@ header nav{max-width:none;height:56px;padding:0 10px 0 22px}
 /* ===== UX pass (swarm fixes): task layer, legibility floors, mobile ===== */
 main > section{position:relative;z-index:1}
 section[id]{scroll-margin-top:92px}
-a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+::selection{background:rgba(0,200,255,.3);color:var(--ink)}
+nav .links a{transition:color .18s ease}
+.m-menu a{transition:color .18s ease,background .18s ease}
 .skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--accent);color:#03222f;font-weight:700;padding:10px 18px;border-radius:10px;transition:top .2s}
 .skip:focus{top:12px}
 #scrollProg{position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;z-index:120}
