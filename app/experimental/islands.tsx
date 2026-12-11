@@ -4,7 +4,8 @@
    static markup rendered by the server component in Experimental.tsx, so
    the section text no longer ships in the client JS bundle. */
 import { useEffect, useState } from "react";
-import { GlassButton, GlassCard } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassCard } from "@/components/liquid-glass/glass-card";
 
 const RESUME_HREF = "/assets/documents/resume.pdf";
 
