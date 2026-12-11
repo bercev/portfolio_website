@@ -1,10 +1,11 @@
-"use client";
-
 /* scroll27 as native React components: same markup, classes and text as the
-   approved mockup. All canvas/engine behaviour lives in ./engines and is
-   started by <Engines/> after mount. */
-import { useEffect, useState } from "react";
+   approved mockup. This is a server component — the static sections render
+   to HTML/RSC only and stay out of the client JS bundle. The interactive
+   pieces (header menu, BibTeX buttons, keyboard scene-focus) live in
+   ./islands; canvas/engine behaviour lives in ./engines and is started by
+   <Engines/> after mount. */
 import Engines from "./Engines";
+import { BibButton, Header, SceneFocus } from "./islands";
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from "@/components/liquid-glass";
 
 const RESUME_HREF = "/assets/documents/resume.pdf";
@@ -27,90 +28,10 @@ const BIB_GROK = `@article{ercevik2026grokset,
   url={https://arxiv.org/abs/2602.21236}
 }`;
 
-function BibButton({ bib }: { bib: string }) {
-  const [label, setLabel] = useState("BibTeX");
-  return (
-    <GlassButton
-      size="sm"
-      onClick={async () => {
-        // Clipboard API needs a secure context; fall back to a temporary
-        // textarea so the button never silently does nothing.
-        let ok = false;
-        try {
-          await navigator.clipboard.writeText(bib);
-          ok = true;
-        } catch {
-          const ta = document.createElement("textarea");
-          ta.value = bib;
-          ta.style.position = "fixed";
-          ta.style.opacity = "0";
-          document.body.appendChild(ta);
-          ta.select();
-          try { ok = document.execCommand("copy"); } catch { ok = false; }
-          ta.remove();
-        }
-        setLabel(ok ? "Copied" : "Copy failed");
-        setTimeout(() => setLabel("BibTeX"), 1600);
-      }}
-    >
-      {label}
-    </GlassButton>
-  );
-}
-
 function FixedLayersTop() {
   return (
     <>
 <canvas id="gpuStrand" aria-hidden="true"></canvas>
-    </>
-  );
-}
-
-function Header() {
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      (document.querySelector(".menu-btn") as HTMLElement | null)?.focus();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-  return (
-    <>
-<a className="skip" href="#about">Skip to content</a>
-<div id="scrollProg" aria-hidden="true"></div>
-<header>
-  <GlassCard live className="navshell">
-  <nav>
-    <a className="brand" href="#s-hero">Berat Ercevik</a>
-    <div className="links">
-      <a href="#about">About</a>
-      <a href="#pubs">Publications</a>
-      <a href="#exp">Experience</a>
-      <a href="#proj">Projects</a>
-      <a href="#skills">Skills</a>
-      <a href="#edu">Education</a>
-      <GlassButton asChild size="sm" className="nav-resume"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
-    </div>
-    <GlassButton size="sm" material="tinted" className="menu-btn bg-[#141d2e] text-white" aria-expanded={open} aria-controls="m-menu" aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
-  </nav>
-  </GlassCard>
-  {open && (
-    <GlassCard live tint={0.97} blur={5} className="m-menu" id="m-menu">
-      <a href="#about" onClick={close}>About</a>
-      <a href="#pubs" onClick={close}>Publications</a>
-      <a href="#exp" onClick={close}>Experience</a>
-      <a href="#proj" onClick={close}>Projects</a>
-      <a href="#skills" onClick={close}>Skills</a>
-      <a href="#edu" onClick={close}>Education</a>
-      <a href={RESUME_HREF} target="_blank" rel="noreferrer" onClick={close}>Resume</a>
-    </GlassCard>
-  )}
-</header>
     </>
   );
 }
@@ -414,49 +335,7 @@ function Closing() {
   );
 }
 
-/* Keyboard focus inside the pinned scenes: the browser can't scroll a
-   transformed card/panel into view, so tabbing landed on invisible links.
-   When focus arrives by keyboard and the target isn't fully on screen,
-   scroll the scene to the progress where that card/panel is settled. */
-function useSceneFocus() {
-  useEffect(() => {
-    const onFocusIn = (e: FocusEvent) => {
-      const t = e.target as HTMLElement;
-      if (!t.matches?.(":focus-visible") || window.innerWidth <= 640) return;
-      const vh = window.innerHeight;
-      const r = t.getBoundingClientRect();
-      // Already comfortably on screen (e.g. tabbing within a settled card):
-      // leave the scroll alone. A sliver at the viewport edge still counts
-      // as not settled — the card is mid-arrival there.
-      if (r.top >= 70 && r.bottom <= vh - 120 && r.left >= 0 && r.right <= window.innerWidth) return;
-      const sceneY = (el: HTMLElement, p: number) =>
-        el.offsetTop + p * Math.max(1, el.offsetHeight - vh);
-      let y: number | null = null;
-      const pubs = document.getElementById("pubs");
-      const proj = document.getElementById("proj");
-      const close = document.getElementById("close");
-      if (pubs && t.closest("#card1")) y = sceneY(pubs, 0.12);
-      else if (pubs && t.closest("#card2")) y = sceneY(pubs, 0.62);
-      else if (close && t.closest("#closeInner")) y = sceneY(close, 0.75);
-      else if (proj) {
-        const panel = t.closest(".h-panel") as HTMLElement | null;
-        const track = document.getElementById("hTrack");
-        if (panel && track) {
-          const max = Math.max(1, track.scrollWidth - window.innerWidth * 0.94);
-          const p = (panel.offsetLeft + panel.offsetWidth / 2 - window.innerWidth / 2) / max;
-          y = sceneY(proj, Math.min(1, Math.max(0, p)));
-        }
-      }
-      // Next frame, so the browser's own instant focus-reveal can't cancel it.
-      if (y !== null) requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "smooth" }));
-    };
-    document.addEventListener("focusin", onFocusIn);
-    return () => document.removeEventListener("focusin", onFocusIn);
-  }, []);
-}
-
 export default function Experimental() {
-  useSceneFocus();
   return (
     <>
       <FixedLayersTop />
@@ -472,6 +351,7 @@ export default function Experimental() {
         <Education />
         <Closing />
       </main>
+      <SceneFocus />
       <Engines />
     </>
   );
