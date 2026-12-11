@@ -302,6 +302,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   [data-glass-host] h3,[data-glass-host] .num,[data-glass-host] li{color:var(--ink) !important}
   .tagchip{color:#075a7d !important}
   a{color:var(--accent) !important}
-  #heroZoom,#focusCol,#aboutHead{transform:none !important;opacity:1 !important;filter:none !important}
+  #heroZoom,#heroSub,#focusCol,#aboutHead{transform:none !important;opacity:1 !important;filter:none !important}
   .pub-card,.h-panel,.stat,.sk-col,.edu-row,.tl-item{break-inside:avoid}
 }
