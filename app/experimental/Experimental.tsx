@@ -425,7 +425,8 @@ function useSceneFocus() {
           y = sceneY(proj, Math.min(1, Math.max(0, p)));
         }
       }
-      if (y !== null) window.scrollTo({ top: y, behavior: "smooth" });
+      // Next frame, so the browser's own instant focus-reveal can't cancel it.
+      if (y !== null) requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "smooth" }));
     };
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
