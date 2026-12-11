@@ -6,7 +6,12 @@
    <Engines/> after mount. */
 import Engines from "./Engines";
 import { BibButton, Header, SceneFocus } from "./islands";
-import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from "@/components/liquid-glass";
+// Direct file imports, not the barrel: across the server/client boundary
+// the barrel's re-exports defeat tree-shaking and pulled every glass
+// component into the page chunk (136KB -> 260KB raw).
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass/glass-button-group";
+import { GlassCard } from "@/components/liquid-glass/glass-card";
 
 const RESUME_HREF = "/assets/documents/resume.pdf";
 const GITHUB_HREF = "https://github.com/bercev";
