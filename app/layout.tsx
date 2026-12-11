@@ -1,8 +1,8 @@
 import { Analytics } from "@vercel/analytics/next";
-import { Agentation } from "agentation";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 
+import AgentationDev from "@/components/providers/agentation-dev";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 
 import "./globals.css";
@@ -67,9 +67,7 @@ export default function RootLayout({
       <body className="flex min-h-dvh flex-col bg-background font-sans text-foreground antialiased">
         <ThemeProvider>{children}</ThemeProvider>
         <Analytics />
-        {process.env.NODE_ENV === "development" ? (
-          <Agentation endpoint="http://localhost:4747" />
-        ) : null}
+        <AgentationDev />
       </body>
     </html>
   );
