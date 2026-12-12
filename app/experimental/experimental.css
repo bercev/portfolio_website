@@ -363,3 +363,22 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   #heroZoom,#heroSub,#focusCol{transform:none !important;opacity:1 !important;filter:none !important}
   .pub-card,.h-panel,.stat,.sk-col,.edu-row,.tl-item{break-inside:avoid}
 }
+
+/* Forced colors (Windows High Contrast): the UA forces text/backgrounds,
+   but canvas is exempt — so the glass engine's dark WebGL surfaces and the
+   decorative strand/dither stayed dark while link text was forced into
+   blue-on-white boxes on top of them. Drop the un-forceable layers and
+   give every glass surface a plain Canvas face with a CanvasText edge;
+   progress fills take Highlight so they still read as progress. The
+   particle name (#stage) stays: it is content, and its cyan reads on
+   both light and dark forced palettes. */
+@media (forced-colors: active){
+  [data-glass-host] > canvas,#gpuStrand,#ditherField{display:none !important}
+  [data-glass-host],[data-glass-host][data-glass-ready]{background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;box-shadow:none !important;backdrop-filter:none !important}
+  a[data-glass-host],button[data-glass-host]{border-color:ButtonText !important}
+  header{background:Canvas}
+  #scrollProg,.tl-fill,.h-prog div{background:Highlight}
+  .tl-dot{border-color:CanvasText}
+  .tl-item.lit .tl-dot{background:Highlight;border-color:Highlight}
+  a:focus-visible,button:focus-visible{outline-color:Highlight}
+}
