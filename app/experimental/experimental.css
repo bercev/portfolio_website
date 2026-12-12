@@ -70,7 +70,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 
 /* zone frames — Index hairlines + numbered tabs around each cluster */
 .zone-frame{position:absolute;border:1px solid var(--line);border-radius:26px;pointer-events:none;z-index:0}
-.zone-tab{position:absolute;top:-15px;left:34px;display:inline-flex;align-items:baseline;gap:12px;
+.zone-tab{white-space:nowrap;position:absolute;top:-15px;left:34px;display:inline-flex;align-items:baseline;gap:12px;
   background:var(--bg);padding:3px 14px;border:1px solid var(--line);border-radius:999px;
   font-family:var(--mono);font-size:23px;font-weight:700;letter-spacing:.3em;color:rgba(205,182,255,.8)}
 .zone-tab b{color:var(--accent);font-weight:700}
@@ -97,13 +97,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .mapsec.far .strands.focus .strand.lit{opacity:1}
 
 /* hero at world centre */
-.map-hero{position:absolute;left:1300px;top:900px;transform:translate(-50%,-50%);width:940px;text-align:center;z-index:3}
+.map-hero{position:absolute;left:1300px;top:900px;transform:translate(-50%,-50%);width:860px;z-index:4;text-align:center}
 .map-hero .kick{font-family:var(--mono);font-size:25px;letter-spacing:.34em;text-indent:.34em;color:var(--accent);text-transform:uppercase}
-.map-hero h1{font-size:150px;line-height:.92;font-weight:800;letter-spacing:-.015em;margin-top:16px;color:var(--ink);
+.map-hero h1{font-size:136px;line-height:.92;font-weight:800;letter-spacing:-.015em;margin-top:16px;color:var(--ink);
   background:linear-gradient(180deg,#fdfaf2 30%,#efe6d8 78%,#d9c9ae);-webkit-background-clip:text;background-clip:text;color:transparent}
 .map-hero h1 .cy{background:none;color:var(--loud)}
 .map-hero .role{margin-top:18px;font-size:36px;font-weight:600;color:#e9e1f5}
-.map-hero .role b{color:var(--loud);font-weight:600}
+.map-hero .role b{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--violet);text-decoration-thickness:3px;text-underline-offset:6px}
 .map-hero .thesis{margin:14px auto 0;max-width:720px;font-size:25px;line-height:1.45;color:var(--body);text-wrap:balance}
 .map-hero .legend{margin-top:20px;display:flex;justify-content:center;gap:44px;font-family:var(--mono);font-size:24px;color:var(--muted)}
 .map-hero .legend span{display:inline-flex;align-items:center;gap:12px}

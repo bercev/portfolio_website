@@ -220,7 +220,7 @@ export default function MapPage() {
   const fitCam = useCallback(() => {
     const view = viewRef.current;
     const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
-    if (r.width < 920) return { x: CENTRE.x, y: CENTRE.y, s: Math.min(0.6, r.height / 1250) };
+    if (r.width < 920) return { x: CENTRE.x, y: CENTRE.y - 30, s: Math.min(r.width < 760 ? 0.54 : 0.5, r.height / 1450) };
     const L = 228, R = 28, T = 92, B = 108; /* clear of rail / nav / dock */
     const bx0 = 230, bx1 = 2520, by0 = 80, by1 = 1720;
     const s = Math.min((r.width - L - R) / (bx1 - bx0), (r.height - T - B) / (by1 - by0));
