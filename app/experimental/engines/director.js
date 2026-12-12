@@ -114,9 +114,19 @@
     for (var i = 0; i < parts.length; i++){ parts[i].x = parts[i].hx; parts[i].y = parts[i].hy; }
     drawParts();
   }
+  /* The loop stops outright when the hero is off-screen (most of the
+     page) instead of waking 60x/s to check; the IntersectionObserver
+     below restarts it when the hero returns. */
+  var partsRunning = false;
+  function startParticles(){
+    if (partsRunning || RM) return;
+    partsRunning = true;
+    tickParticles.last = performance.now();
+    requestAnimationFrame(tickParticles);
+  }
   function tickParticles(){
-    if (RM){ drawStaticName(); return; }
-    if (!heroVisible || document.hidden){ requestAnimationFrame(tickParticles); return; }
+    if (RM){ partsRunning = false; drawStaticName(); return; }
+    if (!heroVisible || document.hidden){ partsRunning = false; return; }
     ctx.clearRect(0, 0, W, H);
     if (mouse.v) mouse.v *= 0.93;
     if (pmx < -1000 && mouse.x > -1000){ pmx = mouse.x; pmy = mouse.y; }
@@ -207,12 +217,15 @@
     fireBlast(charge.x, charge.y, Math.min(1.6, 0.55 + held / 900)); charge = null; });
   canvas.addEventListener('pointerleave', function(){ charge = null; });
   canvas.addEventListener('pointercancel', function(){ charge = null; });
-  buildParticles(); tickParticles();
+  buildParticles(); if (RM) drawStaticName(); else startParticles();
   if (document.fonts && document.fonts.load){
     document.fonts.load('800 100px "Bricolage Grotesque"').then(function(){ buildParticles(); if (RM) drawStaticName(); }).catch(function(){});
   }
-  var heroIO = new IntersectionObserver(function(es){ es.forEach(function(en){ heroVisible = en.isIntersecting; }); }, {threshold: 0.02});
+  var heroIO = new IntersectionObserver(function(es){
+    es.forEach(function(en){ heroVisible = en.isIntersecting; if (heroVisible) startParticles(); });
+  }, {threshold: 0.02});
   heroIO.observe($('#s-hero'));
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && heroVisible) startParticles(); });
   var prt; window.addEventListener('resize', function(){ clearTimeout(prt); prt = setTimeout(function(){ buildParticles(); drawDitherField(); if (RM) drawStaticName(); }, 200); });
 
   var heroZoomEl = $('#heroZoom'), heroSub = $('#heroSub'), heroScene = $('#s-hero'), cue = $('.scrollcue'), heroLand = $('#heroLand');

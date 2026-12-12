@@ -19,12 +19,18 @@
   var projTop = 0, projH = 0;
   function measureProj() { if (projEl) { projTop = projEl.offsetTop; projH = projEl.offsetHeight; } }
   measureProj(); addEventListener('resize', measureProj);
+  /* Pinch and panel bend are pure functions of scroll, so the loop
+     runs only while scrolling or while the pinch settles back, then
+     stops instead of waking 60x/s at rest. Scroll/resize restart it. */
+  var running = false;
+  function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
+  addEventListener('scroll', kick, { passive: true });
+  addEventListener('resize', kick);
   function loop() {
-    requestAnimationFrame(loop);
+    running = false;
     var y = window.scrollY;
-    /* Pinch and panel bend are pure functions of scroll; once the pinch
-       has settled at rest there is nothing to recompute. */
     if (y === lastY && Math.abs(pinch - 1) <= 0.0004 && vel < 0.01) return;
+    kick();
     var v = lastY === null ? 0 : y - lastY; lastY = y;
     vel += (Math.abs(v) - vel) * 0.35;
     var target = 1 - Math.min(0.03, vel * 0.0016);
@@ -50,7 +56,7 @@
       }
     }
   }
-  requestAnimationFrame(loop);
+  kick();
 })();
 
 

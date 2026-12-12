@@ -53,23 +53,19 @@
     }
     return keys[keys.length - 1].slice(1);
   }
-  var lastY = -1, dirty = true;
-  addEventListener('resize', function () { dirty = true; });
-  function frame() {
-    requestAnimationFrame(frame);
-    if (document.hidden) return;
-    /* The strand state is a pure function of scrollY (and layout, via
-       measure on resize) — recomputing keyframes every frame at rest
-       only allocates arrays. */
-    if (!dirty && scrollY === lastY) return;
-    dirty = false; lastY = scrollY;
+  /* The strand state is a pure function of scrollY (and layout, via
+     measure on resize), so compute it on scroll/resize instead of
+     waking a rAF loop 60x/s to discover nothing changed. */
+  function update() {
     var keys = strandKeys();
     if (keys) {
       var st = sample(keys, scrollY);
       window.__strand = { x: st[0] * innerWidth / 100, y: st[1] * innerHeight / 100, s: st[2], o: st[3], m: st[4], vert: st[5] };
     }
   }
-  requestAnimationFrame(frame);
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
 })();
 
 
@@ -159,8 +155,16 @@
     if (pull.on) { pull.on = false; document.body.classList.remove('strand-grabbing'); }
   });
   var lastY = scrollY;
+  /* The renderer only loops while the strand is visible (twinkle /
+     rotation) or a grab is settling. Invisible through Experience ->
+     Skills it stops entirely; scroll/resize kick it back to life. */
+  var running = false;
+  function kick() { if (!running) { running = true; requestAnimationFrame(frame); } }
+  addEventListener('scroll', kick, { passive: true });
+  addEventListener('resize', kick);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) kick(); });
   function frame(t) {
-    requestAnimationFrame(frame);
+    running = false;
     if (document.hidden) return;
     lastY = scrollY;
     if (pull.on) { pull.x += (pull.tx - pull.x) * 0.35; pull.y += (pull.ty - pull.y) * 0.35; pull.vx = 0; pull.vy = 0; }
@@ -175,6 +179,7 @@
        on the way out, then idle until the strand fades back in. */
     if (!st || st.o < 0.01) {
       if (drawn) { ctx.clearRect(0, 0, cv.width, cv.height); drawn = false; }
+      if (pull.on) kick();
       return;
     }
     /* Reduced motion: a still strand that only follows scroll — no
@@ -210,8 +215,11 @@
     }
     ctx.restore();
     ctx.globalAlpha = 1;
+    /* Visible strand keeps animating; a reduced-motion still strand
+       draws once per scroll position and stops (scroll kicks it). */
+    if (!RM || pull.on) kick();
   }
-  requestAnimationFrame(frame);
+  kick();
 })();
 
 
