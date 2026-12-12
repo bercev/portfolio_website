@@ -9,7 +9,12 @@
   --serif:Georgia,"Times New Roman",serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scrollbar-color:#2a3c58 var(--bg)}
+/* Headings balance their lines instead of dropping a short orphan line
+   ("the skills they ask for." / "through it."); body copy avoids
+   single-word last lines. */
+h2,.pub-card h3,.h-panel h3,#heroLand p,.fline,#heroSub .thesis{text-wrap:balance}
+p,.pub-card .authors{text-wrap:pretty}
 body{font-family:var(--sans);background:var(--bg);color:var(--body);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
 a:not([data-glass-host]){color:var(--accent);text-decoration:none}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
