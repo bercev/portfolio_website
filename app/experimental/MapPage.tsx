@@ -1,0 +1,776 @@
+"use client";
+
+/* The Map direction (picked 2026-12-12: "build the map but keep elements
+   of index and organize the graph more" + "add a better reactive bg").
+   Organized graph: five numbered zones on a legible structure — Research
+   NW, Work as an aligned east column, Projects SW, Education north,
+   Contact south — hairline zone frames, Index numbering on every node,
+   @GrokSet as the full-gold plate. Reactive background: a dither dot
+   field that parts around the pointer, strand pulses (white = human,
+   gold = model) travelling the edges, parallax with the camera.
+   The static Index section below the map (server-rendered) is the
+   accessible / no-JS path; this component is the interactive layer. */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassCard } from "@/components/liquid-glass/glass-card";
+import { BibButton } from "./islands";
+import {
+  CENTRE, EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
+  RESUME_HREF, STATS, WORLD, ZONES, type MapNode, type ZoneId,
+} from "./data";
+
+const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
+const zoneOf = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
+
+interface Edge {
+  id: string; /* node id, or "a|b" for cross-links */
+  x1: number; y1: number; cx: number; cy: number; x2: number; y2: number;
+  cross: boolean;
+}
+
+function buildEdges(): Edge[] {
+  const edges: Edge[] = [];
+  const mk = (id: string, x1: number, y1: number, x2: number, y2: number, bow: number, cross: boolean): Edge => {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const px = -dy / len, py = dx / len, bend = bow * len;
+    return { id, x1, y1, cx: mx + px * bend, cy: my + py * bend, x2, y2, cross };
+  };
+  for (const n of NODES) {
+    const dx = n.x - CENTRE.x, dy = n.y - CENTRE.y, len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len;
+    /* strand starts at the hero's edge, never under the name */
+    const r = 1 / Math.hypot(ux / 560, uy / 380);
+    edges.push(mk(n.id, CENTRE.x + ux * r, CENTRE.y + uy * r, n.x, n.y, n.x < CENTRE.x ? 0.1 : -0.1, false));
+  }
+  for (const [a, b] of LINKS) {
+    const A = byId[a], B = byId[b];
+    edges.push(mk(`${a}|${b}`, A.x, A.y, B.x, B.y, 0.06, true));
+  }
+  return edges;
+}
+
+const EDGES = buildEdges();
+const clampS = (s: number) => Math.min(2.4, Math.max(0.14, s));
+
+export default function MapPage() {
+  const secRef = useRef<HTMLElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const coordsRef = useRef<HTMLDivElement>(null);
+  const mmRectRef = useRef<SVGRectElement>(null);
+  const cam = useRef({ x: CENTRE.x, y: CENTRE.y, s: 0.45 });
+  const anim = useRef(0);
+  const inertia = useRef(0);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const dragMoved = useRef(0);
+  const lastPinch = useRef(0);
+  const vel = useRef({ x: 0, y: 0 });
+  const interacted = useRef(false);
+  const reduced = useRef(false);
+  const [mounted, setMounted] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [railOn, setRailOn] = useState<string>("overview");
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selected;
+  const hoverRef = useRef<string | null>(null);
+  hoverRef.current = hover;
+
+  /* ---------- reactive background ---------- */
+  const bg = useRef({
+    raf: 0, running: false, visible: true,
+    pointer: { x: -9999, y: -9999, t: 0 },
+    pulses: [] as { e: Edge; t: number; v: number; gold: boolean }[],
+    spawnTimer: 0 as ReturnType<typeof setTimeout> | 0,
+  });
+
+  const wakeBg = useCallback(() => {
+    const b = bg.current;
+    if (b.running || !b.visible) return;
+    b.running = true;
+    const draw = () => {
+      const canvas = canvasRef.current, view = viewRef.current;
+      if (!canvas || !view) { b.running = false; return; }
+      const r = view.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== Math.round(r.width * dpr) || canvas.height !== Math.round(r.height * dpr)) {
+        canvas.width = Math.round(r.width * dpr);
+        canvas.height = Math.round(r.height * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { b.running = false; return; }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, r.width, r.height);
+      const c = cam.current;
+      const now = performance.now();
+      const pAge = now - b.pointer.t;
+      const pActive = !reduced.current && pAge < 1400;
+      const pStrength = pActive ? Math.min(1, (1400 - pAge) / 500) : 0;
+
+      /* dither dot field, parallaxed against the camera, parting
+         around the pointer and brightening gold near it */
+      const spacing = 44;
+      const ox = ((-c.x * c.s * 0.35) % spacing + spacing) % spacing;
+      const oy = ((-c.y * c.s * 0.35) % spacing + spacing) % spacing;
+      const R = 185;
+      for (let gx = ox - spacing; gx < r.width + spacing; gx += spacing) {
+        for (let gy = oy - spacing; gy < r.height + spacing; gy += spacing) {
+          let x = gx, y = gy, a = 0.13, rad = 1.35, gold = 0;
+          if (pStrength > 0) {
+            const dx = gx - b.pointer.x, dy = gy - b.pointer.y;
+            const d = Math.hypot(dx, dy);
+            if (d < R && d > 0.01) {
+              const f = (1 - d / R) * pStrength;
+              x += (dx / d) * f * 17;
+              y += (dy / d) * f * 17;
+              a += f * 0.55; rad += f * 1.5; gold = f;
+            }
+          }
+          ctx.beginPath();
+          ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.fillStyle = gold > 0.04
+            ? `rgba(245,185,22,${a})`
+            : `rgba(150,200,220,${a})`;
+          ctx.fill();
+        }
+      }
+
+      /* strand pulses travelling the edges: white one way (human),
+         gold back (model) — his research, as traffic on the map */
+      const toScreen = (wx: number, wy: number) => [
+        r.width / 2 + (wx - c.x) * c.s,
+        r.height / 2 + (wy - c.y) * c.s,
+      ] as const;
+      const bez = (e: Edge, t: number) => {
+        const u = 1 - t;
+        return [
+          u * u * e.x1 + 2 * u * t * e.cx + t * t * e.x2,
+          u * u * e.y1 + 2 * u * t * e.cy + t * t * e.y2,
+        ] as const;
+      };
+      b.pulses = b.pulses.filter((p) => p.t <= 1.05);
+      for (const p of b.pulses) {
+        p.t += p.v;
+        for (let k = 0; k < 5; k++) {
+          const tt = p.gold ? p.t - k * 0.012 : 1 - p.t + k * 0.012;
+          if (tt < 0 || tt > 1) continue;
+          const [wx, wy] = bez(p.e, tt);
+          const [sx, sy] = toScreen(wx, wy);
+          const fade = (1 - k / 5) * 0.9;
+          ctx.beginPath();
+          ctx.arc(sx, sy, k === 0 ? 3.4 : 2.4, 0, Math.PI * 2);
+          ctx.fillStyle = p.gold
+            ? `rgba(245,185,22,${fade})`
+            : `rgba(244,239,230,${fade})`;
+          ctx.shadowBlur = k === 0 ? 14 : 0;
+          ctx.shadowColor = p.gold ? "#f5b916" : "#f4efe6";
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      /* hover / selection halo on the node, breathing */
+      const focusId = hoverRef.current || selectedRef.current;
+      if (focusId && byId[focusId]) {
+        const n = byId[focusId];
+        const [sx, sy] = toScreen(n.x, n.y);
+        const breathe = reduced.current ? 0 : Math.sin(now / 420) * 6;
+        const rad = (n.w / 2 + 26) * c.s + breathe;
+        const g = ctx.createRadialGradient(sx, sy, rad * 0.35, sx, sy, rad);
+        g.addColorStop(0, "rgba(245,185,22,0.12)");
+        g.addColorStop(1, "rgba(245,185,22,0)");
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+
+      const busy = b.pulses.length > 0 || pActive || !!focusId;
+      if (busy && b.visible && !document.hidden) {
+        b.raf = requestAnimationFrame(draw);
+      } else {
+        b.running = false;
+      }
+    };
+    b.raf = requestAnimationFrame(draw);
+  }, []);
+
+  const spawnPulse = useCallback((edge?: Edge, gold?: boolean) => {
+    if (reduced.current) return;
+    const e = edge || EDGES[Math.floor(Math.random() * (EDGES.length - LINKS.length))];
+    bg.current.pulses.push({
+      e, t: 0, v: 0.0045 + Math.random() * 0.003,
+      gold: gold ?? Math.random() > 0.5,
+    });
+    wakeBg();
+  }, [wakeBg]);
+
+  const burst = useCallback((id: string) => {
+    for (const e of EDGES) {
+      if (e.id === id || e.id.split("|").includes(id)) {
+        spawnPulse(e, true);
+        spawnPulse(e, false);
+      }
+    }
+  }, [spawnPulse]);
+
+  /* ---------- camera ---------- */
+  const fitCam = useCallback(() => {
+    const view = viewRef.current;
+    const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
+    if (r.width < 760) return { x: CENTRE.x, y: CENTRE.y + 30, s: 0.72 };
+    const L = 228, R = 28, T = 92, B = 108; /* clear of rail / nav / dock */
+    const bx0 = 190, bx1 = 2540, by0 = 60, by1 = 1740;
+    const s = Math.min((r.width - L - R) / (bx1 - bx0), (r.height - T - B) / (by1 - by0));
+    return {
+      x: (bx0 + bx1) / 2 - ((L + (r.width - L - R) / 2) - r.width / 2) / s,
+      y: (by0 + by1) / 2 - ((T + (r.height - T - B) / 2) - r.height / 2) / s,
+      s,
+    };
+  }, []);
+
+  const apply = useCallback(() => {
+    const view = viewRef.current, world = worldRef.current, sec = secRef.current;
+    if (!view || !world) return;
+    const r = view.getBoundingClientRect();
+    const c = cam.current;
+    world.style.transform =
+      `translate(${r.width / 2 - c.x * c.s}px,${r.height / 2 - c.y * c.s}px) scale(${c.s})`;
+    if (coordsRef.current) {
+      coordsRef.current.innerHTML =
+        `x <b>${Math.round(c.x)}</b> · y <b>${Math.round(c.y)}</b> · <b>${Math.round(c.s * 100)}%</b>`;
+    }
+    /* semantic zoom: title-only cards when far (detail lives in the panel) */
+    sec?.classList.toggle("far", c.s < (window.innerWidth < 760 ? 0.95 : 0.55));
+    const mm = mmRectRef.current;
+    if (mm) {
+      mm.setAttribute("x", String(c.x - r.width / 2 / c.s));
+      mm.setAttribute("y", String(c.y - r.height / 2 / c.s));
+      mm.setAttribute("width", String(r.width / c.s));
+      mm.setAttribute("height", String(r.height / c.s));
+    }
+    /* rail highlight: selected node's zone, else nearest zone centre */
+    let on = "overview";
+    const sel = selectedRef.current;
+    if (sel) on = byId[sel].zone;
+    else {
+      let bd = Infinity;
+      const f = fitCam();
+      const dOver = Math.abs(c.s - f.s) * 700 + Math.hypot(c.x - f.x, c.y - f.y) * 0.4;
+      bd = dOver;
+      for (const z of ZONES) {
+        const d = Math.hypot(c.x - z.cam.x, c.y - z.cam.y);
+        if (d < bd) { bd = d; on = z.id; }
+      }
+    }
+    setRailOn((prev) => (prev === on ? prev : on));
+    wakeBg();
+  }, [fitCam, wakeBg]);
+
+  const flyTo = useCallback((x: number, y: number, s: number, dur = 1150) => {
+    if (reduced.current) dur = 0;
+    cancelAnimationFrame(anim.current);
+    const from = { ...cam.current };
+    const t0 = performance.now();
+    const dist = Math.hypot(x - from.x, y - from.y);
+    const dip = Math.min(0.3, dist / 5200); /* long jumps pull back, then dive */
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const step = (now: number) => {
+      const t = dur ? Math.min(1, (now - t0) / dur) : 1;
+      const e = ease(t);
+      cam.current.x = from.x + (x - from.x) * e;
+      cam.current.y = from.y + (y - from.y) * e;
+      cam.current.s =
+        Math.exp(Math.log(from.s) + (Math.log(clampS(s)) - Math.log(from.s)) * e) *
+        (1 - dip * Math.sin(Math.PI * e));
+      apply();
+      if (t < 1) anim.current = requestAnimationFrame(step);
+    };
+    anim.current = requestAnimationFrame(step);
+  }, [apply]);
+
+  const fit = useCallback((dur = 1150) => {
+    const f = fitCam();
+    flyTo(f.x, f.y, f.s, dur);
+  }, [fitCam, flyTo]);
+
+  const select = useCallback((id: string | null, move = true) => {
+    setSelected(id);
+    selectedRef.current = id;
+    if (!id) { apply(); return; }
+    burst(id);
+    if (move) {
+      const n = byId[id];
+      const phone = window.innerWidth < 760;
+      const s = phone ? 0.68 : Math.max(cam.current.s, 0.88);
+      /* shift centre so the panel (right / bottom sheet) never covers the node */
+      flyTo(n.x + (phone ? 0 : 250 / s * 0.88), n.y + (phone ? 320 : 0), s, 1150);
+    } else apply();
+  }, [apply, burst, flyTo]);
+
+  const goZone = useCallback((id: string) => {
+    interacted.current = true;
+    setMenuOpen(false);
+    select(null, false);
+    if (id === "overview") { fit(1150); return; }
+    const z = zoneOf(id as ZoneId);
+    const s = window.innerWidth < 760 ? (z.cam.sm ?? Math.max(z.cam.s, 0.62)) : z.cam.s;
+    flyTo(z.cam.x, z.cam.y, s, 1250);
+  }, [fit, flyTo, select]);
+
+  /* ---------- lifecycle ---------- */
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reduced.current = mq.matches;
+    const onMq = () => { reduced.current = mq.matches; wakeBg(); };
+    mq.addEventListener("change", onMq);
+
+    const f = fitCam();
+    cam.current = { x: CENTRE.x, y: CENTRE.y - 90, s: f.s * 1.22 };
+    setMounted(true);
+    apply();
+    const intro = requestAnimationFrame(() => fit(reduced.current ? 0 : 1350));
+
+    /* ambient strand traffic, only while the map is on screen */
+    const b = bg.current;
+    const spawnLoop = () => {
+      b.spawnTimer = setTimeout(() => {
+        if (b.visible && !document.hidden) spawnPulse();
+        spawnLoop();
+      }, 2100 + Math.random() * 1600);
+    };
+    spawnLoop();
+    spawnPulse(); spawnPulse();
+
+    const io = new IntersectionObserver(
+      (es) => { b.visible = es[0].isIntersecting; if (b.visible) wakeBg(); },
+      { threshold: 0.05 },
+    );
+    if (secRef.current) io.observe(secRef.current);
+
+    const onResize = () => {
+      if (!interacted.current) { const ff = fitCam(); cam.current = ff; }
+      apply();
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      mq.removeEventListener("change", onMq);
+      window.removeEventListener("resize", onResize);
+      cancelAnimationFrame(intro);
+      cancelAnimationFrame(anim.current);
+      cancelAnimationFrame(inertia.current);
+      if (b.spawnTimer) clearTimeout(b.spawnTimer);
+      io.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("input,textarea,select")) return;
+      if (e.key === "Escape") { select(null); setMenuOpen(false); }
+      else if (e.key === "+" || e.key === "=") flyTo(cam.current.x, cam.current.y, cam.current.s * 1.45, 520);
+      else if (e.key === "-") flyTo(cam.current.x, cam.current.y, cam.current.s / 1.45, 520);
+      else if (e.key === "0") { select(null, false); fit(1000); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fit, flyTo, select]);
+
+  /* ---------- pointer: pan / pinch / wheel / reactive bg ---------- */
+  const zoomAt = useCallback((cx: number, cy: number, f: number) => {
+    const view = viewRef.current;
+    if (!view) return;
+    const r = view.getBoundingClientRect();
+    const c = cam.current;
+    const s2 = clampS(c.s * f);
+    c.x = c.x + (cx - r.left - r.width / 2) / c.s - (cx - r.left - r.width / 2) / s2;
+    c.y = c.y + (cy - r.top - r.height / 2) / c.s - (cy - r.top - r.height / 2) / s2;
+    c.s = s2;
+    apply();
+  }, [apply]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      interacted.current = true;
+      cancelAnimationFrame(anim.current);
+      zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
+    };
+    view.addEventListener("wheel", onWheel, { passive: false });
+    return () => view.removeEventListener("wheel", onWheel);
+  }, [zoomAt]);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("a,button")) return;
+    interacted.current = true;
+    viewRef.current?.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragMoved.current = 0;
+    cancelAnimationFrame(anim.current);
+    cancelAnimationFrame(inertia.current);
+    viewRef.current?.classList.add("dragging");
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const view = viewRef.current;
+    if (view) {
+      const r = view.getBoundingClientRect();
+      bg.current.pointer = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
+      wakeBg();
+    }
+    if (!pointers.current.has(e.pointerId)) return;
+    const prev = pointers.current.get(e.pointerId)!;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      const [a, bb] = [...pointers.current.values()];
+      const d = Math.hypot(a.x - bb.x, a.y - bb.y);
+      if (lastPinch.current) zoomAt((a.x + bb.x) / 2, (a.y + bb.y) / 2, d / lastPinch.current);
+      lastPinch.current = d;
+      dragMoved.current += 10;
+      return;
+    }
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    dragMoved.current += Math.abs(dx) + Math.abs(dy);
+    cam.current.x -= dx / cam.current.s;
+    cam.current.y -= dy / cam.current.s;
+    vel.current.x = vel.current.x * 0.6 + (-dx / cam.current.s) * 0.4;
+    vel.current.y = vel.current.y * 0.6 + (-dy / cam.current.s) * 0.4;
+    apply();
+  };
+  const endPointer = (e: React.PointerEvent) => {
+    const wasDrag = dragMoved.current > 6;
+    pointers.current.delete(e.pointerId);
+    lastPinch.current = 0;
+    if (pointers.current.size) return;
+    viewRef.current?.classList.remove("dragging");
+    if (wasDrag && Math.hypot(vel.current.x, vel.current.y) > 2 && !reduced.current) {
+      let vx = Math.max(-16, Math.min(16, vel.current.x));
+      let vy = Math.max(-16, Math.min(16, vel.current.y));
+      const glide = () => {
+        vx *= 0.88; vy *= 0.88;
+        cam.current.x += vx; cam.current.y += vy;
+        apply();
+        if (Math.hypot(vx, vy) > 0.4) inertia.current = requestAnimationFrame(glide);
+      };
+      inertia.current = requestAnimationFrame(glide);
+    } else if (!wasDrag && !(e.target as HTMLElement).closest("a,button,.map-hero")) {
+      select(null);
+    }
+    vel.current = { x: 0, y: 0 };
+  };
+
+  /* ---------- render helpers ---------- */
+  const focusId = hover || selected;
+  const litEdges = useMemo(() => {
+    if (!focusId) return null;
+    return new Set(EDGES.filter((e) => e.id === focusId || e.id.split("|").includes(focusId)).map((e) => e.id));
+  }, [focusId]);
+  const dimNodes = useMemo(() => {
+    if (!focusId) return null;
+    const keep = new Set([focusId]);
+    for (const [a, b] of LINKS) {
+      if (a === focusId) keep.add(b);
+      if (b === focusId) keep.add(a);
+    }
+    return keep;
+  }, [focusId]);
+
+  const strandPath = (e: Edge, off: number) => {
+    const dx = e.x2 - e.x1, dy = e.y2 - e.y1, len = Math.hypot(dx, dy) || 1;
+    const px = -dy / len, py = dx / len;
+    return `M ${e.x1 + px * off} ${e.y1 + py * off} Q ${e.cx + px * off} ${e.cy + py * off} ${e.x2 + px * off} ${e.y2 + py * off}`;
+  };
+
+  const sel = selected ? byId[selected] : null;
+  const selIdx = sel ? NODES.indexOf(sel) : -1;
+  const prevNode = sel ? NODES[(selIdx - 1 + NODES.length) % NODES.length] : null;
+  const nextNode = sel ? NODES[(selIdx + 1) % NODES.length] : null;
+
+  const railItems = [
+    { id: "overview", num: "00", label: "Overview", count: "" },
+    ...ZONES.map((z) => ({ id: z.id as string, num: z.num, label: z.label, count: z.count })),
+  ];
+
+  return (
+    <section
+      ref={secRef}
+      className={`mapsec${mounted ? " mounted" : ""}${selected ? " panel-open" : ""}`}
+      id="map"
+      aria-label="Map of Berat Ercevik's papers, roles, and projects"
+    >
+      <canvas ref={canvasRef} className="map-bg" aria-hidden="true" />
+      <div
+        ref={viewRef}
+        className="map-view"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endPointer}
+        onPointerCancel={endPointer}
+      >
+        <div ref={worldRef} className="map-world">
+          <div className="dither d1" aria-hidden="true" />
+          <div className="dither d2" aria-hidden="true" />
+          <div className="dither d3" aria-hidden="true" />
+
+          {ZONES.map((z) => (
+            <div
+              key={z.id}
+              className="zone-frame"
+              style={{ left: z.frame.x, top: z.frame.y, width: z.frame.w, height: z.frame.h }}
+              aria-hidden="true"
+            >
+              <span className="zone-tab">
+                <b>{z.num}</b> {z.label.toUpperCase()}
+                {z.count ? <i>{z.count} entries</i> : null}
+              </span>
+            </div>
+          ))}
+
+          <svg className={`strands${focusId ? " focus" : ""}`} viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true">
+            {EDGES.map((e) => {
+              const lit = litEdges?.has(e.id);
+              const cls = `${e.cross ? " xlink" : ""}${lit ? " lit" : ""}`;
+              return (
+                <g key={e.id}>
+                  <path className={`strand human${cls}`} d={strandPath(e, -7)} />
+                  <path className={`strand model${cls}`} d={strandPath(e, 7)} />
+                  <path className={`strand turns-h${cls}`} d={strandPath(e, -7)} />
+                  <path className={`strand turns-m${cls}`} d={strandPath(e, 7)} />
+                </g>
+              );
+            })}
+          </svg>
+
+          <div className="map-hero">
+            <div className="kick">Berat Ercevik</div>
+            <h1>BERAT<br /><span className="cy">ERCEVIK</span></h1>
+            <p className="role">Software engineer &amp; <b>LLM researcher</b></p>
+            <p className="thesis">
+              I study how people really talk to AI in the wild — and how AI
+              gets better at the skills they ask for.
+            </p>
+            <div className="legend" aria-hidden="true">
+              <span className="h"><i />human</span>
+              <span className="m"><i />model</span>
+            </div>
+            <div className="hero-stats">
+              {STATS.map((s) => (
+                <div key={s.num}><b>{s.num}</b><small>{s.label}</small></div>
+              ))}
+            </div>
+            <div className="hero-links">
+              <GlassButton asChild size="lg" material="tinted" className="bg-[#f5b916] font-semibold text-[#241a02]">
+                <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+              </GlassButton>
+              <GlassButton asChild size="lg"><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+              <GlassButton asChild size="lg"><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+              <GlassButton asChild size="lg"><a href={EMAIL_HREF}>Email</a></GlassButton>
+            </div>
+          </div>
+
+          {NODES.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              className={`node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${dimNodes && !dimNodes.has(n.id) ? " dim" : ""}`}
+              style={{ left: n.x, top: n.y, width: n.w }}
+              aria-label={`${n.title} — ${n.kind}, ${n.when}`}
+              aria-pressed={selected === n.id}
+              onClick={() => { interacted.current = true; select(n.id); }}
+              onPointerEnter={() => { setHover(n.id); burst(n.id); }}
+              onPointerLeave={() => setHover(null)}
+              onFocus={(e) => {
+                setHover(n.id);
+                /* keyboard arrival: bring the node into view, instantly
+                   enough that focus is never off-screen */
+                if (e.currentTarget.matches(":focus-visible")) {
+                  interacted.current = true;
+                  flyTo(n.x, n.y, Math.max(cam.current.s, 0.8), reduced.current ? 0 : 650);
+                }
+              }}
+              onBlur={() => setHover(null)}
+            >
+              <span className="pin" aria-hidden="true" />
+              {n.now && <span className="now">NOW</span>}
+              <span className="nk">
+                <b>{n.idx}</b>
+                <span className="nk-full">{n.kind} · {n.when}</span>
+                <span className="nk-short">{n.kind}</span>
+              </span>
+              <span className="nt">{n.title}</span>
+              <span className="nm">
+                {n.meta.map((m, i) => (
+                  <span key={i} dangerouslySetInnerHTML={{ __html: m }} />
+                ))}
+              </span>
+              <span className="chips" aria-hidden="true">
+                {n.tags.slice(0, 3).map((t) => <span key={t}>{t}</span>)}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="map-vignette" aria-hidden="true" />
+
+      {/* ---------- chrome ---------- */}
+      <header className="map-nav">
+        <GlassCard live className="navshell">
+          <nav aria-label="Map">
+            <button type="button" className="brand" onClick={() => goZone("overview")}>
+              Berat Ercevik <span className="brand-map">/ Map</span>
+            </button>
+            <div className="links">
+              {ZONES.map((z) => (
+                <button
+                  key={z.id}
+                  type="button"
+                  className={railOn === z.id ? "active" : ""}
+                  onClick={() => goZone(z.id)}
+                >
+                  <span className="lnum">{z.num}</span> {z.label}
+                </button>
+              ))}
+              <a href="#index" className="nav-index">Index ↓</a>
+              <GlassButton asChild size="md" className="nav-resume">
+                <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+              </GlassButton>
+            </div>
+            <GlassButton
+              size="sm" material="tinted"
+              className="menu-btn bg-[#241243] text-white"
+              aria-expanded={menuOpen}
+              aria-controls="map-menu"
+              aria-label="Toggle navigation menu"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              {menuOpen ? "✕" : "☰"}
+            </GlassButton>
+          </nav>
+        </GlassCard>
+        {menuOpen && (
+          <GlassCard live tint={0.97} blur={5} className="m-menu" id="map-menu">
+            {railItems.map((r) => (
+              <button key={r.id} type="button" onClick={() => goZone(r.id)}>
+                <span className="lnum">{r.num}</span> {r.label}
+              </button>
+            ))}
+            <a href="#index" onClick={() => setMenuOpen(false)}>Index ↓</a>
+            <a href={RESUME_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>Resume</a>
+            <a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub</a>
+            <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn</a>
+            <a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email</a>
+          </GlassCard>
+        )}
+      </header>
+
+      <nav className="map-rail" aria-label="Map index">
+        {railItems.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            className={railOn === r.id ? "on" : ""}
+            aria-current={railOn === r.id ? "true" : undefined}
+            onClick={() => goZone(r.id)}
+          >
+            <i aria-hidden="true" />
+            <span className="rnum">{r.num}</span> {r.label}
+            {r.count && <small>{r.count}</small>}
+          </button>
+        ))}
+        <a className="rail-index" href="#index">
+          <i aria-hidden="true" />
+          <span className="rnum">06</span> Index ↓
+        </a>
+      </nav>
+
+      <div ref={coordsRef} className="map-coords" aria-hidden="true" />
+
+      <div className="map-dock">
+        <button
+          type="button"
+          className="minimap"
+          aria-label="Minimap — activate to fit the whole map"
+          onClick={(e) => {
+            const r = (e.currentTarget as HTMLButtonElement).getBoundingClientRect();
+            interacted.current = true;
+            flyTo(
+              ((e.clientX - r.left) / r.width) * WORLD.w,
+              ((e.clientY - r.top) / r.height) * WORLD.h,
+              Math.max(cam.current.s, fitCam().s * 1.5),
+              1050,
+            );
+          }}
+        >
+          <svg viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} preserveAspectRatio="none" aria-hidden="true">
+            {ZONES.map((z) => (
+              <rect key={z.id} x={z.frame.x} y={z.frame.y} width={z.frame.w} height={z.frame.h}
+                fill="none" stroke="rgba(167,120,255,.3)" strokeWidth="10" />
+            ))}
+            {NODES.map((n) => (
+              <circle key={n.id} cx={n.x} cy={n.y} r="46"
+                fill={n.plate ? "#f5b916" : n.zone === "research" ? "#f4efe6" : "#a678ff"} opacity=".85" />
+            ))}
+            <circle cx={CENTRE.x} cy={CENTRE.y} r="70" fill="none" stroke="#f4efe6" strokeWidth="16" opacity=".8" />
+            <rect ref={mmRectRef} fill="rgba(245,185,22,.10)" stroke="#f5b916" strokeWidth="14" />
+          </svg>
+        </button>
+        <div className="zoomctl">
+          <button type="button" aria-label="Zoom out" onClick={() => flyTo(cam.current.x, cam.current.y, cam.current.s / 1.45, 520)}>−</button>
+          <button type="button" aria-label="Zoom in" onClick={() => flyTo(cam.current.x, cam.current.y, cam.current.s * 1.45, 520)}>+</button>
+          <button type="button" className="wide" onClick={() => { select(null, false); fit(1000); }}>FIT</button>
+        </div>
+      </div>
+
+      {/* ---------- detail panel ---------- */}
+      <aside className={`map-panel${sel ? " open" : ""}`} aria-live="polite" aria-hidden={!sel}>
+        {sel && (
+          <GlassCard live tint={0.97} blur={5} className="panel-card">
+            <button type="button" className="pclose" aria-label="Close panel" onClick={() => select(null)}>✕</button>
+            <div className="pk">
+              <b>{sel.idx}</b> · {sel.kind} · {sel.when}
+            </div>
+            <h2>{sel.title}</h2>
+            {sel.authors && (
+              <p className="pauthors" dangerouslySetInnerHTML={{ __html: sel.authors }} />
+            )}
+            <ul className="pb">
+              {sel.body.map((b, i) => (
+                <li key={i} dangerouslySetInnerHTML={{ __html: b }} />
+              ))}
+            </ul>
+            <div className="ptags">
+              {sel.tags.map((t) => <span key={t}>{t}</span>)}
+            </div>
+            {(sel.link || sel.bib) && (
+              <div className="plinks">
+                {sel.link && (
+                  <GlassButton asChild size="md" material="tinted" className="bg-[#f5b916] font-semibold text-[#241a02]">
+                    <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
+                      {sel.link.label}
+                    </a>
+                  </GlassButton>
+                )}
+                {sel.bib && <BibButton bib={sel.bib} />}
+              </div>
+            )}
+            <div className="pnav">
+              <button type="button" onClick={() => prevNode && select(prevNode.id)}>
+                ‹ {prevNode?.idx} {prevNode?.title}
+              </button>
+              <button type="button" onClick={() => nextNode && select(nextNode.id)}>
+                {nextNode?.idx} {nextNode?.title} ›
+              </button>
+            </div>
+          </GlassCard>
+        )}
+      </aside>
+    </section>
+  );
+}

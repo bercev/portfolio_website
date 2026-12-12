@@ -1,0 +1,315 @@
+/* Content model for the Map + Index /experimental page. One source of
+   truth: the map nodes, the detail panel, and the static Index section
+   below the map all render from this. Copy is CV-accurate (2026-12-05)
+   and plain — show the work, no pitch. */
+
+export const RESUME_HREF = "/assets/documents/resume.pdf";
+export const GITHUB_HREF = "https://github.com/bercev";
+export const LINKEDIN_HREF = "https://linkedin.com/in/berat-ercevik";
+export const EMAIL_HREF = "mailto:beratercevik24@gmail.com";
+export const EMAIL = "beratercevik24@gmail.com";
+
+export type ZoneId = "research" | "work" | "projects" | "education" | "contact";
+
+export interface Zone {
+  id: ZoneId;
+  num: string;
+  label: string;
+  count: string;
+  /* hairline frame around the cluster, world coords */
+  frame: { x: number; y: number; w: number; h: number };
+  /* camera target when the rail entry is picked */
+  cam: { x: number; y: number; s: number; sm?: number };
+}
+
+export interface MapNode {
+  id: string;
+  zone: ZoneId;
+  idx: string; /* Index numbering, e.g. 01.2 */
+  kind: string; /* Paper / Work / Project ... */
+  when: string;
+  title: string;
+  x: number;
+  y: number;
+  w: number;
+  tier: 1 | 2; /* 1 = papers + current role, drawn larger */
+  now?: boolean;
+  plate?: boolean; /* full-gold Index plate treatment */
+  meta: string[]; /* node card sub-lines (HTML) */
+  authors?: string; /* papers: full author list (HTML, Berat bold) */
+  body: string[]; /* panel bullets (HTML) */
+  tags: string[];
+  link?: { label: string; href: string };
+  bib?: string;
+}
+
+export const WORLD = { w: 2600, h: 1800 };
+export const CENTRE = { x: 1300, y: 900 };
+
+export const ZONES: Zone[] = [
+  {
+    id: "research", num: "01", label: "Research", count: "2",
+    frame: { x: 300, y: 110, w: 1080, h: 400 },
+    cam: { x: 840, y: 320, s: 0.92 },
+  },
+  {
+    id: "work", num: "02", label: "Work", count: "6",
+    frame: { x: 1880, y: 110, w: 620, h: 1580 },
+    cam: { x: 2190, y: 900, s: 0.5, sm: 0.5 },
+  },
+  {
+    id: "projects", num: "03", label: "Projects", count: "3",
+    frame: { x: 240, y: 760, w: 560, h: 930 },
+    cam: { x: 520, y: 1225, s: 0.72 },
+  },
+  {
+    id: "education", num: "04", label: "Education", count: "2",
+    frame: { x: 1420, y: 110, w: 420, h: 400 },
+    cam: { x: 1300, y: 900, s: 0.47, sm: 0.44 },
+  },
+  {
+    id: "contact", num: "05", label: "Contact", count: "1",
+    frame: { x: 980, y: 1330, w: 860, h: 360 },
+    cam: { x: 1410, y: 1510, s: 0.8 },
+  },
+];
+
+const BIB_SKILL = `@inproceedings{ercevik2026skilloptimizer,
+  title={SkillOptimizer: Agent Skill Optimization Through Subskills Without Task Supervision},
+  author={Nicholas Crispino and Shubham Gaur and Xuefang Yang and Angela Yu and Berat Ercevik and Clara Sapugay and Yujin Potter and Dawn Song and Chenguang Wang},
+  booktitle={ICML 2026 AIWILD Workshop},
+  year={2026},
+  url={https://openreview.net/forum?id=nZYF0aPAMP}
+}`;
+const BIB_GROK = `@article{ercevik2026grokset,
+  title={{@GrokSet}: Multi-party Human-LLM Interactions in Social Media},
+  author={Matteo Migliarini and Berat Ercevik and Oluwagbemike Olowe and Saira Fatima and Sarah Zhao and Minh Anh Le and Vasu Sharma and Ashwinee Panda},
+  journal={arXiv preprint arXiv:2602.21236},
+  year={2026},
+  url={https://arxiv.org/abs/2602.21236}
+}`;
+
+export const NODES: MapNode[] = [
+  {
+    id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
+    when: "ICML 2026 · AIWILD Workshop", title: "SkillOptimizer",
+    x: 590, y: 315, w: 460, tier: 1,
+    meta: ["9 authors — Berat 5th", "<b>+6.85% on SciCode</b>"],
+    authors: "Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang",
+    body: [
+      "How AI agents can improve at the skills people ask for, without heavy task supervision — by breaking skills down into subskills and optimizing those.",
+      "A <b>four-stage pipeline</b> that generates skills for LLM agents, evaluated on <b>SciCode</b> in <b>Harbor</b> — a <b>6.85% relative improvement</b> in average task scores.",
+    ],
+    tags: ["LLM agents", "SciCode", "Harbor"],
+    link: { label: "Paper", href: "https://openreview.net/forum?id=nZYF0aPAMP" },
+    bib: BIB_SKILL,
+  },
+  {
+    id: "grokset", zone: "research", idx: "01.2", kind: "Paper",
+    when: "arXiv · February 2026", title: "@GrokSet",
+    x: 1090, y: 315, w: 460, tier: 1, plate: true,
+    meta: ["8 authors — Berat 2nd", "<b>1.09M tweets · 182K conversations</b>"],
+    authors: "Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda",
+    body: [
+      "One of the first large public datasets of real conversations with Grok — what people actually say to AI when nobody's watching.",
+      "Posts from Grok received <b>8.3% fewer likes</b> and <b>37.5% fewer replies</b> than comparable human posts in the same conversations.",
+      "Built the collection and analysis pipeline during the Algoverse research role.",
+    ],
+    tags: ["LLM evaluation", "BERTopic / NLP", "Dataset"],
+    link: { label: "Paper", href: "https://arxiv.org/abs/2602.21236" },
+    bib: BIB_GROK,
+  },
+  {
+    id: "education", zone: "education", idx: "04.1", kind: "Education",
+    when: "Sep 2024 – Dec 2026", title: "UC Santa Cruz",
+    x: 1630, y: 315, w: 380, tier: 2,
+    meta: ["B.S. Computer Science", "<b>4.0 GPA · Dean's Honors</b>"],
+    body: [
+      "<b>B.S. in Computer Science</b> — GPA 4.0 / 4.0. Dean's Honors, six quarters; Campus Merit Scholarship.",
+      "Coursework: Data Structures &amp; Algorithms&nbsp;· Algorithm Analysis&nbsp;· Artificial Intelligence&nbsp;· Machine Learning&nbsp;· Compiler Design&nbsp;· Cryptography.",
+      "Also on this map as a researcher and as a course assistant — same campus, three hats.",
+    ],
+    tags: ["B.S. CS", "4.0 GPA", "Dean's Honors"],
+  },
+  {
+    id: "orchestrade", zone: "work", idx: "02.1", kind: "Work",
+    when: "Aug – Dec 2026", title: "Orchestrade",
+    x: 2190, y: 300, w: 440, tier: 1, now: true,
+    meta: ["Software Developer Intern", "<b>−30% manual patching · recall@3 +40%</b>"],
+    body: [
+      "Building a .NET desktop tool that resolves merge conflicts across tickets and SVN changes — manual patching time down <b>30%</b> so far.",
+      "Improved a <b>LightGBM root-cause model</b> for failed test suites, lifting recall@3 by <b>40%</b>, with inference wired into automated build reports.",
+    ],
+    tags: ["C#", ".NET", "LightGBM", "Python"],
+  },
+  {
+    id: "genplay", zone: "work", idx: "02.2", kind: "Work",
+    when: "Apr – Aug 2026", title: "GenPlay AI",
+    x: 2190, y: 565, w: 400, tier: 2,
+    meta: ["AI Systems Engineer Intern", "Multi-agent 2D game generation"],
+    body: [
+      "Built a multi-agent system with <b>Google ADK</b> that generates software from multimodal inputs, with a Ralph loop refining outputs through execution and feedback.",
+      "Agents build and test in isolated Docker sandboxes via Claude Code and MCP; automated QA reached <b>95% visual and semantic similarity</b> in unsupervised 2D game generation.",
+    ],
+    tags: ["Python", "Google ADK", "MCP", "Docker"],
+  },
+  {
+    id: "ucsc-research", zone: "work", idx: "02.3", kind: "Work",
+    when: "Oct 2025 – Jun 2026", title: "UCSC Researcher",
+    x: 2190, y: 830, w: 400, tier: 2,
+    meta: ["Undergraduate Researcher", "SWE-bench agent evaluation"],
+    body: [
+      "Built an LLM agent evaluation framework for <b>SWE-bench</b> on mini-swe-agent, and a four-stage skill generation pipeline over SciCode and OfficeQA.",
+      "Integrated SciCode into Harbor to evaluate the generated skill packs — the work behind the SkillOptimizer paper.",
+    ],
+    tags: ["Python", "LLM Evaluation", "SWE-bench", "Benchmarking"],
+  },
+  {
+    id: "algoverse", zone: "work", idx: "02.4", kind: "Work",
+    when: "Jun 2025 – Jan 2026", title: "Algoverse",
+    x: 2190, y: 1095, w: 400, tier: 2,
+    meta: ["LLM Researcher", "The @GrokSet pipeline"],
+    body: [
+      "Built the collection pipeline behind <b>@GrokSet</b>: 1.09M tweets across 182K conversations.",
+      "Mixed-effects analysis, BERTopic modeling, and a Botometer study over 28K+ accounts.",
+    ],
+    tags: ["Python", "SQLite", "BERTopic", "Data Analysis"],
+  },
+  {
+    id: "tutor", zone: "work", idx: "02.5", kind: "Work",
+    when: "Apr 2025 – Dec 2026", title: "Course Assistant",
+    x: 2190, y: 1360, w: 400, tier: 2,
+    meta: ["UC Santa Cruz", "<b>100+ students / quarter</b>"],
+    body: [
+      "Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving <b>100+ students per quarter</b>.",
+    ],
+    tags: ["Teaching", "Algorithms", "Grading"],
+  },
+  {
+    id: "trustd", zone: "work", idx: "02.6", kind: "Work",
+    when: "Oct 2024 – Feb 2025", title: "Trustd",
+    x: 2190, y: 1595, w: 400, tier: 2,
+    meta: ["Software Engineering Intern", "Next.js admin dashboard"],
+    body: [
+      "Built a full-stack <b>Next.js</b> admin dashboard managing thousands of user records over REST APIs and MongoDB, with Playwright end-to-end and Jest tests integrated into an AWS Amplify CI/CD pipeline.",
+    ],
+    tags: ["TypeScript", "Next.js", "MongoDB", "AWS"],
+  },
+  {
+    id: "vitae", zone: "projects", idx: "03.1", kind: "Project",
+    when: "Jan – Jun 2026 · team of 5", title: "Vitae",
+    x: 520, y: 960, w: 420, tier: 2,
+    meta: ["Version control for resumes", "<b>~70% fewer merge conflicts</b>"],
+    body: [
+      "Git-style version control for resumes, built with a team of five: branch a version for each application, diff changes, and merge the best parts back.",
+      "Gemini-powered tailoring and bullet refinement, PostgreSQL on Neon, Clerk auth.",
+    ],
+    tags: ["Gemini API", "PostgreSQL", "Clerk"],
+  },
+  {
+    id: "retention", zone: "projects", idx: "03.2", kind: "Project",
+    when: "Jun 2025 – Jan 2026 · iOS", title: "Retention",
+    x: 520, y: 1255, w: 420, tier: 2,
+    meta: ["An iOS app that gives your attention back", "Expo + custom Swift modules"],
+    body: [
+      "A productivity app with study tools, configurable screen-time limits, and app blocking — custom Swift native modules bridging Apple's FamilyControls, DeviceActivity, and ManagedSettings frameworks, plus Gemini-powered study features.",
+    ],
+    tags: ["React Native", "Expo", "Swift"],
+  },
+  {
+    id: "discord", zone: "projects", idx: "03.3", kind: "Project",
+    when: "Aug – Sep 2024 · LLM", title: "AI Discord Chatbot",
+    x: 520, y: 1550, w: 420, tier: 2,
+    meta: ["A Llama 3 chatbot for Discord communities", "<b>10K+ messages indexed</b>"],
+    body: [
+      "A Llama 3 assistant for a Discord community of 50+ members: a multi-agent RAG system with self-correction, retrieving over the server's indexed message history.",
+    ],
+    tags: ["Llama 3", "RAG", "LangChain"],
+    link: { label: "View code", href: "https://github.com/bercev/Discord-Chatbot-AI" },
+  },
+  {
+    id: "skills", zone: "education", idx: "04.2", kind: "Skills",
+    when: "The toolkit", title: "Toolbox",
+    x: 1180, y: 1510, w: 440, tier: 2,
+    meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
+    body: [
+      "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
+      "<b>AI / research</b> — LLM evaluation &amp; benchmarking, multi-agent systems, data collection &amp; analysis, BERTopic&nbsp;· NLP, LangChain.",
+      "<b>Tools</b> — React / Next.js, .NET, React Native, PostgreSQL / MongoDB, Docker, AWS.",
+    ],
+    tags: ["LLM evaluation", "Multi-agent", "React / Next.js", ".NET", "Docker / AWS"],
+  },
+  {
+    id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
+    when: "Santa Cruz, California", title: "Say hello",
+    x: 1660, y: 1510, w: 400, tier: 2,
+    meta: [EMAIL],
+    body: [
+      "The fastest way to reach me is email — I read everything that comes through it.",
+      "Code on GitHub, the rest on LinkedIn, and the one-page version in the resume.",
+    ],
+    tags: ["GitHub · bercev", "LinkedIn · berat-ercevik"],
+    link: { label: "Send a message", href: EMAIL_HREF },
+  },
+];
+
+/* Meaningful cross-links, drawn over the centre spokes. */
+export const LINKS: [string, string][] = [
+  ["algoverse", "grokset"],
+  ["ucsc-research", "skillopt"],
+  ["education", "tutor"],
+  ["orchestrade", "skills"],
+];
+
+export const STATS: { num: string; label: string }[] = [
+  { num: "1.09M", label: "tweets in @GrokSet, across 182K conversations" },
+  { num: "100+", label: "students per quarter in courses I support at UCSC" },
+  { num: "+40%", label: "recall@3 gain on Orchestrade's root-cause model" },
+  { num: "4.0", label: "GPA, B.S. Computer Science" },
+];
+
+export const SKILLS: { head: string; items: string[] }[] = [
+  { head: "Languages", items: ["Python", "C#", "TypeScript", "C / C++", "Java", "SQL"] },
+  {
+    head: "AI / Research",
+    items: ["LLM evaluation & benchmarking", "Multi-agent systems", "Data collection & analysis", "BERTopic · NLP", "LangChain"],
+  },
+  { head: "Tools", items: ["React / Next.js", ".NET", "React Native", "PostgreSQL / MongoDB", "Docker", "AWS"] },
+];
+
+/* Fig. 00 — ASCII self-portrait from the Index mockup. */
+export const PORTRAIT = `:::::::: ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ::::::
+:::::::::::::::::·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·::::::
+::::::::::::::::::::::::::::::::::·  ·  ·  ·  ·  ·  ·  ·  ·  ·  · ::::::
+::::::::::::::::::::::::::::::::::: ·  ·  ·  ·  ·  ·  ·  ·  ·  ·  ::::::
+:::::::::::::::::::::::::::::::::::::::  ·  ·  ·  ·  ·  ·  ·  ·  ·::::::
+:::::::::::::::::::::::::::::::::::::::::  ·  ·  ·  ·  ·  ·  ·  ·:::::::
+:::::::::::::::::::::::::::::::::::::::::::  :: ·  ·  ·  ·  ·  · :::::::
+:::::::::::::::::::::: ::::::::::::::::::: ::::::::: ·  ·  ·  ·  :::::::
+:::::::::::::::::::: :::::::·:::: ·  ·::: ::::::::::·  ·  ·  ·  ·:::::::
+:::::::::::::::::::::::::::::--::--------::: :::::::: ·  ·  ·  · :::::::
+::::::::::::::::::::--====+#++==+##++###++++=: :::::::  ·  ·  ·  :::::::
+:::::::::::::::::::-=+#######++#@@+##++#++###+=--:: :: ·  ·  ·  ·:::::::
+::::::::::::::::--=+###@@@@@@@#@@##@@########+##+=-:: ·  ·  ·  · :::::::
+:::::::::::::::-=+##@@@@@@@@@@@@@@@#@@@@@@#@######+=::  ·  ·  ·  :::::::
+::::::::::-:---++#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@##+=--:  ·  ·  ::::::::
+::::::::::::---+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#===-·  ·  ·::::::::
+:::::::::::--:=###@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@##+=--:·  · ::::::::
+:::::::::::-++++=+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=-:  ·  ::::::::
+::::::::::  -=++++#@@@@@@@@@@@#@@@@@@@@@@@@@@@@@@@@@@@@+==: ·  ·::::::::
+:::::::::::---=#+++#@@@@@@###+=#@@@@@@@@@@@@@@@@@@@@@@@@+=-·  · ::::::::
+:::::::::::+--:=+=-=+@@@@@#+#==@@@@@@@@@@@@@@@@@@@@@@@@@#=·  ·  ::::::::
+:::::::::: --:=+=--=++####++==+@@@@@@@@@@@@@@@@@@@@@@@@@+·  ·  :::::::::
+:::::::::: :+-:=-=====+====-=+#@@@@@@@@@@@@@@@@@@@@@@@@@=: ·  ·:::::::::
+::::::::::: :=--===========+#++++###@@@@@@@@@@@@@@@@@@@@=:·  · :::::::::
+::::::::::::::============+++=====+#@@@@@@@@@@@@@@@@@@@#:·  ·  :::::::::
+:::::::::::::=================--===#@@@@@@@@@@@@@@@@@@@=:  ·  ·:::::::::
+:::::::::::: :================----==+#@@@@@@@@@@@@@@@#:·  ·  · :::::::::
+::::::::::::::=======+++=++++=-----===+++#@@@@@@@@@@-:·  ·  ·  :::::::::
+::::::::::::::===+++++++++=====------------+#@@@#+=: ·  ·  ·  ·:::::::::
+:::::::::::::::=+#######+======---------------=+-===-  :  ·  · :::::::::
+::::::::::::: -#@@@@@@@@#======--------------=+@@@@@@+-  :  ·  :::::::::
+::::::::·  ·  ·=#@@@@@@@@#+====-----:--=++##@@@@@@@@@@@:·  ·  ::::::::::
+:::::::: -----:-+@@@@@@@@@@+===-----=+#@@@@@@@@@@@@@@@@+: ·  ·::::::::::
+:::::::: :: : :#@@@@@@@@@@@@++=---+#@@@@@@@@@@@@@@@@@@@@+·  · ::::::::::
+::::::::::::::·:#@@@@@@@@@@@++=--=@@@@@@@@@@@@@@@@@@@@@@@##+-:::::::::::`;
