@@ -15,9 +15,12 @@ a:not([data-glass-host]){color:var(--accent);text-decoration:none}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
 header{position:fixed;top:0;left:0;right:0;z-index:50;background:rgba(8,10,16,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 nav{display:flex;align-items:center;justify-content:space-between;height:62px;max-width:var(--max);margin:0 auto;padding:0 24px}
-nav .brand{font-weight:800;color:var(--ink);font-size:16.5px}
+nav .brand{font-weight:800;color:var(--ink);font-size:16.5px;padding-block:9px}
 nav .links{display:flex;gap:28px;align-items:center}
-nav .links a{color:var(--body);font-size:15px}
+/* Vertical padding is hit area only: the text links measured 24-25px tall
+   at every width, well under a comfortable tap target; the 56px nav shell
+   absorbs it without moving anything. */
+nav .links a{color:var(--body);font-size:15px;padding-block:10px}
 /* The nav Resume is a glass button, not a text link — the rule above was
    dimming its label to body grey, reading as disabled next to the other
    glass buttons' white labels. */

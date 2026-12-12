@@ -104,7 +104,7 @@ function Publications() {
       <h3>SkillOptimizer: Agent Skill Optimization Through Subskills Without Task Supervision</h3>
       <div className="authors">Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang</div>
       <p>How AI agents can improve at the skills people ask for, without heavy task supervision — by breaking skills down into subskills and optimizing those.</p>
-      <div className="plinks"><GlassButton asChild size="sm"><a href="https://openreview.net/forum?id=nZYF0aPAMP" target="_blank" rel="noreferrer">Paper</a></GlassButton><BibButton bib={BIB_SKILL} /></div>
+      <div className="plinks"><GlassButton asChild size="md"><a href="https://openreview.net/forum?id=nZYF0aPAMP" target="_blank" rel="noreferrer">Paper</a></GlassButton><BibButton bib={BIB_SKILL} /></div>
       <div className="dissolve" id="dissolve1"></div>
     </GlassCard>
     <GlassCard live tint={0.97} blur={5} className="pub-card c2" id="card2">
@@ -113,7 +113,7 @@ function Publications() {
       <div className="authors">Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda</div>
       <p>One of the first large public datasets of real conversations with Grok — what people actually say to AI when nobody's watching.</p>
       <div className="bigstat">1.09M tweets</div>
-      <div className="plinks"><GlassButton asChild size="sm"><a href="https://arxiv.org/abs/2602.21236" target="_blank" rel="noreferrer">Paper</a></GlassButton><BibButton bib={BIB_GROK} /></div>
+      <div className="plinks"><GlassButton asChild size="md"><a href="https://arxiv.org/abs/2602.21236" target="_blank" rel="noreferrer">Paper</a></GlassButton><BibButton bib={BIB_GROK} /></div>
     </GlassCard>
   </div>
 </section>
@@ -217,7 +217,7 @@ function Projects() {
           <p>A Llama 3 assistant for a Discord community of 50+ members: a multi-agent RAG system with self-correction, retrieving over the server&apos;s indexed message history.</p>
           <div className="metrics">10K+ messages indexed</div>
           <div className="when">AUG – SEP 2024</div>
-          <GlassButton asChild size="sm"><a href="https://github.com/bercev/Discord-Chatbot-AI" target="_blank" rel="noreferrer">View code</a></GlassButton>
+          <GlassButton asChild size="md"><a href="https://github.com/bercev/Discord-Chatbot-AI" target="_blank" rel="noreferrer">View code</a></GlassButton>
         </GlassCard>
         <GlassCard live className="h-panel end">
           <GlassButton asChild size="lg"><a href={GITHUB_HREF} target="_blank" rel="noreferrer">More on GitHub</a></GlassButton>
@@ -334,7 +334,7 @@ function Closing() {
 <footer>
   <span>© 2026 Berat Ercevik</span>
   <span>Santa Cruz, California</span>
-  <GlassButton asChild size="sm"><a href="#s-hero">Back to top</a></GlassButton>
+  <GlassButton asChild size="md"><a href="#s-hero">Back to top</a></GlassButton>
 </footer>
     </>
   );
