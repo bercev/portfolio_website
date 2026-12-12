@@ -251,7 +251,7 @@
     lastP[key] = p; return true;
   }
 
-  var spyLinks = null, spyCur = undefined, progEl = null;
+  var spyCur = undefined, progEl = null;
   function updateChrome(vh){
     var maxS = Math.max(1, docH - vh);
     if (!progEl) progEl = $('#scrollProg');
@@ -260,13 +260,13 @@
     ['about', 'pubs', 'exp', 'proj', 'skills', 'edu'].forEach(function(id){
       if (geo[id] && geo[id].top <= y) cur = id;
     });
-    /* Nav links are static markup: query once, and only touch classes
-       when the current section actually changes (was: a querySelectorAll
-       plus ~13 class toggles on every scroll frame). */
+    /* Only touch classes when the current section actually changes.
+       Query fresh each change (rare): the mobile menu mounts/unmounts,
+       so a cached list held detached menu links and the live menu
+       never showed the active section. */
     if (cur !== spyCur){
       spyCur = cur;
-      if (!spyLinks) spyLinks = $$('header nav a, .m-menu a');
-      spyLinks.forEach(function(a){
+      $$('header nav a, .m-menu a').forEach(function(a){
         a.classList.toggle('active', !!cur && a.getAttribute('href') === '#' + cur);
       });
     }

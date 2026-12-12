@@ -45,6 +45,13 @@ export function Header() {
   const close = () => setOpen(false);
   useEffect(() => {
     if (!open) return;
+    // The menu just mounted, after the scroll director last applied the
+    // active-section class — copy it from the desktop nav so the menu
+    // shows where the reader is. Later section changes are applied by
+    // the director, which queries menu links fresh.
+    const cur = document.querySelector("header nav a.active")?.getAttribute("href");
+    document.querySelectorAll(".m-menu a").forEach((a) =>
+      a.classList.toggle("active", !!cur && a.getAttribute("href") === cur));
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setOpen(false);
