@@ -262,6 +262,12 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   #stage{height:34dvh}
   #heroSub .thesis{font-size:17px;margin-top:8px}
   #heroSub .cta{margin-top:16px}
+  /* Closing block is ~330px tall centred in a 390px stage, so BERAT.
+     slid under the fixed nav. Shrink the name/margins to fit below it. */
+  #close .stage{padding-top:72px}
+  #closeName{font-size:64px}
+  .close-links{margin-top:20px}
+  .sig{margin-top:18px}
   #pubs{height:auto !important}
   #pubs .stage{position:relative;height:auto;overflow:visible;display:block;padding:96px 0 48px}
   #pubHead{position:relative;top:auto;opacity:1 !important;transform:none !important;margin-bottom:22px}
