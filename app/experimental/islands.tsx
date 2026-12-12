@@ -61,8 +61,23 @@ export function Header() {
       setOpen(false);
       (document.querySelector(".menu-btn") as HTMLElement | null)?.focus();
     };
+    // Tapping the page behind the open menu left it floating over the
+    // content — only the button, Escape, or a link closed it. Same for
+    // rotating/resizing past the breakpoint: CSS hid the menu but the
+    // open state (and aria-expanded) survived, so it reappeared open
+    // on rotating back.
+    const onPointer = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest("header")) setOpen(false);
+    };
+    const onResize = () => { if (window.innerWidth > 640) setOpen(false); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("resize", onResize);
+    };
   }, [open]);
   return (
     <>
