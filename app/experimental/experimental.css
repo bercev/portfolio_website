@@ -1,0 +1,384 @@
+/* Ported verbatim from the scroll27 mockup's style blocks (design + glass). */
+
+:root{
+  color-scheme: dark;
+  --ink:#f2f7ff; --body:#a9b8cc; --muted:#8498b3;
+  --line:#1e2a3d; --accent:#00c8ff; --bg:#080a10;
+  --max:1080px;
+  --sans:var(--font-grotesk),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --serif:Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html{scroll-behavior:smooth;scrollbar-color:#2a3c58 var(--bg)}
+/* Headings balance their lines instead of dropping a short orphan line
+   ("the skills they ask for." / "through it."); body copy avoids
+   single-word last lines. */
+h2,.pub-card h3,.h-panel h3,#heroLand p,.fline,#heroSub .thesis,#closeInner p{text-wrap:balance}
+p,.pub-card .authors{text-wrap:pretty}
+body{font-family:var(--sans);background:var(--bg);color:var(--body);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
+a:not([data-glass-host]){color:var(--accent);text-decoration:none}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+header{position:fixed;top:0;left:0;right:0;z-index:50;background:rgba(8,10,16,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;height:62px;max-width:var(--max);margin:0 auto;padding:0 24px}
+nav .brand{font-weight:800;color:var(--ink);font-size:16.5px;padding-block:9px}
+nav .links{display:flex;gap:28px;align-items:center}
+/* Vertical padding is hit area only: the text links measured 24-25px tall
+   at every width, well under a comfortable tap target; the 56px nav shell
+   absorbs it without moving anything. */
+nav .links a{color:var(--body);font-size:15px;padding-block:10px}
+/* The nav Resume is a glass button, not a text link — the rule above was
+   dimming its label to body grey, reading as disabled next to the other
+   glass buttons' white labels. */
+nav .links a.nav-resume{color:var(--ink)}
+nav .links a:hover{color:var(--ink)}
+h2{font-size:clamp(30px,4.4vw,44px);color:var(--ink);font-weight:800;letter-spacing:-.025em;line-height:1.1}
+.scene{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+/* ===== DITHER (identity texture — seams, dissolve, halftone) ===== */
+#ditherField{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#gpuStrand{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
+body.strand-grabbing{user-select:none;-webkit-user-select:none}
+#proj .wrap,#proj .h-wrap{position:relative;z-index:1}
+#close .wrap{position:relative;z-index:1}
+#heroZoom{position:relative;z-index:2}
+.pub-card{overflow:hidden}
+.dissolve{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:3}
+.seam{height:26px;background-repeat:repeat-x;background-position:top left}
+#closeName.dithered{color:transparent;-webkit-background-clip:text;background-clip:text}
+/* ===== HERO — dive IN, lands on the thesis ===== */
+#heroStage{padding-top:62px}
+#heroLand{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 24px;opacity:0;pointer-events:none;z-index:2}
+#heroLand p{font-size:clamp(30px,4.6vw,54px);font-weight:800;color:var(--ink);letter-spacing:-.025em;line-height:1.25;max-width:880px;text-align:center}
+#heroLand em{font-style:normal;font-weight:800;color:var(--accent)}
+#stage{width:100%;height:290px;display:block;cursor:crosshair}
+#heroZoom{will-change:transform,filter;transform-origin:50% 38%}
+#heroSub{max-width:var(--max);margin:0 auto;padding:0 24px;width:100%}
+#heroSub .role{font-size:21px;color:var(--accent);font-weight:700}
+#heroSub .thesis{font-size:20px;color:var(--ink);margin-top:12px;max-width:660px}
+#heroSub .cta{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+/* ===== ABOUT — focus scroll (no shapes, depth only) ===== */
+#about{}
+#focusWrap{width:min(940px,94vw);margin:0 auto;position:relative}
+#focusCol{will-change:transform}
+.fline{font-size:clamp(26px,3.9vw,44px);font-weight:700;color:var(--ink);letter-spacing:-.02em;line-height:1.32;max-width:820px;margin:0 0 10vh;will-change:transform,filter,opacity;transform-origin:0% 50%}
+.fline:last-child{margin-bottom:0}
+.fline em{font-style:normal;font-weight:800;color:var(--accent)}
+.fline.small{font-size:17.5px;line-height:1.6;color:var(--body);max-width:640px;font-weight:500;letter-spacing:0}
+/* ===== PUBLICATIONS — diagonal stack ===== */
+#pubs{}
+.pub-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(880px,92vw);border-radius:20px;padding:38px 42px;will-change:transform,filter}
+.pub-card.c1{z-index:1}
+.pub-card.c2{z-index:2}
+.pub-card .venue{font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.pub-card h3{font-size:clamp(23px,3.2vw,33px);color:var(--ink);font-weight:800;letter-spacing:-.02em;line-height:1.25;margin-top:12px}
+.pub-card .authors{font-size:14.5px;color:var(--muted);margin-top:10px}
+.pub-card .authors b{color:var(--ink)}
+.pub-card p{margin-top:12px;font-size:16px;max-width:700px}
+.pub-card .bigstat{font-size:clamp(40px,5.6vw,62px);font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1;margin-top:16px}
+.pub-card .plinks{margin-top:16px;font-size:14.5px;font-weight:600}
+.pub-card .plinks span{margin-right:18px;color:var(--accent)}
+#pubHead{position:absolute;top:11vh;left:0;width:100%;will-change:transform,opacity}
+#pubHead .inner{width:min(880px,92vw);margin:0 auto}
+/* ===== EXPERIENCE — zoom OUT over a timeline ===== */
+#exp{padding:110px 0 90px;overflow:hidden}
+#expZoom{will-change:transform;transform-origin:50% 0%}
+.tl{position:relative;max-width:860px;margin-top:54px}
+.tl-line{position:absolute;left:11px;top:6px;bottom:6px;width:3px;background:#1c2a40;border-radius:2px;overflow:hidden}
+.tl-fill{width:100%;height:100%;background:var(--accent);transform-origin:top;transform:scaleY(0)}
+.tl-item{position:relative;padding:0 0 44px 52px}
+.tl-item:last-child{padding-bottom:6px}
+.tl-dot{position:absolute;left:3px;top:7px;width:19px;height:19px;border-radius:50%;border:3px solid #2a3c58;background:#0b0f18;transition:background .3s,border-color .3s,box-shadow .3s}
+.tl-item.lit .tl-dot{background:var(--accent);border-color:var(--accent)}
+.tl-item h3{font-size:20px;color:var(--ink);font-weight:700}
+.tl-item .org{font-weight:500;color:var(--body)}
+.tl-item .when{font-family:var(--mono);font-size:13px;color:var(--accent);letter-spacing:.04em}
+.tl-item p{margin-top:6px;font-size:15.5px;max-width:680px}
+.tags{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tagchip{font-size:12px;color:#9fd9f2;padding:3px 11px;border-radius:999px;font-family:var(--mono)}
+/* ===== PROJECTS — sideways ===== */
+#proj{}
+.h-wrap{overflow:hidden;width:100%;perspective:1150px}
+.h-track{display:flex;gap:28px;width:max-content;padding:0 6vw;will-change:transform;align-items:flex-start;transform-style:preserve-3d}
+.h-panel{width:min(620px,82vw);flex:0 0 auto;position:relative;min-height:380px}
+.h-panel:nth-child(2){margin-top:64px}
+.h-panel.end{margin-top:120px}
+.h-panel .ghost{position:absolute;bottom:8px;right:16px;font-size:96px;font-weight:800;letter-spacing:-.02em;color:rgba(160,210,255,.045);line-height:1;pointer-events:none;text-transform:uppercase}
+.h-prog{height:3px;background:#16233a;border-radius:2px;margin-top:22px;max-width:var(--max)}
+/* scaleX, not width: the director updates this every scroll frame through
+   Projects, and a width write forced layout+paint each time (the scroll
+   progress bar and timeline fill already use transforms for this). */
+.h-prog div{height:100%;width:100%;background:var(--accent);border-radius:2px;transform:scaleX(0);transform-origin:0 50%}
+.h-panel h3{font-size:clamp(26px,3.6vw,38px);color:var(--ink);font-weight:800;letter-spacing:-.02em;margin-top:10px}
+.h-panel .framing{color:var(--accent);font-weight:600;font-size:17.5px;margin-top:2px}
+.h-panel p{margin-top:12px;font-size:16px;max-width:480px}
+.h-panel .metrics{margin-top:18px;font-size:clamp(28px,3.8vw,42px);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.h-panel .when{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:6px}
+.h-panel.end{display:flex;align-items:center;justify-content:flex-start}
+/* ===== STATS — grow from center + count ===== */
+#stats{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:64px 0;overflow:hidden}
+#stats .wrap{position:relative;z-index:1}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+/* Labels bottom-align across the row: label lengths differ (one line
+   for GPA, three for tweets), so top-aligned labels left the short
+   cards with a ragged empty bottom. */
+.stat{display:flex;flex-direction:column;transform:scale(.55);transition:transform .8s cubic-bezier(.2,.8,.25,1)}
+.stats-grid.in .stat{transform:scale(1)}
+.stats-grid.in .stat:nth-child(2){transition-delay:.1s}
+.stats-grid.in .stat:nth-child(3){transition-delay:.2s}
+.stats-grid.in .stat:nth-child(4){transition-delay:.3s}
+.stat .num{font-size:clamp(38px,5.4vw,62px);font-weight:800;color:var(--ink);letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.stat .num i{font-style:normal;color:var(--accent)}
+.stat .lbl{margin-top:auto;padding-top:8px;font-size:14.5px;color:var(--muted)}
+/* ===== SKILLS — diagonal cascade + tilted marquee ===== */
+#skills{padding:110px 0 0;overflow:hidden}
+.skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:44px}
+/* Lists spread to the column height so the three columns share a
+   bottom baseline (AI / Research has five items, the others six —
+   top-aligned, its card ended in empty glass). */
+.sk-col{display:flex;flex-direction:column;transform:translate(38px,52px);transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.skills-grid.in .sk-col{transform:none}
+.skills-grid.in .sk-col:nth-child(2){transition-delay:.14s}
+.skills-grid.in .sk-col:nth-child(3){transition-delay:.28s}
+.sk-col h3{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);margin-bottom:12px;font-family:var(--mono)}
+.sk-col ul{list-style:none;flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.sk-col li{font-size:19px;font-weight:600;color:var(--ink);padding:4px 0;letter-spacing:-.01em}
+/* ===== EDUCATION ===== */
+#edu{padding:56px 0 100px}
+.edu-row{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-radius:20px;padding:24px 26px}
+.edu-row + .edu-row{margin-top:18px}
+.edu-row h3{font-size:20px;color:var(--ink);font-weight:700}
+.edu-row .when{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.edu-row p{font-size:15.5px;margin-top:4px}
+/* ===== CLOSING — starts huge, settles OUT ===== */
+#close{}
+#closeInner{will-change:transform,opacity;transform-origin:0% 50%}
+#closeName{font-size:clamp(56px,11.5vw,164px);font-weight:800;letter-spacing:-.04em;line-height:.98;color:var(--ink);white-space:nowrap}
+#closeName .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--accent);margin-left:.06em}
+.close-links{margin-top:36px;display:flex;gap:12px;flex-wrap:wrap}
+.close-links a{color:var(--ink)}
+/* The closing glass group is one rigid ~450px unit — at phone widths it ran
+   off the right edge and LinkedIn was unreachable. Let it wrap 2x2 inside
+   its own glass body instead. */
+@media (max-width:640px){
+  .close-links [data-slot="toolbar"]{flex-wrap:wrap;max-width:100%;border-radius:26px;row-gap:2px}
+  .close-links [data-slot="toolbar"] a{flex:1 1 42%}
+}
+.sig{font-size:19px;font-weight:600;color:var(--ink);margin-top:40px;letter-spacing:-.01em}
+footer{border-top:1px solid var(--line);padding:24px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;width:100%;max-width:var(--max);margin:0 auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:640px){
+  nav .links a{display:none}
+  nav .links a.nav-resume{display:inline-flex}
+  #stage{height:180px}
+  .pub-card{padding:28px 24px}
+  .fline{margin-bottom:8vh}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .skills-grid{grid-template-columns:1fr}
+  .edu-row{flex-direction:column;gap:2px}
+  #closeName{white-space:normal}
+  footer{flex-direction:column;gap:4px}
+}
+body > section, body > footer { position: relative; z-index: 1; }
+
+
+
+
+
+
+
+/* ===== Liquid Glass (components/liquid-glass) — the components paint
+   themselves; these rules only carry the layout the old glass block held. */
+header{top:12px;left:50%;right:auto;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));background:transparent;border-bottom:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+header nav{max-width:none;height:56px;padding:0 10px 0 22px}
+.navshell{border-radius:18px}
+.h-panel{border-radius:20px;padding:30px 30px 34px;margin-right:26px}
+.stat{border-radius:16px;padding:20px 18px}
+.sk-col{border-radius:20px;padding:26px 26px 20px}
+
+/* ===== UX pass (swarm fixes): task layer, legibility floors, mobile ===== */
+main > section{position:relative;z-index:1}
+section[id]{scroll-margin-top:92px}
+/* Pinned scenes scrub from an entrance state (pubs heading at opacity 0,
+   closing at 0.55/scale 1.35), so a nav/CTA anchor landing on the scene
+   top read as broken — no heading, dim closing. Land inside the scene
+   instead: pubs at ~10% progress (heading fully in, first card still
+   readable — deeper and the second card already covers it), closing
+   at ~60% (settled, opaque). Desktop only; mobile/landscape use the
+   static stack where the 92px nav offset is right. */
+/* Closing stays pinned on mobile too (145vh), so its offset is
+   unconditional; pubs is a static stack there and keeps 92px. */
+#close{scroll-margin-top:-30vh}
+@media (min-width:641px) and (min-height:501px){
+  #pubs{scroll-margin-top:-7.5vh}
+}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* Keyboard focus reveal must be instant: with smooth scrolling the
+   browser glided to the newly focused link, leaving it off-screen
+   (footer "Back to top" focused below the fold) for the whole glide.
+   Mouse users never match :focus-visible, so nav clicks stay smooth. */
+html:has(:focus-visible){scroll-behavior:auto}
+::selection{background:rgba(0,200,255,.3);color:var(--ink)}
+nav .links a{transition:color .18s ease}
+.m-menu a{transition:color .18s ease,background .18s ease}
+/* a.skip, not .skip: a:not([data-glass-host]) outranks a lone class and
+   painted the label accent-on-accent — an empty cyan pill when focused. */
+a.skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--accent);color:#03222f;font-weight:700;padding:10px 18px;border-radius:10px;transition:top .2s}
+.skip:focus{top:12px}
+#scrollProg{position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;z-index:120}
+/* Faux-bold via text-shadow, not font-weight:600 — the weight swap
+   widened the active link ~3px and shoved its neighbours every time
+   scrollspy changed section. */
+nav .links a.active{color:var(--ink);text-shadow:.35px 0 0 currentColor,-.35px 0 0 currentColor}
+.menu-btn{display:none;min-width:44px;min-height:44px;font-size:18px;cursor:pointer;align-items:center;justify-content:center}
+.m-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;border-radius:16px;padding:10px;display:flex;flex-direction:column}
+.m-menu a{color:var(--body);font-size:16.5px;font-weight:600;padding:12px 14px;border-radius:10px}
+.m-menu a:hover,.m-menu a.active{color:var(--ink);background:rgba(0,200,255,.08)}
+.pub-card .authors{color:var(--body)}
+.pub-card p{max-width:640px}
+.tl-item p{max-width:640px}
+.pub-card .venue{font-size:13.5px;letter-spacing:.08em}
+.pub-card .plinks{display:flex;gap:8px;align-items:center}
+.edu-sub{color:var(--muted);font-size:14.5px;margin-top:6px;max-width:640px}
+#proj .stage{padding-top:92px}
+@media (min-width:641px){.m-menu{display:none}}
+@media (max-width:640px){
+  .menu-btn{display:inline-flex}
+  #s-hero{height:125vh !important}
+  #about{height:175vh !important}
+  #close{height:145vh !important}
+  #pubs{height:auto !important}
+  #pubs .stage{position:relative;height:auto;overflow:visible;display:block;padding:108px 0 60px}
+  #pubHead{position:relative;top:auto;opacity:1 !important;transform:none !important;margin-bottom:26px}
+  #pubs .pub-card{position:relative;left:auto;top:auto;transform:none !important;filter:none !important;margin:0 auto 22px}
+  #pubs .dissolve{display:none}
+  #proj{height:auto !important}
+  #proj .stage{position:relative;height:auto;overflow:visible;display:block;padding:100px 0 36px}
+  .h-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:8px}
+  .h-track{transform:none !important;padding:0 20px}
+  .h-panel{transform:none !important;scroll-snap-align:start;min-height:0}
+  .h-panel:nth-child(2){margin-top:0}
+  .h-panel.end{margin-top:0}
+  .h-prog{display:none}
+  #heroSub .cta a{flex:1 1 140px;text-align:center}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .stat{transition:none}
+  .sk-col{transition:none}
+}
+
+/* Glass CSS fallback is always dark on this page: the library's fallback
+   follows the visitor's OS theme, so a light-mode visitor (or no WebGL2 /
+   no JS) got white surfaces with pale text until the engine booted.
+   Once a surface is glass-ready the engine paints it and this stops applying. */
+[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){
+  background-color:rgb(28 32 40/var(--glass-card-tint-dark,62%));
+  border-color:rgba(255,255,255,.16);
+  color:var(--body);
+}
+a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
+button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
+
+/* Small phones / 200% zoom (320px): the brand wrapped to two lines and
+   overflowed the nav shell top and bottom, and the hero stack (name +
+   two-line role + four-line thesis + stacked CTAs) was taller than a
+   568px viewport — canvas pushed under the nav, second CTA row below
+   the fold. Tighten the nav row and shrink the hero stack to fit. */
+@media (max-width:400px){
+  header nav{padding:0 6px 0 16px}
+  nav .brand{white-space:nowrap;flex-shrink:0;font-size:15px}
+  nav .links{gap:10px}
+  nav .links a.nav-resume{font-size:14px;padding-inline:14px}
+}
+@media (max-width:400px) and (max-height:640px){
+  /* 144, not 150: at 320x568 the CTA stack bottom measured 572px in a
+     568px viewport — the third button's bottom edge sat below the fold.
+     The arrival-zoom transform still left it at 569, hence the tighter
+     CTA margin too. */
+  #stage{height:144px}
+  #heroSub .role{font-size:19px}
+  #heroSub .thesis{font-size:18px;margin-top:10px}
+  #heroSub .cta{margin-top:14px}
+}
+/* Tablet nav: brand wrapped to two lines at 768px — tighten the link row
+   instead of squeezing the brand. */
+@media (min-width:641px) and (max-width:920px){
+  header nav{padding:0 8px 0 18px}
+  nav .brand{white-space:nowrap;flex-shrink:0}
+  nav .links{gap:16px}
+  nav .links a{font-size:14.5px}
+}
+/* Short viewports (landscape phones): pinned card scenes are taller than
+   the screen, so cards clipped behind the nav. Use the same static stack
+   mobile uses, and shrink the hero name stage so the CTAs fit. */
+@media (max-height:500px){
+  #stage{height:34dvh}
+  #heroSub .thesis{font-size:17px;margin-top:8px}
+  #heroSub .cta{margin-top:16px}
+  /* Closing block is ~330px tall centred in a 390px stage, so BERAT.
+     slid under the fixed nav. Shrink the name/margins to fit below it. */
+  #close .stage{padding-top:72px}
+  #closeName{font-size:64px}
+  .close-links{margin-top:20px}
+  .sig{margin-top:18px}
+  #pubs{height:auto !important}
+  #pubs .stage{position:relative;height:auto;overflow:visible;display:block;padding:96px 0 48px}
+  #pubHead{position:relative;top:auto;opacity:1 !important;transform:none !important;margin-bottom:22px}
+  #pubs .pub-card{position:relative;left:auto;top:auto;transform:none !important;filter:none !important;margin:0 auto 22px}
+  #pubs .dissolve{display:none}
+  #proj{height:auto !important}
+  #proj .stage{position:relative;height:auto;overflow:visible;display:block;padding:88px 0 32px}
+  .h-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:8px}
+  .h-track{transform:none !important;padding:0 20px}
+  .h-panel{transform:none !important;scroll-snap-align:start;min-height:0}
+  .h-panel:nth-child(2){margin-top:0}
+  .h-panel.end{margin-top:0}
+  .h-prog{display:none}
+}
+
+/* Print: pinned scenes, fixed canvases and entrance transforms produce an
+   11-page overlap with shrunken stats. Print the static stack instead,
+   dark-on-white (browsers drop backgrounds by default). */
+@media print{
+  :root{--ink:#111;--body:#333;--muted:#555;--accent:#0077a8;--bg:#fff;--line:#ccc}
+  body{background:#fff;color:var(--body)}
+  header,#scrollProg,.skip,canvas,.seam,.h-prog,#heroLand,.dissolve,.h-panel .ghost{display:none !important}
+  .scene{height:auto !important}
+  .stage{position:relative;height:auto;overflow:visible;display:block;padding:24px 0}
+  #heroStage{padding-top:24px}
+  #stage{display:none}
+  .fline{opacity:1 !important;filter:none !important;transform:none !important;margin-bottom:16px}
+  #pubHead{position:relative;top:auto;opacity:1 !important;transform:none !important;margin-bottom:18px}
+  #pubs .pub-card{position:relative;left:auto;top:auto;transform:none !important;filter:none !important;margin:0 auto 18px;width:auto}
+  .h-wrap{overflow:visible}
+  .h-track{transform:none !important;flex-wrap:wrap;width:auto;padding:0}
+  .h-panel{transform:none !important;min-height:0;width:100%;margin:0 0 18px !important}
+  .stat,.sk-col{transform:none !important}
+  #expZoom,#closeInner{transform:none !important;opacity:1 !important}
+  #exp,#skills,#edu{padding:36px 0}
+  [data-glass-host]{background:#fff !important;color:var(--body) !important;border:1px solid #ccc !important;box-shadow:none !important}
+  [data-glass-host] h3,[data-glass-host] .num,[data-glass-host] li{color:var(--ink) !important}
+  .tagchip{color:#075a7d !important}
+  a{color:var(--accent) !important}
+  #heroZoom,#heroSub,#focusCol{transform:none !important;opacity:1 !important;filter:none !important}
+  .pub-card,.h-panel,.stat,.sk-col,.edu-row,.tl-item{break-inside:avoid}
+}
+
+/* Forced colors (Windows High Contrast): the UA forces text/backgrounds,
+   but canvas is exempt — so the glass engine's dark WebGL surfaces and the
+   decorative strand/dither stayed dark while link text was forced into
+   blue-on-white boxes on top of them. Drop the un-forceable layers and
+   give every glass surface a plain Canvas face with a CanvasText edge;
+   progress fills take Highlight so they still read as progress. The
+   particle name (#stage) stays: it is content, and its cyan reads on
+   both light and dark forced palettes. */
+@media (forced-colors: active){
+  [data-glass-host] > canvas,#gpuStrand,#ditherField{display:none !important}
+  [data-glass-host],[data-glass-host][data-glass-ready]{background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;box-shadow:none !important;backdrop-filter:none !important}
+  a[data-glass-host],button[data-glass-host]{border-color:ButtonText !important}
+  header{background:Canvas}
+  #scrollProg,.tl-fill,.h-prog div{background:Highlight}
+  .tl-dot{border-color:CanvasText}
+  .tl-item.lit .tl-dot{background:Highlight;border-color:Highlight}
+  a:focus-visible,button:focus-visible{outline-color:Highlight}
+}
