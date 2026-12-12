@@ -81,7 +81,8 @@
    gone; every interaction here belongs to his content. Plus the fluid scroll-energy grade. */
 (function () {
   var cv = document.getElementById('gpuStrand');
-  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var mqRM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var RM = !!(mqRM && mqRM.matches);
   var ctx = cv ? cv.getContext('2d') : null;
   var DPR = Math.min(1.5, window.devicePixelRatio || 1);
   var drawn = false, lastDrawY = -1;
@@ -242,6 +243,12 @@
        draws once per scroll position and stops (scroll kicks it). */
     if (!RM || pull.on) kick();
   }
+  /* Follow a mid-session preference toggle like the director does:
+     without this the strand kept rotating/twinkling (or stayed
+     frozen) until reload. drawn=false forces one still redraw. */
+  if (mqRM && mqRM.addEventListener) mqRM.addEventListener('change', function (e) {
+    RM = e.matches; drawn = false; kick();
+  });
   kick();
 })();
 

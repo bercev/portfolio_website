@@ -8,7 +8,8 @@
   var $ = function(s, c){ return (c||document).querySelector(s); };
   var $$ = function(s, c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); };
   var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
-  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var mqRM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var RM = !!(mqRM && mqRM.matches);
   var MOBILE = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
   window.addEventListener('resize', function(){ MOBILE = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches); });
   /* ---------- dither (ordered Bayer) ---------- */
@@ -231,6 +232,8 @@
   var heroZoomEl = $('#heroZoom'), heroSub = $('#heroSub'), heroScene = $('#s-hero'), cue = $('.scrollcue'), heroLand = $('#heroLand');
   var zoomStart = null, arrivalZoom = 1, arrivalDone = false;
   function zoomTick(ts){
+    /* Preference switched on mid-arrival: stop, don't keep zooming. */
+    if (RM){ arrivalDone = true; if (window.scrollY === 0) heroZoomEl.style.transform = 'none'; return; }
     if (!zoomStart) zoomStart = ts;
     var t = clamp((ts - zoomStart) / 9000, 0, 1);
     arrivalZoom = 1 + 0.04 * (1 - Math.pow(1 - t, 3));
@@ -438,6 +441,19 @@
   window.addEventListener('load', function(){ measureGeo(); onScroll(); });
   measureGeo();
   onScroll();
+
+  /* Reduced motion was captured once at load (fx already re-checks
+     live): toggling the OS setting mid-session left the particle
+     name and every pinned scene animating. Follow the preference:
+     on -> settled scenes + static name (the particle tick also
+     self-stops on RM); off -> scenes recompute from scroll and the
+     name resumes. Clearing lastP forces both transitions to write. */
+  if (mqRM && mqRM.addEventListener) mqRM.addEventListener('change', function(e){
+    RM = e.matches;
+    lastP = {};
+    if (RM) drawStaticName(); else startParticles();
+    onScroll();
+  });
 
   /* timeline items: alternating slide-in (skipped under reduced
      motion — items just light up in place) */
