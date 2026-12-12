@@ -125,6 +125,11 @@ export function SceneFocus() {
     const onFocusIn = (e: FocusEvent) => {
       const t = e.target as HTMLElement;
       if (!t.matches?.(":focus-visible") || window.innerWidth <= 640) return;
+      /* Short viewports (landscape phones) use the static stack for
+         pubs/projects like mobile does — native focus reveal works
+         there, and the pinned-scene progress jumps would land wrong.
+         The closing scene stays pinned, so its jump still applies. */
+      const staticStack = window.innerHeight <= 500;
       const vh = window.innerHeight;
       const r = t.getBoundingClientRect();
       // Already comfortably on screen (e.g. tabbing within a settled card):
@@ -137,10 +142,10 @@ export function SceneFocus() {
       const pubs = document.getElementById("pubs");
       const proj = document.getElementById("proj");
       const close = document.getElementById("close");
-      if (pubs && t.closest("#card1")) y = sceneY(pubs, 0.12);
-      else if (pubs && t.closest("#card2")) y = sceneY(pubs, 0.62);
+      if (!staticStack && pubs && t.closest("#card1")) y = sceneY(pubs, 0.12);
+      else if (!staticStack && pubs && t.closest("#card2")) y = sceneY(pubs, 0.62);
       else if (close && t.closest("#closeInner")) y = sceneY(close, 0.75);
-      else if (proj) {
+      else if (!staticStack && proj) {
         const panel = t.closest(".h-panel") as HTMLElement | null;
         const track = document.getElementById("hTrack");
         if (panel && track) {
