@@ -4,9 +4,13 @@
    #5 genie scroll — publication cards pinch with scroll velocity, snap back at rest
    #9 cylinder carousel — project panels bend around a tilted cylinder while travelling */
 (function () {
-  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var MOB = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
-  if (RM || MOB) return; /* settled, flat panels for reduced-motion and mobile */
+  var mqRM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var mqMOB = window.matchMedia && window.matchMedia('(max-width: 640px)');
+  /* Live, not load-time: rotating a phone or resizing across 640px used
+     to leave pinch/bend stuck on in the mobile stack (or never start
+     after rotating to landscape), because this returned early / never
+     re-checked. Gate the loop on the current state instead. */
+  function gated() { return !!((mqRM && mqRM.matches) || (mqMOB && mqMOB.matches)); }
   var card1 = document.getElementById('card1'), card2 = document.getElementById('card2');
   var panels = Array.prototype.slice.call(document.querySelectorAll('.h-panel'));
   var projEl = document.getElementById('proj');
@@ -26,8 +30,19 @@
   function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
   addEventListener('scroll', kick, { passive: true });
   addEventListener('resize', kick);
+  if (mqRM && mqRM.addEventListener) mqRM.addEventListener('change', kick);
+  if (mqMOB && mqMOB.addEventListener) mqMOB.addEventListener('change', kick);
   function loop() {
     running = false;
+    if (gated()) {
+      /* Settled, flat panels for reduced-motion and mobile: clear any
+         pinch/bend a wider viewport left behind, then stop. */
+      pinch = 1; vel = 0; lastY = null;
+      if (card1) card1.style.scale = '';
+      if (card2) card2.style.scale = '';
+      panels.forEach(function (p) { p.style.transform = ''; });
+      return;
+    }
     var y = window.scrollY;
     if (y === lastY && Math.abs(pinch - 1) <= 0.0004 && vel < 0.01) return;
     kick();
