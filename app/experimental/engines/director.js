@@ -431,7 +431,7 @@
       var jp = progress('proj', vh);
       if (changed('proj', jp)){
         hTrack.style.transform = 'translateX(' + (-jp * trackMax) + 'px)';
-        if (hProgFillEl) hProgFillEl.style.width = (jp * 100) + '%';
+        if (hProgFillEl) hProgFillEl.style.transform = 'scaleX(' + jp + ')';
       }
     }
     /* 9 — CLOSING — starts large, settles OUT to fit */

@@ -104,7 +104,10 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 .h-panel.end{margin-top:120px}
 .h-panel .ghost{position:absolute;bottom:8px;right:16px;font-size:96px;font-weight:800;letter-spacing:-.02em;color:rgba(160,210,255,.045);line-height:1;pointer-events:none;text-transform:uppercase}
 .h-prog{height:3px;background:#16233a;border-radius:2px;margin-top:22px;max-width:var(--max)}
-.h-prog div{height:100%;width:0;background:var(--accent);border-radius:2px}
+/* scaleX, not width: the director updates this every scroll frame through
+   Projects, and a width write forced layout+paint each time (the scroll
+   progress bar and timeline fill already use transforms for this). */
+.h-prog div{height:100%;width:100%;background:var(--accent);border-radius:2px;transform:scaleX(0);transform-origin:0 50%}
 .h-panel h3{font-size:clamp(26px,3.6vw,38px);color:var(--ink);font-weight:800;letter-spacing:-.02em;margin-top:10px}
 .h-panel .framing{color:var(--accent);font-weight:600;font-size:17.5px;margin-top:2px}
 .h-panel p{margin-top:12px;font-size:16px;max-width:480px}
