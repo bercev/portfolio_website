@@ -231,21 +231,24 @@
 
   var heroZoomEl = $('#heroZoom'), heroSub = $('#heroSub'), heroScene = $('#s-hero'), cue = $('.scrollcue'), heroLand = $('#heroLand');
   var zoomStart = null, arrivalZoom = 1, arrivalDone = false;
+  /* Largest centre-origin scale that keeps the content column's left
+     inset >= 16px. The column sits 24px from the edge below the
+     1080px max, so uncapped zooms pushed left-aligned content flush
+     to (or past) the edge in the ~640-1150px band: hero role/CTA at
+     4.5px at 1024px wide, the Experience heading clipped off-screen
+     for most of its zoom-out. Phones (short lever arm) and wide
+     screens keep their full zoom. */
+  function zoomCap(){
+    var vw = window.innerWidth;
+    var inset = Math.max(24, (vw - 1080) / 2 + 24);
+    return 1 + Math.max(0, inset - 16) / Math.max(1, vw / 2 - inset);
+  }
   function zoomTick(ts){
     /* Preference switched on mid-arrival: stop, don't keep zooming. */
     if (RM){ arrivalDone = true; if (window.scrollY === 0) heroZoomEl.style.transform = 'none'; return; }
     if (!zoomStart) zoomStart = ts;
     var t = clamp((ts - zoomStart) / 9000, 0, 1);
-    /* Cap the zoom so the scaled hero keeps a real left inset: the
-       content column sits 24px from the edge below the 1080px max, so
-       a flat 1.04 about the centre pushed the role/CTA text to 4.5px
-       from the edge at 1024px wide (9.6px at 768) while every other
-       section keeps 24px. The cap only bites in the ~640-1150px band;
-       phones (short lever arm) and wide screens keep the full zoom. */
-    var vw = window.innerWidth;
-    var inset = Math.max(24, (vw - 1080) / 2 + 24);
-    var zoomCap = 1 + Math.max(0, inset - 16) / Math.max(1, vw / 2 - inset);
-    arrivalZoom = Math.min(1 + 0.04 * (1 - Math.pow(1 - t, 3)), zoomCap);
+    arrivalZoom = Math.min(1 + 0.04 * (1 - Math.pow(1 - t, 3)), zoomCap());
     /* Apply it, don't just record it: onScroll is the only other writer
        of the hero transform and it doesn't run at rest, so the arrival
        zoom never rendered — then landed as a 4% jump on first scroll.
@@ -412,7 +415,7 @@
     var expTop = geo.exp ? geo.exp.top - window.scrollY : vh;
     var ep = clamp((vh * 0.92 - expTop) / Math.max(1, (geo.exp ? geo.exp.h : 1) * 0.95), 0, 1);
     if (changed('exp', ep)){
-      var expScale = 1.14 - ep * 0.14;
+      var expScale = Math.min(1.14 - ep * 0.14, zoomCap());
       expZoom.style.transform = 'scale(' + expScale + ')';
       expZoom.style.filter = 'none';
       if (tlEl && tlFillEl){
@@ -444,7 +447,9 @@
   window.addEventListener('scroll', function(){
     if (!ticking){ ticking = true; requestAnimationFrame(function(){ onScroll(); ticking = false; }); }
   }, {passive:true});
-  window.addEventListener('resize', function(){ measureGeo(); onScroll(); });
+  /* lastP cleared: progress values can survive a resize unchanged
+     while width-dependent writes (zoom caps, mobile gates) go stale. */
+  window.addEventListener('resize', function(){ lastP = {}; measureGeo(); onScroll(); });
   if (document.fonts && document.fonts.ready)
     document.fonts.ready.then(function(){ measureGeo(); onScroll(); }).catch(function(){});
   window.addEventListener('load', function(){ measureGeo(); onScroll(); });
