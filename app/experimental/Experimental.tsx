@@ -236,7 +236,7 @@ function Stats() {
 {/* ===== 6 — STATS — grow out from center ===== */}
 <div className="seam" aria-hidden="true"></div>
 <section id="stats">
-  
+  <h2 className="sr">By the numbers</h2>
   <div className="wrap">
     <div className="stats-grid" id="statsGrid">
       <GlassCard className="stat"><div className="num"><span data-count="1.09" data-decimals="2" data-suffix="M">1.09<i>M</i></span></div><div className="lbl">tweets in @GrokSet, across 182K conversations</div></GlassCard>
@@ -311,7 +311,7 @@ function Closing() {
 {/* ===== 9 — CLOSING — starts huge, settles OUT ===== */}
 <section className="scene" id="close" style={{ height: "150vh" }}>
   <div className="stage">
-    
+    <h2 className="sr">Contact</h2>
     <div className="wrap" style={{ width: "100%" }}>
       <div id="closeInner">
         <div id="closeName">BERAT<span className="dot"></span></div>
@@ -329,7 +329,15 @@ function Closing() {
     </div>
   </div>
 </section>
+    </>
+  );
+}
 
+/* Footer lives outside <main>: nested inside it, it loses the contentinfo
+   landmark and screen-reader landmark navigation skips it. */
+function Footer() {
+  return (
+    <>
 <div className="seam" aria-hidden="true"></div>
 <footer>
   <span>© 2026 Berat Ercevik</span>
@@ -345,7 +353,7 @@ export default function Experimental() {
     <>
       <FixedLayersTop />
       <Header />
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <Hero />
         <About />
         <Publications />
@@ -356,6 +364,7 @@ export default function Experimental() {
         <Education />
         <Closing />
       </main>
+      <Footer />
       <SceneFocus />
       <Engines />
     </>
