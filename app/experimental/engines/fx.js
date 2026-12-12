@@ -13,10 +13,19 @@
   [card1, card2].forEach(function (c) {
     if (c) c.style.transition = 'scale .5s cubic-bezier(.2,.9,.25,1.15)';
   });
-  var lastY = window.scrollY, vel = 0, pinch = 1;
+  var lastY = null, vel = 0, pinch = 1;
+  /* Project-section geometry cached on resize: reading its rect every
+     frame forced a layout check 60x/s even at rest, far from Projects. */
+  var projTop = 0, projH = 0;
+  function measureProj() { if (projEl) { projTop = projEl.offsetTop; projH = projEl.offsetHeight; } }
+  measureProj(); addEventListener('resize', measureProj);
   function loop() {
     requestAnimationFrame(loop);
-    var y = window.scrollY, v = y - lastY; lastY = y;
+    var y = window.scrollY;
+    /* Pinch and panel bend are pure functions of scroll; once the pinch
+       has settled at rest there is nothing to recompute. */
+    if (y === lastY && Math.abs(pinch - 1) <= 0.0004 && vel < 0.01) return;
+    var v = lastY === null ? 0 : y - lastY; lastY = y;
     vel += (Math.abs(v) - vel) * 0.35;
     var target = 1 - Math.min(0.03, vel * 0.0016);
     var next = pinch + (target - pinch) * (target < pinch ? 0.5 : 0.12);
@@ -28,8 +37,7 @@
     }
     /* cylinder bend: rotate each panel by its distance from viewport center */
     if (projEl) {
-      var r = projEl.getBoundingClientRect();
-      if (r.bottom > -200 && r.top < innerHeight + 200) {
+      if (projTop + projH > y - 200 && projTop < y + innerHeight + 200) {
         var vw = window.innerWidth;
         for (var i = 0; i < panels.length; i++) {
           var pr = panels[i].getBoundingClientRect();

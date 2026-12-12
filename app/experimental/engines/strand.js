@@ -4,9 +4,8 @@
    A double strand of dialogue particles (white = human, cyan = AI) from Berat's research:
    coiled into an orb behind the hero name, uncoiling as you dive, flowing through About,
    threading the publication stack, gone for Experience/Projects, re-coiled at the close.
-   The fluid span (Projects -> Stats -> Skills) is unchanged from scroll13. */
+   (The fluid span that once covered Projects -> Skills was removed 2026-12-05.) */
 (function () {
-  var flow = document.getElementById('gpuFlow');
   function el(id) { return document.getElementById(id); }
   function clamp01(v) { return Math.min(1, Math.max(0, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -43,30 +42,20 @@
     }
     return keys[keys.length - 1].slice(1);
   }
-  function fluidOpacity() {
-    var vh = innerHeight, proj = secs['proj'], skills = secs['skills'], close = secs['close'];
-    if (!proj || !close) return 0;
-    var y = scrollY;
-    var inAt = proj.top - vh * 0.9, inDone = proj.top - vh * 0.15;
-    var outStart = (skills ? skills.top + skills.h : proj.top + proj.h) - vh * 0.55;
-    var outDone = close.top - vh * 0.5;
-    if (y < inAt || y > outDone) return 0;
-    if (y < inDone) return 1.0 * (y - inAt) / Math.max(1, inDone - inAt);
-    if (y > outStart) return 1.0 * (1 - (y - outStart) / Math.max(1, outDone - outStart));
-    return 1.0;
-  }
+  var lastY = -1, dirty = true;
+  addEventListener('resize', function () { dirty = true; });
   function frame() {
     requestAnimationFrame(frame);
     if (document.hidden) return;
+    /* The strand state is a pure function of scrollY (and layout, via
+       measure on resize) — recomputing keyframes every frame at rest
+       only allocates arrays. */
+    if (!dirty && scrollY === lastY) return;
+    dirty = false; lastY = scrollY;
     var keys = strandKeys();
     if (keys) {
       var st = sample(keys, scrollY);
       window.__strand = { x: st[0] * innerWidth / 100, y: st[1] * innerHeight / 100, s: st[2], o: st[3], m: st[4], vert: st[5] };
-    }
-    if (flow) {
-      var fo = fluidOpacity();
-      flow.style.opacity = fo.toFixed(3);
-      flow.style.display = fo <= 0.004 ? 'none' : 'block';
     }
   }
   requestAnimationFrame(frame);
@@ -80,10 +69,11 @@
    gone; every interaction here belongs to his content. Plus the fluid scroll-energy grade. */
 (function () {
   var cv = document.getElementById('gpuStrand');
-  var flow = document.getElementById('gpuFlow');
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var ctx = cv ? cv.getContext('2d') : null;
   var DPR = Math.min(1.5, window.devicePixelRatio || 1);
-  function size() { if (cv) { cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; } }
+  var drawn = false, lastDrawY = -1;
+  function size() { if (cv) { cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; } drawn = false; }
   size(); addEventListener('resize', size);
   var N = 1500, ps = [];
   for (var i = 0; i < N; i++) {
@@ -127,7 +117,7 @@
   var pending = null;
   function clampV(v, m) { return Math.max(-m, Math.min(m, v)); }
   window.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'touch') return;
+    if (RM || e.pointerType === 'touch') return;
     if (e.target.closest && e.target.closest('a,button')) return;
     var st = window.__strand; if (!st || st.o < 0.05) return;
     var dx = e.clientX - st.x, dyy = e.clientY - st.y;
@@ -157,13 +147,11 @@
     pending = null;
     if (pull.on) { pull.on = false; document.body.classList.remove('strand-grabbing'); }
   });
-  var lastY = scrollY, vel = 0;
+  var lastY = scrollY;
   function frame(t) {
     requestAnimationFrame(frame);
     if (document.hidden) return;
-    var dy = Math.abs(scrollY - lastY); lastY = scrollY;
-    vel += (Math.min(1, dy / 60) - vel) * 0.08;
-    if (flow) flow.style.filter = 'saturate(' + (1.15 + vel * 0.45).toFixed(3) + ') brightness(' + (1.06 + vel * 0.2).toFixed(3) + ')';
+    lastY = scrollY;
     if (pull.on) { pull.x += (pull.tx - pull.x) * 0.35; pull.y += (pull.ty - pull.y) * 0.35; pull.vx = 0; pull.vy = 0; }
     else {
       pull.vx = (pull.vx - pull.x * 0.025) * 0.86; pull.x += pull.vx;
@@ -171,9 +159,19 @@
     }
     if (!ctx) return;
     var st = window.__strand;
+    /* Invisible through Experience/Projects/Stats/Skills: clearing a
+       full-viewport canvas every frame there is pure cost. Clear once
+       on the way out, then idle until the strand fades back in. */
+    if (!st || st.o < 0.01) {
+      if (drawn) { ctx.clearRect(0, 0, cv.width, cv.height); drawn = false; }
+      return;
+    }
+    /* Reduced motion: a still strand that only follows scroll — no
+       rotation, twinkle, or redraws at rest. */
+    if (RM && drawn && scrollY === lastDrawY && !pull.on) return;
+    drawn = true; lastDrawY = scrollY;
     ctx.clearRect(0, 0, cv.width, cv.height);
-    if (!st || st.o < 0.01) return;
-    var cx = st.x * DPR, cy = st.y * DPR, time = t / 1000;
+    var cx = st.x * DPR, cy = st.y * DPR, time = RM ? 0 : t / 1000;
     if (st.m < 0.55) {
       var gr = 190 * st.s * DPR, grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, gr);
       grd.addColorStop(0, 'rgba(0,160,255,' + (0.10 * (1 - st.m) * st.o).toFixed(3) + ')');
