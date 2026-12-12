@@ -193,7 +193,9 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 ::selection{background:rgba(0,200,255,.3);color:var(--ink)}
 nav .links a{transition:color .18s ease}
 .m-menu a{transition:color .18s ease,background .18s ease}
-.skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--accent);color:#03222f;font-weight:700;padding:10px 18px;border-radius:10px;transition:top .2s}
+/* a.skip, not .skip: a:not([data-glass-host]) outranks a lone class and
+   painted the label accent-on-accent — an empty cyan pill when focused. */
+a.skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--accent);color:#03222f;font-weight:700;padding:10px 18px;border-radius:10px;transition:top .2s}
 .skip:focus{top:12px}
 #scrollProg{position:fixed;top:0;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;z-index:120}
 nav .links a.active{color:var(--ink);font-weight:600}
