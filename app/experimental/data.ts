@@ -64,7 +64,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: "education", num: "04", label: "Education", count: "2",
-    frame: { x: 1440, y: 110, w: 440, h: 760 },
+    frame: { x: 1440, y: 110, w: 470, h: 790 },
     cam: { x: 1630, y: 470, s: 0.8, sm: 0.62 },
   },
   {
@@ -230,7 +230,7 @@ export const NODES: MapNode[] = [
   {
     id: "skills", zone: "education", idx: "04.2", kind: "Skills",
     when: "The toolkit", title: "Toolbox",
-    x: 1660, y: 700, w: 360, tier: 2,
+    x: 1720, y: 720, w: 340, tier: 2,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
