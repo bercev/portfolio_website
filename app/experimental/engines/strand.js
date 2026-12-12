@@ -87,7 +87,8 @@
   var drawn = false, lastDrawY = -1;
   function size() { if (cv) { cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; } drawn = false; }
   size(); addEventListener('resize', size);
-  var N = 1500, ps = [];
+  var N = 1500, ps = [], px = new Float32Array(N), py = new Float32Array(N), buckets = [];
+  for (var bi = 0; bi < 24; bi++) buckets.push([]);
   for (var i = 0; i < N; i++) {
     var v = i % 2;
     ps.push({ t: Math.random(), v: v, j: (Math.random() - 0.5) * 7, ph: Math.random() * 6.283,
@@ -201,6 +202,12 @@
     }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    /* Two colours x twelve twinkle-alpha buckets: fillStyle/globalAlpha
+       were set per particle (3,000 state changes a frame for 1,500
+       particles). Bucket the computed positions, then draw each
+       bucket with one state set — alpha quantised to 1/12 steps,
+       invisible under the twinkle. */
+    for (var b = 0; b < buckets.length; b++) buckets[b].length = 0;
     for (var i = 0; i < N; i++) {
       var p = ps[i];
       var ang = p.t * 31.4 + time * 0.07 + p.v * 3.14159;
@@ -212,11 +219,22 @@
       var vx = perp, vy = along;
       var sx = hx + (vx - hx) * st.vert, sy = hy + (vy - hy) * st.vert;
       var wgt = st.m > 0.5 ? Math.sin(3.14159 * p.t) : (0.35 + 0.65 * p.t);
-      var x = cx + ox + (sx - ox) * st.m + pull.x * wgt * DPR;
-      var y = cy + oy + (sy - oy) * st.m + pull.y * wgt * DPR;
-      ctx.globalAlpha = Math.max(0, Math.min(1, st.o * p.tw * (0.6 + 0.4 * Math.sin(time * 2 + p.ph * 3))));
-      ctx.fillStyle = p.c;
-      ctx.fillRect(x, y, p.s * DPR, p.s * DPR);
+      px[i] = cx + ox + (sx - ox) * st.m + pull.x * wgt * DPR;
+      py[i] = cy + oy + (sy - oy) * st.m + pull.y * wgt * DPR;
+      var a = Math.max(0, Math.min(1, st.o * p.tw * (0.6 + 0.4 * Math.sin(time * 2 + p.ph * 3))));
+      buckets[p.v * 12 + Math.min(11, (a * 12) | 0)].push(i);
+    }
+    for (var v = 0; v < 2; v++) {
+      ctx.fillStyle = v ? '#00c8ff' : '#e9f4ff';
+      for (var k = 0; k < 12; k++) {
+        var bucket = buckets[v * 12 + k];
+        if (!bucket.length) continue;
+        ctx.globalAlpha = (k + 0.5) / 12;
+        for (var j = 0; j < bucket.length; j++) {
+          var q = ps[bucket[j]];
+          ctx.fillRect(px[bucket[j]], py[bucket[j]], q.s * DPR, q.s * DPR);
+        }
+      }
     }
     ctx.restore();
     ctx.globalAlpha = 1;
