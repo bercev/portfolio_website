@@ -64,10 +64,6 @@
     }
   }
   drawDitherField();
-  function sceneProgress(el){
-    var vh = window.innerHeight;
-    return clamp((window.scrollY - el.offsetTop) / Math.max(1, el.offsetHeight - vh), 0, 1);
-  }
 
   /* ---------- particles (hero name) ---------- */
   var canvas = $('#stage'), ctx = canvas.getContext('2d');
@@ -197,12 +193,12 @@
   var prt; window.addEventListener('resize', function(){ clearTimeout(prt); prt = setTimeout(function(){ buildParticles(); drawDitherField(); if (RM) drawStaticName(); }, 200); });
 
   var heroZoomEl = $('#heroZoom'), heroSub = $('#heroSub'), heroScene = $('#s-hero'), cue = $('.scrollcue'), heroLand = $('#heroLand');
-  var zoomStart = null, arrivalZoom = 1;
+  var zoomStart = null, arrivalZoom = 1, arrivalDone = false;
   function zoomTick(ts){
     if (!zoomStart) zoomStart = ts;
     var t = clamp((ts - zoomStart) / 9000, 0, 1);
     arrivalZoom = 1 + 0.04 * (1 - Math.pow(1 - t, 3));
-    if (t < 1) requestAnimationFrame(zoomTick);
+    if (t < 1) requestAnimationFrame(zoomTick); else arrivalDone = true;
   }
   requestAnimationFrame(zoomTick);
 
@@ -219,16 +215,50 @@
   var expEl = $('#exp'), expZoom = $('#expZoom');
   var dissolveEl = $('#dissolve1'), tlEl = $('#tl'), tlFillEl = $('#tlFill'), hProgFillEl = $('#hProgFill');
 
-  var spyEls = null, spyLinks = null, spyCur = undefined, progEl = null;
+  /* Scene geometry cached on resize/font-load: onScroll used to read
+     offsetTop/offsetHeight/scrollHeight/scrollWidth plus several
+     getBoundingClientRect()s on every scroll frame, forcing layout
+     checks even for scenes far off-screen. Layout here only changes
+     with viewport or font swap, so measure then and derive rects
+     from scrollY. Transforms don't affect offsetTop, so the cached
+     document tops stay valid while scenes animate. */
+  var geo = {}, docH = 1, trackMax = 0, focusColTop = 0, expZoomTop = 0, tlInZoom = 0, tlH = 1;
+  function docTop(el){ var t = 0; while (el){ t += el.offsetTop; el = el.offsetParent; } return t; }
+  function measureGeo(){
+    [['hero', heroScene], ['about', aboutEl], ['pubs', pubsEl], ['exp', expEl],
+     ['proj', projEl], ['skills', $('#skills')], ['edu', $('#edu')], ['close', closeEl]
+    ].forEach(function(pair){
+      if (pair[1]) geo[pair[0]] = { top: docTop(pair[1]), h: pair[1].offsetHeight };
+    });
+    docH = document.documentElement.scrollHeight;
+    trackMax = Math.max(0, hTrack.scrollWidth - window.innerWidth * 0.94);
+    focusColTop = docTop(focusCol);
+    expZoomTop = docTop(expZoom);
+    tlInZoom = tlEl ? docTop(tlEl) - expZoomTop : 0;
+    tlH = tlEl ? tlEl.offsetHeight : 1;
+    measureLines();
+    lastP = {};
+  }
+  function progress(key, vh){
+    var g = geo[key];
+    return g ? clamp((window.scrollY - g.top) / Math.max(1, g.h - vh), 0, 1) : 0;
+  }
+  /* Last applied progress per scene: a scene clamped at 0/1 while the
+     reader is elsewhere needs no style writes at all. */
+  var lastP = {};
+  function changed(key, p){
+    if (lastP[key] === p) return false;
+    lastP[key] = p; return true;
+  }
+
+  var spyLinks = null, spyCur = undefined, progEl = null;
   function updateChrome(vh){
-    var doc = document.documentElement;
-    var maxS = Math.max(1, doc.scrollHeight - vh);
+    var maxS = Math.max(1, docH - vh);
     if (!progEl) progEl = $('#scrollProg');
     if (progEl) progEl.style.transform = 'scaleX(' + clamp(window.scrollY / maxS, 0, 1) + ')';
-    if (!spyEls) spyEls = { about: aboutEl, pubs: pubsEl, exp: expEl, proj: projEl, skills: $('#skills'), edu: $('#edu') };
     var cur = null, y = window.scrollY + vh * 0.45;
     ['about', 'pubs', 'exp', 'proj', 'skills', 'edu'].forEach(function(id){
-      var el = spyEls[id]; if (el && el.offsetTop <= y) cur = id;
+      if (geo[id] && geo[id].top <= y) cur = id;
     });
     /* Nav links are static markup: query once, and only touch classes
        when the current section actually changes (was: a querySelectorAll
@@ -245,6 +275,7 @@
     var vh = window.innerHeight;
     updateChrome(vh);
     if (RM){
+      if (!changed('rm', MOBILE ? 1 : 0)) return;
       /* reduced motion: every scene at its settled, legible end-state */
       heroZoomEl.style.transform = 'none'; heroZoomEl.style.filter = 'none'; heroZoomEl.style.opacity = 1;
       heroSub.style.opacity = 1; heroLand.style.opacity = 0;
@@ -265,7 +296,10 @@
       return;
     }
     /* 1 — HERO — dive IN: scale grows hard, sub fades early, blur capped at the end */
-    var hp = sceneProgress(heroScene);
+    var hp = progress('hero', vh);
+    if (arrivalDone && !changed('hero', hp)) { /* settled: skip writes */ }
+    else {
+    lastP.hero = hp;
     var dive = arrivalZoom + hp * 2.3;
     heroZoomEl.style.transform = 'scale(' + dive + ')';
     heroZoomEl.style.filter = hp > 0.55 ? 'blur(' + Math.min(5, (hp - 0.55) * 20) + 'px)' : 'none';
@@ -276,26 +310,33 @@
     if (window.__gpuU) window.__gpuU.hero = hp;
     heroLand.style.transform = 'scale(' + (1.14 - landT * 0.14) + ')';
     if (cue) cue.style.opacity = 1 - clamp(hp * 3, 0, 1);
+    }
     /* 2 — ABOUT — focus scroll: gentle opacity falloff only, credentials always legible */
-    var ap = sceneProgress(aboutEl);
-    if (lineCenters.length){
+    var ap = progress('about', vh);
+    /* The focus column counter-scrolls, so its transform depends on
+       scrollY itself while the scene is anywhere near the viewport —
+       only skip when the scene is fully out of range. */
+    var aboutNear = geo.about && window.scrollY > geo.about.top - vh &&
+      window.scrollY < geo.about.top + geo.about.h;
+    if (aboutNear) lastP.about = ap;
+    if (lineCenters.length && (aboutNear || changed('about', ap))){
       var travel = lineCenters[lineCenters.length - 1] - lineCenters[0];
-      var colTopZero = focusCol.getBoundingClientRect().top - focusTy;
+      var colTopZero = focusColTop - window.scrollY;
       var want = vh / 2 - colTopZero - lineCenters[0] - ap * travel;
       focusTy = want;
       focusCol.style.transform = 'translateY(' + want + 'px)';
-      flines.forEach(function(l){
+      flines.forEach(function(l, i){
         if (l.classList.contains('small')){ l.style.opacity = 1; l.style.filter = 'none'; l.style.transform = 'none'; return; }
-        var lr = l.getBoundingClientRect();
-        var d = clamp(Math.abs((lr.top + lr.height / 2) - vh / 2) / (vh * 0.52), 0, 1);
+        var center = colTopZero + focusTy + lineCenters[i];
+        var d = clamp(Math.abs(center - vh / 2) / (vh * 0.52), 0, 1);
         l.style.opacity = 1 - d * 0.38;
         l.style.filter = 'none';
         l.style.transform = 'scale(' + (1 - d * 0.03) + ')';
       });
     }
     /* 3 — PUBLICATIONS — diagonal arrival + stack (desktop; mobile is a static list) */
-    var pp = sceneProgress(pubsEl);
-    if (!MOBILE){
+    var pp = progress('pubs', vh);
+    if (!MOBILE && changed('pubs', pp)){
       var t = clamp((pp - 0.05) / 0.5, 0, 1);
       var e = 1 - Math.pow(1 - t, 2);
       card1.style.transform = 'translate(calc(-50% - ' + (e * 4) + 'vw), calc(-50% - ' + (e * 3.5) + 'vh)) scale(' + (1 - e * 0.07) + ')';
@@ -307,34 +348,46 @@
       pubHead.style.opacity = clamp(pp / 0.15, 0, 1) * (1 - clamp((pp - 0.55) / 0.2, 0, 1));
     }
     /* 4 — EXPERIENCE — gentle zoom OUT as the section passes */
-    var er = expEl.getBoundingClientRect();
-    var ep = clamp((vh * 0.92 - er.top) / Math.max(1, er.height * 0.95), 0, 1);
-    expZoom.style.transform = 'scale(' + (1.14 - ep * 0.14) + ')';
-    expZoom.style.filter = 'none';
-    if (tlEl && tlFillEl){
-      var tr = tlEl.getBoundingClientRect();
-      var fp = clamp((vh * 0.78 - tr.top) / Math.max(1, tr.height), 0, 1);
-      tlFillEl.style.transform = 'scaleY(' + fp + ')';
+    var expTop = geo.exp ? geo.exp.top - window.scrollY : vh;
+    var ep = clamp((vh * 0.92 - expTop) / Math.max(1, (geo.exp ? geo.exp.h : 1) * 0.95), 0, 1);
+    if (changed('exp', ep)){
+      var expScale = 1.14 - ep * 0.14;
+      expZoom.style.transform = 'scale(' + expScale + ')';
+      expZoom.style.filter = 'none';
+      if (tlEl && tlFillEl){
+        /* Timeline rect derived from cached geometry + the zoom scale
+           (transform-origin is the section top), no layout read. */
+        var tlTop = expZoomTop - window.scrollY + tlInZoom * expScale;
+        var fp = clamp((vh * 0.78 - tlTop) / Math.max(1, tlH * expScale), 0, 1);
+        tlFillEl.style.transform = 'scaleY(' + fp + ')';
+      }
     }
     /* 5 — PROJECTS — sideways (desktop; mobile swipes natively) */
     if (!MOBILE){
-      var jp = sceneProgress(projEl);
-      var max = Math.max(0, hTrack.scrollWidth - window.innerWidth * 0.94);
-      hTrack.style.transform = 'translateX(' + (-jp * max) + 'px)';
-      if (hProgFillEl) hProgFillEl.style.width = (jp * 100) + '%';
+      var jp = progress('proj', vh);
+      if (changed('proj', jp)){
+        hTrack.style.transform = 'translateX(' + (-jp * trackMax) + 'px)';
+        if (hProgFillEl) hProgFillEl.style.width = (jp * 100) + '%';
+      }
     }
     /* 9 — CLOSING — starts large, settles OUT to fit */
-    var cp = sceneProgress(closeEl);
-    var cs = clamp(cp / 0.6, 0, 1);
-    closeInner.style.transform = 'scale(' + (1.35 - cs * 0.35) + ')';
-    closeInner.style.opacity = clamp(0.55 + cp * 0.9, 0, 1);
-    if (window.__gpuU) window.__gpuU.close = cp;
+    var cp = progress('close', vh);
+    if (changed('close', cp)){
+      var cs = clamp(cp / 0.6, 0, 1);
+      closeInner.style.transform = 'scale(' + (1.35 - cs * 0.35) + ')';
+      closeInner.style.opacity = clamp(0.55 + cp * 0.9, 0, 1);
+      if (window.__gpuU) window.__gpuU.close = cp;
+    }
   }
   var ticking = false;
   window.addEventListener('scroll', function(){
     if (!ticking){ ticking = true; requestAnimationFrame(function(){ onScroll(); ticking = false; }); }
   }, {passive:true});
-  window.addEventListener('resize', function(){ measureLines(); onScroll(); });
+  window.addEventListener('resize', function(){ measureGeo(); onScroll(); });
+  if (document.fonts && document.fonts.ready)
+    document.fonts.ready.then(function(){ measureGeo(); onScroll(); }).catch(function(){});
+  window.addEventListener('load', function(){ measureGeo(); onScroll(); });
+  measureGeo();
   onScroll();
 
   /* timeline items: alternating slide-in */
