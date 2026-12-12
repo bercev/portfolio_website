@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+/* Tailwind v4 auto-scans the whole repo for utility candidates. Only
+   glass-button, glass-button-group and glass-card (plus their layer/popup
+   internals) are imported anywhere; the rest of the vendored Liquid Glass
+   components and the non-app trees below were generating utilities no page
+   uses, inflating the shared CSS chunk on every route. */
+@source not "../components/liquid-glass/glass-accordion.tsx";
+@source not "../components/liquid-glass/glass-action-button.tsx";
+@source not "../components/liquid-glass/glass-badge.tsx";
+@source not "../components/liquid-glass/glass-date-reel.tsx";
+@source not "../components/liquid-glass/glass-dialog.tsx";
+@source not "../components/liquid-glass/glass-dropdown-menu.tsx";
+@source not "../components/liquid-glass/glass-input.tsx";
+@source not "../components/liquid-glass/glass-lens.tsx";
+@source not "../components/liquid-glass/glass-menu.tsx";
+@source not "../components/liquid-glass/glass-popover.tsx";
+@source not "../components/liquid-glass/glass-search.tsx";
+@source not "../components/liquid-glass/glass-select.tsx";
+@source not "../components/liquid-glass/glass-slide-to-confirm.tsx";
+@source not "../components/liquid-glass/glass-tabs.tsx";
+@source not "../components/liquid-glass/glass-toast.tsx";
+@source not "../components/liquid-glass/controls";
+@source not "../.agents";
+@source not "../.playwright-mcp";
+@source not "../docs";
+@source not "../e2e";
+@source not "../scratch";
+
 :root {
   --background: #f3f7fc;
   --foreground: #060a12;
