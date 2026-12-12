@@ -198,14 +198,15 @@ section[id]{scroll-margin-top:92px}
 /* Pinned scenes scrub from an entrance state (pubs heading at opacity 0,
    closing at 0.55/scale 1.35), so a nav/CTA anchor landing on the scene
    top read as broken — no heading, dim closing. Land inside the scene
-   instead: pubs at ~20% progress (heading fully in), closing at ~60%
-   (settled, opaque). Desktop only; mobile/landscape use the static
-   stack where the 92px nav offset is right. */
+   instead: pubs at ~10% progress (heading fully in, first card still
+   readable — deeper and the second card already covers it), closing
+   at ~60% (settled, opaque). Desktop only; mobile/landscape use the
+   static stack where the 92px nav offset is right. */
 /* Closing stays pinned on mobile too (145vh), so its offset is
    unconditional; pubs is a static stack there and keeps 92px. */
 #close{scroll-margin-top:-30vh}
 @media (min-width:641px) and (min-height:501px){
-  #pubs{scroll-margin-top:-15vh}
+  #pubs{scroll-margin-top:-7.5vh}
 }
 a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 ::selection{background:rgba(0,200,255,.3);color:var(--ink)}
