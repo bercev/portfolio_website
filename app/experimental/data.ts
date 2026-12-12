@@ -64,12 +64,12 @@ export const ZONES: Zone[] = [
   },
   {
     id: "education", num: "04", label: "Education", count: "2",
-    frame: { x: 1420, y: 110, w: 420, h: 400 },
-    cam: { x: 1300, y: 900, s: 0.47, sm: 0.44 },
+    frame: { x: 1440, y: 110, w: 470, h: 790 },
+    cam: { x: 1630, y: 470, s: 0.8, sm: 0.62 },
   },
   {
     id: "contact", num: "05", label: "Contact", count: "1",
-    frame: { x: 980, y: 1330, w: 860, h: 360 },
+    frame: { x: 1180, y: 1330, w: 460, h: 360 },
     cam: { x: 1410, y: 1510, s: 0.8 },
   },
 ];
@@ -230,7 +230,7 @@ export const NODES: MapNode[] = [
   {
     id: "skills", zone: "education", idx: "04.2", kind: "Skills",
     when: "The toolkit", title: "Toolbox",
-    x: 1180, y: 1510, w: 440, tier: 2,
+    x: 1720, y: 720, w: 340, tier: 2,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
@@ -242,7 +242,7 @@ export const NODES: MapNode[] = [
   {
     id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
     when: "Santa Cruz, California", title: "Say hello",
-    x: 1660, y: 1510, w: 400, tier: 2,
+    x: 1410, y: 1510, w: 400, tier: 2,
     meta: [EMAIL],
     body: [
       "The fastest way to reach me is email — I read everything that comes through it.",
@@ -258,14 +258,13 @@ export const LINKS: [string, string][] = [
   ["algoverse", "grokset"],
   ["ucsc-research", "skillopt"],
   ["education", "tutor"],
-  ["orchestrade", "skills"],
 ];
 
-export const STATS: { num: string; label: string }[] = [
-  { num: "1.09M", label: "tweets in @GrokSet, across 182K conversations" },
-  { num: "100+", label: "students per quarter in courses I support at UCSC" },
-  { num: "+40%", label: "recall@3 gain on Orchestrade's root-cause model" },
-  { num: "4.0", label: "GPA, B.S. Computer Science" },
+export const STATS: { num: string; label: string; short: string }[] = [
+  { num: "1.09M", label: "tweets in @GrokSet, across 182K conversations", short: "tweets studied" },
+  { num: "100+", label: "students per quarter in courses I support at UCSC", short: "students / quarter" },
+  { num: "+40%", label: "recall@3 gain on Orchestrade's root-cause model", short: "recall@3" },
+  { num: "4.0", label: "GPA, B.S. Computer Science", short: "GPA" },
 ];
 
 export const SKILLS: { head: string; items: string[] }[] = [
