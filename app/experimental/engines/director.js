@@ -234,9 +234,16 @@
     if (!zoomStart) zoomStart = ts;
     var t = clamp((ts - zoomStart) / 9000, 0, 1);
     arrivalZoom = 1 + 0.04 * (1 - Math.pow(1 - t, 3));
+    /* Apply it, don't just record it: onScroll is the only other writer
+       of the hero transform and it doesn't run at rest, so the arrival
+       zoom never rendered — then landed as a 4% jump on first scroll.
+       Only while the hero is unscrolled; once scrolling, onScroll owns
+       the transform (dive = arrivalZoom + hp * 2.3). */
+    if (window.scrollY === 0) heroZoomEl.style.transform = 'scale(' + arrivalZoom + ')';
     if (t < 1) requestAnimationFrame(zoomTick); else arrivalDone = true;
   }
-  requestAnimationFrame(zoomTick);
+  /* Reduced motion: no arrival zoom, and no 9s rAF loop computing one. */
+  if (RM) arrivalDone = true; else requestAnimationFrame(zoomTick);
 
   var aboutEl = $('#about'), focusCol = $('#focusCol');
   var flines = $$('.fline'), lineCenters = [], focusTy = 0;
