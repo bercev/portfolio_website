@@ -209,6 +209,11 @@ section[id]{scroll-margin-top:92px}
   #pubs{scroll-margin-top:-7.5vh}
 }
 a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* Keyboard focus reveal must be instant: with smooth scrolling the
+   browser glided to the newly focused link, leaving it off-screen
+   (footer "Back to top" focused below the fold) for the whole glide.
+   Mouse users never match :focus-visible, so nav clicks stay smooth. */
+html:has(:focus-visible){scroll-behavior:auto}
 ::selection{background:rgba(0,200,255,.3);color:var(--ink)}
 nav .links a{transition:color .18s ease}
 .m-menu a{transition:color .18s ease,background .18s ease}

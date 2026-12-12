@@ -135,10 +135,12 @@ export function SceneFocus() {
         }
       }
       // Next frame, so the browser's own instant focus-reveal can't cancel it.
-      // Explicit "smooth" would override the reduced-motion CSS, so
-      // honour the preference here too: jump straight to the scene.
-      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-      if (y !== null) requestAnimationFrame(() => window.scrollTo({ top: y, behavior }));
+      // Instant, not smooth: a keyboard jump across scenes glided for
+      // ~1s with the focused link thousands of px off-screen (measured:
+      // "View code" focused at top:3291 in an 800px viewport), and a
+      // fast tabber outran the scroll entirely. Focus must be visible
+      // the moment it lands.
+      if (y !== null) requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "auto" }));
     };
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
