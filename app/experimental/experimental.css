@@ -276,6 +276,23 @@ nav .links a.active{color:var(--ink);text-shadow:.35px 0 0 currentColor,-.35px 0
 a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
 button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
 
+/* Small phones / 200% zoom (320px): the brand wrapped to two lines and
+   overflowed the nav shell top and bottom, and the hero stack (name +
+   two-line role + four-line thesis + stacked CTAs) was taller than a
+   568px viewport — canvas pushed under the nav, second CTA row below
+   the fold. Tighten the nav row and shrink the hero stack to fit. */
+@media (max-width:400px){
+  header nav{padding:0 6px 0 16px}
+  nav .brand{white-space:nowrap;flex-shrink:0;font-size:15px}
+  nav .links{gap:10px}
+  nav .links a.nav-resume{font-size:14px;padding-inline:14px}
+}
+@media (max-width:400px) and (max-height:640px){
+  #stage{height:150px}
+  #heroSub .role{font-size:19px}
+  #heroSub .thesis{font-size:18px;margin-top:10px}
+  #heroSub .cta{margin-top:18px}
+}
 /* Tablet nav: brand wrapped to two lines at 768px — tighten the link row
    instead of squeezing the brand. */
 @media (min-width:641px) and (max-width:920px){
