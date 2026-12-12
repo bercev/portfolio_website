@@ -289,11 +289,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 }
 @media (max-width:400px) and (max-height:640px){
   /* 144, not 150: at 320x568 the CTA stack bottom measured 572px in a
-     568px viewport — the third button's bottom edge sat below the fold. */
+     568px viewport — the third button's bottom edge sat below the fold.
+     The arrival-zoom transform still left it at 569, hence the tighter
+     CTA margin too. */
   #stage{height:144px}
   #heroSub .role{font-size:19px}
   #heroSub .thesis{font-size:18px;margin-top:10px}
-  #heroSub .cta{margin-top:18px}
+  #heroSub .cta{margin-top:14px}
 }
 /* Tablet nav: brand wrapped to two lines at 768px — tighten the link row
    instead of squeezing the brand. */
