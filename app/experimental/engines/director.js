@@ -45,10 +45,15 @@
   })();
   /* hero halftone field: dot size falls off from the name */
   var dField = $('#ditherField'), dCtx = dField.getContext('2d');
+  /* Backing store at device pixels (capped 2x, like the strand): at 1x
+     the hero name and halftone field were upscaled and soft on every
+     retina screen. All drawing stays in CSS-pixel coordinates. */
+  var DPR = Math.min(2, window.devicePixelRatio || 1);
   function drawDitherField(){
     var stage = $('#heroStage');
     var w = stage.clientWidth, h = stage.clientHeight;
-    dField.width = w; dField.height = h;
+    dField.width = Math.round(w * DPR); dField.height = Math.round(h * DPR);
+    dCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
     dCtx.clearRect(0, 0, w, h);
     var cx = Math.max(24, (w - 1080) / 2 + 24) + Math.min(w * 0.30, 300), cy = h * 0.40;
     var maxD = Math.max(w, h) * 0.40, step = 7;
@@ -70,7 +75,9 @@
   var W, H, parts = [], mouse = {x:-9999, y:-9999};
   function buildParticles(){
     var w = canvas.clientWidth, h = canvas.clientHeight;
-    canvas.width = w; canvas.height = h; W = w; H = h;
+    canvas.width = Math.round(w * DPR); canvas.height = Math.round(h * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    W = w; H = h;
     var off = document.createElement('canvas'); off.width = w; off.height = h;
     var o = off.getContext('2d');
     /* Cap by height too: landscape phones get a 34dvh stage, and the
