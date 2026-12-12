@@ -66,7 +66,8 @@ export function Header() {
   }, [open]);
   return (
     <>
-<a className="skip" href="#about">Skip to content</a>
+{/* Skip past the nav to the hero — #about also skipped the hero CTAs. */}
+<a className="skip" href="#main">Skip to content</a>
 <div id="scrollProg" aria-hidden="true"></div>
 <header>
   <GlassCard live className="navshell">

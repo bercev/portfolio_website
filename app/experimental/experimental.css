@@ -155,7 +155,7 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
   .close-links [data-slot="toolbar"] a{flex:1 1 42%}
 }
 .sig{font-size:19px;font-weight:600;color:var(--ink);margin-top:40px;letter-spacing:-.01em}
-footer{border-top:1px solid var(--line);padding:24px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;max-width:var(--max);margin:0 auto}
+footer{border-top:1px solid var(--line);padding:24px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;width:100%;max-width:var(--max);margin:0 auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:640px){
   nav .links a{display:none}
