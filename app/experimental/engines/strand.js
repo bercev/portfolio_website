@@ -22,14 +22,21 @@
     var vh = innerHeight;
     var hero = secs['s-hero'], about = secs['about'], pubs = secs['pubs'], exp = secs['exp'], close = secs['close'];
     if (!hero || !close) return null;
+    /* Narrow screens: the desktop orb (centre 42%, radius ~105px tall)
+       lands on the hero role line, cyan particles over cyan text. Lift
+       and shrink it into the name stage; same for the closing orb, which
+       would sit on the full-width BERAT. block. */
+    var narrow = innerWidth <= 640;
+    var heroY = narrow ? 35 : 42, heroS = narrow ? 0.72 : 1.0;
+    var closeX = narrow ? 78 : 76, closeY = narrow ? 20 : 40, closeS = narrow ? 0.55 : 0.8;
     return [
-      [0, 50, 42, 1.0, 1, 0, 0],
-      [hero.top + hero.h - vh, 50, 42, 1.3, 0.6, 0.35, 0],
+      [0, 50, heroY, heroS, 1, 0, 0],
+      [hero.top + hero.h - vh, 50, heroY, heroS * 1.3, 0.6, 0.35, 0],
       [about.top + about.h * 0.45, 74, 24, 0.55, 0.55, 1, 0],
       [pubs.top + pubs.h * 0.5, 83, 30, 1.05, 0.6, 1, 1],
       [exp.top - vh * 0.25, 88, 30, 1.05, 0, 1, 1],
-      [close.top - vh * 0.95, 76, 40, 0.8, 0, 0, 0],
-      [close.top + close.h * 0.35, 76, 40, 0.8, 0.5, 0, 0]
+      [close.top - vh * 0.95, closeX, closeY, closeS, 0, 0, 0],
+      [close.top + close.h * 0.35, closeX, closeY, closeS, 0.5, 0, 0]
     ];
   }
   function sample(keys, y) {
