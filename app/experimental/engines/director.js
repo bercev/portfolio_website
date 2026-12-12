@@ -391,7 +391,10 @@
       if (dissolveEl) dissolveEl.style.opacity = e * 0.5;
       if (window.__gpuU) window.__gpuU.holo = e;
       pubHead.style.transform = 'translateX(' + (-(1 - clamp(pp / 0.3, 0, 1)) * 12) + 'vw)';
-      pubHead.style.opacity = clamp(pp / 0.15, 0, 1) * (1 - clamp((pp - 0.55) / 0.2, 0, 1));
+      /* Fade completes by pp=0.1, where nav anchors land (scroll-margin
+         in experimental.css) — at the old /0.15 the heading was still
+         translucent on arrival. */
+      pubHead.style.opacity = clamp((pp + 0.02) / 0.12, 0, 1) * (1 - clamp((pp - 0.55) / 0.2, 0, 1));
     }
     /* 4 — EXPERIENCE — gentle zoom OUT as the section passes */
     var expTop = geo.exp ? geo.exp.top - window.scrollY : vh;
