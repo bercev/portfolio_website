@@ -28,10 +28,13 @@
        would sit on the full-width BERAT. block. Short landscape screens
        (844x390) have the same problem worse: 42% of 390px puts the orb
        centre on the role line with rings crossing it, so lift/shrink
-       further into the 34dvh name stage. */
+       further into the 34dvh name stage. At 360px wide the name spans
+       ~260px, so the old 0.72 orb (184px across, centred) covered most
+       of BERAT and only B/T read; 0.5 keeps the rings inside the R/A
+       the way the desktop orb sits inside the A. */
     var narrow = innerWidth <= 640;
     var short = innerHeight <= 500;
-    var heroY = short ? 32 : narrow ? 35 : 42, heroS = short ? 0.6 : narrow ? 0.72 : 1.0;
+    var heroY = short ? 32 : narrow ? 35 : 42, heroS = short ? 0.6 : narrow ? 0.5 : 1.0;
     var closeX = narrow ? 78 : 76, closeY = narrow ? 20 : 40, closeS = narrow ? 0.55 : 0.8;
     return [
       [0, 50, heroY, heroS, 1, 0, 0],
