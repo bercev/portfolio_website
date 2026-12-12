@@ -9,7 +9,11 @@
   --serif:Georgia,"Times New Roman",serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
-html{scroll-behavior:smooth;scrollbar-color:#2a3c58 var(--bg)}
+/* background on html too, not just body: globals.css paints html the root
+   site's light #f3f7fc, and the canvas/overscroll area beyond the body
+   (rubber-band scroll, scrollbar gutter, pre-paint) showed that white
+   around this always-dark page. Print redefines --bg to white. */
+html{scroll-behavior:smooth;scrollbar-color:#2a3c58 var(--bg);background:var(--bg)}
 /* Headings balance their lines instead of dropping a short orphan line
    ("the skills they ask for." / "through it."); body copy avoids
    single-word last lines. */
