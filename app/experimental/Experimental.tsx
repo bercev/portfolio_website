@@ -41,7 +41,7 @@ function Entry({ n }: { n: MapNode }) {
           <figure className="idx-fig">
             <pre aria-hidden="true">{`LIKES    ▓▓▓▓▓▓▓▓······························  −8.3%
 REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
-            <figcaption>Fig. 02 — Grok posts vs. comparison, engagement difference</figcaption>
+            <figcaption>Fig. 01.2 — Grok posts vs. comparison, engagement difference</figcaption>
           </figure>
         )}
         <div className="idx-tags">

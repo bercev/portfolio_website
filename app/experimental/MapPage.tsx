@@ -58,7 +58,6 @@ export default function MapPage() {
   const viewRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const coordsRef = useRef<HTMLDivElement>(null);
   const mmRectRef = useRef<SVGRectElement>(null);
   const cam = useRef({ x: CENTRE.x, y: CENTRE.y, s: 0.45 });
   const anim = useRef(0);
@@ -221,9 +220,9 @@ export default function MapPage() {
   const fitCam = useCallback(() => {
     const view = viewRef.current;
     const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
-    if (r.width < 760) return { x: CENTRE.x, y: CENTRE.y + 30, s: 0.72 };
+    if (r.width < 920) return { x: CENTRE.x, y: CENTRE.y, s: Math.min(0.6, r.height / 1250) };
     const L = 228, R = 28, T = 92, B = 108; /* clear of rail / nav / dock */
-    const bx0 = 190, bx1 = 2540, by0 = 60, by1 = 1740;
+    const bx0 = 230, bx1 = 2520, by0 = 80, by1 = 1720;
     const s = Math.min((r.width - L - R) / (bx1 - bx0), (r.height - T - B) / (by1 - by0));
     return {
       x: (bx0 + bx1) / 2 - ((L + (r.width - L - R) / 2) - r.width / 2) / s,
@@ -239,10 +238,6 @@ export default function MapPage() {
     const c = cam.current;
     world.style.transform =
       `translate(${r.width / 2 - c.x * c.s}px,${r.height / 2 - c.y * c.s}px) scale(${c.s})`;
-    if (coordsRef.current) {
-      coordsRef.current.innerHTML =
-        `x <b>${Math.round(c.x)}</b> · y <b>${Math.round(c.y)}</b> · <b>${Math.round(c.s * 100)}%</b>`;
-    }
     /* semantic zoom: title-only cards when far (detail lives in the panel) */
     sec?.classList.toggle("far", c.s < (window.innerWidth < 760 ? 0.95 : 0.55));
     const mm = mmRectRef.current;
@@ -562,11 +557,11 @@ export default function MapPage() {
             </div>
             <div className="hero-stats">
               {STATS.map((s) => (
-                <div key={s.num}><b>{s.num}</b><small>{s.label}</small></div>
+                <div key={s.num}><b>{s.num}</b><small>{s.short}</small></div>
               ))}
             </div>
             <div className="hero-links">
-              <GlassButton asChild size="lg" material="tinted" className="bg-[#f5b916] font-semibold text-[#241a02]">
+              <GlassButton asChild size="lg">
                 <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
               </GlassButton>
               <GlassButton asChild size="lg"><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
@@ -690,10 +685,8 @@ export default function MapPage() {
         </a>
       </nav>
 
-      <div ref={coordsRef} className="map-coords" aria-hidden="true" />
 
-      <div className="map-dock">
-        <button
+      <button
           type="button"
           className="minimap"
           aria-label="Minimap — activate to fit the whole map"
@@ -720,7 +713,8 @@ export default function MapPage() {
             <circle cx={CENTRE.x} cy={CENTRE.y} r="70" fill="none" stroke="#f4efe6" strokeWidth="16" opacity=".8" />
             <rect ref={mmRectRef} fill="rgba(245,185,22,.10)" stroke="#f5b916" strokeWidth="14" />
           </svg>
-        </button>
+      </button>
+      <div className="map-dock">
         <div className="zoomctl">
           <button type="button" aria-label="Zoom out" onClick={() => flyTo(cam.current.x, cam.current.y, cam.current.s / 1.45, 520)}>−</button>
           <button type="button" aria-label="Zoom in" onClick={() => flyTo(cam.current.x, cam.current.y, cam.current.s * 1.45, 520)}>+</button>
@@ -762,10 +756,10 @@ export default function MapPage() {
             )}
             <div className="pnav">
               <button type="button" onClick={() => prevNode && select(prevNode.id)}>
-                ‹ {prevNode?.idx} {prevNode?.title}
+                ‹ {prevNode?.idx} {prevNode?.title.split(' ')[0]}
               </button>
               <button type="button" onClick={() => nextNode && select(nextNode.id)}>
-                {nextNode?.idx} {nextNode?.title} ›
+                {nextNode?.idx} {nextNode?.title.split(' ')[0]} ›
               </button>
             </div>
           </GlassCard>
