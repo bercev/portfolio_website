@@ -134,42 +134,42 @@ function Experience() {
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">AUG – DEC 2026</div>
-          <h3>Software Developer Intern <span className="org">· Orchestrade</span></h3>
+          <h3>Software Developer Intern&nbsp;<span className="org">· Orchestrade</span></h3>
           <p>Building a .NET desktop tool that resolves merge conflicts across tickets and SVN changes — manual patching time down 30% so far. Improved a LightGBM root-cause model for failed test suites, lifting recall@3 by 40%, with inference wired into automated build reports.</p>
           <div className="tags"><GlassCard className="tagchip">C#</GlassCard><GlassCard className="tagchip">.NET</GlassCard><GlassCard className="tagchip">LightGBM</GlassCard><GlassCard className="tagchip">Python</GlassCard></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">APR – AUG 2026</div>
-          <h3>AI Systems Engineer Intern <span className="org">· GenPlay AI</span></h3>
+          <h3>AI Systems Engineer Intern&nbsp;<span className="org">· GenPlay AI</span></h3>
           <p>Built a multi-agent system with Google ADK that generates software from multimodal inputs, with a Ralph loop refining outputs through execution and feedback. Agents build and test in isolated Docker sandboxes via Claude Code and MCP; automated QA reached 95% visual and semantic similarity in unsupervised 2D game generation.</p>
           <div className="tags"><GlassCard className="tagchip">Python</GlassCard><GlassCard className="tagchip">Google ADK</GlassCard><GlassCard className="tagchip">MCP</GlassCard><GlassCard className="tagchip">Docker</GlassCard></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">OCT 2025 – JUN 2026</div>
-          <h3>Undergraduate Researcher <span className="org">· UC Santa Cruz</span></h3>
+          <h3>Undergraduate Researcher&nbsp;<span className="org">· UC Santa Cruz</span></h3>
           <p>Built an LLM agent evaluation framework for SWE-bench on mini-swe-agent, and a four-stage skill generation pipeline over SciCode and OfficeQA. Integrated SciCode into Harbor to evaluate the generated skill packs — a 6.85% relative improvement in average task scores.</p>
           <div className="tags"><GlassCard className="tagchip">Python</GlassCard><GlassCard className="tagchip">LLM Evaluation</GlassCard><GlassCard className="tagchip">SWE-bench</GlassCard><GlassCard className="tagchip">Benchmarking</GlassCard></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">JUN 2025 – JAN 2026</div>
-          <h3>LLM Researcher <span className="org">· Algoverse</span></h3>
+          <h3>LLM Researcher&nbsp;<span className="org">· Algoverse</span></h3>
           <p>Built the collection pipeline behind @GrokSet: 1.09M tweets across 182K conversations. Mixed-effects analysis found Grok received 8.3% fewer likes and 37.5% fewer replies than human participants in the same conversations; also ran BERTopic modeling and a Botometer study over 28K+ accounts.</p>
           <div className="tags"><GlassCard className="tagchip">Python</GlassCard><GlassCard className="tagchip">SQLite</GlassCard><GlassCard className="tagchip">BERTopic</GlassCard><GlassCard className="tagchip">Data Analysis</GlassCard></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">APR 2025 – DEC 2026</div>
-          <h3>Course Assistant / Tutor &amp; Grader <span className="org">· UC Santa Cruz</span></h3>
+          <h3>Course Assistant / Tutor &amp; Grader&nbsp;<span className="org">· UC Santa Cruz</span></h3>
           <p>Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving 100+ students per quarter.</p>
           <div className="tags"><GlassCard className="tagchip">Teaching</GlassCard><GlassCard className="tagchip">Algorithms</GlassCard><GlassCard className="tagchip">Grading</GlassCard></div>
         </div>
         <div className="tl-item">
           <span className="tl-dot"></span>
           <div className="when">OCT 2024 – FEB 2025</div>
-          <h3>Software Engineering Intern <span className="org">· Trustd</span></h3>
+          <h3>Software Engineering Intern&nbsp;<span className="org">· Trustd</span></h3>
           <p>Built a full-stack Next.js admin dashboard managing thousands of user records over REST APIs and MongoDB, with Playwright end-to-end and Jest tests integrated into an AWS Amplify CI/CD pipeline.</p>
           <div className="tags"><GlassCard className="tagchip">TypeScript</GlassCard><GlassCard className="tagchip">Next.js</GlassCard><GlassCard className="tagchip">MongoDB</GlassCard><GlassCard className="tagchip">AWS</GlassCard></div>
         </div>
@@ -264,7 +264,7 @@ function Skills() {
       </GlassCard>
       <GlassCard className="sk-col">
         <h3>AI / Research</h3>
-        <ul><li>LLM evaluation &amp; benchmarking</li><li>Multi-agent systems</li><li>Data collection &amp; analysis</li><li>BERTopic · NLP</li><li>LangChain</li></ul>
+        <ul><li>LLM evaluation &amp; benchmarking</li><li>Multi-agent systems</li><li>Data collection &amp; analysis</li><li>BERTopic&nbsp;· NLP</li><li>LangChain</li></ul>
       </GlassCard>
       <GlassCard className="sk-col">
         <h3>Tools</h3>
@@ -288,14 +288,17 @@ function Education() {
       <div>
         <h3>University of California, Santa Cruz</h3>
         <p>B.S. Computer Science — GPA 4.0 / 4.0</p>
-        <p className="edu-sub">Coursework: Data Structures &amp; Algorithms · Algorithm Analysis · Artificial Intelligence · Machine Learning · Compiler Design · Cryptography</p>
+        {/* &nbsp; before each middot (here, Honors, timeline orgs):
+            a plain space let lines start with a stranded "·" — seen
+            at 768px, "· Cryptography" alone on the last line. */}
+        <p className="edu-sub">Coursework: Data Structures &amp; Algorithms&nbsp;· Algorithm Analysis&nbsp;· Artificial Intelligence&nbsp;· Machine Learning&nbsp;· Compiler Design&nbsp;· Cryptography</p>
       </div>
       <div className="when">SEP 2024 – DEC 2026</div>
     </GlassCard>
     <GlassCard className="edu-row">
       <div>
         <h3>Honors</h3>
-        <p>Dean&apos;s Honors — six quarters · Campus Merit Scholarship</p>
+        <p>Dean&apos;s Honors — six quarters&nbsp;· Campus Merit Scholarship</p>
       </div>
       <div className="when">2024 – 2026</div>
     </GlassCard>
