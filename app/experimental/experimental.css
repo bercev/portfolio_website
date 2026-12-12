@@ -287,6 +287,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   nav .links{gap:10px}
   nav .links a.nav-resume{font-size:14px;padding-inline:14px}
 }
+/* Fold front screens / heavy zoom (<=300px): brand + Resume pill + menu
+   button measured zero gap at 280px, and the menu button overflowed the
+   nav shell (past the viewport edge at 240px). The pill is duplicated in
+   the mobile menu and the hero, so it yields. */
+@media (max-width:300px){
+  nav .links a.nav-resume{display:none}
+}
 @media (max-width:400px) and (max-height:640px){
   /* 144, not 150: at 320x568 the CTA stack bottom measured 572px in a
      568px viewport — the third button's bottom edge sat below the fold.
