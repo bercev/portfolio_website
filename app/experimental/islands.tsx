@@ -13,7 +13,7 @@ export function BibButton({ bib }: { bib: string }) {
   const [label, setLabel] = useState("BibTeX");
   return (
     <GlassButton
-      size="sm"
+      size="md"
       onClick={async () => {
         // Clipboard API needs a secure context; fall back to a temporary
         // textarea so the button never silently does nothing.
@@ -75,7 +75,7 @@ export function Header() {
       <a href="#proj">Projects</a>
       <a href="#skills">Skills</a>
       <a href="#edu">Education</a>
-      <GlassButton asChild size="sm" className="nav-resume"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
+      <GlassButton asChild size="md" className="nav-resume"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
     </div>
     <GlassButton size="sm" material="tinted" className="menu-btn bg-[#141d2e] text-white" aria-expanded={open} aria-controls="m-menu" aria-label="Toggle navigation menu" onClick={() => setOpen(!open)}>{open ? "✕" : "☰"}</GlassButton>
   </nav>
