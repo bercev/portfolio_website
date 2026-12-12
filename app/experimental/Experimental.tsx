@@ -10,7 +10,6 @@ import { BibButton, Header, SceneFocus } from "./islands";
 // the barrel's re-exports defeat tree-shaking and pulled every glass
 // component into the page chunk (136KB -> 260KB raw).
 import { GlassButton } from "@/components/liquid-glass/glass-button";
-import { GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass/glass-button-group";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 
 const RESUME_HREF = "/assets/documents/resume.pdf";
@@ -319,13 +318,16 @@ function Closing() {
       <div id="closeInner">
         <div id="closeName">BERAT<span className="dot"></span></div>
         <p style={{ marginTop: "20px", maxWidth: "560px", fontSize: "17.5px" }}>The fastest way to reach me is email — I read everything that comes through it.</p>
+        {/* Plain glass buttons, not GlassButtonGroup: the group was the
+            page's only importer of glass-popup + the ui-sdk toolbar,
+            ~10KB gz of initial JS for one segmented pill at the very
+            bottom of the page. Separate pills match the hero CTAs and
+            wrap naturally at phone widths. */}
         <div className="close-links">
-          <GlassButtonGroup size="lg" material="clear">
-            <GlassButtonGroupItem asChild><a href={EMAIL_HREF}>Send a message</a></GlassButtonGroupItem>
-            <GlassButtonGroupItem asChild><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButtonGroupItem>
-            <GlassButtonGroupItem asChild><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButtonGroupItem>
-            <GlassButtonGroupItem asChild><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButtonGroupItem>
-          </GlassButtonGroup>
+          <GlassButton asChild size="lg"><a href={EMAIL_HREF}>Send a message</a></GlassButton>
+          <GlassButton asChild size="lg"><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
+          <GlassButton asChild size="lg"><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+          <GlassButton asChild size="lg"><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
         </div>
         <div className="sig">— berat ercevik, santa cruz</div>
       </div>
