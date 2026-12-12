@@ -262,7 +262,7 @@
   function docTop(el){ var t = 0; while (el){ t += el.offsetTop; el = el.offsetParent; } return t; }
   function measureGeo(){
     [['hero', heroScene], ['about', aboutEl], ['pubs', pubsEl], ['exp', expEl],
-     ['proj', projEl], ['skills', $('#skills')], ['edu', $('#edu')], ['close', closeEl]
+     ['proj', projEl], ['stats', $('#stats')], ['skills', $('#skills')], ['edu', $('#edu')], ['close', closeEl]
     ].forEach(function(pair){
       if (pair[1]) geo[pair[0]] = { top: docTop(pair[1]), h: pair[1].offsetHeight };
     });
@@ -293,7 +293,10 @@
     if (!progEl) progEl = $('#scrollProg');
     if (progEl) progEl.style.transform = 'scaleX(' + clamp(window.scrollY / maxS, 0, 1) + ')';
     var cur = null, y = window.scrollY + vh * 0.45;
-    ['about', 'pubs', 'exp', 'proj', 'skills', 'edu'].forEach(function(id){
+    /* stats/close have no nav link: including them clears the highlight
+       there instead of leaving Projects/Education lit through sections
+       the reader has already passed. */
+    ['about', 'pubs', 'exp', 'proj', 'stats', 'skills', 'edu', 'close'].forEach(function(id){
       if (geo[id] && geo[id].top <= y) cur = id;
     });
     /* Only touch classes when the current section actually changes.
