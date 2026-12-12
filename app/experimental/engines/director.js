@@ -101,9 +101,18 @@
   var blasts = [];
   var charge = null;
   var heroVisible = true;
+  /* Two particle colors only: draw in two passes so fillStyle is set
+     twice per frame instead of once per particle (~thousands). */
+  function drawParts(){
+    ctx.fillStyle = '#e9f4ff';
+    for (var i = 0; i < parts.length; i++){ var p = parts[i]; if (p.c !== '#00c8ff') ctx.fillRect(p.x, p.y, p.s, p.s); }
+    ctx.fillStyle = '#00c8ff';
+    for (var j = 0; j < parts.length; j++){ var q = parts[j]; if (q.c === '#00c8ff') ctx.fillRect(q.x, q.y, q.s, q.s); }
+  }
   function drawStaticName(){
     ctx.clearRect(0, 0, W, H);
-    for (var i = 0; i < parts.length; i++){ var p = parts[i]; p.x = p.hx; p.y = p.hy; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s); }
+    for (var i = 0; i < parts.length; i++){ parts[i].x = parts[i].hx; parts[i].y = parts[i].hy; }
+    drawParts();
   }
   function tickParticles(){
     if (RM){ drawStaticName(); return; }
@@ -121,12 +130,16 @@
     var nowMs = performance.now();
     var subN = Math.min(8, Math.max(1, Math.round((nowMs - (tickParticles.last || nowMs)) / 16.7)));
     tickParticles.last = nowMs;
+    /* Mouse segment + charge strength are frame constants; they were
+       recomputed (incl. a performance.now()) for every particle. */
+    var abx = mouse.x - pmx, aby = mouse.y - pmy;
+    var abDen = abx * abx + aby * aby || 1;
+    var chargeCl = charge ? Math.min(1, (nowMs - charge.t0) / 900) : 0;
     for (var sub = 0; sub < subN; sub++){
     for (var i = 0; i < parts.length; i++){
       var p = parts[i];
       if (mouse.x > -1000){
-        var abx = mouse.x - pmx, aby = mouse.y - pmy;
-        var tt = ((p.x - pmx) * abx + (p.y - pmy) * aby) / (abx * abx + aby * aby || 1);
+        var tt = ((p.x - pmx) * abx + (p.y - pmy) * aby) / abDen;
         tt = Math.max(0, Math.min(1, tt));
         var cx = pmx + abx * tt, cy = pmy + aby * tt;
         var dx = p.x - cx, dy = p.y - cy, d2 = dx * dx + dy * dy, R = 170;
@@ -140,9 +153,9 @@
       }
       if (charge){
         var cdx = charge.x - p.x, cdy = charge.y - p.y, cd2 = cdx * cdx + cdy * cdy;
-        if (cd2 < 90000){ var cd = Math.sqrt(cd2) || 1, cl = Math.min(1, (performance.now() - charge.t0) / 900);
-          p.vx += cdx / cd * cl * 0.35 + (Math.random() - 0.5) * cl * 1.4;
-          p.vy += cdy / cd * cl * 0.35 + (Math.random() - 0.5) * cl * 1.4; }
+        if (cd2 < 90000){ var cd = Math.sqrt(cd2) || 1;
+          p.vx += cdx / cd * chargeCl * 0.35 + (Math.random() - 0.5) * chargeCl * 1.4;
+          p.vy += cdy / cd * chargeCl * 0.35 + (Math.random() - 0.5) * chargeCl * 1.4; }
       }
       for (var b = 0; b < blasts.length; b++){
         var bl = blasts[b], brad = bl.age * 13, bdx = p.x - bl.x, bdy = p.y - bl.y, bd = Math.sqrt(bdx * bdx + bdy * bdy) || 1;
@@ -165,9 +178,12 @@
       var pv = Math.hypot(p.vx, p.vy);
       if (pv > 26){ p.vx *= 26 / pv; p.vy *= 26 / pv; }
       p.x += p.vx; p.y += p.vy;
-      ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s);
     }
     }
+    /* Draw once, after the physics substeps: drawing inside the substep
+       loop repainted every particle up to 8x on a janky frame (and left
+       intermediate-position smears), exactly when frames were scarce. */
+    drawParts();
     if (charge){ var cl2 = Math.min(1, (performance.now() - charge.t0) / 900);
       ctx.beginPath(); ctx.arc(charge.x, charge.y, 24 + cl2 * 85, 0, 6.283);
       ctx.strokeStyle = 'rgba(0,200,255,' + (0.25 + cl2 * 0.55) + ')'; ctx.lineWidth = 1.5; ctx.stroke(); }
