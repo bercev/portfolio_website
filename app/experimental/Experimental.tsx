@@ -1,7 +1,7 @@
 /* Map + Index /experimental (direction picked 2026-12-12). The map is
    the interactive layer (./MapPage, client); below it, this server
    component renders the full Index — numbered entries, hairlines,
-   figure captions, the gold @GrokSet plate — which doubles as the
+   figure captions, the pink @GrokSet plate — which doubles as the
    accessible / no-JS / print path through everything on the map.
    Content comes from ./data, shared with the map nodes. */
 import MapPage from "./MapPage";

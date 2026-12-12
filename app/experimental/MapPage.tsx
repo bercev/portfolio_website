@@ -5,9 +5,9 @@
    Organized graph: five numbered zones on a legible structure — Research
    NW, Work as an aligned east column, Projects SW, Education north,
    Contact south — hairline zone frames, Index numbering on every node,
-   @GrokSet as the full-gold plate. Reactive background: a dither dot
+   @GrokSet as the full-pink plate. Reactive background: a dither dot
    field that parts around the pointer, strand pulses (white = human,
-   gold = model) travelling the edges, parallax with the camera.
+   pink = model) travelling the edges, parallax with the camera.
    The static Index section below the map (server-rendered) is the
    accessible / no-JS path; this component is the interactive layer. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -82,7 +82,7 @@ export default function MapPage() {
   const bg = useRef({
     raf: 0, running: false, visible: true,
     pointer: { x: -9999, y: -9999, t: 0 },
-    pulses: [] as { e: Edge; t: number; v: number; gold: boolean }[],
+    pulses: [] as { e: Edge; t: number; v: number; pink: boolean }[],
     spawnTimer: 0 as ReturnType<typeof setTimeout> | 0,
   });
 
@@ -110,14 +110,14 @@ export default function MapPage() {
       const pStrength = pActive ? Math.min(1, (1400 - pAge) / 500) : 0;
 
       /* dither dot field, parallaxed against the camera, parting
-         around the pointer and brightening gold near it */
+         around the pointer and brightening pink near it */
       const spacing = 44;
       const ox = ((-c.x * c.s * 0.35) % spacing + spacing) % spacing;
       const oy = ((-c.y * c.s * 0.35) % spacing + spacing) % spacing;
       const R = 185;
       for (let gx = ox - spacing; gx < r.width + spacing; gx += spacing) {
         for (let gy = oy - spacing; gy < r.height + spacing; gy += spacing) {
-          let x = gx, y = gy, a = 0.13, rad = 1.35, gold = 0;
+          let x = gx, y = gy, a = 0.13, rad = 1.35, pink = 0;
           if (pStrength > 0) {
             const dx = gx - b.pointer.x, dy = gy - b.pointer.y;
             const d = Math.hypot(dx, dy);
@@ -125,20 +125,20 @@ export default function MapPage() {
               const f = (1 - d / R) * pStrength;
               x += (dx / d) * f * 17;
               y += (dy / d) * f * 17;
-              a += f * 0.55; rad += f * 1.5; gold = f;
+              a += f * 0.55; rad += f * 1.5; pink = f;
             }
           }
           ctx.beginPath();
           ctx.arc(x, y, rad, 0, Math.PI * 2);
-          ctx.fillStyle = gold > 0.04
-            ? `rgba(245,185,22,${a})`
+          ctx.fillStyle = pink > 0.04
+            ? `rgba(255,105,180,${a})`
             : `rgba(150,200,220,${a})`;
           ctx.fill();
         }
       }
 
       /* strand pulses travelling the edges: white one way (human),
-         gold back (model) — his research, as traffic on the map */
+         pink back (model) — his research, as traffic on the map */
       const toScreen = (wx: number, wy: number) => [
         r.width / 2 + (wx - c.x) * c.s,
         r.height / 2 + (wy - c.y) * c.s,
@@ -154,18 +154,18 @@ export default function MapPage() {
       for (const p of b.pulses) {
         p.t += p.v;
         for (let k = 0; k < 5; k++) {
-          const tt = p.gold ? p.t - k * 0.012 : 1 - p.t + k * 0.012;
+          const tt = p.pink ? p.t - k * 0.012 : 1 - p.t + k * 0.012;
           if (tt < 0 || tt > 1) continue;
           const [wx, wy] = bez(p.e, tt);
           const [sx, sy] = toScreen(wx, wy);
           const fade = (1 - k / 5) * 0.9;
           ctx.beginPath();
           ctx.arc(sx, sy, k === 0 ? 3.4 : 2.4, 0, Math.PI * 2);
-          ctx.fillStyle = p.gold
-            ? `rgba(245,185,22,${fade})`
+          ctx.fillStyle = p.pink
+            ? `rgba(255,105,180,${fade})`
             : `rgba(244,239,230,${fade})`;
           ctx.shadowBlur = k === 0 ? 14 : 0;
-          ctx.shadowColor = p.gold ? "#f5b916" : "#f4efe6";
+          ctx.shadowColor = p.pink ? "#ff69b4" : "#f4efe6";
           ctx.fill();
           ctx.shadowBlur = 0;
         }
@@ -179,8 +179,8 @@ export default function MapPage() {
         const breathe = reduced.current ? 0 : Math.sin(now / 420) * 6;
         const rad = (n.w / 2 + 26) * c.s + breathe;
         const g = ctx.createRadialGradient(sx, sy, rad * 0.35, sx, sy, rad);
-        g.addColorStop(0, "rgba(245,185,22,0.12)");
-        g.addColorStop(1, "rgba(245,185,22,0)");
+        g.addColorStop(0, "rgba(255,105,180,0.12)");
+        g.addColorStop(1, "rgba(255,105,180,0)");
         ctx.beginPath();
         ctx.arc(sx, sy, rad, 0, Math.PI * 2);
         ctx.fillStyle = g;
@@ -197,12 +197,12 @@ export default function MapPage() {
     b.raf = requestAnimationFrame(draw);
   }, []);
 
-  const spawnPulse = useCallback((edge?: Edge, gold?: boolean) => {
+  const spawnPulse = useCallback((edge?: Edge, pink?: boolean) => {
     if (reduced.current) return;
     const e = edge || EDGES[Math.floor(Math.random() * (EDGES.length - LINKS.length))];
     bg.current.pulses.push({
       e, t: 0, v: 0.0045 + Math.random() * 0.003,
-      gold: gold ?? Math.random() > 0.5,
+      pink: pink ?? Math.random() > 0.5,
     });
     wakeBg();
   }, [wakeBg]);
@@ -561,12 +561,12 @@ export default function MapPage() {
               ))}
             </div>
             <div className="hero-links">
-              <GlassButton asChild size="lg">
+              <GlassButton asChild size="lg" tint={0.97}>
                 <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
               </GlassButton>
-              <GlassButton asChild size="lg"><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-              <GlassButton asChild size="lg"><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
-              <GlassButton asChild size="lg"><a href={EMAIL_HREF}>Email</a></GlassButton>
+              <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+              <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+              <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Email</a></GlassButton>
             </div>
           </div>
 
@@ -633,13 +633,13 @@ export default function MapPage() {
                 </button>
               ))}
               <a href="#index" className="nav-index">Index ↓</a>
-              <GlassButton asChild size="md" className="nav-resume">
+              <GlassButton asChild size="md" tint={0.97} className="nav-resume">
                 <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
               </GlassButton>
             </div>
             <GlassButton
               size="sm" material="tinted"
-              className="menu-btn bg-[#241243] text-white"
+              className="menu-btn bg-[#0a2a40] text-white"
               aria-expanded={menuOpen}
               aria-controls="map-menu"
               aria-label="Toggle navigation menu"
@@ -704,14 +704,14 @@ export default function MapPage() {
           <svg viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} preserveAspectRatio="none" aria-hidden="true">
             {ZONES.map((z) => (
               <rect key={z.id} x={z.frame.x} y={z.frame.y} width={z.frame.w} height={z.frame.h}
-                fill="none" stroke="rgba(167,120,255,.3)" strokeWidth="10" />
+                fill="none" stroke="rgba(135,206,250,.3)" strokeWidth="10" />
             ))}
             {NODES.map((n) => (
               <circle key={n.id} cx={n.x} cy={n.y} r="46"
-                fill={n.plate ? "#f5b916" : n.zone === "research" ? "#f4efe6" : "#a678ff"} opacity=".85" />
+                fill={n.plate ? "#ff69b4" : n.zone === "research" ? "#f4efe6" : "#87cefa"} opacity=".85" />
             ))}
             <circle cx={CENTRE.x} cy={CENTRE.y} r="70" fill="none" stroke="#f4efe6" strokeWidth="16" opacity=".8" />
-            <rect ref={mmRectRef} fill="rgba(245,185,22,.10)" stroke="#f5b916" strokeWidth="14" />
+            <rect ref={mmRectRef} fill="rgba(255,105,180,.10)" stroke="#ff69b4" strokeWidth="14" />
           </svg>
       </button>
       <div className="map-dock">
@@ -745,7 +745,7 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="md" material="tinted" className="bg-[#f5b916] font-semibold text-[#241a02]">
+                  <GlassButton asChild size="md" material="tinted" className="bg-[#ff69b4] font-semibold text-[#2b0a1c]">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>
