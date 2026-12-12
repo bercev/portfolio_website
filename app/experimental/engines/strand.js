@@ -35,9 +35,14 @@
        is left-aligned, so its A is right of viewport centre). */
     var narrow = innerWidth <= 640;
     var short = innerHeight <= 500;
+    /* Very narrow (320px / 200% zoom): the hero stack fills the whole
+       viewport, so the 35% orb centre landed on the two-line role text
+       and its rings crossed the thesis; lift/shrink it into the name.
+       Same at the close, where the orb sat on the BERAT. dot. */
+    var tiny = innerWidth <= 340;
     var heroX = narrow ? 63 : 50;
-    var heroY = short ? 32 : narrow ? 35 : 42, heroS = short ? 0.6 : narrow ? 0.5 : 1.0;
-    var closeX = narrow ? 78 : 76, closeY = narrow ? 20 : 40, closeS = narrow ? 0.55 : 0.8;
+    var heroY = short ? 32 : tiny ? 29 : narrow ? 35 : 42, heroS = short ? 0.6 : tiny ? 0.42 : narrow ? 0.5 : 1.0;
+    var closeX = narrow ? 78 : 76, closeY = tiny ? 15 : narrow ? 20 : 40, closeS = tiny ? 0.42 : narrow ? 0.55 : 0.8;
     return [
       [0, heroX, heroY, heroS, 1, 0, 0],
       [hero.top + hero.h - vh, heroX, heroY, heroS * 1.3, 0.6, 0.35, 0],
