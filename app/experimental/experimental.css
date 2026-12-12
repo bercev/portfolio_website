@@ -20,23 +20,14 @@ nav .links{display:flex;gap:28px;align-items:center}
 nav .links a{color:var(--body);font-size:15px}
 nav .links a:hover{color:var(--ink)}
 h2{font-size:clamp(30px,4.4vw,44px);color:var(--ink);font-weight:800;letter-spacing:-.025em;line-height:1.1}
-.kicker{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:16px}
 .scene{position:relative}
 .stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
 /* ===== DITHER (identity texture — seams, dissolve, halftone) ===== */
 #ditherField{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-#gpuHero{position:fixed;left:50%;top:42%;pointer-events:none;width:min(600px,94vw);aspect-ratio:1;height:auto;z-index:0;display:block;transform:translate(-50%,-50%);transform-origin:50% 50%;will-change:transform,opacity;filter:hue-rotate(185deg) saturate(1.18) brightness(1.06);-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 71%);mask-image:radial-gradient(circle,#000 52%,transparent 71%)}
-#gpuLava{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
-#gpuTunnel{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
-#tunnelText{position:relative;z-index:1;text-align:center;padding:0 24px;will-change:transform,opacity}
-#tunnelText .tnum{font-weight:800;font-size:clamp(96px,17vw,200px);letter-spacing:-0.04em;line-height:.95}
-#tunnelText p{margin:14px auto 0;max-width:520px;font-size:18px;color:#c7d5e8}
-#gpuFlow{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none;opacity:0;filter:saturate(1.15) brightness(1.06)}
 #gpuStrand{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
 body.strand-grabbing{user-select:none;-webkit-user-select:none}
 #proj .wrap,#proj .h-wrap{position:relative;z-index:1}
 #close .wrap{position:relative;z-index:1}
-#gpuHolo{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block;border-radius:inherit}
 #heroZoom{position:relative;z-index:2}
 .pub-card{overflow:hidden}
 .dissolve{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:3}
@@ -61,7 +52,6 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 .fline:last-child{margin-bottom:0}
 .fline em{font-style:normal;font-weight:800;color:var(--accent)}
 .fline.small{font-size:17.5px;line-height:1.6;color:var(--body);max-width:640px;font-weight:500;letter-spacing:0}
-#aboutHead{margin-bottom:7vh}
 /* ===== PUBLICATIONS — diagonal stack ===== */
 #pubs{}
 .pub-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(880px,92vw);border-radius:20px;padding:38px 42px;will-change:transform,filter}
@@ -103,7 +93,6 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 .h-panel .ghost{position:absolute;bottom:8px;right:16px;font-size:96px;font-weight:800;letter-spacing:-.02em;color:rgba(160,210,255,.045);line-height:1;pointer-events:none;text-transform:uppercase}
 .h-prog{height:3px;background:#16233a;border-radius:2px;margin-top:22px;max-width:var(--max)}
 .h-prog div{height:100%;width:0;background:var(--accent);border-radius:2px}
-.h-panel .idx{font-size:15px;font-weight:800;color:#2b4a6b;font-family:var(--mono)}
 .h-panel h3{font-size:clamp(26px,3.6vw,38px);color:var(--ink);font-weight:800;letter-spacing:-.02em;margin-top:10px}
 .h-panel .framing{color:var(--accent);font-weight:600;font-size:17.5px;margin-top:2px}
 .h-panel p{margin-top:12px;font-size:16px;max-width:480px}
@@ -112,7 +101,6 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 .h-panel.end{display:flex;align-items:center;justify-content:flex-start}
 /* ===== STATS — grow from center + count ===== */
 #stats{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:64px 0;overflow:hidden}
-#gpuFractal{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.5;pointer-events:none;transform:scale(1.5);filter:brightness(.9) sepia(.55) hue-rotate(165deg) saturate(2.2)}
 #stats .wrap{position:relative;z-index:1}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
 .stat{transform:scale(.55);transition:transform .8s cubic-bezier(.2,.8,.25,1)}
@@ -185,12 +173,6 @@ header nav{max-width:none;height:56px;padding:0 10px 0 22px}
 .h-panel{border-radius:20px;padding:30px 30px 34px;margin-right:26px}
 .stat{border-radius:16px;padding:20px 18px}
 .sk-col{border-radius:20px;padding:26px 26px 20px}
-.tag{background:
-    radial-gradient(120px circle at var(--mx,50%) var(--my,-30%), rgba(255,255,255,.16), rgba(255,255,255,0) 62%),
-    linear-gradient(rgba(20,34,54,.42), rgba(12,20,34,.42)) padding-box,
-    linear-gradient(135deg, rgba(0,229,255,.35), rgba(255,255,255,.05) 40%, rgba(150,110,255,.28)) border-box;
-  border:1px solid transparent;border-radius:999px;padding:3px 11px;
-  backdrop-filter: blur(5px) saturate(1.4); -webkit-backdrop-filter: blur(5px) saturate(1.4)}
 
 /* ===== UX pass (swarm fixes): task layer, legibility floors, mobile ===== */
 main > section{position:relative;z-index:1}
@@ -207,12 +189,10 @@ nav .links a.active{color:var(--ink);font-weight:600}
 .m-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;border-radius:16px;padding:10px;display:flex;flex-direction:column}
 .m-menu a{color:var(--body);font-size:16.5px;font-weight:600;padding:12px 14px;border-radius:10px}
 .m-menu a:hover,.m-menu a.active{color:var(--ink);background:rgba(0,200,255,.08)}
-.proof{margin-top:20px;font-family:var(--mono);font-size:13.5px;letter-spacing:.03em;color:var(--body);max-width:760px;line-height:1.7}
 .pub-card .authors{color:var(--body)}
 .pub-card p{max-width:640px}
 .tl-item p{max-width:640px}
 .pub-card .venue{font-size:13.5px;letter-spacing:.08em}
-.kicker{font-size:13.5px;letter-spacing:.1em}
 .pub-card .plinks{display:flex;gap:8px;align-items:center}
 .edu-sub{color:var(--muted);font-size:14.5px;margin-top:6px;max-width:640px}
 #proj .stage{padding-top:92px}
@@ -309,6 +289,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   [data-glass-host] h3,[data-glass-host] .num,[data-glass-host] li{color:var(--ink) !important}
   .tagchip{color:#075a7d !important}
   a{color:var(--accent) !important}
-  #heroZoom,#heroSub,#focusCol,#aboutHead{transform:none !important;opacity:1 !important;filter:none !important}
+  #heroZoom,#heroSub,#focusCol{transform:none !important;opacity:1 !important;filter:none !important}
   .pub-card,.h-panel,.stat,.sk-col,.edu-row,.tl-item{break-inside:avoid}
 }
