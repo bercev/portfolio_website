@@ -369,6 +369,27 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    progress fills take Highlight so they still read as progress. The
    particle name (#stage) stays: it is content, and its cyan reads on
    both light and dark forced palettes. */
+/* OS display preferences beyond reduced-motion/forced-colors: a visitor
+   who asked their OS for more contrast got the same muted greys as
+   everyone (--muted measures 6.7:1 on --bg — AA, not AAA), and reduced
+   transparency changed nothing on a page built from translucent glass
+   over a moving strand. Contrast: lift body/muted a step and firm up
+   hairlines. Transparency: an opaque face under each glass canvas (the
+   engine's translucent paint composites over it) and dim the decorative
+   strand/dither behind text. */
+@media (prefers-contrast: more){
+  :root{--body:#c9d8ec;--muted:#a9b8cc;--line:#33465f}
+  a:focus-visible,button:focus-visible{outline-width:3px}
+}
+@media (prefers-reduced-transparency: reduce){
+  /* The library injects [data-glass-host][data-glass-ready]
+     {background:transparent !important} once a surface is glass-ready;
+     the extra [class] outranks it (measured — a plain
+     [data-glass-host] !important rule lost and hosts stayed clear). */
+  [data-glass-host][class],[data-glass-host][data-glass-ready][class]{background-color:#101622 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  #gpuStrand{opacity:.3}
+  #ditherField{opacity:.4}
+}
 @media (forced-colors: active){
   [data-glass-host] > canvas,#gpuStrand,#ditherField{display:none !important}
   [data-glass-host],[data-glass-host][data-glass-ready]{background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;box-shadow:none !important;backdrop-filter:none !important}
