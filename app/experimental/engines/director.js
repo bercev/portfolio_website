@@ -217,21 +217,29 @@
   var projEl = $('#proj'), hTrack = $('#hTrack');
   var closeEl = $('#close'), closeInner = $('#closeInner');
   var expEl = $('#exp'), expZoom = $('#expZoom');
+  var dissolveEl = $('#dissolve1'), tlEl = $('#tl'), tlFillEl = $('#tlFill'), hProgFillEl = $('#hProgFill');
 
-  var spyEls = null;
+  var spyEls = null, spyLinks = null, spyCur = undefined, progEl = null;
   function updateChrome(vh){
     var doc = document.documentElement;
     var maxS = Math.max(1, doc.scrollHeight - vh);
-    var prog = $('#scrollProg');
-    if (prog) prog.style.transform = 'scaleX(' + clamp(window.scrollY / maxS, 0, 1) + ')';
+    if (!progEl) progEl = $('#scrollProg');
+    if (progEl) progEl.style.transform = 'scaleX(' + clamp(window.scrollY / maxS, 0, 1) + ')';
     if (!spyEls) spyEls = { about: aboutEl, pubs: pubsEl, exp: expEl, proj: projEl, skills: $('#skills'), edu: $('#edu') };
     var cur = null, y = window.scrollY + vh * 0.45;
     ['about', 'pubs', 'exp', 'proj', 'skills', 'edu'].forEach(function(id){
       var el = spyEls[id]; if (el && el.offsetTop <= y) cur = id;
     });
-    $$('header nav a, .m-menu a').forEach(function(a){
-      a.classList.toggle('active', !!cur && a.getAttribute('href') === '#' + cur);
-    });
+    /* Nav links are static markup: query once, and only touch classes
+       when the current section actually changes (was: a querySelectorAll
+       plus ~13 class toggles on every scroll frame). */
+    if (cur !== spyCur){
+      spyCur = cur;
+      if (!spyLinks) spyLinks = $$('header nav a, .m-menu a');
+      spyLinks.forEach(function(a){
+        a.classList.toggle('active', !!cur && a.getAttribute('href') === '#' + cur);
+      });
+    }
   }
   function onScroll(){
     var vh = window.innerHeight;
@@ -247,7 +255,7 @@
         card1.style.transform = 'translate(calc(-50% - 4vw), calc(-50% - 3.5vh)) scale(0.93)';
         card1.style.filter = 'none';
         card2.style.transform = 'translate(-50%, -50%)';
-        var dv0 = $('#dissolve1'); if (dv0) dv0.style.opacity = 0;
+        if (dissolveEl) dissolveEl.style.opacity = 0;
         pubHead.style.opacity = 1; pubHead.style.transform = 'none';
       }
       expZoom.style.transform = 'none'; expZoom.style.filter = 'none';
@@ -293,7 +301,7 @@
       card1.style.transform = 'translate(calc(-50% - ' + (e * 4) + 'vw), calc(-50% - ' + (e * 3.5) + 'vh)) scale(' + (1 - e * 0.07) + ')';
       card1.style.filter = 'brightness(' + (1 - e * 0.5) + ')';
       card2.style.transform = 'translate(calc(-50% + ' + ((1 - e) * 30) + 'vw), calc(-50% + ' + ((1 - e) * 34) + 'vh)) rotate(' + ((1 - e) * -5) + 'deg)';
-      var dv = $('#dissolve1'); if (dv) dv.style.opacity = e * 0.5;
+      if (dissolveEl) dissolveEl.style.opacity = e * 0.5;
       if (window.__gpuU) window.__gpuU.holo = e;
       pubHead.style.transform = 'translateX(' + (-(1 - clamp(pp / 0.3, 0, 1)) * 12) + 'vw)';
       pubHead.style.opacity = clamp(pp / 0.15, 0, 1) * (1 - clamp((pp - 0.55) / 0.2, 0, 1));
@@ -303,18 +311,17 @@
     var ep = clamp((vh * 0.92 - er.top) / Math.max(1, er.height * 0.95), 0, 1);
     expZoom.style.transform = 'scale(' + (1.14 - ep * 0.14) + ')';
     expZoom.style.filter = 'none';
-    var tl = $('#tl');
-    if (tl){
-      var tr = tl.getBoundingClientRect();
+    if (tlEl && tlFillEl){
+      var tr = tlEl.getBoundingClientRect();
       var fp = clamp((vh * 0.78 - tr.top) / Math.max(1, tr.height), 0, 1);
-      $('#tlFill').style.transform = 'scaleY(' + fp + ')';
+      tlFillEl.style.transform = 'scaleY(' + fp + ')';
     }
     /* 5 — PROJECTS — sideways (desktop; mobile swipes natively) */
     if (!MOBILE){
       var jp = sceneProgress(projEl);
       var max = Math.max(0, hTrack.scrollWidth - window.innerWidth * 0.94);
       hTrack.style.transform = 'translateX(' + (-jp * max) + 'px)';
-      var pf = $('#hProgFill'); if (pf) pf.style.width = (jp * 100) + '%';
+      if (hProgFillEl) hProgFillEl.style.width = (jp * 100) + '%';
     }
     /* 9 — CLOSING — starts large, settles OUT to fit */
     var cp = sceneProgress(closeEl);
