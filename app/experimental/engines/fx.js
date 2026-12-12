@@ -5,7 +5,9 @@
    #9 cylinder carousel — project panels bend around a tilted cylinder while travelling */
 (function () {
   var mqRM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-  var mqMOB = window.matchMedia && window.matchMedia('(max-width: 640px)');
+  /* Same static-stack condition as the CSS/director: narrow or short
+     (landscape phone) — pinch/bend belong to the pinned scenes only. */
+  var mqMOB = window.matchMedia && window.matchMedia('(max-width: 640px), (max-height: 500px)');
   /* Live, not load-time: rotating a phone or resizing across 640px used
      to leave pinch/bend stuck on in the mobile stack (or never start
      after rotating to landscape), because this returned early / never

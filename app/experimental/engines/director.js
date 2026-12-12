@@ -10,8 +10,14 @@
   var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
   var mqRM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   var RM = !!(mqRM && mqRM.matches);
-  var MOBILE = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
-  window.addEventListener('resize', function(){ MOBILE = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches); });
+  /* Static-stack layout, matching the CSS: narrow OR short viewports
+     (landscape phones) lay publications/projects out as a plain stack,
+     so the pinned-scene transforms must not run there either. Width
+     alone left the director scrubbing the stack in landscape — the
+     dissolve overlay sat at ~0.48 opacity over the first card. */
+  var mqStatic = window.matchMedia && window.matchMedia('(max-width: 640px), (max-height: 500px)');
+  var MOBILE = !!(mqStatic && mqStatic.matches);
+  window.addEventListener('resize', function(){ MOBILE = !!(mqStatic && mqStatic.matches); });
   /* ---------- dither (ordered Bayer) ---------- */
   var BAYER = [[0,32,8,40,2,34,10,42],[48,16,56,24,50,18,58,26],[12,44,4,36,14,46,6,38],[60,28,52,20,62,30,54,22],[3,35,11,43,1,33,9,41],[51,19,59,27,49,17,57,25],[15,47,7,39,13,45,5,37],[63,31,55,23,61,29,53,21]];
   function bayer(x, y){ return BAYER[y % 8][x % 8] / 64; }
@@ -287,6 +293,21 @@
   var closeEl = $('#close'), closeInner = $('#closeInner');
   var expEl = $('#exp'), expZoom = $('#expZoom');
   var dissolveEl = $('#dissolve1'), tlEl = $('#tl'), tlFillEl = $('#tlFill'), hProgFillEl = $('#hProgFill');
+  /* Entering the static stack (rotate/resize from a pinned layout)
+     must drop the scene styles the pinned layout wrote: CSS overrides
+     the card/track transforms there, but not card1's brightness filter
+     or the dissolve overlay, which stayed dimming/speckling the first
+     card. Once per entry; desktop writes re-arm it. */
+  var staticCleared = false;
+  function clearStaticScenes(){
+    if (staticCleared) return;
+    staticCleared = true;
+    card1.style.transform = ''; card1.style.filter = '';
+    card2.style.transform = ''; card2.style.filter = '';
+    if (dissolveEl) dissolveEl.style.opacity = '';
+    pubHead.style.opacity = ''; pubHead.style.transform = '';
+    hTrack.style.transform = '';
+  }
 
   /* Scene geometry cached on resize/font-load: onScroll used to read
      offsetTop/offsetHeight/scrollHeight/scrollWidth plus several
@@ -359,12 +380,13 @@
       focusCol.style.transform = 'none';
       flines.forEach(function(l){ l.style.opacity = 1; l.style.filter = 'none'; l.style.transform = 'none'; });
       if (!MOBILE){
+        staticCleared = false;
         card1.style.transform = 'translate(calc(-50% - 4vw), calc(-50% - 3.5vh)) scale(0.93)';
         card1.style.filter = 'none';
         card2.style.transform = 'translate(-50%, -50%)';
         if (dissolveEl) dissolveEl.style.opacity = 0;
         pubHead.style.opacity = 1; pubHead.style.transform = 'none';
-      }
+      } else clearStaticScenes();
       expZoom.style.transform = 'none'; expZoom.style.filter = 'none';
       if (!MOBILE) hTrack.style.transform = 'none';
       closeInner.style.transform = 'none'; closeInner.style.opacity = 1;
@@ -412,7 +434,9 @@
     }
     /* 3 — PUBLICATIONS — diagonal arrival + stack (desktop; mobile is a static list) */
     var pp = progress('pubs', vh);
+    if (MOBILE) clearStaticScenes();
     if (!MOBILE && changed('pubs', pp)){
+      staticCleared = false;
       var t = clamp((pp - 0.05) / 0.5, 0, 1);
       var e = 1 - Math.pow(1 - t, 2);
       card1.style.transform = 'translate(calc(-50% - ' + (e * 4) + 'vw), calc(-50% - ' + (e * 3.5) + 'vh)) scale(' + (1 - e * 0.07) + ')';
