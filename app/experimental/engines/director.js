@@ -236,7 +236,16 @@
     if (RM){ arrivalDone = true; if (window.scrollY === 0) heroZoomEl.style.transform = 'none'; return; }
     if (!zoomStart) zoomStart = ts;
     var t = clamp((ts - zoomStart) / 9000, 0, 1);
-    arrivalZoom = 1 + 0.04 * (1 - Math.pow(1 - t, 3));
+    /* Cap the zoom so the scaled hero keeps a real left inset: the
+       content column sits 24px from the edge below the 1080px max, so
+       a flat 1.04 about the centre pushed the role/CTA text to 4.5px
+       from the edge at 1024px wide (9.6px at 768) while every other
+       section keeps 24px. The cap only bites in the ~640-1150px band;
+       phones (short lever arm) and wide screens keep the full zoom. */
+    var vw = window.innerWidth;
+    var inset = Math.max(24, (vw - 1080) / 2 + 24);
+    var zoomCap = 1 + Math.max(0, inset - 16) / Math.max(1, vw / 2 - inset);
+    arrivalZoom = Math.min(1 + 0.04 * (1 - Math.pow(1 - t, 3)), zoomCap);
     /* Apply it, don't just record it: onScroll is the only other writer
        of the hero transform and it doesn't run at rest, so the arrival
        zoom never rendered — then landed as a 4% jump on first scroll.
