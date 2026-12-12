@@ -94,8 +94,15 @@
     for (var y = 0; y < h; y += gap) for (var x = 0; x < w; x += gap)
       if (data[(y*w + x)*4 + 3] > 128) targets.push([x, y]);
     parts = targets.map(function(t, i){
+      var ph = Math.random() * 6.283;
       return { hx:t[0], hy:t[1], x:Math.random()*w, y:Math.random()*h, vx:0, vy:0,
-        c:(i % 5 === 0) ? '#00c8ff' : '#e9f4ff', s:(i % 7 === 0) ? 2.1 : 1.5, k:0.02 + Math.random() * 0.012, ph:Math.random() * 6.283 };
+        c:(i % 5 === 0) ? '#00c8ff' : '#e9f4ff', s:(i % 7 === 0) ? 2.1 : 1.5, k:0.02 + Math.random() * 0.012, ph:ph,
+        /* Drift trig precomputed per particle: the tick used to call
+           sin+cos for every particle in every physics substep
+           (~15.6k trig calls/frame at desktop size, up to 8x that on
+           janky frames). Angle-addition with these four constants
+           reduces it to four trig calls per frame. */
+        ps:Math.sin(ph), pc:Math.cos(ph), qs:Math.sin(ph * 1.7), qc:Math.cos(ph * 1.7), dvx:0, dvy:0 };
     });
   }
   var pmx = -9999, pmy = -9999;
@@ -146,6 +153,14 @@
     var abx = mouse.x - pmx, aby = mouse.y - pmy;
     var abDen = abx * abx + aby * aby || 1;
     var chargeCl = charge ? Math.min(1, (nowMs - charge.t0) / 900) : 0;
+    /* Ambient drift is a pure function of (T, phase) — compute it once
+       per frame via angle-addition, not per particle per substep. */
+    var s13 = Math.sin(T * 1.3), c13 = Math.cos(T * 1.3), s11 = Math.sin(T * 1.1), c11 = Math.cos(T * 1.1);
+    for (var di = 0; di < parts.length; di++){
+      var dp = parts[di];
+      dp.dvx = (s13 * dp.pc + c13 * dp.ps) * 0.006;
+      dp.dvy = (c11 * dp.qc - s11 * dp.qs) * 0.006;
+    }
     for (var sub = 0; sub < subN; sub++){
     for (var i = 0; i < parts.length; i++){
       var p = parts[i];
@@ -179,15 +194,15 @@
         p.vx += (-gy / gd) * gf + (gx / gd) * gf * 0.35;
         p.vy += (gx / gd) * gf + (gy / gd) * gf * 0.35;
       }
-      p.vx += Math.sin(T * 1.3 + p.ph) * 0.006;
-      p.vy += Math.cos(T * 1.1 + p.ph * 1.7) * 0.006;
+      p.vx += p.dvx;
+      p.vy += p.dvy;
       var hdx = p.hx - p.x, hdy = p.hy - p.y, hd = Math.sqrt(hdx * hdx + hdy * hdy);
       var kk = p.k * (1 + Math.min(2.0, hd / 120));
       p.vx += hdx * kk; p.vy += hdy * kk;
       var damp = hd > 120 ? 0.84 : 0.87;
       p.vx *= damp; p.vy *= damp;
-      var pv = Math.hypot(p.vx, p.vy);
-      if (pv > 26){ p.vx *= 26 / pv; p.vy *= 26 / pv; }
+      var pv2 = p.vx * p.vx + p.vy * p.vy;
+      if (pv2 > 676){ var pv = Math.sqrt(pv2); p.vx *= 26 / pv; p.vy *= 26 / pv; }
       p.x += p.vx; p.y += p.vy;
     }
     }
