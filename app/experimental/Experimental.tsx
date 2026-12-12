@@ -104,7 +104,7 @@ function Publications() {
       <div className="authors">Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang</div>
       <p>How AI agents can improve at the skills people ask for, without heavy task supervision — by breaking skills down into subskills and optimizing those.</p>
       <div className="plinks"><GlassButton asChild size="md"><a href="https://openreview.net/forum?id=nZYF0aPAMP" target="_blank" rel="noreferrer">Paper</a></GlassButton><BibButton bib={BIB_SKILL} /></div>
-      <div className="dissolve" id="dissolve1"></div>
+      <div className="dissolve" id="dissolve1" aria-hidden="true"></div>
     </GlassCard>
     <GlassCard live tint={0.97} blur={5} className="pub-card c2" id="card2">
       <span className="venue">arXiv — February 2026</span>
@@ -192,9 +192,11 @@ function Projects() {
       <div className="h-prog"><div id="hProgFill"></div></div>
     </div>
     <div className="h-wrap">
+      {/* Ghost words are decorative duplicates of each panel's h3 —
+          aria-hidden so screen readers don't announce "Vitae Vitae". */}
       <div className="h-track" id="hTrack">
         <GlassCard live className="h-panel">
-          <span className="ghost">Vitae</span>
+          <span className="ghost" aria-hidden="true">Vitae</span>
           <h3>Vitae</h3>
           <div className="framing">Version control for resumes</div>
           <p>Git-style version control for resumes, built with a team of five: branch a version for each application, diff changes, and merge the best parts back. Gemini-powered tailoring and bullet refinement, PostgreSQL on Neon, Clerk auth.</p>
@@ -202,7 +204,7 @@ function Projects() {
           <div className="when">JAN – JUN 2026</div>
         </GlassCard>
         <GlassCard live className="h-panel">
-          <span className="ghost">Retention</span>
+          <span className="ghost" aria-hidden="true">Retention</span>
           <h3>Retention</h3>
           <div className="framing">An iOS app that gives your attention back</div>
           <p>A productivity app with study tools, configurable screen-time limits, and app blocking — custom Swift native modules bridging Apple&apos;s FamilyControls, DeviceActivity, and ManagedSettings frameworks, plus Gemini-powered study features.</p>
@@ -210,7 +212,7 @@ function Projects() {
           <div className="when">JUN 2025 – JAN 2026</div>
         </GlassCard>
         <GlassCard live className="h-panel">
-          <span className="ghost">Bot</span>
+          <span className="ghost" aria-hidden="true">Bot</span>
           <h3>AI Discord Chatbot</h3>
           <div className="framing">A Llama 3 chatbot for Discord communities</div>
           <p>A Llama 3 assistant for a Discord community of 50+ members: a multi-agent RAG system with self-correction, retrieving over the server&apos;s indexed message history.</p>
