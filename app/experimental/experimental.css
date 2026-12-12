@@ -18,6 +18,10 @@ nav{display:flex;align-items:center;justify-content:space-between;height:62px;ma
 nav .brand{font-weight:800;color:var(--ink);font-size:16.5px}
 nav .links{display:flex;gap:28px;align-items:center}
 nav .links a{color:var(--body);font-size:15px}
+/* The nav Resume is a glass button, not a text link — the rule above was
+   dimming its label to body grey, reading as disabled next to the other
+   glass buttons' white labels. */
+nav .links a.nav-resume{color:var(--ink)}
 nav .links a:hover{color:var(--ink)}
 h2{font-size:clamp(30px,4.4vw,44px);color:var(--ink);font-weight:800;letter-spacing:-.025em;line-height:1.1}
 .scene{position:relative}
