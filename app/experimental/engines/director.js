@@ -1,6 +1,10 @@
 /* Scroll director + BERAT particle-name engine (wake physics, hold-to-charge blast). */
 
 (function(){
+  /* Scroll-progress hub the particle tick reads (hero dive progress).
+     Was defined by the retired vgpu shader layer; the director is its
+     only writer and reader now. */
+  window.__gpuU = window.__gpuU || { hero: 0, close: 0, holo: 0 };
   var $ = function(s, c){ return (c||document).querySelector(s); };
   var $$ = function(s, c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); };
   var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };

@@ -13,8 +13,6 @@ export default function Engines() {
     w.__xpBooted = true;
     (async () => {
       await import("./engines/director.js");
-      await import("./engines/gpu-layer.js");
-      await import("./engines/gpu-assets.js");
       await import("./engines/fx.js");
       await import("./engines/strand.js");
     })();
