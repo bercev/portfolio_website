@@ -25,9 +25,13 @@
     /* Narrow screens: the desktop orb (centre 42%, radius ~105px tall)
        lands on the hero role line, cyan particles over cyan text. Lift
        and shrink it into the name stage; same for the closing orb, which
-       would sit on the full-width BERAT. block. */
+       would sit on the full-width BERAT. block. Short landscape screens
+       (844x390) have the same problem worse: 42% of 390px puts the orb
+       centre on the role line with rings crossing it, so lift/shrink
+       further into the 34dvh name stage. */
     var narrow = innerWidth <= 640;
-    var heroY = narrow ? 35 : 42, heroS = narrow ? 0.72 : 1.0;
+    var short = innerHeight <= 500;
+    var heroY = short ? 32 : narrow ? 35 : 42, heroS = short ? 0.6 : narrow ? 0.72 : 1.0;
     var closeX = narrow ? 78 : 76, closeY = narrow ? 20 : 40, closeS = narrow ? 0.55 : 0.8;
     return [
       [0, 50, heroY, heroS, 1, 0, 0],
