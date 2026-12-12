@@ -77,7 +77,10 @@
     canvas.width = w; canvas.height = h; W = w; H = h;
     var off = document.createElement('canvas'); off.width = w; off.height = h;
     var o = off.getContext('2d');
-    var fs = Math.min(w * 0.235, 245);
+    /* Cap by height too: landscape phones get a 34dvh stage, and the
+       width-only size drew letters taller than the canvas, clipping
+       their tops behind the nav. */
+    var fs = Math.min(w * 0.235, 245, h * 1.15);
     o.fillStyle = '#fff'; o.font = '800 ' + fs + 'px "Bricolage Grotesque", Arial, sans-serif';
     o.textAlign = 'left'; o.textBaseline = 'middle';
     var leftPad = Math.max(24, (w - 1080) / 2 + 24);
