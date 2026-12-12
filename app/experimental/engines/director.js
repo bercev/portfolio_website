@@ -390,9 +390,10 @@
   measureGeo();
   onScroll();
 
-  /* timeline items: alternating slide-in */
+  /* timeline items: alternating slide-in (skipped under reduced
+     motion — items just light up in place) */
   var items = $$('.tl-item');
-  items.forEach(function(it, i){
+  if (!RM) items.forEach(function(it, i){
     it.style.transform = 'translateX(' + (i % 2 ? 30 : -30) + 'px)';
     it.style.transition = 'transform .65s cubic-bezier(.2,.7,.2,1)';
   });
@@ -411,6 +412,9 @@
     var target = parseFloat(el.getAttribute('data-count'));
     var dec = parseInt(el.getAttribute('data-decimals') || '0', 10);
     var pre = el.getAttribute('data-prefix') || '', suf = el.getAttribute('data-suffix') || '';
+    /* Reduced motion: the server HTML already carries the final
+       value; don't rewind it to 0 and animate back up. */
+    if (RM){ el.innerHTML = pre + target.toFixed(dec) + '<i>' + suf + '</i>'; return; }
     var t0 = null;
     function step(ts){
       if (!t0) t0 = ts;
