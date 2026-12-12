@@ -30,15 +30,17 @@
        centre on the role line with rings crossing it, so lift/shrink
        further into the 34dvh name stage. At 360px wide the name spans
        ~260px, so the old 0.72 orb (184px across, centred) covered most
-       of BERAT and only B/T read; 0.5 keeps the rings inside the R/A
-       the way the desktop orb sits inside the A. */
+       of BERAT and only B/T read; 0.5 at 63% across keeps the rings
+       on the A the way the desktop orb sits inside it (the narrow name
+       is left-aligned, so its A is right of viewport centre). */
     var narrow = innerWidth <= 640;
     var short = innerHeight <= 500;
+    var heroX = narrow ? 63 : 50;
     var heroY = short ? 32 : narrow ? 35 : 42, heroS = short ? 0.6 : narrow ? 0.5 : 1.0;
     var closeX = narrow ? 78 : 76, closeY = narrow ? 20 : 40, closeS = narrow ? 0.55 : 0.8;
     return [
-      [0, 50, heroY, heroS, 1, 0, 0],
-      [hero.top + hero.h - vh, 50, heroY, heroS * 1.3, 0.6, 0.35, 0],
+      [0, heroX, heroY, heroS, 1, 0, 0],
+      [hero.top + hero.h - vh, heroX, heroY, heroS * 1.3, 0.6, 0.35, 0],
       [about.top + about.h * 0.45, 74, 24, 0.55, 0.55, 1, 0],
       [pubs.top + pubs.h * 0.5, 83, 30, 1.05, 0.6, 1, 1],
       [exp.top - vh * 0.25, 88, 30, 1.05, 0, 1, 1],
