@@ -12,6 +12,7 @@ const RESUME_HREF = "/assets/documents/resume.pdf";
 export function BibButton({ bib }: { bib: string }) {
   const [label, setLabel] = useState("BibTeX");
   return (
+    <>
     <GlassButton
       size="md"
       onClick={async () => {
@@ -37,6 +38,9 @@ export function BibButton({ bib }: { bib: string }) {
     >
       {label}
     </GlassButton>
+    {/* The label swap is visual only; announce the result too. */}
+    <span className="sr" role="status">{label === "BibTeX" ? "" : label === "Copied" ? "BibTeX copied to clipboard" : "Copy failed"}</span>
+    </>
   );
 }
 
@@ -130,7 +134,10 @@ export function SceneFocus() {
         }
       }
       // Next frame, so the browser's own instant focus-reveal can't cancel it.
-      if (y !== null) requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "smooth" }));
+      // Explicit "smooth" would override the reduced-motion CSS, so
+      // honour the preference here too: jump straight to the scene.
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      if (y !== null) requestAnimationFrame(() => window.scrollTo({ top: y, behavior }));
     };
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
