@@ -34,7 +34,7 @@ export interface MapNode {
   w: number;
   tier: 1 | 2; /* 1 = papers + current role, drawn larger */
   now?: boolean;
-  plate?: boolean; /* full-gold Index plate treatment */
+  plate?: boolean; /* full-pink Index plate treatment */
   meta: string[]; /* node card sub-lines (HTML) */
   authors?: string; /* papers: full author list (HTML, Berat bold) */
   body: string[]; /* panel bullets (HTML) */
@@ -64,7 +64,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: "education", num: "04", label: "Education", count: "2",
-    frame: { x: 1440, y: 110, w: 470, h: 790 },
+    frame: { x: 1440, y: 110, w: 470, h: 660 },
     cam: { x: 1630, y: 470, s: 0.8, sm: 0.62 },
   },
   {
@@ -230,7 +230,7 @@ export const NODES: MapNode[] = [
   {
     id: "skills", zone: "education", idx: "04.2", kind: "Skills",
     when: "The toolkit", title: "Toolbox",
-    x: 1720, y: 720, w: 340, tier: 2,
+    x: 1700, y: 555, w: 320, tier: 2,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
