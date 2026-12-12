@@ -115,23 +115,29 @@ body.strand-grabbing{user-select:none;-webkit-user-select:none}
 #stats{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:64px 0;overflow:hidden}
 #stats .wrap{position:relative;z-index:1}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
-.stat{transform:scale(.55);transition:transform .8s cubic-bezier(.2,.8,.25,1)}
+/* Labels bottom-align across the row: label lengths differ (one line
+   for GPA, three for tweets), so top-aligned labels left the short
+   cards with a ragged empty bottom. */
+.stat{display:flex;flex-direction:column;transform:scale(.55);transition:transform .8s cubic-bezier(.2,.8,.25,1)}
 .stats-grid.in .stat{transform:scale(1)}
 .stats-grid.in .stat:nth-child(2){transition-delay:.1s}
 .stats-grid.in .stat:nth-child(3){transition-delay:.2s}
 .stats-grid.in .stat:nth-child(4){transition-delay:.3s}
 .stat .num{font-size:clamp(38px,5.4vw,62px);font-weight:800;color:var(--ink);letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .stat .num i{font-style:normal;color:var(--accent)}
-.stat .lbl{margin-top:8px;font-size:14.5px;color:var(--muted)}
+.stat .lbl{margin-top:auto;padding-top:8px;font-size:14.5px;color:var(--muted)}
 /* ===== SKILLS — diagonal cascade + tilted marquee ===== */
 #skills{padding:110px 0 0;overflow:hidden}
 .skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:44px}
-.sk-col{transform:translate(38px,52px);transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+/* Lists spread to the column height so the three columns share a
+   bottom baseline (AI / Research has five items, the others six —
+   top-aligned, its card ended in empty glass). */
+.sk-col{display:flex;flex-direction:column;transform:translate(38px,52px);transition:transform .7s cubic-bezier(.2,.7,.2,1)}
 .skills-grid.in .sk-col{transform:none}
 .skills-grid.in .sk-col:nth-child(2){transition-delay:.14s}
 .skills-grid.in .sk-col:nth-child(3){transition-delay:.28s}
 .sk-col h3{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);margin-bottom:12px;font-family:var(--mono)}
-.sk-col ul{list-style:none}
+.sk-col ul{list-style:none;flex:1;display:flex;flex-direction:column;justify-content:space-between}
 .sk-col li{font-size:19px;font-weight:600;color:var(--ink);padding:4px 0;letter-spacing:-.01em}
 /* ===== EDUCATION ===== */
 #edu{padding:56px 0 100px}
