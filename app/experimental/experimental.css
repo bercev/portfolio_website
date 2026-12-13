@@ -144,7 +144,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   font-family:var(--sans);color:var(--body);
   background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 30px;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  transition:border-color .25s,background .25s,box-shadow .25s,opacity .35s;
+  transition:border-color .25s,background .25s,box-shadow .25s,opacity .35s,filter .35s;
   box-shadow:0 18px 50px rgba(0,0,0,.45)}
 .node:hover,.node:focus-visible{border-color:rgba(255,107,1,.8);background:var(--card-hi);
   box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,107,1,.3),0 0 44px rgba(255,107,1,.28)}
@@ -166,7 +166,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   transition:opacity .4s ease,max-height .4s ease,margin-top .4s ease}
 .node .chips span{font-family:var(--mono);font-size:17px;color:#e0c9a8;border:1px solid var(--line);
   border-radius:999px;padding:6px 14px;background:rgba(255,107,1,.16)}
-.node.dim{opacity:.32}
+/* Dim by desaturating, not just fading: opacity alone turned the lime
+   plate olive against the warm background and kept spending the loud
+   color on a background node. Desaturated + darkened, dimmed nodes go
+   warm grey and the selected node owns the lime. */
+.node.dim{opacity:.5;filter:saturate(.25) brightness(.62)}
 /* @GrokSet: the Index full-lime plate, as a node */
 .node.plate{background:linear-gradient(160deg,#dfff4d,#ccff00 72%);border-color:rgba(204,255,0,.95);color:var(--loud-ink)}
 .node.plate:hover,.node.plate:focus-visible{background:linear-gradient(160deg,#ecff99,#dfff4d 72%)}

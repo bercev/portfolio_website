@@ -786,10 +786,10 @@ export default function MapPage() {
             )}
             <div className="pnav">
               <button type="button" onClick={() => prevNode && select(prevNode.id)}>
-                ‹ {prevNode?.idx} {prevNode?.title.split(' ')[0]}
+                ‹ {prevNode?.idx} {prevNode?.title}
               </button>
               <button type="button" onClick={() => nextNode && select(nextNode.id)}>
-                {nextNode?.idx} {nextNode?.title.split(' ')[0]} ›
+                {nextNode?.idx} {nextNode?.title} ›
               </button>
             </div>
           </GlassCard>
