@@ -365,7 +365,15 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .pclose:hover{color:#fff;border-color:var(--accent)}
 
 /* ================= INDEX ================= */
-#index{position:relative;z-index:1;background:var(--bg);border-top:1px solid var(--line2);scroll-margin-top:0}
+/* The Index carries the map's dot field at reading strength — same
+   44px grid as the canvas, alpha halved so prose sits on it quietly —
+   plus the map's centre glow spilling over the seam, so scrolling down
+   doesn't drop out of the map's world into flat black. */
+#index{position:relative;z-index:1;border-top:1px solid var(--line2);scroll-margin-top:0;
+  background:
+    radial-gradient(1100px 520px at 50% 0,rgba(207,201,187,.10),transparent 65%) no-repeat,
+    radial-gradient(circle,rgba(220,214,200,.07) 1.35px,transparent 1.45px) 0 0/44px 44px,
+    var(--bg)}
 .idx-wrap{max-width:1180px;margin:0 auto;padding:0 28px 40px}
 .idx-cover{display:grid;grid-template-columns:1fr 384px;gap:52px;padding-top:34px;align-items:start}
 /* grid items default to min-content width: the ASCII figure's unbreakable
@@ -610,7 +618,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
     --line:#ccc;--line2:#999;--card:#fff;--card-hi:#fff}
   body{background:#fff;color:var(--body)}
   .mapsec,.skip{display:none !important}
-  #index{border-top:0}
+  #index{border-top:0;background:#fff}
   .idx-name span{color:var(--ink);-webkit-text-stroke:0}
   .idx-ghost{display:none}
   .idx-entry.plate{background:#fff;color:var(--body);border:1px solid #999}
