@@ -119,7 +119,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .hero-stats b{display:block;font-size:42px;font-weight:800;color:var(--ink);line-height:1.1}
 .hero-stats small{font-family:var(--mono);font-size:16.5px;letter-spacing:.04em;color:var(--dim);text-transform:uppercase;line-height:1.4;display:block;margin-top:4px}
 .hero-links{margin-top:26px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
-.hero-links a{font-size:24px;padding:16px 34px}
+.hero-links a{font-size:24px;padding:16px 34px;--glass-tint:#0a2a40}
+.map-nav .nav-resume{--glass-tint:#0a2a40}
 
 /* nodes */
 .node{position:absolute;transform:translate(-50%,-50%);z-index:2;text-align:left;cursor:pointer;
