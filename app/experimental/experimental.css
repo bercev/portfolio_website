@@ -175,6 +175,16 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    color on a background node. Desaturated + darkened, dimmed nodes go
    warm grey and the selected node owns the lime. */
 .node.dim{opacity:.5;filter:saturate(.25) brightness(.62)}
+/* Hover is transient exploration, not selection: the full panel-open
+   dim turned the whole map to murk (plate olive, every other title
+   illegible) and flickered as the pointer crossed cards. Hover-only
+   dim just steps neighbours back; the strong dim is for the open
+   panel, where the selected node owns the lime. Strands match. */
+.node.dim-soft{opacity:.78;filter:saturate(.55) brightness(.88)}
+.mapsec.hovering .strands.focus .strand{opacity:.38}
+.mapsec.hovering .strands.focus .strand.lit{opacity:1}
+.mapsec.far.hovering .strands.focus .strand{opacity:.3}
+.mapsec.far.hovering .strands.focus .strand.lit{opacity:1}
 /* @GrokSet: the Index full-lime plate, as a node */
 .node.plate{background:linear-gradient(160deg,#dfff4d,#ccff00 72%);border-color:rgba(204,255,0,.95);color:var(--loud-ink)}
 .node.plate:hover,.node.plate:focus-visible{background:linear-gradient(160deg,#ecff99,#dfff4d 72%)}

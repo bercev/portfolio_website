@@ -553,7 +553,7 @@ export default function MapPage() {
   return (
     <section
       ref={secRef}
-      className={`mapsec${mounted ? " mounted" : ""}${selected ? " panel-open" : ""}`}
+      className={`mapsec${mounted ? " mounted" : ""}${selected ? " panel-open" : ""}${hover && !selected ? " hovering" : ""}`}
       id="map"
       aria-label="Map of Berat Ercevik's papers, roles, and projects"
     >
@@ -631,7 +631,7 @@ export default function MapPage() {
             <button
               key={n.id}
               type="button"
-              className={`node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${dimNodes && !dimNodes.has(n.id) ? " dim" : ""}`}
+              className={`node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
               style={{ left: n.x, top: n.y, width: n.w }}
               aria-label={`${n.title} — ${n.kind}, ${n.when}`}
               aria-pressed={selected === n.id}
