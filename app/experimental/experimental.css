@@ -269,7 +269,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel.open{opacity:1;transform:none;pointer-events:auto}
 .map-panel .panel-card[class]{background-color:rgba(26,17,10,.97) !important}
 .panel-card{border-radius:22px;padding:30px 30px 24px;max-height:calc(100dvh - 112px);overflow:auto}
-.map-panel .pk{padding-right:46px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.map-panel .pk{padding-right:40px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .map-panel .pk b{color:var(--ink)}
 .map-panel h2{font-size:35px;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
 .map-panel .pauthors{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.6}
