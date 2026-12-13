@@ -349,7 +349,14 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .ptags span{font-family:var(--mono);font-size:12px;color:#d8d2c2;border:1px solid var(--line);
   border-radius:999px;padding:6px 12px;background:rgba(207,201,187,.18)}
 .map-panel .plinks{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
-.map-panel .pnav{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);
+/* Prev/next sticks to the card's bottom edge: long entries overflow the
+   card on phone (and short desktop windows) and the nav row sat below
+   the fold with no scroll cue — the rounded corner read as "finished".
+   Sticky keeps the walk visible and the links peeking above it cue the
+   scroll. Negative margins bleed the face over the card padding so
+   text doesn't show beside the row; bg matches the panel face. */
+.map-panel .pnav{position:sticky;bottom:-24px;z-index:2;margin:24px -30px -24px;
+  padding:16px 30px 24px;border-top:1px solid var(--line);background:rgba(21,21,22,.97);
   display:flex;justify-content:space-between;gap:6px}
 /* Prev/next sized to content, not capped at half each: the 48% cap
    ellipsized most titles by a character or two ("02.1 Orchestrade…")
