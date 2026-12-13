@@ -211,7 +211,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 @media (min-width:921px){.m-menu{display:none}}
 
 .map-rail{position:absolute;left:22px;top:50%;transform:translateY(-50%);z-index:20;
-  display:flex;flex-direction:column;gap:4px;
+  display:flex;flex-direction:column;gap:4px;transition:opacity .3s ease,visibility 0s;
   background:rgba(20,13,7,.72);border:1px solid var(--line);border-radius:16px;padding:10px;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .map-rail button,.map-rail a.rail-index{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 14px;border-radius:10px;
@@ -229,11 +229,21 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   background:rgba(20,13,7,.6);border:1px solid var(--line);border-radius:10px;padding:9px 14px;backdrop-filter:blur(8px)}
 .map-coords b{color:#f0e2d0;font-weight:500}
 
-.map-dock{position:absolute;right:22px;bottom:22px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.map-dock{position:absolute;right:22px;bottom:22px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  transition:opacity .3s ease,visibility 0s}
 .minimap{position:absolute;left:22px;bottom:72px;z-index:20;width:184px;height:128px;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0;cursor:pointer;
   background:rgba(24,15,8,.85);backdrop-filter:blur(8px);transition:opacity .3s}
 .minimap svg{width:100%;height:100%;display:block}
 .mapsec.panel-open .minimap{opacity:0;pointer-events:none}
+/* Where the rail is a bottom row (tablet/phone/landscape), it and the
+   zoom dock yield to the open panel like the minimap does — the sheet
+   takes their space instead of squeezing the entry into inner scroll
+   with its links buried below the fold. */
+@media (max-width:920px),(max-height:500px){
+  .mapsec.panel-open .map-rail,.mapsec.panel-open .map-dock{
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .3s ease,visibility 0s .3s}
+}
 .zoomctl{display:flex;gap:6px}
 .zoomctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);cursor:pointer;
   background:rgba(20,13,7,.78);backdrop-filter:blur(8px);font-family:var(--mono);font-size:19px;color:#f0e2d0;transition:.2s}
@@ -386,9 +396,9 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .minimap{display:none}
   .map-dock{right:14px;bottom:14px}
   .map-coords{display:none}
-  .map-panel{top:auto;right:12px;left:12px;bottom:148px;width:auto;transform:translateY(24px)}
+  .map-panel{top:auto;right:12px;left:12px;bottom:14px;width:auto;transform:translateY(24px)}
   .map-panel.open{transform:none}
-  .panel-card{max-height:46dvh;padding:24px 22px 20px}
+  .panel-card{max-height:calc(100dvh - 170px);padding:24px 22px 20px}
   .map-panel h2{font-size:29px}
   .idx-wrap{padding:0 18px 30px}
   .idx-stats{grid-template-columns:repeat(2,1fr)}
@@ -423,7 +433,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   .strand.turns-h,.strand.turns-m{animation:none}
-  .map-world,.map-panel,.node,.strand{transition:none}
+  .map-world,.map-panel,.node,.strand,.map-rail,.map-dock{transition:none}
 }
 
 /* OS display preferences: more contrast lifts muted text and firms
