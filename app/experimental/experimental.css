@@ -403,7 +403,12 @@ pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:
 .idx-snum{font-family:var(--mono);font-size:14px;color:var(--accent)}
 .idx-shead h2{font-size:clamp(38px,5.4vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--ink);text-transform:uppercase}
 .idx-smeta{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:right}
-.idx-entry{display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+.idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+.idx-ghost{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:158px;font-weight:800;
+  letter-spacing:-.045em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(207,201,187,.15);
+  pointer-events:none;font-variant-numeric:tabular-nums;user-select:none}
+.idx-entry.plate .idx-ghost{-webkit-text-stroke-color:rgba(36,32,0,.16)}
+.idx-num,.idx-main{position:relative;z-index:1}
 .idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
 .idx-num{font-family:var(--mono);font-size:13px;color:var(--dim);padding-top:8px}
 .idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
@@ -462,6 +467,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-nav .links button{font-size:14px}
 }
 @media (max-width:920px){
+  .idx-ghost{display:none} /* prose runs full width here; ghost would sit under text */
   .map-nav .links button,.map-nav .links a.nav-index{display:none}
   .menu-btn{display:inline-flex}
   .map-rail{left:12px;right:12px;top:auto;bottom:86px;transform:none;flex-direction:row;overflow-x:auto;
@@ -571,7 +577,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    from forcing and would stay dark under forced text. Drop it, give
    surfaces plain Canvas faces. The Index below carries all content. */
 @media (forced-colors: active){
-  [data-glass-host] > canvas,.map-bg,.dither,.strands,.map-vignette{display:none !important}
+  [data-glass-host] > canvas,.map-bg,.dither,.strands,.map-vignette,.idx-ghost{display:none !important}
   [data-glass-host],[data-glass-host][data-glass-ready]{
     background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;
     box-shadow:none !important;backdrop-filter:none !important}
@@ -597,6 +603,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .mapsec,.skip{display:none !important}
   #index{border-top:0}
   .idx-name span{color:var(--ink);-webkit-text-stroke:0}
+  .idx-ghost{display:none}
   .idx-entry.plate{background:#fff;color:var(--body);border:1px solid #999}
   .idx-entry.plate h3,.idx-entry.plate h3 a{color:var(--ink)}
   .idx-entry,.idx-stat,.plate-fig,.idx-colophon{break-inside:avoid}
