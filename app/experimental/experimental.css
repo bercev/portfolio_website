@@ -151,17 +151,27 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .hero-links{margin-top:26px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
 .hero-links a{font-size:24px;padding:16px 34px}
 
-/* nodes */
+/* nodes — tinted-glass slabs, not flat matte cards: the library's clear
+   refracting glass breaks inside the scaled world (backdrop magnifies
+   wrong, 2026-12-13 variant finding), so in-world glass is rim/bevel
+   only — a bone top rim, dark bottom edge and a short vertical sheen
+   gradient. No refraction, nothing to break at any zoom. */
 .node{position:absolute;transform:translate(-50%,-50%);z-index:2;text-align:left;cursor:pointer;
   font-family:var(--sans);color:var(--body);
-  background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 26px;
+  background:linear-gradient(180deg,rgba(52,52,54,.92),rgba(24,24,25,.90) 34%,rgba(20,20,21,.92));
+  border:1px solid var(--line);border-radius:20px;padding:22px 26px;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   transition:border-color .25s,background .25s,box-shadow .25s,opacity .35s,filter .35s;
-  box-shadow:0 18px 50px rgba(0,0,0,.45)}
-.node:hover,.node:focus-visible{border-color:rgba(207,201,187,.8);background:var(--card-hi);
-  box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 1px rgba(207,201,187,.3),0 0 44px rgba(207,201,187,.28)}
-.node.sel{border-color:var(--loud);background:var(--card-hi);
-  box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,230,0,.45),0 0 48px rgba(255,230,0,.18)}
+  box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(244,241,234,.16),
+    inset 0 -1px 0 rgba(0,0,0,.55),inset 1px 0 0 rgba(244,241,234,.05),inset -1px 0 0 rgba(0,0,0,.35)}
+.node:hover,.node:focus-visible{border-color:rgba(207,201,187,.8);
+  background:linear-gradient(180deg,rgba(62,62,64,.95),rgba(32,32,33,.94) 34%,rgba(27,27,28,.95));
+  box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 1px rgba(207,201,187,.3),0 0 44px rgba(207,201,187,.28),
+    inset 0 1px 0 rgba(244,241,234,.22),inset 0 -1px 0 rgba(0,0,0,.55)}
+.node.sel{border-color:var(--loud);
+  background:linear-gradient(180deg,rgba(62,62,64,.95),rgba(32,32,33,.94) 34%,rgba(27,27,28,.95));
+  box-shadow:0 22px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,230,0,.45),0 0 48px rgba(255,230,0,.18),
+    inset 0 1px 0 rgba(244,241,234,.22),inset 0 -1px 0 rgba(0,0,0,.55)}
 .node .pin{position:absolute;left:50%;top:-9px;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;
   background:var(--bg);border:3px solid var(--accent);box-shadow:0 0 14px rgba(207,201,187,.8)}
 /* 19px world: at fit zoom the 16px badge rendered ~7px on screen — a
@@ -202,7 +212,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .mapsec.far.hovering .strands.focus .strand{opacity:.3}
 .mapsec.far.hovering .strands.focus .strand.lit{opacity:1}
 /* @GrokSet: the Index full-loud plate, as a node */
-.node.plate{background:linear-gradient(160deg,#ffed4d,#ffe600 72%);border-color:rgba(255,230,0,.95);color:var(--loud-ink)}
+.node.plate{background:linear-gradient(160deg,#fff06a,#ffe600 55%,#f2d900);border-color:rgba(255,230,0,.95);color:var(--loud-ink);
+  box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(120,100,0,.45)}
 .node.plate:hover,.node.plate:focus-visible{background:linear-gradient(160deg,#fff48a,#ffed4d 72%)}
 .node.plate.sel{border-color:var(--ink)}
 .node.plate .pin{border-color:var(--loud-ink);box-shadow:0 0 14px rgba(255,230,0,.95)}
