@@ -34,9 +34,24 @@ function Entry({ n }: { n: MapNode }) {
         {n.authors && (
           <p className="idx-authors" dangerouslySetInnerHTML={{ __html: n.authors }} />
         )}
-        {n.body.map((b, i) => (
-          <p key={i} dangerouslySetInnerHTML={{ __html: b }} />
-        ))}
+        {/* Toolbox: the skills table is the entry — its body prose and
+            tags (kept for the map panel) repeat the same three groups. */}
+        {n.id === "skills" ? (
+          <div className="idx-skills">
+            {SKILLS.map((s) => (
+              <div key={s.head} className="idx-skillcol">
+                <h3>{s.head}</h3>
+                <ul>
+                  {s.items.map((i) => <li key={i}>{i}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : (
+          n.body.map((b, i) => (
+            <p key={i} dangerouslySetInnerHTML={{ __html: b }} />
+          ))
+        )}
         {n.plate && (
           <figure className="idx-fig">
             <pre aria-hidden="true">{`LIKES    ▓▓▓▓▓▓▓▓······························  −8.3%
@@ -44,9 +59,11 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
             <figcaption>Fig. 01.2 — Grok posts vs. comparison, engagement difference</figcaption>
           </figure>
         )}
-        <div className="idx-tags">
-          {n.tags.map((t) => <span key={t}>{t}</span>)}
-        </div>
+        {n.id !== "skills" && (
+          <div className="idx-tags">
+            {n.tags.map((t) => <span key={t}>{t}</span>)}
+          </div>
+        )}
         {(n.link || n.bib) && (
           <div className="idx-links">
             {n.link && (
@@ -132,18 +149,6 @@ function IndexSection() {
             {NODES.filter((n) => n.zone === z.id).map((n) => (
               <Entry key={n.id} n={n} />
             ))}
-            {z.id === "education" && (
-              <div className="idx-skills">
-                {SKILLS.map((s) => (
-                  <div key={s.head} className="idx-skillcol">
-                    <h3>{s.head}</h3>
-                    <ul>
-                      {s.items.map((i) => <li key={i}>{i}</li>)}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         ))}
 
