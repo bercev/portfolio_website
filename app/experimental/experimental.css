@@ -304,8 +304,12 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pauthors{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.6}
 .map-panel .pauthors b{color:var(--ink)}
 .map-panel .pb{margin-top:16px;font-size:16px;line-height:1.62;color:#e6e2d8;list-style:none}
-.map-panel .pb li{margin:0 0 10px 18px}
-.map-panel .pb li::marker{color:var(--accent)}
+/* hanging dash markers: list-style:none killed the ::marker, leaving the
+   body indented 18px with nothing in the gutter — a ragged left edge
+   against the title, authors and tags. The dash sits in that gutter. */
+.map-panel .pb li{position:relative;margin:0 0 10px 20px}
+.map-panel .pb li::before{content:"";position:absolute;left:-20px;top:.72em;width:11px;height:2px;
+  background:var(--structure);border-radius:1px}
 .map-panel .pb b{color:var(--ink)}
 .map-panel .ptags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
 .map-panel .ptags span{font-family:var(--mono);font-size:12px;color:#d8d2c2;border:1px solid var(--line);
