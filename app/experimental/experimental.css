@@ -401,7 +401,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-coords{display:none}
   .map-panel{top:auto;right:12px;left:12px;bottom:14px;width:auto;transform:translateY(24px)}
   .map-panel.open{transform:none}
-  .panel-card{max-height:calc(100dvh - 170px);padding:24px 22px 20px}
+  .panel-card{max-height:calc(100dvh - 158px);padding:24px 22px 20px}
   .map-panel h2{font-size:29px}
   .idx-wrap{padding:0 18px 30px}
   .idx-stats{grid-template-columns:repeat(2,1fr)}
