@@ -326,6 +326,10 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 #index{position:relative;z-index:1;background:var(--bg);border-top:1px solid var(--line2);scroll-margin-top:0}
 .idx-wrap{max-width:1180px;margin:0 auto;padding:0 28px 40px}
 .idx-cover{display:grid;grid-template-columns:1fr 384px;gap:52px;padding-top:34px;align-items:start}
+/* grid items default to min-content width: the ASCII figure's unbreakable
+   pre forced the single phone column to 390px inside a 354px track,
+   pushing the whole cover 18px off the right edge */
+.idx-cover>*{min-width:0}
 .idx-meta-row{display:flex;justify-content:space-between;gap:16px;font-family:var(--mono);font-size:10.5px;
   letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line2)}
 .idx-meta-row b{color:var(--accent);font-weight:500}
@@ -366,6 +370,7 @@ pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:
 .idx-shead h2{font-size:clamp(38px,5.4vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--ink);text-transform:uppercase}
 .idx-smeta{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:right}
 .idx-entry{display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+.idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
 .idx-num{font-family:var(--mono);font-size:13px;color:var(--dim);padding-top:8px}
 .idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
 .idx-entry h3 a{color:var(--ink)}
@@ -428,6 +433,15 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-cover-side{max-width:420px}
 }
 @media (max-width:760px){
+  /* meta row: middle label duplicates the role line below; dropping it
+     keeps "06 Index" and the years on one line instead of three ragged wraps */
+  .idx-meta-row span{white-space:nowrap}
+  .idx-meta-row span:nth-child(2){display:none}
+  /* link rows: label over value — side-by-side, the email's unbreakable
+     width pushed the arrow off the right edge at 390 and 360 */
+  .idx-linkrows a{grid-template-columns:1fr auto;row-gap:3px;padding:13px 10px}
+  .idx-linkrows a span{grid-column:1/-1}
+  .idx-linkrows a b{overflow-wrap:anywhere}
   .map-hero{width:500px}
   .map-hero .kick{font-size:22px}
   .map-hero h1{font-size:96px;margin-top:12px}
