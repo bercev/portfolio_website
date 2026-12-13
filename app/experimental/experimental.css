@@ -228,9 +228,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .m-menu .lnum{font-family:var(--mono);font-size:11.5px;color:var(--accent);margin-right:6px}
 @media (min-width:921px){.m-menu{display:none}}
 
+/* Chrome faces near-opaque, same lesson as the glass buttons: at
+   .6-.78 alpha node text ghosted through the rail (Say hello's email
+   readable under the phone rail) and ERCEVIK's lime letters showed
+   through the zoom dock. Blur stays for the edge, face stops text. */
 .map-rail{position:absolute;left:22px;top:50%;transform:translateY(-50%);z-index:20;
   display:flex;flex-direction:column;gap:4px;transition:opacity .3s ease,visibility 0s;
-  background:rgba(20,13,7,.72);border:1px solid var(--line);border-radius:16px;padding:10px;
+  background:rgba(20,13,7,.93);border:1px solid var(--line);border-radius:16px;padding:10px;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .map-rail button,.map-rail a.rail-index{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 14px;border-radius:10px;
   font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
@@ -244,13 +248,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-rail small{margin-left:auto;color:var(--dim);font-size:11px;padding-left:14px}
 
 .map-coords{position:absolute;left:24px;bottom:22px;z-index:20;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim);
-  background:rgba(20,13,7,.6);border:1px solid var(--line);border-radius:10px;padding:9px 14px;backdrop-filter:blur(8px)}
+  background:rgba(20,13,7,.92);border:1px solid var(--line);border-radius:10px;padding:9px 14px;backdrop-filter:blur(8px)}
 .map-coords b{color:#f0e2d0;font-weight:500}
 
 .map-dock{position:absolute;right:22px;bottom:22px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
   transition:opacity .3s ease,visibility 0s}
 .minimap{position:absolute;left:22px;bottom:72px;z-index:20;width:184px;height:128px;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0;cursor:pointer;
-  background:rgba(24,15,8,.85);backdrop-filter:blur(8px);transition:opacity .3s}
+  background:rgba(24,15,8,.93);backdrop-filter:blur(8px);transition:opacity .3s}
 .minimap svg{width:100%;height:100%;display:block}
 .mapsec.panel-open .minimap{opacity:0;pointer-events:none}
 /* Short desktop windows: the centred rail (~340px) and the minimap
@@ -268,7 +272,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 }
 .zoomctl{display:flex;gap:6px}
 .zoomctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);cursor:pointer;
-  background:rgba(20,13,7,.78);backdrop-filter:blur(8px);font-family:var(--mono);font-size:19px;color:#f0e2d0;transition:.2s}
+  background:rgba(20,13,7,.93);backdrop-filter:blur(8px);font-family:var(--mono);font-size:19px;color:#f0e2d0;transition:.2s}
 .zoomctl button:hover{border-color:var(--accent);color:#fff}
 .zoomctl button.wide{width:auto;padding:0 16px;font-size:12px;letter-spacing:.14em}
 
