@@ -719,7 +719,10 @@ export default function MapPage() {
                 fill={n.plate ? "#ccff00" : n.zone === "research" ? "#f4efe6" : "#ff8a3d"} opacity=".85" />
             ))}
             <circle cx={CENTRE.x} cy={CENTRE.y} r="70" fill="none" stroke="#f4efe6" strokeWidth="16" opacity=".8" />
-            <rect ref={mmRectRef} fill="rgba(204,255,0,.10)" stroke="#ccff00" strokeWidth="14" />
+            {/* viewport rect in bone + faint tangerine wash: the lime fill
+                tinted the whole minimap olive at fit zoom and spent the
+                one loud color on chrome */}
+            <rect ref={mmRectRef} fill="rgba(255,107,1,.07)" stroke="rgba(244,239,230,.6)" strokeWidth="14" />
           </svg>
       </button>
       <div className="map-dock">
