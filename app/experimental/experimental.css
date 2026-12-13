@@ -291,9 +291,9 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .panel-card[class]{background-color:rgba(26,17,10,.97) !important}
 .panel-card{border-radius:22px;padding:30px 30px 24px;max-height:calc(100dvh - 112px);overflow:auto}
 /* Kicker sized for the longest line, not the average: at 12px/.1em
-   6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 11px/.06em
-   fits "01.1 · Paper · ICML 2026 · AIWILD Workshop" whole. */
-.map-panel .pk{padding-right:36px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+   6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 10.5px/.05em
+   fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */
+.map-panel .pk{padding-right:36px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .map-panel .pk b{color:var(--ink)}
 .map-panel h2{font-size:35px;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
 .map-panel .pauthors{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.6}
@@ -308,10 +308,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .plinks{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
 .map-panel .pnav{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);
   display:flex;justify-content:space-between;gap:10px}
-/* Prev/next at 11.5px with tighter padding: at 12.5px most titles
-   ellipsized by a character or two ("02.1 Orchestrade…"). */
-.map-panel .pnav button{font-family:var(--mono);font-size:11.5px;letter-spacing:.01em;color:var(--muted);cursor:pointer;
-  padding:9px 11px;border:1px solid var(--line);border-radius:999px;background:none;transition:.2s;max-width:49%;
+/* Prev/next sized to content, not capped at half each: the 48% cap
+   ellipsized most titles by a character or two ("02.1 Orchestrade…")
+   while the other side sat half-empty. At 11px the longest pair
+   (UCSC Researcher + Course Assistant) fits the panel whole;
+   min-width:0 keeps ellipsis as the guard if it ever doesn't. */
+.map-panel .pnav button{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--muted);cursor:pointer;
+  padding:9px 10px;border:1px solid var(--line);border-radius:999px;background:none;transition:.2s;min-width:0;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .map-panel .pnav button:hover{color:#fff;border-color:var(--accent)}
 .pclose{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;cursor:pointer;z-index:2;
@@ -452,7 +455,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   /* phone sheet is too narrow for the longest kickers on one line —
      wrap balanced instead of ellipsizing the date away */
   .map-panel .pk{white-space:normal;text-wrap:balance}
-  .map-panel .pnav button{font-size:11px;padding:9px 9px}
+  .map-panel .pnav button{font-size:10.5px;padding:9px 8px}
   .idx-wrap{padding:0 18px 30px}
   .idx-stats{grid-template-columns:repeat(2,1fr)}
   .idx-stat:nth-child(3){border-left:0}
