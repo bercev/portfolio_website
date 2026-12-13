@@ -135,7 +135,7 @@ function IndexSection() {
             <nav className="idx-contents" aria-label="Index contents">
               <div className="fig-head"><b>CONTENTS</b><span>14 ENTRIES</span></div>
               {ZONES.map((z) => (
-                <a key={z.id} href={`#idx-zone-${z.id}`}>
+                <a key={z.id} href={`#zone-${z.id}`}>
                   <span className="cnum">{z.num}</span>
                   <b>{z.label}</b>
                   <small>{z.count} {z.count === "1" ? "entry" : "entries"}</small>
@@ -156,7 +156,7 @@ function IndexSection() {
         </div>
 
         {ZONES.map((z) => (
-          <div key={z.id} className="idx-zone" id={`idx-zone-${z.id}`}>
+          <div key={z.id} className="idx-zone" id={`zone-${z.id}`}>
             <div className="idx-shead">
               <span className="idx-snum">{z.num}</span>
               <h2>{z.label}</h2>
