@@ -653,7 +653,12 @@ export default function MapPage() {
               {n.now && <span className="now">NOW</span>}
               <span className="nk">
                 <b>{n.idx}</b>
-                <span className="nk-full">{n.kind} · {n.when}</span>
+                {/* Semantic zoom swaps the kicker, not just the size:
+                    far shows the kind, near shows the date. Kind + date
+                    together wrapped to a ragged second line on most
+                    cards at near zoom; the zone tab and idx already
+                    name the kind, and the panel carries both. */}
+                <span className="nk-full">{n.when}</span>
                 <span className="nk-short">{n.kind}</span>
               </span>
               <span className="nt">{n.title}</span>
