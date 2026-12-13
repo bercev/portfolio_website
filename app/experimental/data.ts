@@ -34,7 +34,7 @@ export interface MapNode {
   w: number;
   tier: 1 | 2; /* 1 = papers + current role, drawn larger */
   now?: boolean;
-  plate?: boolean; /* full-pink Index plate treatment */
+  plate?: boolean; /* full-lime Index plate treatment */
   meta: string[]; /* node card sub-lines (HTML) */
   authors?: string; /* papers: full author list (HTML, Berat bold) */
   body: string[]; /* panel bullets (HTML) */
