@@ -49,12 +49,12 @@ export const CENTRE = { x: 1300, y: 900 };
 export const ZONES: Zone[] = [
   {
     id: "research", num: "01", label: "Research", count: "2",
-    frame: { x: 300, y: 110, w: 1080, h: 400 },
+    frame: { x: 300, y: 110, w: 1050, h: 400 },
     cam: { x: 840, y: 320, s: 0.92 },
   },
   {
     id: "work", num: "02", label: "Work", count: "6",
-    frame: { x: 1880, y: 110, w: 620, h: 1580 },
+    frame: { x: 1920, y: 110, w: 580, h: 1580 },
     cam: { x: 2190, y: 900, s: 0.5, sm: 0.5 },
   },
   {
@@ -64,12 +64,12 @@ export const ZONES: Zone[] = [
   },
   {
     id: "education", num: "04", label: "Education", count: "2",
-    frame: { x: 1440, y: 110, w: 470, h: 790 },
+    frame: { x: 1390, y: 110, w: 490, h: 790 },
     cam: { x: 1630, y: 470, s: 0.8, sm: 0.62 },
   },
   {
     id: "contact", num: "05", label: "Contact", count: "1",
-    frame: { x: 1180, y: 1330, w: 460, h: 360 },
+    frame: { x: 1150, y: 1330, w: 520, h: 360 },
     cam: { x: 1410, y: 1510, s: 0.8 },
   },
 ];
