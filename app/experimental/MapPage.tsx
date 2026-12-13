@@ -81,6 +81,11 @@ export default function MapPage() {
      hovering one card at overview swapped every kicker to its date at
      far size, ellipsized, and popped the chips row in. */
   const [far, setFar] = useState(true);
+  /* Same lesson as far: the view's className is React-rendered, and a
+     pan re-renders (rail highlight, tier crossing), which wiped an
+     imperatively-added "dragging" and flipped the cursor back to grab
+     mid-drag. */
+  const [dragging, setDragging] = useState(false);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selected;
   const hoverRef = useRef<string | null>(null);
@@ -478,7 +483,7 @@ export default function MapPage() {
     dragMoved.current = 0;
     cancelAnimationFrame(anim.current);
     cancelAnimationFrame(inertia.current);
-    viewRef.current?.classList.add("dragging");
+    setDragging(true);
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const view = viewRef.current;
@@ -511,7 +516,7 @@ export default function MapPage() {
     pointers.current.delete(e.pointerId);
     lastPinch.current = 0;
     if (pointers.current.size) return;
-    viewRef.current?.classList.remove("dragging");
+    setDragging(false);
     if (wasDrag && Math.hypot(vel.current.x, vel.current.y) > 2 && !reduced.current) {
       let vx = Math.max(-16, Math.min(16, vel.current.x));
       let vy = Math.max(-16, Math.min(16, vel.current.y));
@@ -570,7 +575,7 @@ export default function MapPage() {
       <canvas ref={canvasRef} className="map-bg" aria-hidden="true" />
       <div
         ref={viewRef}
-        className="map-view"
+        className={`map-view${dragging ? " dragging" : ""}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endPointer}
