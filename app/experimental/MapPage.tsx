@@ -20,6 +20,10 @@ import {
 } from "./data";
 
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
+/* NODES is in map-layout order (04.1 sits third, 04.2 near the end);
+   panel prev/next follows the printed Index numbering instead, so
+   stepping through entries never jumps 01.2 -> 04.1 -> 02.1. */
+const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
 const zoneOf = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
 
 interface Edge {
@@ -556,9 +560,9 @@ export default function MapPage() {
   };
 
   const sel = selected ? byId[selected] : null;
-  const selIdx = sel ? NODES.indexOf(sel) : -1;
-  const prevNode = sel ? NODES[(selIdx - 1 + NODES.length) % NODES.length] : null;
-  const nextNode = sel ? NODES[(selIdx + 1) % NODES.length] : null;
+  const selIdx = sel ? ORDERED.indexOf(sel) : -1;
+  const prevNode = sel ? ORDERED[(selIdx - 1 + ORDERED.length) % ORDERED.length] : null;
+  const nextNode = sel ? ORDERED[(selIdx + 1) % ORDERED.length] : null;
 
   const railItems = [
     { id: "overview", num: "00", label: "Overview", count: "" },
