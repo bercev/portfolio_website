@@ -121,11 +121,29 @@ function IndexSection() {
               </a>
             </div>
           </div>
-          <figure className="plate-fig">
-            <div className="fig-head"><b>FIG. 00</b><span>PLATE 1 / 1</span></div>
-            <pre className="ascii" aria-hidden="true">{PORTRAIT}</pre>
-            <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 72 columns.</figcaption>
-          </figure>
+          <div className="idx-cover-side">
+            <figure className="plate-fig">
+              <div className="fig-head"><b>FIG. 00</b><span>PLATE 1 / 1</span></div>
+              <pre className="ascii" aria-hidden="true">{PORTRAIT}</pre>
+              <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 72 columns.</figcaption>
+            </figure>
+            {/* Contents under the plate: the cover's right column ended
+                at the portrait while the left ran on for another
+                screen-half of empty. The zone list fills it with the
+                Index's own table of contents — same numbering as the
+                map rail — and gives the long Index real jump links. */}
+            <nav className="idx-contents" aria-label="Index contents">
+              <div className="fig-head"><b>CONTENTS</b><span>14 ENTRIES</span></div>
+              {ZONES.map((z) => (
+                <a key={z.id} href={`#idx-zone-${z.id}`}>
+                  <span className="cnum">{z.num}</span>
+                  <b>{z.label}</b>
+                  <small>{z.count} {z.count === "1" ? "entry" : "entries"}</small>
+                  <i aria-hidden="true">↓</i>
+                </a>
+              ))}
+            </nav>
+          </div>
         </div>
 
         <div className="idx-stats" role="table" aria-label="By the numbers">
@@ -138,7 +156,7 @@ function IndexSection() {
         </div>
 
         {ZONES.map((z) => (
-          <div key={z.id} className="idx-zone">
+          <div key={z.id} className="idx-zone" id={`idx-zone-${z.id}`}>
             <div className="idx-shead">
               <span className="idx-snum">{z.num}</span>
               <h2>{z.label}</h2>
