@@ -157,7 +157,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   background:var(--bg);border:3px solid var(--accent);box-shadow:0 0 14px rgba(255,107,1,.8)}
 .node .now{position:absolute;top:-15px;right:24px;font-family:var(--mono);font-size:16px;letter-spacing:.14em;
   color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:5px 13px;font-weight:700}
-.node .nk{display:flex;align-items:baseline;gap:12px;font-family:var(--mono);font-size:18px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);transition:font-size .35s ease;white-space:nowrap}
+.node .nk{display:flex;align-items:baseline;gap:12px;font-family:var(--mono);font-size:16.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);transition:font-size .35s ease;white-space:nowrap}
 .node .nk-full{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .node .nk b{color:var(--ink);background:rgba(255,107,1,.14);border:1px solid rgba(255,107,1,.35);border-radius:6px;padding:1px 8px;font-size:17px}
 .node .nt{display:block;font-size:42px;white-space:nowrap;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.01em}
@@ -269,7 +269,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel.open{opacity:1;transform:none;pointer-events:auto}
 .map-panel .panel-card[class]{background-color:rgba(26,17,10,.97) !important}
 .panel-card{border-radius:22px;padding:30px 30px 24px;max-height:calc(100dvh - 112px);overflow:auto}
-.map-panel .pk{padding-right:52px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.map-panel .pk{padding-right:46px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .map-panel .pk b{color:var(--ink)}
 .map-panel h2{font-size:35px;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
 .map-panel .pauthors{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.6}
