@@ -50,7 +50,7 @@ a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
 button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
 
 /* ================= MAP ================= */
-.mapsec{position:relative;height:100vh;height:100dvh;overflow:hidden;background:
+.mapsec{user-select:none;-webkit-user-select:none;position:relative;height:100vh;height:100dvh;overflow:hidden;background:
   radial-gradient(1100px 700px at 50% 46%,rgba(255,107,1,.22),transparent 62%),
   radial-gradient(700px 500px at 12% 8%,rgba(255,107,1,.08),transparent 60%),
   radial-gradient(800px 600px at 90% 92%,rgba(204,255,0,.05),transparent 60%),
