@@ -668,7 +668,8 @@ export default function MapPage() {
                 ))}
               </span>
               <span className="chips" aria-hidden="true">
-                {n.tags.slice(0, 3).map((t) => <span key={t}>{t}</span>)}
+                {/* narrow cards fit two chips on the single row */}
+                {n.tags.slice(0, n.w <= 340 ? 2 : 3).map((t) => <span key={t}>{t}</span>)}
               </span>
             </button>
           ))}

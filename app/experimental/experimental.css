@@ -145,7 +145,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* nodes */
 .node{position:absolute;transform:translate(-50%,-50%);z-index:2;text-align:left;cursor:pointer;
   font-family:var(--sans);color:var(--body);
-  background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 30px;
+  background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 26px;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   transition:border-color .25s,background .25s,box-shadow .25s,opacity .35s,filter .35s;
   box-shadow:0 18px 50px rgba(0,0,0,.45)}
@@ -160,16 +160,21 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .node .nk{display:flex;align-items:baseline;gap:12px;font-family:var(--mono);font-size:16.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);transition:font-size .35s ease;white-space:nowrap}
 .node .nk-full{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .node .nk b{color:var(--ink);background:rgba(255,107,1,.14);border:1px solid rgba(255,107,1,.35);border-radius:6px;padding:1px 8px;font-size:17px}
-.node .nt{display:block;font-size:42px;white-space:nowrap;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.01em}
-.node.tier1 .nt{font-size:50px}
-.node .nm{display:block;font-family:var(--mono);font-size:21.5px;color:var(--muted);margin-top:11px;line-height:1.5;
-  max-height:150px;overflow:hidden;transition:opacity .4s ease,max-height .4s ease,margin-top .4s ease}
+/* Near-zoom type steps down a notch (far sizes below): with the chips
+   row shown, full-size type made Work-column cards taller than their
+   265-unit spacing, so each card buried the next one's chips. */
+.node .nt{display:block;font-size:40px;white-space:nowrap;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.01em;transition:font-size .35s ease}
+.node.tier1 .nt{font-size:47px}
+.node .nm{display:block;font-family:var(--mono);font-size:20px;color:var(--muted);margin-top:11px;line-height:1.45;
+  max-height:150px;overflow:hidden;transition:opacity .4s ease,max-height .4s ease,margin-top .4s ease,font-size .35s ease}
 .node .nm span{display:block}
 .node .nm b{color:#f4efe6;font-weight:500}
-.node .chips{margin-top:16px;display:flex;flex-wrap:wrap;gap:9px;max-height:124px;overflow:hidden;
+/* One row, never wraps: a second chips row is what pushed near-zoom
+   cards into their neighbours (and clipped inside Toolbox). */
+.node .chips{margin-top:13px;display:flex;flex-wrap:nowrap;gap:9px;max-height:40px;overflow:hidden;
   transition:opacity .4s ease,max-height .4s ease,margin-top .4s ease}
-.node .chips span{font-family:var(--mono);font-size:17px;color:#e0c9a8;border:1px solid var(--line);
-  border-radius:999px;padding:6px 14px;background:rgba(255,107,1,.16)}
+.node .chips span{font-family:var(--mono);font-size:15.5px;color:#e0c9a8;border:1px solid var(--line);
+  border-radius:999px;padding:5px 11px;background:rgba(255,107,1,.16);white-space:nowrap}
 /* Dim by desaturating, not just fading: opacity alone turned the lime
    plate olive against the warm background and kept spending the loud
    color on a background node. Desaturated + darkened, dimmed nodes go
@@ -197,7 +202,9 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .node.plate .nm b{color:#1a2400}
 .node.plate .chips span{color:#243300;border-color:rgba(26,36,0,.35);background:rgba(255,255,255,.25)}
 /* semantic zoom */
-.mapsec.far .node{padding:22px 26px}
+.mapsec.far .node .nt{font-size:42px}
+.mapsec.far .node.tier1 .nt{font-size:50px}
+.mapsec.far .node .nm{font-size:21.5px;line-height:1.5}
 .mapsec.far .node .nk{font-size:24px}
 .node .nk-short{display:none}
 .mapsec.far .node .nk-full{display:none}
