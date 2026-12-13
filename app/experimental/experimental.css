@@ -420,7 +420,9 @@ pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:
 .idx-shead h2{font-size:clamp(38px,5.4vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--ink);text-transform:uppercase}
 .idx-smeta{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:right}
 .idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
-.idx-ghost{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:158px;font-weight:800;
+/* right inset, not flush: at 2px the entry's overflow:hidden sheared
+   the last digit's outline flat against the container edge */
+.idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:158px;font-weight:800;
   letter-spacing:-.045em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(207,201,187,.15);
   pointer-events:none;font-variant-numeric:tabular-nums;user-select:none}
 .idx-entry.plate .idx-ghost{-webkit-text-stroke-color:rgba(36,32,0,.16)}
