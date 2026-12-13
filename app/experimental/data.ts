@@ -230,7 +230,12 @@ export const NODES: MapNode[] = [
   {
     id: "skills", zone: "education", idx: "04.2", kind: "Skills",
     when: "The toolkit", title: "Toolbox",
-    x: 1760, y: 670, w: 340, tier: 2,
+    /* x 1785, not 1760: at 1760 the card's left edge sat 3 world units
+       from ERCEVIK's right edge (1587) — ~1px on screen at fit zoom,
+       the surname nearly touching the card while every other hero
+       neighbour keeps 80+. 1785 leaves a 28-unit gap and still clears
+       the Work column (left edge 1990) by 35. */
+    x: 1785, y: 670, w: 340, tier: 2,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
