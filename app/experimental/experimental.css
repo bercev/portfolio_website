@@ -408,6 +408,7 @@ pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:
   letter-spacing:-.045em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(207,201,187,.15);
   pointer-events:none;font-variant-numeric:tabular-nums;user-select:none}
 .idx-entry.plate .idx-ghost{-webkit-text-stroke-color:rgba(36,32,0,.16)}
+.idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
 .idx-num,.idx-main{position:relative;z-index:1}
 .idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
 .idx-num{font-family:var(--mono);font-size:13px;color:var(--dim);padding-top:8px}
