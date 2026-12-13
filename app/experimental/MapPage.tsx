@@ -343,8 +343,28 @@ export default function MapPage() {
     select(null, false);
     if (id === "overview") { fit(1150); return; }
     const z = zoneOf(id as ZoneId);
-    const s = window.innerWidth < 760 ? (z.cam.sm ?? Math.max(z.cam.s, 0.62)) : z.cam.s;
-    flyTo(z.cam.x, z.cam.y, s, 1250);
+    const vw = window.innerWidth;
+    const phone = vw < 760;
+    let s = phone ? (z.cam.sm ?? Math.max(z.cam.s, 0.62)) : z.cam.s;
+    if (phone && z.frame.w > z.frame.h) {
+      /* Wide zone on a phone (Research's two side-by-side papers):
+         framing the whole frame shrinks both cards to miniatures, and
+         the old fixed scale cropped both. Frame the lead node at a
+         readable scale instead — the next card peeks past the edge,
+         the zone tab still reads, same language as the hero framing. */
+      const lead = NODES.find((n) => n.zone === z.id)!;
+      flyTo(lead.x, lead.y, Math.min(s, 0.7), 1250);
+      return;
+    }
+    /* Never wider than the usable width (rail on desktop, margins
+       elsewhere), and centre in that usable band, not the raw
+       viewport — at tablet width the Research frame used to slide
+       under the rail, and on desktop every zone sat left of centre
+       in the space the rail leaves. */
+    const L = vw > 920 ? 228 : 16, R = vw > 920 ? 28 : 16;
+    s = Math.min(s, (vw - L - R) / z.frame.w);
+    const x = z.cam.x - ((L + (vw - L - R) / 2) - vw / 2) / s;
+    flyTo(x, z.cam.y, s, 1250);
   }, [fit, flyTo, select]);
 
   /* ---------- lifecycle ---------- */
