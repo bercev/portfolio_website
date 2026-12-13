@@ -173,8 +173,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    cards into their neighbours (and clipped inside Toolbox). */
 .node .chips{margin-top:13px;display:flex;flex-wrap:nowrap;gap:9px;max-height:40px;overflow:hidden;
   transition:opacity .4s ease,max-height .4s ease,margin-top .4s ease}
-.node .chips span{font-family:var(--mono);font-size:15.5px;color:#e0c9a8;border:1px solid var(--line);
-  border-radius:999px;padding:5px 11px;background:rgba(255,107,1,.16);white-space:nowrap}
+.node .chips span{font-family:var(--mono);font-size:15px;color:#e0c9a8;border:1px solid var(--line);
+  border-radius:999px;padding:5px 10px;background:rgba(255,107,1,.16);white-space:nowrap}
 /* Dim by desaturating, not just fading: opacity alone turned the lime
    plate olive against the warm background and kept spending the loud
    color on a background node. Desaturated + darkened, dimmed nodes go
