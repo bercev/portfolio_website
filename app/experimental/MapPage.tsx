@@ -52,6 +52,8 @@ function buildEdges(): Edge[] {
 
 const EDGES = buildEdges();
 const clampS = (s: number) => Math.min(2.4, Math.max(0.14, s));
+/* Semantic-zoom cutoff: below it node cards are title-only. */
+const farThreshold = () => (window.innerWidth < 760 ? 0.95 : 0.55);
 
 export default function MapPage() {
   const secRef = useRef<HTMLElement>(null);
@@ -239,7 +241,7 @@ export default function MapPage() {
     world.style.transform =
       `translate(${r.width / 2 - c.x * c.s}px,${r.height / 2 - c.y * c.s}px) scale(${c.s})`;
     /* semantic zoom: title-only cards when far (detail lives in the panel) */
-    sec?.classList.toggle("far", c.s < (window.innerWidth < 760 ? 0.95 : 0.55));
+    sec?.classList.toggle("far", c.s < farThreshold());
     const mm = mmRectRef.current;
     if (mm) {
       mm.setAttribute("x", String(c.x - r.width / 2 / c.s));
@@ -324,7 +326,13 @@ export default function MapPage() {
     mq.addEventListener("change", onMq);
 
     const f = fitCam();
-    cam.current = { x: CENTRE.x, y: CENTRE.y - 90, s: f.s * 1.22 };
+    /* Intro starts 22% closer and settles to fit — but never across the
+       semantic-zoom cutoff: on tablet and large desktops fit is title-only
+       while fit*1.22 is not, so every card visibly collapsed mid-intro. */
+    const startS = f.s < farThreshold()
+      ? Math.min(f.s * 1.22, farThreshold() * 0.98)
+      : f.s * 1.22;
+    cam.current = { x: CENTRE.x, y: CENTRE.y - 90, s: startS };
     setMounted(true);
     apply();
     const intro = requestAnimationFrame(() => fit(reduced.current ? 0 : 1350));
