@@ -230,7 +230,7 @@ export default function MapPage() {
          Scale and centre so the hero box itself clears the nav above
          and the bottom chrome below; nodes peeking past the edges is
          the map inviting a pan, chrome covering the hero is not. */
-      const heroH = r.width < 760 ? 860 : 758; /* world height of .map-hero */
+      const heroH = r.width < 760 ? 860 : 732; /* world height of .map-hero */
       const bandTop = 84;
       const bandBottom = r.height <= 500 ? r.height - 78
         : r.width < 920 ? r.height - 152 : r.height - 24;
