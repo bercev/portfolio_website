@@ -76,9 +76,22 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .dither.d2{left:1960px;top:1280px;width:620px;height:460px}
 .dither.d3{left:100px;top:1340px;width:520px;height:400px;opacity:.3}
 
-/* zone frames — Index hairlines + numbered tabs around each cluster */
-.zone-frame{position:absolute;border:1px solid var(--line);border-radius:26px;pointer-events:none;z-index:0}
-.zone-tab{white-space:nowrap;position:absolute;top:-15px;left:34px;display:inline-flex;align-items:baseline;gap:12px;
+/* zone plates — corner registration ticks + numbered tab around each
+   cluster. The old full hairline frame sat at sub-pixel alpha at fit
+   zoom and read as a smudge; ticks mark the plate corners (the Index
+   Fig. 00 / PLATE language) and stay legible at every zoom. */
+.zone-frame{position:absolute;pointer-events:none;z-index:0;--tick:rgba(255,138,61,.62);
+  background:
+    linear-gradient(var(--tick),var(--tick)) 0 0/38px 3px,
+    linear-gradient(var(--tick),var(--tick)) 0 0/3px 38px,
+    linear-gradient(var(--tick),var(--tick)) 100% 0/38px 3px,
+    linear-gradient(var(--tick),var(--tick)) 100% 0/3px 38px,
+    linear-gradient(var(--tick),var(--tick)) 0 100%/38px 3px,
+    linear-gradient(var(--tick),var(--tick)) 0 100%/3px 38px,
+    linear-gradient(var(--tick),var(--tick)) 100% 100%/38px 3px,
+    linear-gradient(var(--tick),var(--tick)) 100% 100%/3px 38px;
+  background-repeat:no-repeat}
+.zone-tab{white-space:nowrap;position:absolute;top:-15px;left:30px;display:inline-flex;align-items:baseline;gap:12px;
   background:var(--bg);padding:3px 14px;border:1px solid var(--line);border-radius:999px;
   font-family:var(--mono);font-size:23px;font-weight:700;letter-spacing:.3em;color:rgba(255,196,150,.85)}
 .zone-tab b{color:var(--accent);font-weight:700}
@@ -444,7 +457,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .node.plate .nt,.node.plate .nm,.node.plate .nk{color:CanvasText}
   .idx-entry.plate{background:Canvas;color:CanvasText}
   .idx-entry.plate h3,.idx-entry.plate h3 a,.idx-entry.plate .idx-main p b{color:CanvasText}
-  .zone-frame{border-color:CanvasText}
+  .zone-frame{border:1px solid CanvasText;background:none}
   .zone-tab{background:Canvas;color:CanvasText;border-color:CanvasText}
   a:focus-visible,button:focus-visible{outline-color:Highlight}
 }

@@ -531,7 +531,7 @@ export default function MapPage() {
             >
               <span className="zone-tab">
                 <b>{z.num}</b> {z.label.toUpperCase()}
-                {z.count ? <i>{z.count} entries</i> : null}
+                {z.count ? <i>{z.count} {z.count === "1" ? "entry" : "entries"}</i> : null}
               </span>
             </div>
           ))}
