@@ -216,6 +216,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    dim just steps neighbours back; the strong dim is for the open
    panel, where the selected node owns the loud. Strands match. */
 .node.dim-soft{opacity:.78;filter:saturate(.55) brightness(.88)}
+/* The plate is the exception: desaturating a full-loud yellow face
+   doesn't go warm grey like the dark cards, it goes murky olive-khaki
+   — the one dirty colour on the map. Darken it instead and keep the
+   saturation: deep amber steps back from the selected node while
+   still reading as the featured plate. */
+.node.plate.dim{opacity:.72;filter:saturate(.85) brightness(.52)}
+.node.plate.dim-soft{opacity:.88;filter:saturate(.92) brightness(.74)}
 .mapsec.hovering .strands.focus .strand{opacity:.38}
 .mapsec.hovering .strands.focus .strand.lit{opacity:1}
 .mapsec.far.hovering .strands.focus .strand{opacity:.3}
