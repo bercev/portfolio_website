@@ -8,7 +8,7 @@ import Experimental from "./Experimental";
 // The page is always dark; without this the mobile browser chrome
 // follows the visitor's OS theme and can flash white around it.
 export const viewport: Viewport = {
-  themeColor: "#120d08",
+  themeColor: "#0b0b0c",
 };
 
 export const metadata: Metadata = {
