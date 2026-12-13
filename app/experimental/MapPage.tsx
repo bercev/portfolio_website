@@ -263,10 +263,20 @@ export default function MapPage() {
     sec?.classList.toggle("far", c.s < farThreshold());
     const mm = mmRectRef.current;
     if (mm) {
-      mm.setAttribute("x", String(c.x - r.width / 2 / c.s));
-      mm.setAttribute("y", String(c.y - r.height / 2 / c.s));
-      mm.setAttribute("width", String(r.width / c.s));
-      mm.setAttribute("height", String(r.height / c.s));
+      /* Clamp to the world (inset by half the stroke): at fit zoom the
+         viewport extends past the world on every side, so the unclamped
+         rect's stroke fell outside the minimap and the overview showed
+         no viewport at all. Clamped, fit reads as a bone frame around
+         the whole map — "you see everything" — and zooming in shrinks
+         it truthfully. */
+      const x0 = Math.max(12, c.x - r.width / 2 / c.s);
+      const y0 = Math.max(12, c.y - r.height / 2 / c.s);
+      const x1 = Math.min(WORLD.w - 12, c.x + r.width / 2 / c.s);
+      const y1 = Math.min(WORLD.h - 12, c.y + r.height / 2 / c.s);
+      mm.setAttribute("x", String(x0));
+      mm.setAttribute("y", String(y0));
+      mm.setAttribute("width", String(Math.max(0, x1 - x0)));
+      mm.setAttribute("height", String(Math.max(0, y1 - y0)));
     }
     /* rail highlight: selected node's zone, else nearest zone centre */
     let on = "overview";
@@ -729,19 +739,24 @@ export default function MapPage() {
           }}
         >
           <svg viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} preserveAspectRatio="none" aria-hidden="true">
+            {/* zone plates carry a faint fill + firmer stroke so the
+                minimap reads as a miniature of the map's five zones,
+                not loose dots; the centre gets a filled bone dot inside
+                its ring so the name anchor is findable at a glance */}
             {ZONES.map((z) => (
               <rect key={z.id} x={z.frame.x} y={z.frame.y} width={z.frame.w} height={z.frame.h}
-                fill="none" stroke="rgba(255,107,1,.3)" strokeWidth="10" />
+                fill="rgba(255,107,1,.06)" stroke="rgba(255,138,61,.5)" strokeWidth="14" />
             ))}
             {NODES.map((n) => (
-              <circle key={n.id} cx={n.x} cy={n.y} r="46"
-                fill={n.plate ? "#ccff00" : n.zone === "research" ? "#f4efe6" : "#ff8a3d"} opacity=".85" />
+              <circle key={n.id} cx={n.x} cy={n.y} r="54"
+                fill={n.plate ? "#ccff00" : n.zone === "research" ? "#f4efe6" : "#ff8a3d"} opacity=".9" />
             ))}
-            <circle cx={CENTRE.x} cy={CENTRE.y} r="70" fill="none" stroke="#f4efe6" strokeWidth="16" opacity=".8" />
+            <circle cx={CENTRE.x} cy={CENTRE.y} r="78" fill="none" stroke="#f4efe6" strokeWidth="16" opacity=".85" />
+            <circle cx={CENTRE.x} cy={CENTRE.y} r="32" fill="#f4efe6" />
             {/* viewport rect in bone + faint tangerine wash: the lime fill
                 tinted the whole minimap olive at fit zoom and spent the
                 one loud color on chrome */}
-            <rect ref={mmRectRef} fill="rgba(255,107,1,.07)" stroke="rgba(244,239,230,.6)" strokeWidth="14" />
+            <rect ref={mmRectRef} fill="rgba(255,107,1,.07)" stroke="rgba(244,239,230,.85)" strokeWidth="18" />
           </svg>
       </button>
       <div className="map-dock">
