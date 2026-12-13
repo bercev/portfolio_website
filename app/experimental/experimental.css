@@ -95,7 +95,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   background:var(--bg);padding:3px 14px;border:1px solid var(--line);border-radius:999px;
   font-family:var(--mono);font-size:23px;font-weight:700;letter-spacing:.3em;color:rgba(255,196,150,.85)}
 .zone-tab b{color:var(--accent);font-weight:700}
-.zone-tab i{font-style:normal;font-size:17px;letter-spacing:.12em;color:var(--dim)}
+.zone-tab i{font-style:normal;font-size:19.5px;letter-spacing:.12em;color:var(--muted)}
 
 /* strands: paired human(bone)/model(lime) curves, turn-dots flowing
    opposite ways; canvas pulses ride the same geometry */
@@ -135,7 +135,10 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .hero-stats div{padding:14px 22px;flex:1}
 .hero-stats div+div{border-left:1px solid var(--line)}
 .hero-stats b{display:block;font-size:42px;font-weight:800;color:var(--ink);line-height:1.1}
-.hero-stats small{font-family:var(--mono);font-size:16.5px;letter-spacing:.04em;color:var(--dim);text-transform:uppercase;line-height:1.4;display:block;margin-top:4px}
+/* stat labels at 16.5px world rendered ~7px on screen at fit zoom —
+   the numbers read, their labels didn't. 19px + muted keeps them
+   legible at overview without competing with the figures. */
+.hero-stats small{font-family:var(--mono);font-size:19px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;line-height:1.4;display:block;margin-top:4px}
 .hero-links{margin-top:26px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
 .hero-links a{font-size:24px;padding:16px 34px}
 
