@@ -69,8 +69,8 @@ export const ZONES: Zone[] = [
   },
   {
     id: "contact", num: "05", label: "Contact", count: "1",
-    frame: { x: 1150, y: 1330, w: 520, h: 360 },
-    cam: { x: 1410, y: 1510, s: 0.8 },
+    frame: { x: 1150, y: 1380, w: 520, h: 360 },
+    cam: { x: 1410, y: 1560, s: 0.8 },
   },
 ];
 
@@ -242,7 +242,7 @@ export const NODES: MapNode[] = [
   {
     id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
     when: "Santa Cruz, California", title: "Say hello",
-    x: 1410, y: 1510, w: 400, tier: 2,
+    x: 1410, y: 1560, w: 400, tier: 2,
     meta: [EMAIL],
     body: [
       "Code on GitHub, the rest on LinkedIn, and the one-page version in the resume.",
