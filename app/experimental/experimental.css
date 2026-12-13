@@ -182,16 +182,21 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    yellow blob with unreadable text, same trap the stat labels had */
 .node .now{position:absolute;top:-17px;right:24px;font-family:var(--mono);font-size:19px;letter-spacing:.14em;
   color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:6px 15px;font-weight:700}
-.node .nk{display:flex;align-items:baseline;gap:12px;font-family:var(--mono);font-size:16.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);transition:font-size .35s ease;white-space:nowrap}
+/* No font-size transition on nk/nt/nm: the tier swap (kind<->date
+   kicker, chips in/out) is instant, so morphing the type left the
+   full date rendering at far size through the whole .35s —
+   ellipsized on 11 of 14 cards ("ICML 2026 · AIWILD …") right as
+   the camera arrived. Atomic swap; the moving camera masks the pop. */
+.node .nk{display:flex;align-items:baseline;gap:12px;font-family:var(--mono);font-size:16.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
 .node .nk-full{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .node .nk b{color:var(--ink);background:rgba(207,201,187,.14);border:1px solid rgba(207,201,187,.35);border-radius:6px;padding:1px 8px;font-size:17px}
 /* Near-zoom type steps down a notch (far sizes below): with the chips
    row shown, full-size type made Work-column cards taller than their
    265-unit spacing, so each card buried the next one's chips. */
-.node .nt{display:block;font-size:40px;white-space:nowrap;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.01em;transition:font-size .35s ease}
+.node .nt{display:block;font-size:40px;white-space:nowrap;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.01em}
 .node.tier1 .nt{font-size:47px}
 .node .nm{display:block;font-family:var(--mono);font-size:20px;color:var(--muted);margin-top:11px;line-height:1.45;
-  max-height:150px;overflow:hidden;transition:opacity .4s ease,max-height .4s ease,margin-top .4s ease,font-size .35s ease}
+  max-height:150px;overflow:hidden;transition:opacity .4s ease,max-height .4s ease,margin-top .4s ease}
 .node .nm span{display:block}
 .node .nm b{color:#f4f1ea;font-weight:500}
 /* One row, never wraps: a second chips row is what pushed near-zoom
