@@ -90,6 +90,20 @@ export default function MapPage() {
      imperatively-added "dragging" and flipped the cursor back to grab
      mid-drag. */
   const [dragging, setDragging] = useState(false);
+  const railRef = useRef<HTMLElement>(null);
+  /* Bottom-row rail (phone/tablet/landscape) holds ~970px of items in
+     as little as 364px with the scrollbar hidden — nothing said it
+     scrolls, and the active zone could sit off-screen after a pan.
+     Edge fades mark the side with more items; the active item scrolls
+     itself into view when the highlight moves out of the row. */
+  const [railFade, setRailFade] = useState({ l: false, r: false });
+  const syncRailFade = useCallback(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const l = rail.scrollLeft > 4;
+    const r = rail.scrollLeft < rail.scrollWidth - rail.clientWidth - 4;
+    setRailFade((prev) => (prev.l === l && prev.r === r ? prev : { l, r }));
+  }, []);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selected;
   const hoverRef = useRef<string | null>(null);
@@ -453,6 +467,26 @@ export default function MapPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [fit, flyTo, select]);
 
+  useEffect(() => {
+    syncRailFade();
+    window.addEventListener("resize", syncRailFade);
+    return () => window.removeEventListener("resize", syncRailFade);
+  }, [syncRailFade]);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail || rail.scrollWidth <= rail.clientWidth + 4) return;
+    const active = rail.querySelector<HTMLElement>(".on");
+    if (!active) return;
+    const al = active.offsetLeft, ar = al + active.offsetWidth;
+    if (al < rail.scrollLeft + 8 || ar > rail.scrollLeft + rail.clientWidth - 8) {
+      rail.scrollTo({
+        left: al - (rail.clientWidth - active.offsetWidth) / 2,
+        behavior: reduced.current ? "auto" : "smooth",
+      });
+    }
+  }, [railOn]);
+
   /* ---------- pointer: pan / pinch / wheel / reactive bg ---------- */
   const zoomAt = useCallback((cx: number, cy: number, f: number) => {
     const view = viewRef.current;
@@ -749,7 +783,12 @@ export default function MapPage() {
         )}
       </header>
 
-      <nav className="map-rail" aria-label="Map index">
+      <nav
+        ref={railRef}
+        onScroll={syncRailFade}
+        className={`map-rail${railFade.l ? " fade-l" : ""}${railFade.r ? " fade-r" : ""}`}
+        aria-label="Map index"
+      >
         {railItems.map((r) => (
           <button
             key={r.id}
