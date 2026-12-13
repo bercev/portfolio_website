@@ -679,7 +679,9 @@ export default function MapPage() {
 
       {/* ---------- chrome ---------- */}
       <header className="map-nav">
-        <GlassCard live className="navshell">
+        {/* near-opaque face like the panel/menu: clear glass let node
+            titles and the lime plate ghost through the nav at near zoom */}
+        <GlassCard live tint={0.97} blur={5} className="navshell">
           <nav aria-label="Map">
             <button type="button" className="brand" onClick={() => goZone("overview")}>
               Berat Ercevik <span className="brand-map">/ Map</span>
