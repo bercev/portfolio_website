@@ -5,9 +5,9 @@
    Organized graph: five numbered zones on a legible structure — Research
    NW, Work as an aligned east column, Projects SW, Education north,
    Contact south — hairline zone frames, Index numbering on every node,
-   @GrokSet as the full-lime plate. Reactive background: a dither dot
+   @GrokSet as the full-loud plate. Reactive background: a dither dot
    field that parts around the pointer, strand pulses (white = human,
-   lime = model) travelling the edges, parallax with the camera.
+   loud = model) travelling the edges, parallax with the camera.
    The static Index section below the map (server-rendered) is the
    accessible / no-JS path; this component is the interactive layer. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -112,7 +112,7 @@ export default function MapPage() {
       const pStrength = pActive ? Math.min(1, (1400 - pAge) / 500) : 0;
 
       /* dither dot field, parallaxed against the camera, parting
-         around the pointer and brightening lime near it */
+         around the pointer and brightening loud near it */
       const spacing = 44;
       const ox = ((-c.x * c.s * 0.35) % spacing + spacing) % spacing;
       const oy = ((-c.y * c.s * 0.35) % spacing + spacing) % spacing;
@@ -133,8 +133,8 @@ export default function MapPage() {
           ctx.beginPath();
           ctx.arc(x, y, rad, 0, Math.PI * 2);
           ctx.fillStyle = lime > 0.04
-            ? `rgba(204,255,0,${a})`
-            : `rgba(255,170,110,${a})`;
+            ? `rgba(255,230,0,${a})`
+            : `rgba(220,214,200,${a})`;
           ctx.fill();
         }
       }
@@ -164,10 +164,10 @@ export default function MapPage() {
           ctx.beginPath();
           ctx.arc(sx, sy, k === 0 ? 3.4 : 2.4, 0, Math.PI * 2);
           ctx.fillStyle = p.lime
-            ? `rgba(204,255,0,${fade})`
-            : `rgba(244,239,230,${fade})`;
+            ? `rgba(255,230,0,${fade})`
+            : `rgba(244,241,234,${fade})`;
           ctx.shadowBlur = k === 0 ? 14 : 0;
-          ctx.shadowColor = p.lime ? "#ccff00" : "#f4efe6";
+          ctx.shadowColor = p.lime ? "#ffe600" : "#f4f1ea";
           ctx.fill();
           ctx.shadowBlur = 0;
         }
@@ -181,8 +181,8 @@ export default function MapPage() {
         const breathe = reduced.current ? 0 : Math.sin(now / 420) * 6;
         const rad = (n.w / 2 + 26) * c.s + breathe;
         const g = ctx.createRadialGradient(sx, sy, rad * 0.35, sx, sy, rad);
-        g.addColorStop(0, "rgba(204,255,0,0.12)");
-        g.addColorStop(1, "rgba(204,255,0,0)");
+        g.addColorStop(0, "rgba(255,230,0,0.12)");
+        g.addColorStop(1, "rgba(255,230,0,0)");
         ctx.beginPath();
         ctx.arc(sx, sy, rad, 0, Math.PI * 2);
         ctx.fillStyle = g;
@@ -704,7 +704,7 @@ export default function MapPage() {
             </div>
             <GlassButton
               size="sm" material="tinted"
-              className="menu-btn bg-[#2a1a0e] text-white"
+              className="menu-btn bg-[#1d1d1e] text-white"
               aria-expanded={menuOpen}
               aria-controls="map-menu"
               aria-label="Toggle navigation menu"
@@ -773,18 +773,18 @@ export default function MapPage() {
                 its ring so the name anchor is findable at a glance */}
             {ZONES.map((z) => (
               <rect key={z.id} x={z.frame.x} y={z.frame.y} width={z.frame.w} height={z.frame.h}
-                fill="rgba(255,107,1,.06)" stroke="rgba(255,138,61,.5)" strokeWidth="14" />
+                fill="rgba(207,201,187,.06)" stroke="rgba(230,224,210,.5)" strokeWidth="14" />
             ))}
             {NODES.map((n) => (
               <circle key={n.id} cx={n.x} cy={n.y} r="54"
-                fill={n.plate ? "#ccff00" : n.zone === "research" ? "#f4efe6" : "#ff8a3d"} opacity=".9" />
+                fill={n.plate ? "#ffe600" : n.zone === "research" ? "#f4f1ea" : "#e6e0d2"} opacity=".9" />
             ))}
-            <circle cx={CENTRE.x} cy={CENTRE.y} r="78" fill="none" stroke="#f4efe6" strokeWidth="16" opacity=".85" />
-            <circle cx={CENTRE.x} cy={CENTRE.y} r="32" fill="#f4efe6" />
+            <circle cx={CENTRE.x} cy={CENTRE.y} r="78" fill="none" stroke="#f4f1ea" strokeWidth="16" opacity=".85" />
+            <circle cx={CENTRE.x} cy={CENTRE.y} r="32" fill="#f4f1ea" />
             {/* viewport rect in bone + faint tangerine wash: the lime fill
                 tinted the whole minimap olive at fit zoom and spent the
                 one loud color on chrome */}
-            <rect ref={mmRectRef} fill="rgba(255,107,1,.07)" stroke="rgba(244,239,230,.85)" strokeWidth="18" />
+            <rect ref={mmRectRef} fill="rgba(207,201,187,.07)" stroke="rgba(244,241,234,.85)" strokeWidth="18" />
           </svg>
       </button>
       <div className="map-dock">
@@ -818,7 +818,7 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="md" material="tinted" className="bg-[#ccff00] font-semibold text-[#1a2400]">
+                  <GlassButton asChild size="md" material="tinted" className="bg-[#ffe600] font-semibold text-[#242000]">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>
