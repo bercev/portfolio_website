@@ -362,7 +362,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    Sticky keeps the walk visible and the links peeking above it cue the
    scroll. Negative margins bleed the face over the card padding so
    text doesn't show beside the row; bg matches the panel face. */
-.map-panel .pnav{position:sticky;bottom:-24px;z-index:2;margin:24px -30px -24px;
+.map-panel .pnav{position:sticky;bottom:0;z-index:2;margin:24px -30px -24px;
   padding:16px 30px 24px;border-top:1px solid var(--line);background:rgba(21,21,22,.97);
   display:flex;justify-content:space-between;gap:6px}
 /* Prev/next sized to content, not capped at half each: the 48% cap
