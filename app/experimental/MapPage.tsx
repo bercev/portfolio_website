@@ -222,7 +222,26 @@ export default function MapPage() {
   const fitCam = useCallback(() => {
     const view = viewRef.current;
     const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
-    if (r.width < 920) return { x: CENTRE.x, y: CENTRE.y - 30, s: Math.min(r.width < 760 ? 0.54 : 0.5, r.height / 1450) };
+    if (r.width < 920 || r.height <= 560) {
+      /* Hero-centred framing (narrow, or short enough that fitting the
+         whole map turns it microscopic — a landscape phone got a 37px
+         name with the top row ghosting through the nav glass, and at
+         360px the bottom rail sat on the hero's second row of links).
+         Scale and centre so the hero box itself clears the nav above
+         and the bottom chrome below; nodes peeking past the edges is
+         the map inviting a pan, chrome covering the hero is not. */
+      const heroH = r.width < 760 ? 860 : 758; /* world height of .map-hero */
+      const bandTop = 84;
+      const bandBottom = r.height <= 500 ? r.height - 78
+        : r.width < 920 ? r.height - 152 : r.height - 24;
+      const s = Math.min(r.width < 760 ? 0.54 : 0.5, (bandBottom - bandTop) / heroH);
+      let y = CENTRE.y - 30;
+      const heroCentre = r.height / 2 + (CENTRE.y - y) * s;
+      const dy = Math.min(0, bandBottom - (heroCentre + heroH * s / 2))
+        + Math.max(0, bandTop - (heroCentre - heroH * s / 2));
+      y -= dy / s;
+      return { x: CENTRE.x, y, s };
+    }
     const L = 228, R = 28, T = 92, B = 108; /* clear of rail / nav / dock */
     const bx0 = 230, bx1 = 2520, by0 = 80, by1 = 1720;
     const s = Math.min((r.width - L - R) / (bx1 - bx0), (r.height - T - B) / (by1 - by0));

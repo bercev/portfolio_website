@@ -235,6 +235,10 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   background:rgba(24,15,8,.85);backdrop-filter:blur(8px);transition:opacity .3s}
 .minimap svg{width:100%;height:100%;display:block}
 .mapsec.panel-open .minimap{opacity:0;pointer-events:none}
+/* Short desktop windows: the centred rail (~340px) and the minimap
+   collide below ~764px tall — at 1280x600 the minimap covered the
+   rail's Index row. The minimap yields, as it does on tablet/phone. */
+@media (max-height:760px){.minimap{display:none}}
 /* Where the rail is a bottom row (tablet/phone/landscape), it and the
    zoom dock yield to the open panel like the minimap does — the sheet
    takes their space instead of squeezing the entry into inner scroll
