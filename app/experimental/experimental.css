@@ -48,6 +48,11 @@ a.skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--loud);col
 }
 a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
 button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
+/* Clear glass tints warm, not the library's neutral #282828: the panel,
+   nav and menu read cool grey against the warm-black/tangerine page while
+   only the hero pills carried the warm tint. Tinted material (the lime
+   CTA) ignores this var and keeps its own fill. */
+[data-glass-host]{--glass-tint:#2a1a0e}
 
 /* ================= MAP ================= */
 .mapsec{user-select:none;-webkit-user-select:none;position:relative;height:100vh;height:100dvh;overflow:hidden;background:
@@ -119,8 +124,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .hero-stats b{display:block;font-size:42px;font-weight:800;color:var(--ink);line-height:1.1}
 .hero-stats small{font-family:var(--mono);font-size:16.5px;letter-spacing:.04em;color:var(--dim);text-transform:uppercase;line-height:1.4;display:block;margin-top:4px}
 .hero-links{margin-top:26px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
-.hero-links a{font-size:24px;padding:16px 34px;--glass-tint:#2a1a0e}
-.map-nav .nav-resume{--glass-tint:#2a1a0e}
+.hero-links a{font-size:24px;padding:16px 34px}
 
 /* nodes */
 .node{position:absolute;transform:translate(-50%,-50%);z-index:2;text-align:left;cursor:pointer;
