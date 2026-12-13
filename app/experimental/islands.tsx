@@ -9,8 +9,12 @@ export function BibButton({ bib }: { bib: string }) {
   const [label, setLabel] = useState("BibTeX");
   return (
     <>
+      {/* Near-opaque face like the hero/nav buttons: clear glass here
+          refracts whatever is behind the panel or the lime plate, so
+          the label ghosted over node chips showing through. */}
       <GlassButton
         size="md"
+        tint={0.97}
         onClick={async () => {
           // Clipboard API needs a secure context; fall back to a temporary
           // textarea so the button never silently does nothing.
