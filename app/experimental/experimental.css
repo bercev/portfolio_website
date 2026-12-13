@@ -102,8 +102,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    opposite ways; canvas pulses ride the same geometry */
 .strands{position:absolute;left:0;top:0;width:2600px;height:1800px;overflow:visible;pointer-events:none;z-index:1}
 .strand{fill:none;stroke-linecap:round;transition:opacity .35s}
-.strand.human{stroke:rgba(244,241,234,.30);stroke-width:2.2}
-.strand.model{stroke:rgba(255,230,0,.34);stroke-width:2.2}
+/* Paired curves carry the graph at overview: at .30/.34 alpha under the
+   far-zoom .5 multiplier they rendered ~15% and the map read as floating
+   cards, not a conversation. Firmer base + far floor below. */
+.strand.human{stroke:rgba(244,241,234,.44);stroke-width:2.6}
+.strand.model{stroke:rgba(255,230,0,.48);stroke-width:2.6}
 .strand.turns-h{stroke:rgba(244,241,234,.7);stroke-width:4.5;stroke-dasharray:.1 46;animation:flowH 2.6s linear infinite}
 .strand.turns-m{stroke:rgba(255,230,0,.75);stroke-width:4.5;stroke-dasharray:.1 46;animation:flowM 2.6s linear infinite}
 @keyframes flowH{to{stroke-dashoffset:-46.1}}
@@ -113,8 +116,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .strand.xlink{opacity:.4}
 .strands.focus .strand.lit.human{stroke:rgba(244,241,234,.9)}
 .strands.focus .strand.lit.model{stroke:rgba(255,230,0,.95)}
-.mapsec.far .strand{opacity:.5}
-.mapsec.far .strand.xlink{opacity:.2}
+.mapsec.far .strand{opacity:.72}
+.mapsec.far .strand.xlink{opacity:.34}
 .mapsec.far .strands.focus .strand{opacity:.09}
 .mapsec.far .strands.focus .strand.lit{opacity:1}
 
