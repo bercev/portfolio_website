@@ -237,8 +237,12 @@ export default function MapPage() {
       const s = Math.min(r.width < 760 ? 0.54 : 0.5, (bandBottom - bandTop) / heroH);
       let y = CENTRE.y - 30;
       const heroCentre = r.height / 2 + (CENTRE.y - y) * s;
-      const dy = Math.min(0, bandBottom - (heroCentre + heroH * s / 2))
-        + Math.max(0, bandTop - (heroCentre - heroH * s / 2));
+      /* Centre the hero in the band, don't just clamp it inside: when
+         the scale cap left slack (phone, tablet) the hero sat low and
+         the contact zone tab + Say hello card slid under the bottom
+         rail/dock. s already guarantees heroH*s fits the band, so
+         centring can never push the hero into the chrome. */
+      const dy = (bandTop + bandBottom) / 2 - heroCentre;
       y -= dy / s;
       return { x: CENTRE.x, y, s };
     }
