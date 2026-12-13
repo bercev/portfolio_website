@@ -245,7 +245,6 @@ export const NODES: MapNode[] = [
     x: 1410, y: 1510, w: 400, tier: 2,
     meta: [EMAIL],
     body: [
-      "The fastest way to reach me is email — I read everything that comes through it.",
       "Code on GitHub, the rest on LinkedIn, and the one-page version in the resume.",
     ],
     tags: ["GitHub · bercev", "LinkedIn · berat-ercevik"],
