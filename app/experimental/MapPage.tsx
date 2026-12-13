@@ -263,16 +263,24 @@ export default function MapPage() {
       const bandTop = 84;
       const bandBottom = r.height <= 500 ? r.height - 78
         : r.width < 920 ? r.height - 152 : r.height - 24;
-      const s = Math.min(r.width < 760 ? 0.54 : 0.5, (bandBottom - bandTop) / heroH);
-      let y = CENTRE.y - 30;
-      const heroCentre = r.height / 2 + (CENTRE.y - y) * s;
-      /* Centre the hero in the band, don't just clamp it inside: when
+      /* On a portrait phone, frame hero + contact as one box (hero top
+         470 to Say hello's bottom ~1661): centring the hero alone left
+         the card's title behind the bottom rail and its email peeking
+         between rail and dock — chrome covering a card reads broken,
+         where a card cropped by the screen edge invites a pan. The
+         frame centre sits 165 world units below the hero centre.
+         Landscape phones keep hero-only framing: the band is too short
+         to carry both without shrinking the name to nothing. */
+      const phone = r.width < 760 && r.height > 500;
+      const frameH = phone ? 1190 : heroH;
+      const frameCentre = CENTRE.y + (phone ? 165 : 0);
+      const s = Math.min(r.width < 760 ? 0.54 : 0.5, (bandBottom - bandTop) / frameH);
+      /* Centre the frame in the band, don't just clamp it inside: when
          the scale cap left slack (phone, tablet) the hero sat low and
          the contact zone tab + Say hello card slid under the bottom
-         rail/dock. s already guarantees heroH*s fits the band, so
-         centring can never push the hero into the chrome. */
-      const dy = (bandTop + bandBottom) / 2 - heroCentre;
-      y -= dy / s;
+         rail/dock. s already guarantees frameH*s fits the band, so
+         centring can never push the frame into the chrome. */
+      const y = frameCentre - ((bandTop + bandBottom) / 2 - r.height / 2) / s;
       return { x: CENTRE.x, y, s };
     }
     const L = 228, R = 28, T = 92, B = 108; /* clear of rail / nav / dock */
