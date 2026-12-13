@@ -307,14 +307,14 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   border-radius:999px;padding:6px 12px;background:rgba(255,107,1,.18)}
 .map-panel .plinks{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
 .map-panel .pnav{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);
-  display:flex;justify-content:space-between;gap:10px}
+  display:flex;justify-content:space-between;gap:6px}
 /* Prev/next sized to content, not capped at half each: the 48% cap
    ellipsized most titles by a character or two ("02.1 Orchestrade…")
    while the other side sat half-empty. At 11px the longest pair
    (UCSC Researcher + Course Assistant) fits the panel whole;
    min-width:0 keeps ellipsis as the guard if it ever doesn't. */
 .map-panel .pnav button{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--muted);cursor:pointer;
-  padding:9px 10px;border:1px solid var(--line);border-radius:999px;background:none;transition:.2s;min-width:0;
+  padding:9px 9px;border:1px solid var(--line);border-radius:999px;background:none;transition:.2s;min-width:0;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .map-panel .pnav button:hover{color:#fff;border-color:var(--accent)}
 .pclose{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;cursor:pointer;z-index:2;
