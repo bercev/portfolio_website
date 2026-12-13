@@ -137,14 +137,17 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-hero .legend i{width:13px;height:13px;border-radius:50%;display:inline-block}
 .map-hero .legend .h i{background:var(--ink);box-shadow:0 0 12px rgba(244,241,234,.8)}
 .map-hero .legend .m i{background:var(--loud);box-shadow:0 0 12px rgba(255,230,0,.9)}
-.hero-stats{margin-top:26px;display:flex;justify-content:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.hero-stats div{padding:14px 22px;flex:1}
+/* stats row runs wider than the hero text column (860) into the empty
+   world either side — at hero width the labels wrapped ragged
+   ("TWEETS / STUDIED", "STUDENTS / / QUARTER") while RECALL@3 and GPA
+   sat on one line, so the row's baseline broke at overview. 972 wide
+   gives every label one line at 17.5px; nearest cards (Vitae right
+   edge 730, Work frame 1920) stay clear of the 814–1786 span. */
+.hero-stats{margin:26px -56px 0;display:flex;justify-content:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.hero-stats div{padding:14px 16px;flex:1}
 .hero-stats div+div{border-left:1px solid var(--line)}
 .hero-stats b{display:block;font-size:42px;font-weight:800;color:var(--ink);line-height:1.1}
-/* stat labels at 16.5px world rendered ~7px on screen at fit zoom —
-   the numbers read, their labels didn't. 19px + muted keeps them
-   legible at overview without competing with the figures. */
-.hero-stats small{font-family:var(--mono);font-size:19px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;line-height:1.4;display:block;margin-top:4px}
+.hero-stats small{font-family:var(--mono);font-size:17.5px;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;line-height:1.4;display:block;margin-top:4px;white-space:nowrap}
 .hero-links{margin-top:26px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
 .hero-links a{font-size:24px;padding:16px 34px}
 
@@ -468,7 +471,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-hero .role{font-size:32px;margin-top:14px}
   .map-hero .thesis{font-size:23px}
   .map-hero .legend{font-size:22px;gap:32px;margin-top:16px}
-  .hero-stats{flex-wrap:wrap;margin-top:18px}
+  .hero-stats{flex-wrap:wrap;margin:18px 0 0}
   .hero-stats div{flex:1 1 42%;padding:13px 10px}
   .hero-stats div+div{border-left:0}
   .hero-stats div:nth-child(even){border-left:1px solid var(--line)}
