@@ -75,6 +75,12 @@ export default function MapPage() {
   const [hover, setHover] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
+  /* Semantic-zoom tier as state, not a classList toggle: the section's
+     className is React-rendered, so any re-render (hover above all)
+     wiped an imperatively-toggled "far" until the next camera move —
+     hovering one card at overview swapped every kicker to its date at
+     far size, ellipsized, and popped the chips row in. */
+  const [far, setFar] = useState(true);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selected;
   const hoverRef = useRef<string | null>(null);
@@ -257,14 +263,14 @@ export default function MapPage() {
   }, []);
 
   const apply = useCallback(() => {
-    const view = viewRef.current, world = worldRef.current, sec = secRef.current;
+    const view = viewRef.current, world = worldRef.current;
     if (!view || !world) return;
     const r = view.getBoundingClientRect();
     const c = cam.current;
     world.style.transform =
       `translate(${r.width / 2 - c.x * c.s}px,${r.height / 2 - c.y * c.s}px) scale(${c.s})`;
-    /* semantic zoom: title-only cards when far (detail lives in the panel) */
-    sec?.classList.toggle("far", c.s < farThreshold());
+    /* semantic zoom: kind kickers when far, dates + chips when near */
+    setFar(c.s < farThreshold());
     const mm = mmRectRef.current;
     if (mm) {
       /* Clamp to the world (inset by half the stroke): at fit zoom the
@@ -557,7 +563,7 @@ export default function MapPage() {
   return (
     <section
       ref={secRef}
-      className={`mapsec${mounted ? " mounted" : ""}${selected ? " panel-open" : ""}${hover && !selected ? " hovering" : ""}`}
+      className={`mapsec${mounted ? " mounted" : ""}${far ? " far" : ""}${selected ? " panel-open" : ""}${hover && !selected ? " hovering" : ""}`}
       id="map"
       aria-label="Map of Berat Ercevik's papers, roles, and projects"
     >
