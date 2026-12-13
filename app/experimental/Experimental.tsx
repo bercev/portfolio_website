@@ -171,15 +171,30 @@ function IndexSection() {
         ))}
 
         <div className="idx-close">
-          <div className="idx-close-name">BERAT<span className="dot" /></div>
-          <p>The fastest way to reach me is email — I read everything that comes through it.</p>
-          <div className="idx-close-links">
-            <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Send a message</a></GlassButton>
-            <GlassButton asChild size="lg" tint={0.97}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
-            <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-            <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+          <div>
+            <div className="idx-close-name">BERAT<span className="dot" /></div>
+            <p>The fastest way to reach me is email — I read everything that comes through it.</p>
+            <div className="idx-close-links">
+              <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Send a message</a></GlassButton>
+              <GlassButton asChild size="lg" tint={0.97}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
+              <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+              <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+            </div>
+            <div className="sig">— berat ercevik, santa cruz</div>
           </div>
-          <div className="sig">— berat ercevik, santa cruz</div>
+          {/* Colophon plate, mirroring the cover's Fig. 00 plate: the
+              closing's right half was empty void next to BERAT. — the
+              Index's own counts close the book instead. */}
+          <aside className="idx-colophon" aria-label="Index colophon">
+            <div className="fig-head"><b>COLOPHON</b><span>END OF INDEX</span></div>
+            <dl>
+              <div><dt>Entries</dt><dd>{NODES.length}</dd></div>
+              <div><dt>Zones</dt><dd>{ZONES.length}</dd></div>
+              <div><dt>Papers</dt><dd>{NODES.filter((n) => n.kind === "Paper").length}</dd></div>
+              <div><dt>Span</dt><dd>2024 — 2026</dd></div>
+              <div><dt>Base</dt><dd>Santa Cruz, California</dd></div>
+            </dl>
+          </aside>
         </div>
       </div>
     </section>

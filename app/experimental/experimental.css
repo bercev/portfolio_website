@@ -405,7 +405,14 @@ pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:
 .idx-skillcol h3{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
 .idx-skillcol ul{list-style:none}
 .idx-skillcol li{font-size:18px;font-weight:600;color:var(--ink);padding:4px 0;letter-spacing:-.01em}
-.idx-close{padding:96px 0 30px}
+.idx-close{padding:96px 0 30px;display:grid;grid-template-columns:1fr 384px;gap:52px;align-items:start}
+.idx-close>*{min-width:0}
+.idx-colophon{border:1px solid var(--line2);background:var(--bg2);padding:16px 16px 6px;margin-top:14px}
+.idx-colophon dl{margin:0}
+.idx-colophon dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+  padding:11px 2px;border-top:1px solid var(--line)}
+.idx-colophon dt{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.idx-colophon dd{margin:0;font-size:16.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
 .idx-close-name{font-size:clamp(56px,11vw,150px);font-weight:800;letter-spacing:-.035em;line-height:.98;color:var(--ink);white-space:nowrap}
 .idx-close-name .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--loud);margin-left:.06em}
 .idx-close p{margin-top:20px;max-width:560px;font-size:17.5px}
@@ -431,6 +438,8 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .minimap{display:none}
   .idx-cover{grid-template-columns:1fr;gap:36px}
   .idx-cover-side{max-width:420px}
+  .idx-close{grid-template-columns:1fr;gap:40px}
+  .idx-colophon{max-width:420px;margin-top:0}
 }
 @media (max-width:760px){
   /* meta row: middle label duplicates the role line below; dropping it
@@ -556,7 +565,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-name span{color:var(--ink);-webkit-text-stroke:0}
   .idx-entry.plate{background:#fff;color:var(--body);border:1px solid #999}
   .idx-entry.plate h3,.idx-entry.plate h3 a{color:var(--ink)}
-  .idx-entry,.idx-stat,.plate-fig{break-inside:avoid}
+  .idx-entry,.idx-stat,.plate-fig,.idx-colophon{break-inside:avoid}
   [data-glass-host]{background:#fff !important;color:var(--body) !important;border:1px solid #ccc !important;box-shadow:none !important}
   a{color:var(--accent) !important}
   footer{color:#555}
