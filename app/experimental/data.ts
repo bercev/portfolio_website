@@ -178,7 +178,7 @@ export const NODES: MapNode[] = [
   {
     id: "tutor", zone: "work", idx: "02.5", kind: "Work",
     when: "Apr 2025 – Dec 2026", title: "Course Assistant",
-    x: 2190, y: 1360, w: 400, tier: 2,
+    x: 2190, y: 1348, w: 400, tier: 2,
     meta: ["UC Santa Cruz", "<b>100+ students / quarter</b>"],
     body: [
       "Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving <b>100+ students per quarter</b>.",
@@ -188,7 +188,7 @@ export const NODES: MapNode[] = [
   {
     id: "trustd", zone: "work", idx: "02.6", kind: "Work",
     when: "Oct 2024 – Feb 2025", title: "Trustd",
-    x: 2190, y: 1595, w: 400, tier: 2,
+    x: 2190, y: 1612, w: 400, tier: 2,
     meta: ["Software Engineering Intern", "Next.js admin dashboard"],
     body: [
       "Built a full-stack <b>Next.js</b> admin dashboard managing thousands of user records over REST APIs and MongoDB, with Playwright end-to-end and Jest tests integrated into an AWS Amplify CI/CD pipeline.",
@@ -230,7 +230,7 @@ export const NODES: MapNode[] = [
   {
     id: "skills", zone: "education", idx: "04.2", kind: "Skills",
     when: "The toolkit", title: "Toolbox",
-    x: 1760, y: 670, w: 300, tier: 2,
+    x: 1760, y: 670, w: 340, tier: 2,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
@@ -242,7 +242,7 @@ export const NODES: MapNode[] = [
   {
     id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
     when: "Santa Cruz, California", title: "Say hello",
-    x: 1410, y: 1560, w: 400, tier: 2,
+    x: 1410, y: 1560, w: 460, tier: 2,
     meta: [EMAIL],
     body: [
       "Code on GitHub, the rest on LinkedIn, and the one-page version in the resume.",
