@@ -833,6 +833,14 @@ export default function MapPage() {
               <rect key={z.id} x={z.frame.x} y={z.frame.y} width={z.frame.w} height={z.frame.h}
                 fill="rgba(207,201,187,.06)" stroke="rgba(230,224,210,.5)" strokeWidth="14" />
             ))}
+            {/* zone numerals in the rail's numbering — without them the
+                plates were anonymous rectangles and the minimap only
+                made sense once you already knew the layout */}
+            {ZONES.map((z) => (
+              <text key={z.id} x={z.frame.x + 48} y={z.frame.y + 150}
+                fontFamily="var(--mono)" fontSize="128" fontWeight="700"
+                fill="rgba(230,224,210,.62)">{z.num}</text>
+            ))}
             {NODES.map((n) => (
               <circle key={n.id} cx={n.x} cy={n.y} r="54"
                 fill={n.plate ? "#ffe600" : n.zone === "research" ? "#f4f1ea" : "#e6e0d2"} opacity=".9" />
