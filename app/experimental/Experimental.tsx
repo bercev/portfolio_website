@@ -17,7 +17,7 @@ import {
 
 function Entry({ n }: { n: MapNode }) {
   return (
-    <article className={`idx-entry${n.plate ? " plate" : ""}`} id={`idx-${n.id}`}>
+    <article className={`idx-entry${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
       <div className="idx-num">{n.idx}</div>
       {/* Ghost numeral fills the entry's empty right column on desktop
           (prose caps at 760px) — same outline treatment as the cover's
