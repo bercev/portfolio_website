@@ -147,7 +147,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .hero-stats div{padding:14px 16px;flex:1}
 .hero-stats div+div{border-left:1px solid var(--line)}
 .hero-stats b{display:block;font-size:42px;font-weight:800;color:var(--ink);line-height:1.1}
-.hero-stats small{font-family:var(--mono);font-size:17.5px;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;line-height:1.4;display:block;margin-top:4px;white-space:nowrap}
+/* Labels sized for the smallest framing, not the hero's: landscape
+   phone frames the hero at ~0.31 scale, where 17.5px muted mono
+   rendered ~5.4px on screen and the glyphs' lower halves vanished.
+   21px/600/brighter reads whole there and still fits its cell. */
+.hero-stats small{font-family:var(--mono);font-size:21px;font-weight:600;letter-spacing:0;color:#cfc9bb;text-transform:uppercase;line-height:1.4;display:block;margin-top:4px;white-space:nowrap}
 .hero-links{margin-top:26px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
 .hero-links a{font-size:24px;padding:16px 34px}
 
