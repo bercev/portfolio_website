@@ -227,11 +227,13 @@ export default function MapPage() {
     /* centre fractions mirror .globe-name top in CSS exactly, so the
        name arc always rides the limb: phone 46%, tablet 50.5%,
        desktop 54.5% (tablet used to sit 4% of height below its name) */
-    const cy = h < 520 ? h * 0.56 : w < 760 ? h * 0.46 : w < 920 ? h * 0.505 : h * 0.545;
+    const cy = h < 520 ? h * 0.585 : w < 760 ? h * 0.46 : w < 920 ? h * 0.505 : h * 0.545;
     /* phone: diameter 91vw, up from 73vw — the globe was a small disc
        floating inside its own 94vmin name arc instead of dominating
-       the screen the way it does on desktop (81vmin) */
-    const R = Math.min(w, h) * (w < 760 ? 0.455 : 0.405);
+       the screen the way it does on desktop (81vmin). Short landscape
+       shrinks instead: at 81vmin the limb and curved name ran under
+       the nav and the north pills collided with the letters. */
+    const R = Math.min(w, h) * (h < 520 ? 0.325 : w < 760 ? 0.455 : 0.405);
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -785,12 +787,12 @@ export default function MapPage() {
       /* phone: pills sit further out toward the limb and render
          smaller — at full size the north cluster walled over the
          cities and the curved name */
-      const off = (w < 760 ? 56 : 40) + (n.tier === 1 ? 14 : 0);
+      const off = (h < 520 ? 30 : w < 760 ? 56 : 40) + (n.tier === 1 ? 14 : 0);
       /* depth cueing: front pills full-size, limb pills shrink harder
          and fade on a smoothstep that starts later — the old linear
          ramp left half-readable ghost pills (Trustd at the phone
          limb, GenPlay AI at desktop) reading as smudges, not depth */
-      const scale = (0.74 + 0.34 * Math.max(0, p.z)) * (w < 760 ? 0.8 : 1);
+      const scale = (0.74 + 0.34 * Math.max(0, p.z)) * (h < 520 ? 0.72 : w < 760 ? 0.8 : 1);
       const fadeT = clamp((p.z - 0.2) / 0.16, 0, 1);
       const op = fadeT * fadeT * (3 - 2 * fadeT);
       const half = (el.offsetWidth * scale) / 2;
@@ -810,10 +812,11 @@ export default function MapPage() {
        the letters (null when its x-range misses the arc, or it sits
        fully above the band). Declutter respects it: a pill that
        cannot move up yields the whole push to its neighbour. */
-    const nameW = w < 760 ? 0.94 * Math.min(w, h)
+    const nameW = h < 520 ? 0.66 * Math.min(w, h)
+      : w < 760 ? 0.94 * Math.min(w, h)
       : w < 920 ? Math.min(0.92 * Math.min(w, h), 900)
       : Math.min(0.84 * Math.min(w, h), 1080);
-    const nameCy = h * (w < 760 ? 0.46 : w < 920 ? 0.505 : 0.545);
+    const nameCy = h * (h < 520 ? 0.585 : w < 760 ? 0.46 : w < 920 ? 0.505 : 0.545);
     const arcR = nameW * 0.438, fontPx = nameW * 0.08;
     const bandLimit = (q: Placed): number | null => {
       /* evaluate at the pill edge nearest the arc centre — a wide
@@ -824,7 +827,7 @@ export default function MapPage() {
       /* rotated letter corners hang below the arc baseline */
       const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.38;
       const letterTop = letterBottom - fontPx * 1.15;
-      return q.ly + 18 > letterTop ? letterBottom + (w < 760 ? 36 : 22) : null;
+      return q.ly + 18 > letterTop ? letterBottom + (h < 520 ? 30 : w < 760 ? 36 : 22) : null;
     };
     for (const q of placed) {
       if (q.op <= 0.05) continue;
