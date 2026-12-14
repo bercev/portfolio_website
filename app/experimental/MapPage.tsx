@@ -285,7 +285,7 @@ export default function MapPage() {
     const dwellF = reduced.current ? 0
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
         (now - pointer.current.t < 2600 ? 1 : 0);
-    const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.5 * dwellF);
+    const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.35 * dwellF);
     const waveAge = now - wave.current.t0;
     const waveOn = !reduced.current && waveAge < 1500;
     const waveFront = waveAge * 0.62;
@@ -321,7 +321,7 @@ export default function MapPage() {
        the ring, docks at a city (tether + arc burst), and returns. */
     const orbitTilt = -0.28;
     const orbitPoint = (t: number, off = 0) => {
-      const rx = R * 1.24 + off, ry = R * 0.36 + off * 0.4;
+      const rx = R * (w < 760 ? 1.07 : 1.24) + off, ry = R * (w < 760 ? 0.3 : 0.36) + off * 0.4;
       const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry;
       return {
         x: cx + ex * Math.cos(orbitTilt) - ey * Math.sin(orbitTilt),
@@ -349,8 +349,8 @@ export default function MapPage() {
       const phase = (now % 9000) / 9000;
       const dockBell = reduced.current || dockP.z < 0.32 ? 0
         : Math.exp(-((phase - 0.5) ** 2) / (2 * 0.09 * 0.09));
-      for (let i = 0; i < 8; i++) {
-        const t = orbit.current.ang + (i / 8) * Math.PI * 2;
+      for (let i = 0; i < 6; i++) {
+        const t = orbit.current.ang + (i / 6) * Math.PI * 2;
         const pos = orbitPoint(t);
         if ((pos.depth >= 0) !== front) continue;
         let px2 = pos.x, py2 = pos.y;
