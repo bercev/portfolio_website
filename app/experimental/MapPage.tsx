@@ -782,8 +782,11 @@ export default function MapPage() {
       const sx = cx + p.x * R, sy = cy - p.y * R;
       const ux = p.x, uy = -p.y;
       const ul = Math.hypot(ux, uy) || 1;
-      const off = 40 + (n.tier === 1 ? 14 : 0);
-      const scale = 0.8 + 0.28 * Math.max(0, p.z);
+      /* phone: pills sit further out toward the limb and render
+         smaller — at full size the north cluster walled over the
+         cities and the curved name */
+      const off = (w < 760 ? 56 : 40) + (n.tier === 1 ? 14 : 0);
+      const scale = (0.8 + 0.28 * Math.max(0, p.z)) * (w < 760 ? 0.8 : 1);
       const op = p.z <= 0.14 ? 0 : clamp((p.z - 0.14) / 0.18, 0, 1);
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
@@ -831,6 +834,14 @@ export default function MapPage() {
           const overlapX = A.half + B.half + 8 - Math.abs(A.lx - B.lx);
           const overlapY = 40 - Math.abs(A.ly - B.ly);
           if (overlapX <= 0 || overlapY <= 0) continue;
+          /* phone width can't afford vertical-only stacking — when
+             sideways is the shallower escape, take it */
+          if (w < 760 && overlapX < overlapY) {
+            const dir = A.lx <= B.lx ? -1 : 1;
+            A.lx = clamp(A.lx + dir * (overlapX / 2 + 1), A.half + 6, w - A.half - 6);
+            B.lx = clamp(B.lx - dir * (overlapX / 2 + 1), B.half + 6, w - B.half - 6);
+            continue;
+          }
           const [up, down] = A.ly <= B.ly ? [A, B] : [B, A];
           const push = overlapY / 2 + 1;
           const lim = bandLimit(up);
