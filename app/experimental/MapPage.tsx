@@ -66,6 +66,10 @@ for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
    others sparse like ocean, so the sphere reads as a crafted object
    rather than a uniform wireframe ball. */
 interface Dot extends Vec { land: number; jitter: number }
+const landAt = (x: number, y: number, z: number) => clamp((
+  Math.sin(x * 3.1 + y * 1.7) * 0.42 +
+  Math.sin(z * 4.3 - x * 2.2 + 1.3) * 0.34 +
+  Math.sin((x + z) * 6.1 + y * 5.2) * 0.24 + 0.18) / 0.9, 0, 1);
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -73,11 +77,7 @@ const DOTS: Dot[] = (() => {
     const r = Math.sqrt(Math.max(0, 1 - y * y));
     const t = ga * i;
     const x = Math.cos(t) * r, z = Math.sin(t) * r;
-    const f =
-      Math.sin(x * 3.1 + y * 1.7) * 0.42 +
-      Math.sin(z * 4.3 - x * 2.2 + 1.3) * 0.34 +
-      Math.sin((x + z) * 6.1 + y * 5.2) * 0.24;
-    const land = clamp((f + 0.18) / 0.9, 0, 1);
+    const land = landAt(x, y, z);
     const jitter = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
     out.push({ x, y, z, land, jitter });
   }
@@ -363,6 +363,41 @@ export default function MapPage() {
       }
       ctx.strokeStyle = `rgba(${INK},.09)`;
       ctx.stroke();
+    }
+
+    /* conversation currents — the southern ocean was the one empty
+       hemisphere (every city sits north). Three dashed streamlines
+       circulate there: human ink running west, model green running
+       east back, the same pairing as the arcs and the legend. They
+       fade over landmass and toward the limb, so they read as
+       currents in the ocean, not stripes on the ball. */
+    for (const [lat, dir, col, base] of [
+      [-26, -1, INK, 0.34], [-40, 1, LOUD, 0.42], [-54, -1, INK, 0.24],
+    ] as const) {
+      ctx.lineCap = "round";
+      for (let lon = -180; lon < 180; lon += 7) {
+        const v0 = llToVec(lat, lon), v1 = llToVec(lat, lon + dir * 3.4);
+        const p0 = project(v0), p1 = project(v1);
+        if (p0.z <= 0.04 || p1.z <= 0.04) continue;
+        const a = base * clamp(p0.z * 1.6, 0, 1) * (1 - landAt(v0.x, v0.y, v0.z) * 0.85);
+        if (a < 0.02) continue;
+        const x0 = cx + p0.x * R, y0 = cy - p0.y * R;
+        const x1 = cx + p1.x * R, y1 = cy - p1.y * R;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+        ctx.strokeStyle = `rgba(${col},${a})`;
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+        /* chevron head every fourth dash, so the flow direction reads */
+        if (((lon + 180) / 7) % 4 === 0) {
+          const tx = x1 - x0, ty = y1 - y0, tl = Math.hypot(tx, ty) || 1;
+          const ux = tx / tl, uy = ty / tl;
+          ctx.beginPath();
+          ctx.moveTo(x1 - ux * 5 - uy * 3.4, y1 - uy * 5 + ux * 3.4);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x1 - ux * 5 + uy * 3.4, y1 - uy * 5 - ux * 3.4);
+          ctx.stroke();
+        }
+      }
     }
 
     /* dither dots — the sphere's surface, landmass-dense. Near the
