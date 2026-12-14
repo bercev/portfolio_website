@@ -1,16 +1,18 @@
 "use client";
 
-/* The Globe direction (2026-12-13: "make the map so it's like a globe
-   and you can turn the globe with your mouse to rotate it, and at
-   different points in the globe it's just like my history — make it
-   3D"). The 14 entries sit at lat/long points on a dither-dot sphere,
-   clustered by their five Index zones; drag to spin it (inertia on
-   release), slow idle rotation, rail/nav rotate a zone to the front,
-   click a point for the Liquid Glass detail panel. Canvas orthographic
-   projection — no new dependencies; node labels are real DOM buttons
-   positioned by the same projection each frame, so the keyboard path
-   is the visual path. The static Index below (server-rendered) stays
-   the accessible / no-JS / print reading of the same content. */
+/* The Globe, v2 (2026-12-13 18:16: "the center of the screen to be
+   the globe... the whole website revolves around the globe... my name
+   on top of the globe curved... much bigger, more detail, mini cities
+   in it... make it liquidy... kind of like ferrofluid"). The globe is
+   dead centre and dominant; BERAT ERCEVIK arcs over its limb; the 14
+   entries are mini cities standing on the surface at lat/long points,
+   clustered by their five Index zones; drag to spin (inertia), slow
+   idle rotation, hover/drag pulls the dot surface into ferrofluid
+   spikes toward the pointer. Canvas orthographic projection — no new
+   dependencies; node labels are real DOM buttons positioned by the
+   same projection each frame, so the keyboard path is the visual
+   path. The static Index below stays the accessible / no-JS / print
+   reading of the same content. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
@@ -59,15 +61,73 @@ for (const z of ZONES) {
 for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
 
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
-   wrapped on the globe. */
-const DOTS: Vec[] = (() => {
-  const N = 2600, out: Vec[] = [], ga = Math.PI * (3 - Math.sqrt(5));
+   wrapped on the globe. A deterministic pseudo-continent field (sum of
+   spherical sines) makes some regions dense/dark like landmass and
+   others sparse like ocean, so the sphere reads as a crafted object
+   rather than a uniform wireframe ball. */
+interface Dot extends Vec { land: number; jitter: number }
+const DOTS: Dot[] = (() => {
+  const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
     const y = 1 - (i / (N - 1)) * 2;
     const r = Math.sqrt(Math.max(0, 1 - y * y));
     const t = ga * i;
-    out.push({ x: Math.cos(t) * r, y, z: Math.sin(t) * r });
+    const x = Math.cos(t) * r, z = Math.sin(t) * r;
+    const f =
+      Math.sin(x * 3.1 + y * 1.7) * 0.42 +
+      Math.sin(z * 4.3 - x * 2.2 + 1.3) * 0.34 +
+      Math.sin((x + z) * 6.1 + y * 5.2) * 0.24;
+    const land = clamp((f + 0.18) / 0.9, 0, 1);
+    const jitter = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
+    out.push({ x, y, z, land, jitter });
   }
+  return out;
+})();
+
+/* Mini cities: each entry is a little cluster of towers standing on
+   the surface along the local normal — his history as places. Tower
+   layout is deterministic per entry (seeded by index) so the skyline
+   is stable across frames and visits. Tier-1 entries (papers, current
+   role) get taller, denser cities; the @GrokSet plate city is green. */
+interface Tower { base: Vec; h: number; w: number; shade: number; windows: number[] }
+const CITIES: Record<string, Tower[]> = (() => {
+  const out: Record<string, Tower[]> = {};
+  const up: Vec = { x: 0, y: 1, z: 0 };
+  NODES.forEach((n, ni) => {
+    const c = NODE_VEC[n.id];
+    let east: Vec = { x: up.y * c.z - up.z * c.y, y: up.z * c.x - up.x * c.z, z: up.x * c.y - up.y * c.x };
+    const el = Math.hypot(east.x, east.y, east.z) || 1;
+    east = { x: east.x / el, y: east.y / el, z: east.z / el };
+    const north: Vec = {
+      x: c.y * east.z - c.z * east.y,
+      y: c.z * east.x - c.x * east.z,
+      z: c.x * east.y - c.y * east.x,
+    };
+    let seed = 1234567 + ni * 987654;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const count = n.tier === 1 ? 11 : 8;
+    const towers: Tower[] = [];
+    for (let i = 0; i < count; i++) {
+      const ang = rnd() * Math.PI * 2;
+      const dist = (i === 0 ? 0 : 0.016 + rnd() * 0.038) * (n.tier === 1 ? 1.15 : 1);
+      const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
+      const v: Vec = {
+        x: c.x + east.x * a + north.x * b,
+        y: c.y + east.y * a + north.y * b,
+        z: c.z + east.z * a + north.z * b,
+      };
+      const vl = Math.hypot(v.x, v.y, v.z) || 1;
+      const centreBoost = i === 0 ? 1.5 : 1 - dist * 5;
+      towers.push({
+        base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
+        h: (0.028 + rnd() * 0.045) * centreBoost * (n.tier === 1 ? 1.3 : 1),
+        w: 0.011 + rnd() * 0.009,
+        shade: rnd(),
+        windows: [rnd(), rnd(), rnd(), rnd()],
+      });
+    }
+    out[n.id] = towers;
+  });
   return out;
 })();
 
@@ -118,17 +178,22 @@ export default function MapPage() {
 
   const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean }[]>([]);
   const pointer = useRef({ x: -9999, y: -9999, t: 0 });
+  /* Ferrofluid state: strength eases toward its target with a liquid
+     lag (and overshoots slightly on the way back), velocity smears the
+     spikes tangentially while dragging. */
+  const ferro = useRef({ strength: 0, target: 0, vx: 0, vy: 0, x: -9999, y: -9999 });
 
   /* ---------- geometry ---------- */
   const geom = useCallback(() => {
     const view = viewRef.current;
     const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
     const w = r.width, h = r.height;
-    let cx: number, cy: number, R: number;
-    if (h < 520 && w > 760) { cx = w * 0.74; cy = h * 0.58; R = Math.min(h * 0.30, w * 0.20); }
-    else if (w > 1020) { cx = w * 0.675; cy = h * 0.525; R = Math.min(h * 0.365, w * 0.272); }
-    else if (w > 760) { cx = w * 0.5; cy = h * 0.635; R = Math.min(h * 0.23, w * 0.38); }
-    else { cx = w * 0.5; cy = h * 0.655; R = Math.min(w * 0.45, h * 0.19); }
+    /* The globe IS the page: dead centre, ~84% of the smaller
+       viewport dimension across. Name arcs over its limb; role,
+       stats and links compose in the corners around it. */
+    const cx = w * 0.5;
+    const cy = h < 520 ? h * 0.55 : w < 760 ? h * 0.485 : h * 0.535;
+    const R = Math.min(w, h) * (w < 760 ? 0.435 : 0.42);
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -159,9 +224,8 @@ export default function MapPage() {
     ctx.clearRect(0, 0, w, h);
     const now = performance.now();
     const focusId = hoverRef.current || selectedRef.current;
-    const pAge = now - pointer.current.t;
-    const pActive = !reduced.current && pAge < 1200;
-    const pStr = pActive ? Math.min(1, (1200 - pAge) / 450) : 0;
+    const fStr = reduced.current ? 0 : ferro.current.strength;
+    const fX = ferro.current.x, fY = ferro.current.y;
 
     /* ground shadow — the globe sits on the paper, not in a void */
     ctx.save();
@@ -174,6 +238,15 @@ export default function MapPage() {
     ctx.fillStyle = sh;
     ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
+
+    /* atmosphere: a soft green-tinged halo so the limb lifts off the
+       paper instead of ending in a hard circle */
+    const atmo = ctx.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.14);
+    atmo.addColorStop(0, "rgba(11,122,67,.13)");
+    atmo.addColorStop(0.55, "rgba(11,122,67,.05)");
+    atmo.addColorStop(1, "rgba(11,122,67,0)");
+    ctx.beginPath(); ctx.arc(cx, cy, R * 1.14, 0, Math.PI * 2);
+    ctx.fillStyle = atmo; ctx.fill();
 
     /* sphere body: lit from upper-left, warm falloff to the limb */
     const body = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.46, R * 0.1, cx, cy, R * 1.02);
@@ -258,31 +331,59 @@ export default function MapPage() {
       ctx.stroke();
     }
 
-    /* dither dots — the sphere's surface. Alpha + size by depth, limb
-       falloff, pointer stir brightens green nearby. */
+    /* dither dots — the sphere's surface, landmass-dense. Near the
+       pointer they rise into ferrofluid spikes: displaced along the
+       local surface normal (screen-outward from centre), pulled a
+       little toward the magnet, smeared by drag velocity, drawn as a
+       tapered spike with a bright tip. Falloff is spatial only, so
+       the cost is bounded to dots near the pointer. */
+    const fRadius = R * 0.46;
     for (const d of DOTS) {
       const p = project(d);
-      if (p.z <= 0.015) continue;
-      let sx = cx + p.x * R, sy = cy - p.y * R;
+      if (p.z <= 0.012) continue;
+      const sx0 = cx + p.x * R, sy0 = cy - p.y * R;
       const limb = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y));
-      let a = 0.14 + 0.55 * p.z * p.z;
-      let rad = 0.8 + 1.3 * p.z;
-      let loud = 0;
-      if (pStr > 0) {
-        const dx = sx - pointer.current.x, dy = sy - pointer.current.y;
+      let a = (0.05 + 0.16 * d.land) + (0.18 + 0.5 * d.land) * p.z * p.z;
+      let rad = (0.55 + 0.75 * d.land + 0.35 * d.jitter) * (0.55 + 0.75 * p.z);
+      a *= 0.3 + 0.7 * limb;
+      let spike = 0;
+      if (fStr > 0.01) {
+        const dx = sx0 - fX, dy = sy0 - fY;
         const dist = Math.hypot(dx, dy);
-        if (dist < 150 && dist > 0.01) {
-          const f = (1 - dist / 150) * pStr;
-          sx += (dx / dist) * f * 9;
-          sy += (dy / dist) * f * 9;
-          a += f * 0.5; rad += f * 1.1; loud = f;
+        if (dist < fRadius) {
+          const fall = 1 - dist / fRadius;
+          spike = fStr * fall * fall * (0.55 + 0.45 * d.jitter);
         }
       }
-      a *= 0.35 + 0.65 * limb;
-      ctx.beginPath();
-      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
-      ctx.fillStyle = loud > 0.05 ? `rgba(${LOUD},${a})` : `rgba(${INK},${a})`;
-      ctx.fill();
+      if (spike > 0.02) {
+        const ul = Math.hypot(p.x, p.y) || 1;
+        const ux = p.x / ul, uy = -p.y / ul;
+        const lift = spike * R * 0.17;
+        const tx = sx0 + ux * lift + ferro.current.vx * spike * 0.55
+          + (fX - sx0) * spike * 0.08;
+        const ty = sy0 + uy * lift + ferro.current.vy * spike * 0.55
+          + (fY - sy0) * spike * 0.08;
+        /* spike body: tapered line from surface to tip */
+        ctx.beginPath();
+        ctx.moveTo(sx0, sy0);
+        ctx.lineTo(tx, ty);
+        ctx.strokeStyle = `rgba(${INK},${0.35 + spike * 0.5})`;
+        ctx.lineWidth = Math.max(0.7, rad * (1.5 - spike * 0.6));
+        ctx.lineCap = "round";
+        ctx.stroke();
+        /* tip: bright, green at the crest like light on liquid metal */
+        ctx.beginPath();
+        ctx.arc(tx, ty, rad * (1 + spike * 1.5), 0, Math.PI * 2);
+        ctx.fillStyle = spike > 0.32
+          ? `rgba(${LOUD},${0.55 + spike * 0.45})`
+          : `rgba(${INK},${Math.min(1, a + spike * 0.8)})`;
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx0, sy0, rad, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${INK},${a})`;
+        ctx.fill();
+      }
     }
 
     /* arcs */
@@ -333,37 +434,111 @@ export default function MapPage() {
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    /* front markers */
-    for (const n of NODES) {
-      const p = project(NODE_VEC[n.id]);
-      if (p.z <= 0) continue;
-      const sx = cx + p.x * R, sy = cy - p.y * R;
-      const s = 0.65 + 0.45 * p.z;
+    /* mini cities — towers standing along the local normal, ink
+       silhouettes with green lit windows, depth-scaled, far cities
+       drawn first. The plate city is green; the NOW city gets a green
+       beacon tower. Backside cities stay hidden (ghost dot above). */
+    const cityOrder = NODES
+      .map((n) => ({ n, p: project(NODE_VEC[n.id]) }))
+      .filter((c) => c.p.z > 0.015)
+      .sort((a, b) => a.p.z - b.p.z);
+    for (const { n, p: cp } of cityOrder) {
       const isFocus = focusId === n.id;
+      const fade = clamp((cp.z - 0.015) / 0.2, 0, 1);
       if (isFocus) {
         const breathe = reduced.current ? 0 : Math.sin(now / 420) * 3;
         ctx.beginPath();
-        ctx.arc(sx, sy, (n.tier === 1 ? 17 : 14) * s + breathe, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${LOUD},.55)`;
+        ctx.arc(cx + cp.x * R, cy - cp.y * R,
+          (n.tier === 1 ? 30 : 24) * (0.6 + 0.4 * cp.z) + breathe, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${LOUD},${0.5 * fade})`;
         ctx.lineWidth = 1.6;
         ctx.stroke();
       }
-      ctx.beginPath();
-      ctx.arc(sx, sy, (n.plate ? 8.5 : n.tier === 1 ? 7 : 5.5) * s, 0, Math.PI * 2);
-      ctx.fillStyle = n.plate || n.now ? `rgb(${LOUD})` : "#fffdf6";
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = n.plate ? "#fffdf6" : `rgb(${INK})`;
-      ctx.stroke();
-      if (n.plate) {
+      const towers = CITIES[n.id]
+        .map((t) => ({ t, p: project(t.base) }))
+        .filter((x) => x.p.z > 0)
+        .sort((a, b) => a.p.z - b.p.z);
+      for (const { t, p } of towers) {
+        const bx = cx + p.x * R, by = cy - p.y * R;
+        const top = project({ x: t.base.x * (1 + t.h), y: t.base.y * (1 + t.h), z: t.base.z * (1 + t.h) });
+        const tx = cx + top.x * R, ty = cy - top.y * R;
+        const depth = 0.45 + 0.55 * p.z;
+        const wpx = Math.max(2.2, t.w * R * depth);
+        /* perpendicular to the tower's screen direction */
+        let px = -(ty - by), py = tx - bx;
+        const pl = Math.hypot(px, py) || 1;
+        px = (px / pl) * wpx * 0.5; py = (py / pl) * wpx * 0.5;
+        const alpha = (0.55 + 0.45 * p.z) * fade;
+        const bodyCol = n.plate
+          ? `rgba(9,${96 + Math.round(t.shade * 40)},54,${alpha})`
+          : `rgba(${34 + Math.round(t.shade * 26)},${29 + Math.round(t.shade * 20)},${22 + Math.round(t.shade * 14)},${alpha})`;
+        /* side face (darker), then front face, then roof cap */
         ctx.beginPath();
-        ctx.arc(sx, sy, 3 * s, 0, Math.PI * 2);
-        ctx.fillStyle = "#fffdf6";
+        ctx.moveTo(bx + px * 0.55, by + py * 0.55);
+        ctx.lineTo(tx + px * 0.55, ty + py * 0.55);
+        ctx.lineTo(tx + px * 1.25, ty + py * 1.25 - wpx * 0.34);
+        ctx.lineTo(bx + px * 1.25, by + py * 1.25 - wpx * 0.34);
+        ctx.closePath();
+        ctx.fillStyle = n.plate
+          ? `rgba(6,74,40,${alpha})` : `rgba(18,15,11,${alpha * 0.92})`;
         ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(bx - px, by - py);
+        ctx.lineTo(tx - px, ty - py);
+        ctx.lineTo(tx + px, ty + py);
+        ctx.lineTo(bx + px, by + py);
+        ctx.closePath();
+        ctx.fillStyle = bodyCol;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(tx - px, ty - py);
+        ctx.lineTo(tx + px, ty + py);
+        ctx.lineTo(tx + px * 1.25, ty + py * 1.25 - wpx * 0.34);
+        ctx.lineTo(tx - px * 0.75, ty - py * 0.75 - wpx * 0.34);
+        ctx.closePath();
+        ctx.fillStyle = n.plate
+          ? `rgba(20,150,84,${alpha})` : `rgba(88,76,58,${alpha})`;
+        ctx.fill();
+        /* lit windows: green points up the front face */
+        if (p.z > 0.18) {
+          for (let wi = 0; wi < 4; wi++) {
+            const fr = 0.22 + wi * 0.2;
+            if (t.windows[wi] < 0.34) continue;
+            const wx = bx + (tx - bx) * fr + px * (t.windows[wi] - 0.5) * 1.1;
+            const wy = by + (ty - by) * fr + py * (t.windows[wi] - 0.5) * 1.1;
+            ctx.beginPath();
+            ctx.arc(wx, wy, Math.max(0.8, wpx * 0.13), 0, Math.PI * 2);
+            ctx.fillStyle = n.plate
+              ? `rgba(255,255,246,${0.9 * alpha})`
+              : `rgba(24,${168 + Math.round(t.windows[wi] * 50)},92,${0.95 * alpha})`;
+            ctx.fill();
+          }
+        }
+      }
+      /* beacon on the tallest tower for NOW / plate */
+      if (n.now || n.plate) {
+        const tallest = CITIES[n.id][0];
+        const bp = project({
+          x: tallest.base.x * (1 + tallest.h), y: tallest.base.y * (1 + tallest.h),
+          z: tallest.base.z * (1 + tallest.h),
+        });
+        ctx.beginPath();
+        ctx.arc(cx + bp.x * R, cy - bp.y * R, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${LOUD},${fade})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx + bp.x * R, cy - bp.y * R, 6.5, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${LOUD},${0.45 * fade})`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
       }
     }
 
-    /* position DOM labels + zone chips by the same projection */
+    /* position DOM labels by the same projection, then declutter:
+       pills that would overlap push apart vertically (the mobile
+       top cluster used to stack UCSC/Toolbox/Orchestrade). */
+    interface Placed { el: HTMLButtonElement; lx: number; ly: number; half: number; scale: number; op: number; z: number }
+    const placed: Placed[] = [];
     for (const n of NODES) {
       const el = labelRefs.current.get(n.id);
       if (!el) continue;
@@ -371,19 +546,36 @@ export default function MapPage() {
       const sx = cx + p.x * R, sy = cy - p.y * R;
       const ux = p.x, uy = -p.y;
       const ul = Math.hypot(ux, uy) || 1;
-      const off = 26;
+      const off = 34 + (n.tier === 1 ? 10 : 0);
       const scale = 0.8 + 0.28 * Math.max(0, p.z);
       const op = p.z <= 0.02 ? 0 : clamp((p.z - 0.02) / 0.22, 0, 1);
-      /* keep the pill on screen at the limb — a label half off the
-         edge reads broken even when its point is legitimately there */
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
-      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 168 : 104));
-      el.style.transform =
-        `translate(${lx}px,${ly}px) translate(-50%,-50%) scale(${scale})`;
-      el.style.opacity = String(op);
-      el.style.zIndex = String(10 + Math.round(p.z * 20));
-      el.style.pointerEvents = op > 0.35 ? "auto" : "none";
+      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 150 : 96));
+      placed.push({ el, lx, ly, half, scale, op, z: p.z });
+    }
+    const vis = placed.filter((q) => q.op > 0.05);
+    for (let iter = 0; iter < 3; iter++) {
+      for (let i = 0; i < vis.length; i++) {
+        for (let j = i + 1; j < vis.length; j++) {
+          const A = vis[i], B = vis[j];
+          const overlapX = A.half + B.half + 8 - Math.abs(A.lx - B.lx);
+          const overlapY = 40 - Math.abs(A.ly - B.ly);
+          if (overlapX > 0 && overlapY > 0) {
+            const push = overlapY / 2 + 1;
+            if (A.ly <= B.ly) { A.ly -= push; B.ly += push; }
+            else { A.ly += push; B.ly -= push; }
+          }
+        }
+      }
+    }
+    for (const q of placed) {
+      q.ly = clamp(q.ly, 80, h - (w < 760 ? 148 : 92));
+      q.el.style.transform =
+        `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
+      q.el.style.opacity = String(q.op);
+      q.el.style.zIndex = String(10 + Math.round(q.z * 20));
+      q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none";
     }
 
     if (coordsRef.current) {
@@ -429,7 +621,18 @@ export default function MapPage() {
         busy = true;
       }
       if (pulses.current.length) busy = true;
-      if (performance.now() - pointer.current.t < 1200 && !reduced.current) busy = true;
+      /* ferrofluid easing: strength chases its target with liquid lag;
+         drag velocity decays. Busy while either is alive so the
+         surface springs back smoothly, then the loop idle-stops. */
+      if (!reduced.current) {
+        const f = ferro.current;
+        const stale = performance.now() - pointer.current.t > 2600;
+        const target = stale ? 0 : f.target;
+        f.strength += (target - f.strength) * (target > f.strength ? 0.16 : 0.055);
+        f.vx *= 0.86; f.vy *= 0.86;
+        if (Math.abs(target - f.strength) > 0.004 || f.strength > 0.01 ||
+            Math.abs(f.vx) > 0.4 || Math.abs(f.vy) > 0.4) busy = true;
+      }
       if (hoverRef.current && !reduced.current) busy = true; /* halo breathing */
       draw();
       if (busy || pointers.current.size > 0) {
@@ -640,8 +843,19 @@ export default function MapPage() {
     const view = viewRef.current;
     if (view) {
       const r = view.getBoundingClientRect();
-      pointer.current = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
-      if (pointers.current.size === 0) kick();
+      const nx = e.clientX - r.left, ny = e.clientY - r.top;
+      const f = ferro.current;
+      if (f.x > -9000) {
+        f.vx = clamp(f.vx * 0.6 + (nx - f.x) * 0.9, -46, 46);
+        f.vy = clamp(f.vy * 0.6 + (ny - f.y) * 0.9, -46, 46);
+      }
+      f.x = nx; f.y = ny;
+      const { cx, cy, R } = geom();
+      const dCentre = Math.hypot(nx - cx, ny - cy);
+      f.target = reduced.current ? 0
+        : clamp(1.25 - dCentre / (R * 1.18), 0, 1) * (pointers.current.size ? 1.15 : 1);
+      pointer.current = { x: nx, y: ny, t: performance.now() };
+      kick();
     }
     if (!pointers.current.has(e.pointerId)) return;
     const prev = pointers.current.get(e.pointerId)!;
@@ -716,7 +930,7 @@ export default function MapPage() {
         onPointerUp={endPointer}
         onPointerCancel={endPointer}
         onPointerEnter={() => { hoverGlobe.current = true; }}
-        onPointerLeave={() => { hoverGlobe.current = false; lastInteract.current = performance.now(); kick(); }}
+        onPointerLeave={() => { hoverGlobe.current = false; ferro.current.target = 0; lastInteract.current = performance.now(); kick(); }}
       >
         <canvas ref={canvasRef} className="globe-canvas" aria-hidden="true" />
 
@@ -750,9 +964,22 @@ export default function MapPage() {
           </button>
         ))}
 
-        <div className="globe-hero">
-          <div className="kick">Berat Ercevik</div>
-          <h1>BERAT<br /><span className="cy">ERCEVIK</span></h1>
+        {/* Name curved over the globe's limb — the site revolves
+            around the sphere, so the name rides its arc. */}
+        <h1 className="globe-name" aria-label="Berat Ercevik">
+          <svg viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+            <defs>
+              <path id="name-arc" d="M 62,500 A 438,438 0 0 1 938,500" fill="none" />
+            </defs>
+            <text>
+              <textPath href="#name-arc" startOffset="50%" textAnchor="middle">
+                BERAT <tspan className="cy">ERCEVIK</tspan>
+              </textPath>
+            </text>
+          </svg>
+        </h1>
+
+        <div className="hero-corner hero-roleblock">
           <p className="role">Software engineer &amp; <b>LLM researcher</b></p>
           <p className="thesis">
             I study how people really talk to AI in the wild — and how AI
@@ -762,19 +989,21 @@ export default function MapPage() {
             <span className="h"><i />human</span>
             <span className="m"><i />model</span>
           </div>
-          <div className="hero-stats">
-            {STATS.map((s) => (
-              <div key={s.num}><b>{s.num}</b><small>{s.short}</small></div>
-            ))}
-          </div>
-          <div className="hero-links">
-            <GlassButton asChild size="lg" tint={0.97}>
-              <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
-            </GlassButton>
-            <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-            <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
-            <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Email</a></GlassButton>
-          </div>
+        </div>
+
+        <div className="hero-corner hero-stats" aria-label="Selected numbers">
+          {STATS.map((s) => (
+            <div key={s.num}><b>{s.num}</b><small>{s.short}</small></div>
+          ))}
+        </div>
+
+        <div className="hero-links">
+          <GlassButton asChild size="lg" tint={0.97}>
+            <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+          </GlassButton>
+          <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+          <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+          <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Email</a></GlassButton>
         </div>
       </div>
       <div className="map-vignette" aria-hidden="true" />
