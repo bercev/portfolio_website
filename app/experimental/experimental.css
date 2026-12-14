@@ -438,10 +438,17 @@ pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:
 .idx-smeta{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:right}
 .idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
 /* right inset, not flush: at 2px the entry's overflow:hidden sheared
-   the last digit's outline flat against the container edge */
+   the last digit's outline flat against the container edge.
+   The mask fades the numeral's left edge: prose caps at 760px and the
+   ghost starts ~766px into the entry, so full-width lines ran straight
+   through the first digit's outline ("…without heavy task supervision
+   — by" over the 0 of 01.1). Fading the left third keeps the numeral
+   in the void it was meant to fill and out of the reading column. */
 .idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:158px;font-weight:800;
   letter-spacing:-.045em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(207,201,187,.15);
-  pointer-events:none;font-variant-numeric:tabular-nums;user-select:none}
+  pointer-events:none;font-variant-numeric:tabular-nums;user-select:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);
+          mask-image:linear-gradient(90deg,transparent,#000 34%)}
 .idx-entry.plate .idx-ghost{-webkit-text-stroke-color:rgba(36,32,0,.16)}
 .idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
 .idx-num,.idx-main{position:relative;z-index:1}
