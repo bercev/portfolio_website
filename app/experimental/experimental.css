@@ -257,64 +257,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .pclose:hover{color:var(--ink);border-color:var(--ink)}
 
 
-/* ---- globe chrome placement: rail bottom-centre (hero owns the
-   left), coords bottom-left, dock bottom-right ---- */
-.map-rail{left:50%;right:auto;top:auto;bottom:20px;transform:translateX(-50%);
-  flex-direction:row;max-width:calc(100vw - 430px);overflow-x:auto;scrollbar-width:none}
-.map-rail button,.map-rail a.rail-index{padding:9px 12px;font-size:12.5px}
-.map-rail::-webkit-scrollbar{display:none}
-.map-coords{left:22px;bottom:20px}
-.mapsec.panel-open .map-coords{opacity:0;pointer-events:none}
-.map-coords{transition:opacity .3s}
-@media (max-width:1100px){
-  .globe-hero{left:4vw;width:min(430px,40vw)}
-  .map-rail{max-width:calc(100vw - 40px)}
-}
-@media (max-width:920px){
-  .globe-hero{left:22px;right:22px;top:86px;transform:none;width:auto}
-  .globe-hero h1{font-size:clamp(44px,9vw,64px)}
-  .globe-hero .thesis{display:none}
-  .globe-hero .legend{display:none}
-  .hero-stats{max-width:520px}
-  .map-rail{left:12px;right:12px;bottom:86px;transform:none;max-width:none}
-  .map-coords{display:none}
-}
-@media (max-width:760px){
-  .globe-hero{top:76px}
-  .globe-hero .kick{font-size:11px}
-  .globe-hero h1{font-size:46px;margin-top:6px}
-  .globe-hero .role{font-size:17.5px;margin-top:8px}
-  .hero-stats{margin-top:12px;flex-wrap:nowrap;max-width:none}
-  .hero-stats div{flex:1;padding:8px 8px}
-  .hero-stats b{font-size:20px}
-  .hero-stats small{font-size:8.5px}
-  .hero-links{margin-top:12px;gap:7px;flex-wrap:nowrap}
-  .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
-  .globe-node .gn-meta{display:none}
-  .globe-node .gn-title{font-size:13.5px}
-  .globe-node.tier1 .gn-title{font-size:15px}
-  .globe-node{padding:6px 11px 6px 7px;gap:6px}
-  }
-@media (max-height:500px){
-  .globe-hero{top:72px;left:18px;width:min(380px,46vw)}
-  .globe-hero h1{font-size:40px}
-  .globe-hero .thesis,.globe-hero .legend,.hero-stats{display:none}
-  .hero-links{margin-top:12px}
-  .map-rail{bottom:14px;left:12px;right:auto;transform:none;max-width:calc(100vw - 230px)}
-}
-@media (prefers-reduced-motion: reduce){
-  .globe-node{transition:none}
-}
-@media (forced-colors: active){
-  .globe-canvas{display:none !important}
-  .globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
-  .globe-hero h1{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
-}
-@media (prefers-reduced-transparency: reduce){
-  .globe-node{background:#fffffc}
-  .globe-canvas{opacity:.5}
-}
-
 /* ================= INDEX ================= */
 /* The Index carries the map's dot field at reading strength — same
    44px grid as the canvas, ink alpha halved so prose sits on it
@@ -593,3 +535,62 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   a{color:var(--accent) !important}
   footer{color:#555}
 }
+
+/* ---- globe chrome placement: rail bottom-centre (hero owns the
+   left), coords bottom-left, dock bottom-right ---- */
+.map-rail{left:50%;right:auto;top:auto;bottom:20px;transform:translateX(-50%);
+  flex-direction:row;max-width:calc(100vw - 430px);overflow-x:auto;scrollbar-width:none}
+.map-rail button,.map-rail a.rail-index{padding:9px 12px;font-size:12.5px}
+.map-rail::-webkit-scrollbar{display:none}
+.map-coords{left:22px;bottom:20px}
+.mapsec.panel-open .map-coords{opacity:0;pointer-events:none}
+.map-coords{transition:opacity .3s}
+@media (max-width:1100px){
+  .globe-hero{left:4vw;width:min(430px,40vw)}
+  .map-rail{max-width:calc(100vw - 40px)}
+}
+@media (max-width:920px){
+  .globe-hero{left:22px;right:22px;top:86px;transform:none;width:auto}
+  .globe-hero h1{font-size:clamp(44px,9vw,64px)}
+  .globe-hero .thesis{display:none}
+  .globe-hero .legend{display:none}
+  .hero-stats{max-width:520px}
+  .map-rail{left:12px;right:12px;bottom:86px;transform:none;max-width:none}
+  .map-coords{display:none}
+}
+@media (max-width:760px){
+  .globe-hero{top:76px}
+  .globe-hero .kick{font-size:11px}
+  .globe-hero h1{font-size:46px;margin-top:6px}
+  .globe-hero .role{font-size:17.5px;margin-top:8px}
+  .hero-stats{margin-top:12px;flex-wrap:nowrap;max-width:none}
+  .hero-stats div{flex:1;padding:8px 8px}
+  .hero-stats b{font-size:20px}
+  .hero-stats small{font-size:8.5px}
+  .hero-links{margin-top:12px;gap:7px;flex-wrap:nowrap}
+  .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
+  .globe-node .gn-meta{display:none}
+  .globe-node .gn-title{font-size:13.5px}
+  .globe-node.tier1 .gn-title{font-size:15px}
+  .globe-node{padding:6px 11px 6px 7px;gap:6px}
+  }
+@media (max-height:500px){
+  .globe-hero{top:72px;left:18px;width:min(380px,46vw)}
+  .globe-hero h1{font-size:40px}
+  .globe-hero .thesis,.globe-hero .legend,.hero-stats{display:none}
+  .hero-links{margin-top:12px}
+  .map-rail{bottom:14px;left:12px;right:auto;transform:none;max-width:calc(100vw - 230px)}
+}
+@media (prefers-reduced-motion: reduce){
+  .globe-node{transition:none}
+}
+@media (forced-colors: active){
+  .globe-canvas{display:none !important}
+  .globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
+  .globe-hero h1{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
+}
+@media (prefers-reduced-transparency: reduce){
+  .globe-node{background:#fffffc}
+  .globe-canvas{opacity:.5}
+}
+
