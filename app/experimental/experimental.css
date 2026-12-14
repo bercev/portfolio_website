@@ -886,3 +886,9 @@ footer{border-top:0}
   .hero-stats{right:18px;border-top:0;width:min(292px,38vw)}
   .hero-stats div{padding:6px 10px 4px}
 }
+
+/* Inventions (2026-12-14): descent — name arc scales with the globe
+   as it dives toward a city; corners recede while landed. */
+.globe-name{transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px)) scale(var(--name-scale,1))}
+.hero-corner{transition:opacity .6s ease}
+.mapsec.panel-open .hero-corner{opacity:.32}
