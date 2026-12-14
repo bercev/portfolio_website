@@ -930,3 +930,12 @@ footer{border-top:0}
   .hero-roleblock .thesis{display:none}
   .hero-stats{top:92px}
 }
+
+/* Phone stats: the four labels wrapped unevenly ("TWEETS / STUDIED"
+   and "STUDENTS / / QTR" two lines, "RECALL@3"/"GPA" one), so the
+   row's baseline ragged. One line each: nowrap, tighter tracking,
+   slimmer cell padding — longest label is 14 mono chars. */
+@media (max-width:760px){
+  .hero-stats div{padding:8px 4px}
+  .hero-stats small{white-space:nowrap;letter-spacing:0;font-size:7.5px}
+}
