@@ -830,3 +830,23 @@ footer{border-top:0}
 }
 .map-panel .pfoot{border-top:0}
 @media (max-width:760px){.hero-roleblock{bottom:224px}}
+
+/* Intermediate widths: the centred globe is wide enough that the
+   role/stats corners sit ON its dotted limb (768/1024 shots: stats
+   over city lights, a far-side label bleeding through). Give both
+   corners a frosted paper backing there — same glass language as
+   the chrome — so the text reads on a surface, not on the sphere.
+   Desktop keeps the bare corners on plain paper; phone already
+   stacks below the globe. */
+@media (min-width:761px) and (max-width:1180px){
+  .hero-roleblock,.hero-stats{
+    background:rgba(251,247,236,.8);
+    -webkit-backdrop-filter:blur(10px) saturate(1.05);
+    backdrop-filter:blur(10px) saturate(1.05);
+    border-radius:18px;
+    box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55);
+    padding:16px 18px 14px}
+  .hero-roleblock{left:18px}
+  .hero-stats{right:18px;border-top:0}
+  .hero-stats div{padding:6px 10px 4px}
+}
