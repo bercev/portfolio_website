@@ -417,11 +417,14 @@ export default function MapPage() {
         pointers.current.size === 0 && idleFor > 2600;
       let busy = false;
       if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
-      if (Math.abs(vel.current.yaw) > 0.00004 || Math.abs(vel.current.pitch) > 0.00004) {
+      /* inertia only after release: applying it during the drag too
+         double-rotated (move handler + loop both turning the globe) */
+      if (pointers.current.size === 0 &&
+          (Math.abs(vel.current.yaw) > 0.00004 || Math.abs(vel.current.pitch) > 0.00004)) {
         rot.current.yaw += vel.current.yaw;
         rot.current.pitch = clamp(rot.current.pitch + vel.current.pitch, -1.15, 1.15);
-        vel.current.yaw *= 0.90;
-        vel.current.pitch *= 0.90;
+        vel.current.yaw *= 0.88;
+        vel.current.pitch *= 0.88;
         busy = true;
       }
       if (pulses.current.length) busy = true;
@@ -659,7 +662,7 @@ export default function MapPage() {
     const dyaw = dx / R, dpitch = dy / R;
     rot.current.yaw += dyaw;
     rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
-    vel.current.yaw = clamp(vel.current.yaw * 0.55 + dyaw * 0.45, -0.03, 0.03);
+    vel.current.yaw = clamp(vel.current.yaw * 0.55 + dyaw * 0.45, -0.022, 0.022);
     vel.current.pitch = clamp(vel.current.pitch * 0.55 + dpitch * 0.45, -0.02, 0.02);
     draw();
   };
