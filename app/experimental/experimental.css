@@ -605,3 +605,75 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-coords { display: none; }
   .globe-node { font-size: 11px; padding: 4px 9px 4px 5px; }
 }
+
+/* ================= GLOBE v2: centred, name on the arc =================
+   2026-12-13 18:16: "the center of the screen to be the globe...
+   the whole website revolves around the globe... my name on top of
+   the globe curved... much bigger". Globe dead centre (~84vmin
+   across), BERAT ERCEVIK riding its limb, role/stats in the bottom
+   corners, links floating over the lower limb above the rail. */
+.map-vignette{background:radial-gradient(120% 92% at 50% 53%,transparent 58%,rgba(95,81,56,.16))}
+.globe-name{position:absolute;left:50%;top:53.5%;transform:translate(-50%,-50%);
+  width:min(97vmin,1240px);aspect-ratio:1;z-index:6;pointer-events:none;margin:0}
+.globe-name svg{width:100%;height:100%;overflow:visible;display:block;
+  filter:drop-shadow(0 3px 10px rgba(246,242,231,.9))}
+.globe-name text{font-family:var(--sans);font-size:96px;font-weight:800;letter-spacing:5px;fill:var(--ink)}
+.globe-name text .cy{fill:var(--loud)}
+.hero-corner{position:absolute;z-index:6;pointer-events:none}
+.hero-roleblock{left:4vw;bottom:104px;width:min(308px,26vw)}
+.hero-roleblock .role{font-size:clamp(20px,1.8vw,26px);font-weight:600;color:var(--body);line-height:1.25}
+.hero-roleblock .role b{color:var(--ink);font-weight:600;white-space:nowrap;text-decoration:underline;
+  text-decoration-color:var(--structure);text-decoration-thickness:3px;text-underline-offset:6px}
+.hero-roleblock .thesis{margin-top:10px;font-size:15.5px;line-height:1.5;color:var(--body);text-wrap:balance}
+.hero-roleblock .legend{margin-top:14px;display:flex;gap:26px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.hero-roleblock .legend span{display:inline-flex;align-items:center;gap:9px}
+.hero-roleblock .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.hero-roleblock .legend .h i{background:var(--ink);box-shadow:0 0 0 3px rgba(26,23,18,.12)}
+.hero-roleblock .legend .m i{background:var(--loud);box-shadow:0 0 0 3px rgba(11,122,67,.16)}
+.hero-stats{right:4vw;bottom:104px;width:min(300px,26vw);display:grid;grid-template-columns:1fr 1fr;
+  border-top:1px solid var(--line2);margin:0}
+.hero-stats div{padding:10px 12px 8px;flex:none}
+.hero-stats div+div{border-left:0}
+.hero-stats div:nth-child(even){border-left:1px solid var(--line)}
+.hero-stats div:nth-child(n+3){border-top:1px solid var(--line)}
+.hero-stats b{font-size:26px}
+.hero-links{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);z-index:7;
+  display:flex;gap:10px;flex-wrap:nowrap;pointer-events:auto;margin:0}
+.hero-links a{font-size:15px;padding:11px 24px;white-space:nowrap}
+.map-coords{left:22px;bottom:auto;top:86px}
+@media (max-width:1100px){
+  .hero-roleblock{width:min(270px,30vw)}
+  .hero-stats{width:min(264px,30vw)}
+}
+@media (max-width:920px){
+  .globe-name{top:48.5%;width:min(99vmin,900px)}
+  .map-rail{bottom:16px}
+  .hero-links{bottom:78px}
+  .hero-roleblock .thesis,.hero-roleblock .legend{display:none}
+}
+@media (max-width:760px){
+  .globe-name{width:101vmin}
+  .hero-roleblock{left:18px;right:18px;bottom:202px;width:auto;text-align:center}
+  .hero-roleblock .role{font-size:18px}
+  .hero-stats{left:14px;right:14px;bottom:134px;width:auto;grid-template-columns:repeat(4,1fr);
+    border-bottom:1px solid var(--line)}
+  .hero-stats div{padding:8px 6px}
+  .hero-stats div:nth-child(n+3){border-top:0}
+  .hero-stats div+div{border-left:1px solid var(--line)}
+  .hero-stats b{font-size:19px}
+  .hero-stats small{font-size:8px}
+  .hero-links{left:14px;right:14px;bottom:74px;transform:none;gap:7px}
+  .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
+  .map-rail{bottom:12px}
+}
+@media (max-height:520px){
+  .globe-name{top:55%;width:92vmin}
+  .hero-roleblock,.hero-stats{display:none}
+  .hero-links{left:16px;right:auto;bottom:74px;transform:none}
+  .hero-links a{font-size:13px;padding:9px 16px}
+  .map-rail{bottom:12px}
+}
+@media (forced-colors: active){
+  .globe-name text{fill:CanvasText}
+  .globe-name text .cy{fill:CanvasText}
+}
