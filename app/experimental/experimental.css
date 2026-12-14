@@ -240,7 +240,15 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    Sticky keeps the walk visible and the links peeking above it cue the
    scroll. Negative margins bleed the face over the card padding so
    text doesn't show beside the row; bg matches the panel face. */
-.map-panel .pnav{position:sticky;bottom:0;z-index:2;margin:24px -30px -24px;
+/* entry coordinates + position-in-Index dots, grouped by zone */
+.map-panel .pmeta{display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin-top:22px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.map-panel .pdots{display:inline-flex;align-items:center;gap:5px}
+.map-panel .pdots i{width:5px;height:5px;border-radius:50%;background:rgba(26,23,18,.22)}
+.map-panel .pdots i.gap{margin-left:7px}
+.map-panel .pdots i.on{width:8px;height:8px;background:var(--loud)}
+.map-panel .pnav{position:sticky;bottom:0;z-index:2;margin:18px -30px -24px;
   padding:16px 30px 24px;border-top:1px solid var(--line);background:rgba(255,255,252,.97);
   display:flex;justify-content:space-between;gap:6px}
 /* Prev/next sized to content, not capped at half each: the 48% cap

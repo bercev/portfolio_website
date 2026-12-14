@@ -1246,6 +1246,23 @@ export default function MapPage() {
                 {sel.bib && <BibButton bib={sel.bib} />}
               </div>
             )}
+            {/* where this entry sits: its globe coordinates and its
+                place in the 14-entry Index (dots grouped by zone) */}
+            <div className="pmeta" aria-hidden="true">
+              <span>
+                {Math.abs(sel.lat).toFixed(0)}°{sel.lat >= 0 ? "N" : "S"} ·{" "}
+                {Math.abs(sel.lon).toFixed(0)}°{sel.lon >= 0 ? "E" : "W"}
+                {" — "}{zoneOf(sel.zone).num} {zoneOf(sel.zone).label}
+              </span>
+              <span className="pdots">
+                {ORDERED.map((n, i) => (
+                  <i
+                    key={n.id}
+                    className={`${i === selIdx ? "on" : ""}${i > 0 && n.zone !== ORDERED[i - 1].zone ? " gap" : ""}`}
+                  />
+                ))}
+              </span>
+            </div>
             <div className="pnav">
               <button type="button" onClick={() => prevNode && select(prevNode.id)}>
                 ‹ {prevNode?.idx} {prevNode?.title}
