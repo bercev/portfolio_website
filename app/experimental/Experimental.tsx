@@ -93,7 +93,6 @@ function IndexSection() {
           <div>
             <div className="idx-meta-row">
               <span><b>06</b> Index</span>
-              <span>Software engineering · LLM research</span>
               <span>2024 — 2026</span>
             </div>
             <h2 className="idx-name">
@@ -179,10 +178,10 @@ function IndexSection() {
             <div className="idx-close-name">BERAT<span className="dot" /></div>
             <p>The fastest way to reach me is email — I read everything that comes through it.</p>
             <div className="idx-close-links">
-              <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Send a message</a></GlassButton>
-              <GlassButton asChild size="lg" tint={0.97}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
-              <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-              <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+              <GlassButton asChild size="xl" material="tinted" className="bg-[#0b7a43] font-semibold text-white"><a href={EMAIL_HREF}>Send a message</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.97}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
             </div>
             <div className="sig">— berat ercevik, santa cruz</div>
           </div>

@@ -134,6 +134,31 @@ const CITIES: Record<string, Tower[]> = (() => {
 })();
 
 const HOME = { yaw: -0.1, pitch: 0.26, zoom: 1 };
+
+/* Animated stat (unslop tip 8: data alive). Counts to the printed
+   value on load, preserving prefix/suffix/decimals; reduced-motion
+   and no-JS show the final value. */
+function CountUp({ num }: { num: string }) {
+  const m = num.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
+  const [shown, setShown] = useState(num);
+  useEffect(() => {
+    if (!m || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const target = parseFloat(m[2]);
+    const dec = (m[2].split(".")[1] || "").length;
+    let raf = 0;
+    const t0 = performance.now() + 650; /* after the name lands */
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - t0) / 1300));
+      const e = 1 - Math.pow(1 - t, 3);
+      setShown(`${m[1]}${(target * e).toFixed(dec)}${m[3]}`);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [num]);
+  return <b>{shown}</b>;
+}
 const INK = "26,23,18";
 const LOUD = "11,122,67"; /* deep green — red is out by his order */
 
@@ -184,6 +209,11 @@ export default function MapPage() {
      lag (and overshoots slightly on the way back), velocity smears the
      spikes tangentially while dragging. */
   const ferro = useRef({ strength: 0, target: 0, vx: 0, vy: 0, x: -9999, y: -9999 });
+  /* Cursor parallax (unslop tip 10): eased -1..1 offset published as
+     CSS vars; layers shift at different rates (name front, globe
+     back). Mouse only; target zeroes while dragging / panel open so
+     it never fights rotation. */
+  const par = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
 
   /* ---------- geometry ---------- */
   const geom = useCallback(() => {
@@ -241,21 +271,17 @@ export default function MapPage() {
     ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    /* atmosphere: a soft green-tinged halo so the limb lifts off the
-       paper instead of ending in a hard circle */
-    const atmo = ctx.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.14);
-    atmo.addColorStop(0, "rgba(11,122,67,.13)");
-    atmo.addColorStop(0.55, "rgba(11,122,67,.05)");
-    atmo.addColorStop(1, "rgba(11,122,67,0)");
-    ctx.beginPath(); ctx.arc(cx, cy, R * 1.14, 0, Math.PI * 2);
-    ctx.fillStyle = atmo; ctx.fill();
+    /* No atmosphere halo (unslop tip 6: generic glow -> elegant
+       gradient). The limb lifts off the paper via the directional
+       body gradient + rim light below, not a radial bloom. */
 
-    /* sphere body: lit from upper-left, warm falloff to the limb */
-    const body = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.46, R * 0.1, cx, cy, R * 1.02);
+    /* sphere body: one directional gradient, light from upper-left
+       falling to warm shade lower-right */
+    const body = ctx.createLinearGradient(cx - R * 0.85, cy - R * 0.95, cx + R * 0.8, cy + R * 0.95);
     body.addColorStop(0, "#fffefb");
-    body.addColorStop(0.55, "#fbf7ec");
-    body.addColorStop(0.86, "#f0e8d5");
-    body.addColorStop(1, "#e4dabf");
+    body.addColorStop(0.42, "#fbf7ec");
+    body.addColorStop(0.78, "#f0e8d5");
+    body.addColorStop(1, "#e2d7ba");
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fillStyle = body; ctx.fill();
 
@@ -424,10 +450,10 @@ export default function MapPage() {
     }
 
     /* terminator shading, lower-right */
-    const term = ctx.createRadialGradient(cx + R * 0.75, cy + R * 0.8, R * 0.2, cx + R * 0.4, cy + R * 0.45, R * 1.25);
-    term.addColorStop(0, "rgba(96,78,48,.27)");
-    term.addColorStop(0.55, "rgba(96,78,48,.08)");
-    term.addColorStop(1, "rgba(96,78,48,0)");
+    const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
+    term.addColorStop(0, "rgba(96,78,48,0)");
+    term.addColorStop(0.62, "rgba(96,78,48,.07)");
+    term.addColorStop(1, "rgba(96,78,48,.26)");
     ctx.fillStyle = term;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     ctx.restore();
@@ -520,10 +546,10 @@ export default function MapPage() {
       const isFocus = focusId === n.id;
       const fade = clamp((cp.z - 0.015) / 0.2, 0, 1);
       if (isFocus) {
-        const breathe = reduced.current ? 0 : Math.sin(now / 420) * 3;
+        /* static ring — no breathing/pulsing indicators (unslop tip 3) */
         ctx.beginPath();
         ctx.arc(cx + cp.x * R, cy - cp.y * R,
-          (n.tier === 1 ? 30 : 24) * (0.6 + 0.4 * cp.z) + breathe, 0, Math.PI * 2);
+          (n.tier === 1 ? 30 : 24) * (0.6 + 0.4 * cp.z), 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(${LOUD},${0.5 * fade})`;
         ctx.lineWidth = 1.6;
         ctx.stroke();
@@ -654,15 +680,12 @@ export default function MapPage() {
           x: tallest.base.x * (1 + bh), y: tallest.base.y * (1 + bh),
           z: tallest.base.z * (1 + bh),
         });
+        /* beacon is a plain lit tip — the pulsing ring read as a
+           status dot (unslop tip 3) */
         ctx.beginPath();
         ctx.arc(cx + bp.x * R, cy - bp.y * R, 3.2, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${LOUD},${fade})`;
         ctx.fill();
-        ctx.beginPath();
-        ctx.arc(cx + bp.x * R, cy - bp.y * R, 6.5, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${LOUD},${0.45 * fade})`;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
       }
     }
 
@@ -758,6 +781,10 @@ export default function MapPage() {
     }
     for (const q of placed) {
       q.ly = clamp(q.ly, 80, h - (w < 760 ? 148 : 148));
+      /* a far-side label drifting behind the stats/role corners read
+         as clutter under the pills — fade it out there */
+      if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
+        q.op *= 0.18;
       q.el.style.transform =
         `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
       q.el.style.opacity = String(q.op);
@@ -808,6 +835,16 @@ export default function MapPage() {
         busy = true;
       }
       if (pulses.current.length) busy = true;
+      if (!reduced.current) {
+        const p = par.current;
+        const frozen = pointers.current.size > 0 || !!selectedRef.current;
+        const tx = frozen ? 0 : p.tx, ty = frozen ? 0 : p.ty;
+        p.x += (tx - p.x) * 0.055;
+        p.y += (ty - p.y) * 0.055;
+        if (Math.abs(tx - p.x) > 0.001 || Math.abs(ty - p.y) > 0.001) busy = true;
+        secRef.current?.style.setProperty("--par-x", p.x.toFixed(4));
+        secRef.current?.style.setProperty("--par-y", p.y.toFixed(4));
+      }
       /* ferrofluid easing: strength chases its target with liquid lag;
          drag velocity decays. Busy while either is alive so the
          surface springs back smoothly, then the loop idle-stops. */
@@ -820,7 +857,6 @@ export default function MapPage() {
         if (Math.abs(target - f.strength) > 0.004 || f.strength > 0.01 ||
             Math.abs(f.vx) > 0.4 || Math.abs(f.vy) > 0.4) busy = true;
       }
-      if (hoverRef.current && !reduced.current) busy = true; /* halo breathing */
       draw();
       if (busy || pointers.current.size > 0) {
         rafId.current = requestAnimationFrame(step);
@@ -1042,6 +1078,10 @@ export default function MapPage() {
       f.target = reduced.current ? 0
         : clamp(1.25 - dCentre / (R * 1.18), 0, 1) * (pointers.current.size ? 1.15 : 1);
       pointer.current = { x: nx, y: ny, t: performance.now() };
+      if (e.pointerType === "mouse" && !reduced.current) {
+        par.current.tx = clamp((nx / r.width) * 2 - 1, -1, 1);
+        par.current.ty = clamp((ny / r.height) * 2 - 1, -1, 1);
+      }
       kick();
     }
     if (!pointers.current.has(e.pointerId)) return;
@@ -1117,10 +1157,10 @@ export default function MapPage() {
         onPointerUp={endPointer}
         onPointerCancel={endPointer}
         onPointerEnter={() => { hoverGlobe.current = true; }}
-        onPointerLeave={() => { hoverGlobe.current = false; ferro.current.target = 0; lastInteract.current = performance.now(); kick(); }}
+        onPointerLeave={() => { hoverGlobe.current = false; ferro.current.target = 0; par.current.tx = 0; par.current.ty = 0; lastInteract.current = performance.now(); kick(); }}
       >
+        <div className="globe-layer">
         <canvas ref={canvasRef} className="globe-canvas" aria-hidden="true" />
-
 
         {NODES.map((n) => (
           <button
@@ -1148,6 +1188,7 @@ export default function MapPage() {
             {n.tier === 1 && !n.now && <span className="gn-meta">{n.kind}</span>}
           </button>
         ))}
+        </div>
 
         {/* Name curved over the globe's limb — the site revolves
             around the sphere, so the name rides its arc. */}
@@ -1178,17 +1219,17 @@ export default function MapPage() {
 
         <div className="hero-corner hero-stats" aria-label="Selected numbers">
           {STATS.map((s) => (
-            <div key={s.num}><b>{s.num}</b><small>{s.short}</small></div>
+            <div key={s.num}><CountUp num={s.num} /><small>{s.short}</small></div>
           ))}
         </div>
 
         <div className="hero-links">
-          <GlassButton asChild size="lg" tint={0.97}>
+          <GlassButton asChild size="xl" material="tinted" className="bg-[#0b7a43] font-semibold text-white">
             <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
           </GlassButton>
-          <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-          <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
-          <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Email</a></GlassButton>
+          <GlassButton asChild size="md" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+          <GlassButton asChild size="md" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+          <GlassButton asChild size="md" tint={0.97}><a href={EMAIL_HREF}>Email</a></GlassButton>
         </div>
       </div>
       <div className="map-vignette" aria-hidden="true" />
@@ -1198,7 +1239,7 @@ export default function MapPage() {
         <GlassCard live tint={0.97} blur={5} className="navshell">
           <nav aria-label="Globe">
             <button type="button" className="brand" onClick={() => goZone("overview")}>
-              Berat Ercevik <span className="brand-map">/ Globe</span>
+              Berat Ercevik
             </button>
             <div className="links">
               {ZONES.map((z) => (
@@ -1303,7 +1344,7 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="md" material="tinted" className="bg-[#0b7a43] font-semibold text-white">
+                  <GlassButton asChild size="lg" material="tinted" className="bg-[#0b7a43] font-semibold text-white">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>
