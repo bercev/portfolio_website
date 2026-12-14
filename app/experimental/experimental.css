@@ -59,7 +59,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* Paper grain: fine fractal noise tiled over the dot grid — the
    texture he asked for. Kept at low alpha so text stays crisp. */
 :root{
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.34'/%3E%3C/svg%3E");
 }
 
 /* ================= GLOBE ================= */
@@ -129,13 +129,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-node.dim{filter:saturate(.35)}
 .globe-node.dim-soft{filter:saturate(.6)}
 
-/* zone chips ride the sphere at each cluster's centroid */
-.zone-chip{position:absolute;left:0;top:0;z-index:4;pointer-events:none;white-space:nowrap;
-  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.28em;color:var(--muted);opacity:0;
-  will-change:transform,opacity}
-.zone-chip b{color:var(--accent)}
-.zone-chip.on{color:var(--ink)}
-.zone-chip.on b{color:var(--loud)}
 
 /* chrome: nav / rail / coords / dock / minimap */
 .map-nav{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));z-index:20}
@@ -267,7 +260,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* ---- globe chrome placement: rail bottom-centre (hero owns the
    left), coords bottom-left, dock bottom-right ---- */
 .map-rail{left:50%;right:auto;top:auto;bottom:20px;transform:translateX(-50%);
-  flex-direction:row;max-width:calc(100vw - 360px);overflow-x:auto;scrollbar-width:none}
+  flex-direction:row;max-width:calc(100vw - 430px);overflow-x:auto;scrollbar-width:none}
+.map-rail button,.map-rail a.rail-index{padding:9px 12px;font-size:12.5px}
 .map-rail::-webkit-scrollbar{display:none}
 .map-coords{left:22px;bottom:20px}
 .mapsec.panel-open .map-coords{opacity:0;pointer-events:none}
@@ -286,23 +280,21 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   .map-coords{display:none}
 }
 @media (max-width:760px){
-  .globe-hero{top:78px}
+  .globe-hero{top:76px}
   .globe-hero .kick{font-size:11px}
-  .globe-hero h1{font-size:52px;margin-top:8px}
-  .globe-hero .role{font-size:19px;margin-top:10px}
-  .hero-stats{margin-top:14px;flex-wrap:wrap}
-  .hero-stats div{flex:1 1 42%;padding:9px 10px}
-  .hero-stats div+div{border-left:0}
-  .hero-stats div:nth-child(even){border-left:1px solid var(--line)}
-  .hero-stats div:nth-child(n+3){border-top:1px solid var(--line)}
-  .hero-stats b{font-size:23px}
-  .hero-links{margin-top:14px;gap:8px}
-  .hero-links a{flex:1 1 40%;text-align:center;font-size:15px;padding:11px 12px}
+  .globe-hero h1{font-size:46px;margin-top:6px}
+  .globe-hero .role{font-size:17.5px;margin-top:8px}
+  .hero-stats{margin-top:12px;flex-wrap:nowrap;max-width:none}
+  .hero-stats div{flex:1;padding:8px 8px}
+  .hero-stats b{font-size:20px}
+  .hero-stats small{font-size:8.5px}
+  .hero-links{margin-top:12px;gap:7px;flex-wrap:nowrap}
+  .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
+  .globe-node .gn-meta{display:none}
   .globe-node .gn-title{font-size:13.5px}
   .globe-node.tier1 .gn-title{font-size:15px}
   .globe-node{padding:6px 11px 6px 7px;gap:6px}
-  .zone-chip{font-size:9.5px;letter-spacing:.22em}
-}
+  }
 @media (max-height:500px){
   .globe-hero{top:72px;left:18px;width:min(380px,46vw)}
   .globe-hero h1{font-size:40px}
@@ -311,10 +303,10 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   .map-rail{bottom:14px;left:12px;right:auto;transform:none;max-width:calc(100vw - 230px)}
 }
 @media (prefers-reduced-motion: reduce){
-  .globe-node,.zone-chip{transition:none}
+  .globe-node{transition:none}
 }
 @media (forced-colors: active){
-  .globe-canvas,.zone-chip{display:none !important}
+  .globe-canvas{display:none !important}
   .globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
   .globe-hero h1{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
 }
