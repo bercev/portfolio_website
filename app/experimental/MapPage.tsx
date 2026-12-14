@@ -586,6 +586,28 @@ export default function MapPage() {
       const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 150 : 150));
       placed.push({ el, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
     }
+    /* keep pills out of the curved name: the arc is a static overlay,
+       so a label whose box crosses the letter band at its x gets
+       pushed just below the letters (the mobile north cluster used
+       to hide UC Santa Cruz behind BERAT). Geometry mirrors the CSS:
+       name box centred at (50%, 54.5% / 50.5%), width 84vmin desktop,
+       94vmin small; arc radius 438/1000 of the box, font 80/1000. */
+    {
+      const nameW = w < 760 ? 0.94 * Math.min(w, h)
+        : w < 920 ? Math.min(0.92 * Math.min(w, h), 900)
+        : Math.min(0.84 * Math.min(w, h), 1080);
+      const nameCy = h * (w < 920 ? 0.505 : 0.545);
+      const arcR = nameW * 0.438, fontPx = nameW * 0.08;
+      for (const q of placed) {
+        if (q.op <= 0.05) continue;
+        const dxn = q.lx - cx;
+        if (Math.abs(dxn) > arcR * 0.98) continue;
+        const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.22;
+        const letterTop = letterBottom - fontPx;
+        if (q.ly + 18 > letterTop && q.ly - 18 < letterBottom)
+          q.ly = letterBottom + 21;
+      }
+    }
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 3; iter++) {
       for (let i = 0; i < vis.length; i++) {
