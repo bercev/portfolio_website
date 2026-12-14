@@ -1652,7 +1652,7 @@ export default function MapPage() {
               <span>
                 {Math.abs(sel.lat).toFixed(0)}°{sel.lat >= 0 ? "N" : "S"} ·{" "}
                 {Math.abs(sel.lon).toFixed(0)}°{sel.lon >= 0 ? "E" : "W"}
-                {" — "}{zoneOf(sel.zone).num} {zoneOf(sel.zone).label}
+                <span className="pmeta-zone">{" — "}{zoneOf(sel.zone).num} {zoneOf(sel.zone).label}</span>
               </span>
               <span className="pdots">
                 {ORDERED.map((n, i) => (

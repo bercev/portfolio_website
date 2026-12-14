@@ -246,9 +246,12 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pmeta{display:flex;align-items:center;justify-content:space-between;gap:14px;
   font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
   text-transform:uppercase;color:var(--muted);white-space:nowrap}
-.map-panel .pdots{display:inline-flex;align-items:center;gap:5px}
+/* dot pitch sized to the row, not the average panel: at gap 5 the
+   14 dots + coords + zone ran 359px in a 350px desktop footer (and
+   38–68px past the phone sheet), shearing the last dots off. */
+.map-panel .pdots{display:inline-flex;align-items:center;gap:3.5px;flex:none}
 .map-panel .pdots i{width:5px;height:5px;border-radius:50%;background:rgba(26,23,18,.22)}
-.map-panel .pdots i.gap{margin-left:7px}
+.map-panel .pdots i.gap{margin-left:4px}
 .map-panel .pdots i.on{width:8px;height:8px;background:var(--loud)}
 .map-panel .pnav{margin-top:14px;display:flex;justify-content:space-between;gap:6px}
 /* Prev/next sized to content, not capped at half each: the 48% cap
@@ -499,6 +502,9 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
      wrap balanced instead of ellipsizing the date away */
   .map-panel .pk{white-space:normal;text-wrap:balance}
   .map-panel .pfoot{margin:18px -22px -20px;padding:12px 22px 20px}
+  /* phone sheet: coords + 14 dots is the row; the zone words yield
+     (the kicker's 01.2 and the dot grouping already carry it) */
+  .map-panel .pmeta-zone{display:none}
   .map-panel .pnav button{font-size:10.5px;padding:9px 8px}
   .idx-wrap{padding:0 18px 30px}
   .idx-stats{grid-template-columns:repeat(2,1fr)}
