@@ -64,8 +64,15 @@ export const ZONES: Zone[] = [
   },
   {
     id: "education", num: "04", label: "Education", count: "2",
-    frame: { x: 1390, y: 110, w: 490, h: 790 },
-    cam: { x: 1630, y: 470, s: 0.8, sm: 0.62 },
+    /* w 590, not 490: the narrower frame's right ticks sat at x1880
+       while Toolbox (1615–1955, pushed east to clear the surname)
+       straddled them — the one card on the map outside its own plate,
+       in the minimap too. 590 puts the ticks at 1980, 25 clear of the
+       card and 10 clear of the Work column; the top tick then shares
+       its line with Work's top-left tick, reading as one registration
+       bridge between the plates. */
+    frame: { x: 1390, y: 110, w: 590, h: 790 },
+    cam: { x: 1685, y: 470, s: 0.8, sm: 0.62 },
   },
   {
     id: "contact", num: "05", label: "Contact", count: "1",
