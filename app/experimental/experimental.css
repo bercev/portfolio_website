@@ -302,7 +302,17 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .idx-linkrows a b{color:var(--ink);font-size:16.5px;font-weight:600}
 .idx-linkrows a i{font-style:normal;color:var(--accent)}
 .idx-linkrows a:hover{background:rgba(26,23,18,.05)}
-.plate-fig{border:1px solid var(--line2);background:var(--bg2);padding:16px 16px 13px;margin:0;box-shadow:0 14px 36px rgba(95,81,56,.14)}
+/* Fig. 00 plate: printer's crop marks at the corners (green top-left,
+   ink elsewhere) so the ASCII portrait reads as a printed plate */
+.plate-fig{border:1px solid var(--line2);background-color:var(--bg2);padding:16px 16px 13px;margin:0;box-shadow:0 14px 36px rgba(95,81,56,.14);
+  background-image:
+    linear-gradient(var(--accent),var(--accent)),linear-gradient(var(--accent),var(--accent)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55));
+  background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px;
+  background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px);
+  background-repeat:no-repeat}
 .fig-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
 .fig-head b{color:var(--accent);font-weight:500}
 pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:0;white-space:pre;color:var(--body);overflow:hidden}
