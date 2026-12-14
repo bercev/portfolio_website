@@ -847,6 +847,6 @@ footer{border-top:0}
     box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55);
     padding:16px 18px 14px}
   .hero-roleblock{left:18px}
-  .hero-stats{right:18px;border-top:0}
+  .hero-stats{right:18px;border-top:0;width:min(292px,38vw)}
   .hero-stats div{padding:6px 10px 4px}
 }
