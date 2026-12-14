@@ -4,7 +4,6 @@ import { Fragment } from "react";
 import { motion } from "motion/react";
 
 import {
-  THESIS_BASE_DELAY_S,
   THESIS_EASE,
   THESIS_WORD_DURATION_S,
   thesisWordDelay,

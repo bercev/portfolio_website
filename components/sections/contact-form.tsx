@@ -73,6 +73,9 @@ export function ContactForm() {
         window.localStorage.getItem(CONTACT_DRAFT_KEY),
       );
       if (draft !== null) {
+        // Restoring a localStorage draft on mount; a lazy initializer
+        // would read storage during SSR/hydration and mismatch.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setName(draft.name);
         setEmail(draft.email);
         setMessage(draft.message);

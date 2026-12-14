@@ -254,7 +254,7 @@ export function SectionAsciiGlow() {
     // Re-mount when the motion preference flips (the RM branch draws
     // one static frame; the motion branch loops). Intentionally not
     // re-running on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [reducedMotion]);
 
   return (

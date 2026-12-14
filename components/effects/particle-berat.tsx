@@ -39,6 +39,8 @@ export function ParticleBerat() {
     } catch {
       // WebGL unavailable (or scene boot failed): fall back to plain text
       // rather than an empty band. The word stays readable, no throw.
+      // Syncing a boot failure from the external WebGL scene into React.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFailed(true);
       return undefined;
     }

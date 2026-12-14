@@ -234,6 +234,8 @@ export function Terminal({
       term?.dispose();
       term = null;
     };
+    // Mount-only terminal boot; callbacks are stable shell handlers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // External focus requests (e.g. flyout opened). The request is recorded

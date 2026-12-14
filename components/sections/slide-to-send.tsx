@@ -63,10 +63,10 @@ export function SlideToSend({
   const trackRef = useRef<HTMLDivElement>(null);
   const capsuleRef = useRef<HTMLDivElement>(null);
   const grip = useRef<Grip | null>(null);
-  const live = useRef({
-    move: (_e: { pointerId: number; clientX: number; timeStamp: number }) => {},
-    up: (_e: { pointerId: number }) => {},
-  });
+  const live = useRef<{
+    move: (e: { pointerId: number; clientX: number; timeStamp: number }) => void;
+    up: (e: { pointerId: number }) => void;
+  }>({ move: () => {}, up: () => {} });
   const unwatch = useRef<(() => void) | null>(null);
   const runRef = useRef(0);
 
@@ -74,7 +74,7 @@ export function SlideToSend({
   const travel = useMotionValue(0);
   const shakeX = useMotionValue(0);
   const thumbW = slideToSendThumbWidth();
-  const fillWidth = useTransform([x, travel], ([v, _t]: number[]) => `${v + thumbW}px`);
+  const fillWidth = useTransform([x, travel], ([v]: number[]) => `${v + thumbW}px`);
   const labelOpacity = useTransform([x, travel], ([v, t]: number[]) =>
     t > 0 ? Math.min(1, Math.max(0, 1 - v / (0.55 * t))) : 1,
   );
@@ -233,7 +233,7 @@ export function SlideToSend({
       goHome(slideToSendVelocity(g.hist));
     }
   }
-  live.current = { move: onPointerMove, up: onPointerUp };
+  useEffect(() => { live.current = { move: onPointerMove, up: onPointerUp }; });
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (disabled || phase !== "idle") return;

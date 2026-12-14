@@ -89,7 +89,6 @@ export function HeroLaser({ reduceMotion }: { reduceMotion: boolean }) {
     let raf = 0;
     let disposed = false;
     let inView = true;
-    const mountTime = performance.now();
     let introStart: number | null = null;
     let hoverStart: number | null = null;
 

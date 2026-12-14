@@ -115,6 +115,9 @@ export function BubbleMenu({ links, chapters }: BubbleMenuProps) {
     if (window.location.hash === `#${id}`) {
       el.scrollIntoView({ behavior: "auto", block: "start" });
     } else {
+      // Setting the hash IS the navigation (scroll engine listens for it);
+      // not a mutation of render state.
+      // eslint-disable-next-line react-hooks/immutability
       window.location.hash = id;
     }
     el.setAttribute("tabindex", "-1");

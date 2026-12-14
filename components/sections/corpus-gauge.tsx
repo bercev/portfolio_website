@@ -115,6 +115,7 @@ export function CorpusGauge() {
     }
   }, []);
 
+  const tickRef = useRef<(now: number) => void>(() => {});
   const tick = useCallback(
     (now: number) => {
       const s = sim.current;
@@ -160,7 +161,7 @@ export function CorpusGauge() {
       const busy =
         dragRef.current.pointerId >= 0 || bubbles > 0 || energy > 0.02;
       if (busy && loop.visible) {
-        loop.raf = requestAnimationFrame(tick);
+        loop.raf = requestAnimationFrame((now) => tickRef.current(now));
       } else {
         loop.last = 0;
         if (!busy) {
@@ -173,6 +174,8 @@ export function CorpusGauge() {
     },
     [draw],
   );
+
+  useEffect(() => { tickRef.current = tick; }, [tick]);
 
   const wake = useCallback(() => {
     const loop = loopRef.current;
@@ -187,6 +190,8 @@ export function CorpusGauge() {
     s.target = CORPUS_GAUGE_FILL;
     if (reduceMotion) {
       corpusGaugeSettle(s);
+      // Reduced motion: publish the settled simulation state once.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLevel(CORPUS_GAUGE_FILL);
       setSurface(0);
       // The RM render is drawn by the flat-polygon branch below;

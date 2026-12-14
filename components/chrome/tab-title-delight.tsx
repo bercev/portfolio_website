@@ -24,7 +24,6 @@ export default function TabTitleDelight() {
     if (!document.title) return;
 
     let realTitle = document.title;
-    let interval: number | undefined;
     let raf: number | undefined;
 
     const scramble = () => {
@@ -63,7 +62,7 @@ export default function TabTitleDelight() {
       }
     };
 
-    interval = window.setInterval(scramble, IDLE_MS);
+    const interval = window.setInterval(scramble, IDLE_MS);
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {

@@ -77,8 +77,12 @@ export function SkillsLedger({ groups, workEntries }: SkillsLedgerProps) {
     );
     if (resolved !== null && skillHasWork(resolved, workTech)) {
       suppressScrollRef.current = true;
+      // One-shot deep-link sync from the URL on mount (see above).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveSkill(resolved);
     }
+    // Mount-only by design: re-running would override later clicks.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Reverse navigation (run-3 iter 23): a linked pill click on a
@@ -112,6 +116,8 @@ export function SkillsLedger({ groups, workEntries }: SkillsLedgerProps) {
     };
     window.addEventListener(SKILL_HIGHLIGHT_EVENT, onHighlight);
     return () => window.removeEventListener(SKILL_HIGHLIGHT_EVENT, onHighlight);
+    // Mount-only listener; groups/workTech are static content props.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -148,13 +154,13 @@ export function SkillsLedger({ groups, workEntries }: SkillsLedgerProps) {
 
   // Continuous flow numbers ("01 / 18") across the whole field: each
   // series starts where the previous one ended.
-  let flowCursor = 0;
   const totalSkills = groups.reduce((n, group) => n + group.items.length, 0);
-  const series = groups.map((group) => {
-    const start = flowCursor;
-    flowCursor += group.items.length;
-    return { group, start };
-  });
+  const series = groups.map((group, i) => ({
+    group,
+    start: groups
+      .slice(0, i)
+      .reduce((n, prev) => n + prev.items.length, 0),
+  }));
 
   return (
     <div className="skills-field" aria-label="Skills by category, with proof">

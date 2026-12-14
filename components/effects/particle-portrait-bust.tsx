@@ -137,7 +137,6 @@ function useBustTravel(
     if (!active) return undefined;
     let raf = 0;
     let queued = false;
-    let timer: ReturnType<typeof setInterval> | undefined;
 
     const sample = () => {
       queued = false;
@@ -175,12 +174,12 @@ function useBustTravel(
     };
 
     sample();
-    timer = setInterval(sample, BUST_YIELD_RESAMPLE_MS);
+    const timer = setInterval(sample, BUST_YIELD_RESAMPLE_MS);
     window.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue);
     return () => {
       cancelAnimationFrame(raf);
-      if (timer !== undefined) clearInterval(timer);
+      clearInterval(timer);
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
       setBustTravelBox(null);
@@ -304,6 +303,8 @@ export function ParticlePortraitBust(): React.JSX.Element | null {
   const { yielded, parked } = useBustTravel(diveRef, asciiActive && wide);
   useEffect(() => {
     if (!asciiActive || !wide) return;
+    // Restart the fade-in animation when the gate re-opens.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFadedIn(false);
     const raf = requestAnimationFrame(() =>
       requestAnimationFrame(() => setFadedIn(true)),

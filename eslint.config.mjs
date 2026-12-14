@@ -16,6 +16,10 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     // Three.js vendor bundles bundled into standalone design mockups.
     "docs/designs/mockups/vendor/**",
+    // Vendored Liquid Glass library (bilalgursen/liquid-glass, MIT): copied
+    // verbatim and never edited locally, so linting it only produces noise
+    // we cannot act on. First-party usage in app/ and components/ is linted.
+    "components/liquid-glass/**",
   ]),
 ]);
 

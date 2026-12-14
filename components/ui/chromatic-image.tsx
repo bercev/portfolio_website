@@ -25,7 +25,7 @@
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   chromaticShiftForPointer,
@@ -101,14 +101,18 @@ export function ChromaticImage({
   className,
 }: ChromaticImageProps) {
   const shouldReduceMotion = usePrefersReducedMotion();
-  const [canHover, setCanHover] = useState(false);
+  const canHover = useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia("(hover: hover)");
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia("(hover: hover)").matches,
+    () => false,
+  );
   const [fallback, setFallback] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    if (window.matchMedia("(hover: hover)").matches) setCanHover(true);
-  }, []);
 
   const interactive = canHover && !shouldReduceMotion && !fallback;
 

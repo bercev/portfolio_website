@@ -207,9 +207,7 @@ export function SkillMarquee({
   // plays once when the reader reaches the skills section, never again on
   // scroll-back (useInView itself toggles; this latch does not).
   const [entered, setEntered] = useState(false);
-  useEffect(() => {
-    if (inView) setEntered(true);
-  }, [inView]);
+  if (inView && !entered) setEntered(true);
   // Shared scroll velocity (run-2 iter 20): the snapshot publisher's
   // low-passed px/s, fed into each row's spring source on its own
   // animation frame. Subscribed only in full-motion; the reduced-motion

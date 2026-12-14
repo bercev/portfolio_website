@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { usePalette } from "@/components/providers/palette-provider";
 import { MOBILE_QUERY, REDUCED_MOTION_QUERY } from "@/lib/effect-policy";
 import { BLUE_NOISE_128, blueNoiseThreshold } from "@/lib/blue-noise";
-import { answerSpinEnvelope, answerWireEnvelope, ANSWER_SPIN_RATE, ANSWER_WIRE_ALPHA, boundaryShapeGlyph, bustWipeDrop, chromaOffsetPx, constellationEnvelope, constellationSegment, CONSTELLATION_ALPHA_MAX, CONSTELLATION_COOLDOWN_MS, dominantObject, ditherDissolveLevel, fbm2, flingStormLevel, inspectFocusEnvelope, lightWashFalloff, objectDefocus, objectGhostErase, objectPrecession, pingEnvelope, pingRadius01, scrollShared, scrollSnapshot, shouldFireKeyRipple, spotlightAlphaStep, spotlightBlurTaper, spotlightCenterX, spotlightTargetAlpha, subscribeScrollSnapshot, transmitBurstOrigin, useScrollBlur, velocityStretch, chapterCrossingScrollY, wipeGlyphChar, wipeRawFrac, wipeSweepThreshold, WIPE_FBM_WEIGHT, WIPE_NOISE_PX, WIPE_SWEEP_BIAS, CHAPTER_IDS, OBJECT_WINDOWS } from "@/lib/scroll-fx";
+import { answerSpinEnvelope, answerWireEnvelope, ANSWER_SPIN_RATE, ANSWER_WIRE_ALPHA, boundaryShapeGlyph, bustWipeDrop, chromaOffsetPx, constellationEnvelope, constellationSegment, CONSTELLATION_ALPHA_MAX, CONSTELLATION_COOLDOWN_MS, dominantObject, ditherDissolveLevel, fbm2, flingStormLevel, inspectFocusEnvelope, lightWashFalloff, objectDefocus, objectGhostErase, objectPrecession, pingEnvelope, pingRadius01, scrollShared, scrollSnapshot, shouldFireKeyRipple, spotlightAlphaStep, spotlightBlurTaper, spotlightCenterX, spotlightTargetAlpha, subscribeScrollSnapshot, transmitBurstOrigin, useScrollBlur, velocityStretch, chapterCrossingScrollY, wipeGlyphChar, wipeRawFrac, wipeSweepThreshold, WIPE_FBM_WEIGHT, WIPE_NOISE_PX, WIPE_SWEEP_BIAS, OBJECT_WINDOWS } from "@/lib/scroll-fx";
 
 /**
  * FloatingGlyphs — the site background since the 2026-10-22 simplification
@@ -702,7 +702,7 @@ export function FloatingGlyphs() {
     // exactly 0 when the pointer leaves, so a pointer that never arrives
     // leaves the render identical; animated ticks only (dt>0), so the
     // reduced-motion still is untouched.
-    let insp = [0, 0, 0];
+    const insp = [0, 0, 0];
     // Object dialogue (run-2 IDEA iter 21, built iter 22): per-object
     // integrated spin phase from answered glances + the live wire-flash
     // envelope. The phase accumulates only while the one-shot spin
@@ -1189,7 +1189,6 @@ export function FloatingGlyphs() {
           if (g.y < -30) g.y = h + 30;
           if (g.y > h + 30) g.y = -30;
         }
-        const depth = g.layer + 1;
         const px = g.x + pointerX * LAYER_PARALLAX[g.layer];
         // Scroll dive: per-layer travel so near glyphs rush past.
         const rawY =

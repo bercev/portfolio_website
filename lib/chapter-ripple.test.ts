@@ -10,7 +10,6 @@ import {
   CHAPTER_RIPPLE_MAX_RADIUS_NARROW_PX,
   CHAPTER_RIPPLE_PEAK_ALPHA,
   CHAPTER_RIPPLE_RING_COUNT,
-  CHAPTER_RIPPLE_RING_DELAY_MS,
   chapterRippleActive,
   chapterRippleEnergyAt,
   chapterRippleEnvelope,

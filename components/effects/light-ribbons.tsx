@@ -1773,7 +1773,7 @@ export function LightRibbons() {
       // correct behavior, no visible jump.
       let revealDone = reduced;
       let revealGlobal = reduced ? 1 : 0;
-      let revealCx = W / 2;
+      const revealCx = W / 2;
       let revealCy = H / 2;
       let revealRingR = 0;
       let revealRingA = 0;
