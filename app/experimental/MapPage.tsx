@@ -109,7 +109,7 @@ const CITIES: Record<string, Tower[]> = (() => {
     const towers: Tower[] = [];
     for (let i = 0; i < count; i++) {
       const ang = rnd() * Math.PI * 2;
-      const dist = (i === 0 ? 0 : 0.016 + rnd() * 0.038) * (n.tier === 1 ? 1.15 : 1);
+      const dist = (i === 0 ? 0 : 0.02 + rnd() * 0.052) * (n.tier === 1 ? 1.2 : 1);
       const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
@@ -117,11 +117,11 @@ const CITIES: Record<string, Tower[]> = (() => {
         z: c.z + east.z * a + north.z * b,
       };
       const vl = Math.hypot(v.x, v.y, v.z) || 1;
-      const centreBoost = i === 0 ? 1.5 : 1 - dist * 5;
+      const centreBoost = i === 0 ? 1.45 : 1 - dist * 4;
       towers.push({
         base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
-        h: (0.028 + rnd() * 0.045) * centreBoost * (n.tier === 1 ? 1.3 : 1),
-        w: 0.011 + rnd() * 0.009,
+        h: (0.052 + rnd() * 0.075) * centreBoost * (n.tier === 1 ? 1.35 : 1),
+        w: 0.02 + rnd() * 0.014,
         shade: rnd(),
         windows: [rnd(), rnd(), rnd(), rnd()],
       });
@@ -192,8 +192,8 @@ export default function MapPage() {
        viewport dimension across. Name arcs over its limb; role,
        stats and links compose in the corners around it. */
     const cx = w * 0.5;
-    const cy = h < 520 ? h * 0.55 : w < 760 ? h * 0.485 : h * 0.535;
-    const R = Math.min(w, h) * (w < 760 ? 0.435 : 0.42);
+    const cy = h < 520 ? h * 0.56 : w < 760 ? h * 0.475 : h * 0.545;
+    const R = Math.min(w, h) * (w < 760 ? 0.415 : 0.405);
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -343,8 +343,8 @@ export default function MapPage() {
       if (p.z <= 0.012) continue;
       const sx0 = cx + p.x * R, sy0 = cy - p.y * R;
       const limb = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y));
-      let a = (0.05 + 0.16 * d.land) + (0.18 + 0.5 * d.land) * p.z * p.z;
-      let rad = (0.55 + 0.75 * d.land + 0.35 * d.jitter) * (0.55 + 0.75 * p.z);
+      let a = (0.1 + 0.3 * d.land) + (0.3 + 0.58 * d.land) * p.z * p.z;
+      let rad = (0.7 + 1.05 * d.land + 0.4 * d.jitter) * (0.6 + 0.8 * p.z);
       a *= 0.3 + 0.7 * limb;
       let spike = 0;
       if (fStr > 0.01) {
@@ -358,7 +358,7 @@ export default function MapPage() {
       if (spike > 0.02) {
         const ul = Math.hypot(p.x, p.y) || 1;
         const ux = p.x / ul, uy = -p.y / ul;
-        const lift = spike * R * 0.17;
+        const lift = spike * R * 0.23;
         const tx = sx0 + ux * lift + ferro.current.vx * spike * 0.55
           + (fX - sx0) * spike * 0.08;
         const ty = sy0 + uy * lift + ferro.current.vy * spike * 0.55
@@ -368,7 +368,7 @@ export default function MapPage() {
         ctx.moveTo(sx0, sy0);
         ctx.lineTo(tx, ty);
         ctx.strokeStyle = `rgba(${INK},${0.35 + spike * 0.5})`;
-        ctx.lineWidth = Math.max(0.7, rad * (1.5 - spike * 0.6));
+        ctx.lineWidth = Math.max(0.9, rad * (1.8 - spike * 0.6));
         ctx.lineCap = "round";
         ctx.stroke();
         /* tip: bright, green at the crest like light on liquid metal */
@@ -507,7 +507,7 @@ export default function MapPage() {
             const wx = bx + (tx - bx) * fr + px * (t.windows[wi] - 0.5) * 1.1;
             const wy = by + (ty - by) * fr + py * (t.windows[wi] - 0.5) * 1.1;
             ctx.beginPath();
-            ctx.arc(wx, wy, Math.max(0.8, wpx * 0.13), 0, Math.PI * 2);
+            ctx.arc(wx, wy, Math.max(1.1, wpx * 0.16), 0, Math.PI * 2);
             ctx.fillStyle = n.plate
               ? `rgba(255,255,246,${0.9 * alpha})`
               : `rgba(24,${168 + Math.round(t.windows[wi] * 50)},92,${0.95 * alpha})`;
@@ -546,12 +546,12 @@ export default function MapPage() {
       const sx = cx + p.x * R, sy = cy - p.y * R;
       const ux = p.x, uy = -p.y;
       const ul = Math.hypot(ux, uy) || 1;
-      const off = 34 + (n.tier === 1 ? 10 : 0);
+      const off = 40 + (n.tier === 1 ? 14 : 0);
       const scale = 0.8 + 0.28 * Math.max(0, p.z);
       const op = p.z <= 0.02 ? 0 : clamp((p.z - 0.02) / 0.22, 0, 1);
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
-      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 150 : 96));
+      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 150 : 150));
       placed.push({ el, lx, ly, half, scale, op, z: p.z });
     }
     const vis = placed.filter((q) => q.op > 0.05);
@@ -570,7 +570,7 @@ export default function MapPage() {
       }
     }
     for (const q of placed) {
-      q.ly = clamp(q.ly, 80, h - (w < 760 ? 148 : 92));
+      q.ly = clamp(q.ly, 80, h - (w < 760 ? 148 : 148));
       q.el.style.transform =
         `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
       q.el.style.opacity = String(q.op);
@@ -948,12 +948,10 @@ export default function MapPage() {
             onPointerLeave={() => setHover(null)}
             onFocus={(e) => {
               setHover(n.id);
-              if (e.currentTarget.matches(":focus-visible")) {
-                interacted.current = true;
-                lastInteract.current = performance.now();
-                flyTo(-n.lon * D2R, clamp(n.lat * D2R, -1.15, 1.15),
-                  Math.max(rot.current.zoom, 1.05), reduced.current ? 0 : 700);
-              }
+              interacted.current = true;
+              lastInteract.current = performance.now();
+              flyTo(-n.lon * D2R, clamp(n.lat * D2R, -1.15, 1.15),
+                Math.max(rot.current.zoom, 1.05), reduced.current ? 0 : 700);
             }}
             onBlur={() => setHover(null)}
           >
