@@ -6,7 +6,7 @@
    NW, Work as an aligned east column, Projects SW, Education north,
    Contact south — hairline zone frames, Index numbering on every node,
    @GrokSet as the full-loud plate. Reactive background: a dither dot
-   field that parts around the pointer, strand pulses (white = human,
+   field that parts around the pointer, strand pulses (ink = human,
    loud = model) travelling the edges, parallax with the camera.
    The static Index section below the map (server-rendered) is the
    accessible / no-JS path; this component is the interactive layer. */
@@ -120,7 +120,7 @@ export default function MapPage() {
   const bg = useRef({
     raf: 0, running: false, visible: true,
     pointer: { x: -9999, y: -9999, t: 0 },
-    pulses: [] as { e: Edge; t: number; v: number; lime: boolean }[],
+    pulses: [] as { e: Edge; t: number; v: number; loud: boolean }[],
     spawnTimer: 0 as ReturnType<typeof setTimeout> | 0,
   });
 
@@ -155,7 +155,7 @@ export default function MapPage() {
       const R = 185;
       for (let gx = ox - spacing; gx < r.width + spacing; gx += spacing) {
         for (let gy = oy - spacing; gy < r.height + spacing; gy += spacing) {
-          let x = gx, y = gy, a = 0.13, rad = 1.35, lime = 0;
+          let x = gx, y = gy, a = 0.15, rad = 1.35, loud = 0;
           if (pStrength > 0) {
             const dx = gx - b.pointer.x, dy = gy - b.pointer.y;
             const d = Math.hypot(dx, dy);
@@ -163,20 +163,20 @@ export default function MapPage() {
               const f = (1 - d / R) * pStrength;
               x += (dx / d) * f * 17;
               y += (dy / d) * f * 17;
-              a += f * 0.55; rad += f * 1.5; lime = f;
+              a += f * 0.55; rad += f * 1.5; loud = f;
             }
           }
           ctx.beginPath();
           ctx.arc(x, y, rad, 0, Math.PI * 2);
-          ctx.fillStyle = lime > 0.04
-            ? `rgba(255,230,0,${a})`
-            : `rgba(220,214,200,${a})`;
+          ctx.fillStyle = loud > 0.04
+            ? `rgba(217,35,35,${a})`
+            : `rgba(23,20,16,${a})`;
           ctx.fill();
         }
       }
 
-      /* strand pulses travelling the edges: white one way (human),
-         lime back (model) — his research, as traffic on the map */
+      /* strand pulses travelling the edges: ink one way (human),
+         red back (model) — his research, as traffic on the map */
       const toScreen = (wx: number, wy: number) => [
         r.width / 2 + (wx - c.x) * c.s,
         r.height / 2 + (wy - c.y) * c.s,
@@ -192,18 +192,18 @@ export default function MapPage() {
       for (const p of b.pulses) {
         p.t += p.v;
         for (let k = 0; k < 5; k++) {
-          const tt = p.lime ? p.t - k * 0.012 : 1 - p.t + k * 0.012;
+          const tt = p.loud ? p.t - k * 0.012 : 1 - p.t + k * 0.012;
           if (tt < 0 || tt > 1) continue;
           const [wx, wy] = bez(p.e, tt);
           const [sx, sy] = toScreen(wx, wy);
           const fade = (1 - k / 5) * 0.9;
           ctx.beginPath();
           ctx.arc(sx, sy, k === 0 ? 3.4 : 2.4, 0, Math.PI * 2);
-          ctx.fillStyle = p.lime
-            ? `rgba(255,230,0,${fade})`
-            : `rgba(244,241,234,${fade})`;
-          ctx.shadowBlur = k === 0 ? 14 : 0;
-          ctx.shadowColor = p.lime ? "#ffe600" : "#f4f1ea";
+          ctx.fillStyle = p.loud
+            ? `rgba(217,35,35,${fade})`
+            : `rgba(23,20,16,${fade})`;
+          ctx.shadowBlur = k === 0 ? 10 : 0;
+          ctx.shadowColor = p.loud ? "rgba(217,35,35,.55)" : "rgba(23,20,16,.4)";
           ctx.fill();
           ctx.shadowBlur = 0;
         }
@@ -217,8 +217,8 @@ export default function MapPage() {
         const breathe = reduced.current ? 0 : Math.sin(now / 420) * 6;
         const rad = (n.w / 2 + 26) * c.s + breathe;
         const g = ctx.createRadialGradient(sx, sy, rad * 0.35, sx, sy, rad);
-        g.addColorStop(0, "rgba(255,230,0,0.12)");
-        g.addColorStop(1, "rgba(255,230,0,0)");
+        g.addColorStop(0, "rgba(217,35,35,0.10)");
+        g.addColorStop(1, "rgba(217,35,35,0)");
         ctx.beginPath();
         ctx.arc(sx, sy, rad, 0, Math.PI * 2);
         ctx.fillStyle = g;
@@ -235,12 +235,12 @@ export default function MapPage() {
     b.raf = requestAnimationFrame(draw);
   }, []);
 
-  const spawnPulse = useCallback((edge?: Edge, lime?: boolean) => {
+  const spawnPulse = useCallback((edge?: Edge, loud?: boolean) => {
     if (reduced.current) return;
     const e = edge || EDGES[Math.floor(Math.random() * (EDGES.length - LINKS.length))];
     bg.current.pulses.push({
       e, t: 0, v: 0.0045 + Math.random() * 0.003,
-      lime: lime ?? Math.random() > 0.5,
+      loud: loud ?? Math.random() > 0.5,
     });
     wakeBg();
   }, [wakeBg]);
@@ -291,7 +291,7 @@ export default function MapPage() {
       return { x: CENTRE.x, y, s };
     }
     const L = 228, R = 28, T = 92, B = 108; /* clear of rail / nav / dock */
-    const bx0 = 230, bx1 = 2520, by0 = 80, by1 = 1720;
+    const bx0 = 250, bx1 = 2520, by0 = 80, by1 = 1752;
     const s = Math.min((r.width - L - R) / (bx1 - bx0), (r.height - T - B) / (by1 - by0));
     return {
       x: (bx0 + bx1) / 2 - ((L + (r.width - L - R) / 2) - r.width / 2) / s,
@@ -314,7 +314,7 @@ export default function MapPage() {
       /* Clamp to the world (inset by half the stroke): at fit zoom the
          viewport extends past the world on every side, so the unclamped
          rect's stroke fell outside the minimap and the overview showed
-         no viewport at all. Clamped, fit reads as a bone frame around
+         no viewport at all. Clamped, fit reads as an ink frame around
          the whole map — "you see everything" — and zooming in shrinks
          it truthfully. */
       const x0 = Math.max(12, c.x - r.width / 2 / c.s);
@@ -779,7 +779,7 @@ export default function MapPage() {
       {/* ---------- chrome ---------- */}
       <header className="map-nav">
         {/* near-opaque face like the panel/menu: clear glass let node
-            titles and the lime plate ghost through the nav at near zoom */}
+            titles and the loud plate ghost through the nav at near zoom */}
         <GlassCard live tint={0.97} blur={5} className="navshell">
           <nav aria-label="Map">
             <button type="button" className="brand" onClick={() => goZone("overview")}>
@@ -803,7 +803,7 @@ export default function MapPage() {
             </div>
             <GlassButton
               size="sm" material="tinted"
-              className="menu-btn bg-[#1d1d1e] text-white"
+              className="menu-btn bg-[#171410] text-[#f3eee3]"
               aria-expanded={menuOpen}
               aria-controls="map-menu"
               aria-label="Toggle navigation menu"
@@ -874,12 +874,12 @@ export default function MapPage() {
           <svg viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} preserveAspectRatio="none" aria-hidden="true">
             {/* zone plates carry a faint fill + firmer stroke so the
                 minimap reads as a miniature of the map's five zones,
-                not loose dots; the centre gets a filled bone dot inside
+                not loose dots; the centre gets a filled ink dot inside
                 its ring so the name anchor is findable at a glance */}
             {ZONES.map((z) => (
               <rect key={z.id} x={z.frame.x} y={z.frame.y} width={z.frame.w} height={z.frame.h}
-                fill={railOn === z.id ? "rgba(207,201,187,.18)" : "rgba(207,201,187,.06)"}
-                stroke={railOn === z.id ? "rgba(244,241,234,.95)" : "rgba(230,224,210,.5)"} strokeWidth="14" />
+                fill={railOn === z.id ? "rgba(23,20,16,.14)" : "rgba(23,20,16,.05)"}
+                stroke={railOn === z.id ? "rgba(23,20,16,.9)" : "rgba(23,20,16,.38)"} strokeWidth="14" />
             ))}
             {/* zone numerals in the rail's numbering — without them the
                 plates were anonymous rectangles and the minimap only
@@ -887,18 +887,16 @@ export default function MapPage() {
             {ZONES.map((z) => (
               <text key={z.id} x={z.frame.x + 48} y={z.frame.y + 150}
                 fontFamily="var(--mono)" fontSize="128" fontWeight="700"
-                fill={railOn === z.id ? "#f4f1ea" : "rgba(230,224,210,.62)"}>{z.num}</text>
+                fill={railOn === z.id ? "#171410" : "rgba(23,20,16,.55)"}>{z.num}</text>
             ))}
             {NODES.map((n) => (
               <circle key={n.id} cx={n.x} cy={n.y} r="54"
-                fill={n.plate ? "#ffe600" : n.zone === "research" ? "#f4f1ea" : "#e6e0d2"} opacity=".9" />
+                fill={n.plate ? "#d92323" : "#171410"} opacity={n.plate ? ".95" : ".72"} />
             ))}
-            <circle cx={CENTRE.x} cy={CENTRE.y} r="78" fill="none" stroke="#f4f1ea" strokeWidth="16" opacity=".85" />
-            <circle cx={CENTRE.x} cy={CENTRE.y} r="32" fill="#f4f1ea" />
-            {/* viewport rect in bone + faint tangerine wash: the lime fill
-                tinted the whole minimap olive at fit zoom and spent the
-                one loud color on chrome */}
-            <rect ref={mmRectRef} fill="rgba(207,201,187,.07)" stroke="rgba(244,241,234,.85)" strokeWidth="18" />
+            <circle cx={CENTRE.x} cy={CENTRE.y} r="78" fill="none" stroke="#171410" strokeWidth="16" opacity=".8" />
+            <circle cx={CENTRE.x} cy={CENTRE.y} r="32" fill="#171410" />
+            {/* viewport rect in ink + faint wash — loud stays off chrome */}
+            <rect ref={mmRectRef} fill="rgba(23,20,16,.06)" stroke="rgba(23,20,16,.75)" strokeWidth="18" />
           </svg>
       </button>
       <div className="map-dock">
@@ -932,7 +930,7 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="md" material="tinted" className="bg-[#ffe600] font-semibold text-[#242000]">
+                  <GlassButton asChild size="md" material="tinted" className="bg-[#d92323] font-semibold text-white">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>

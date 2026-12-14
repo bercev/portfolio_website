@@ -5,10 +5,10 @@ import Experimental from "./Experimental";
 // The new portfolio design lives at /experimental as native Next.js
 // components (ported from the approved scroll27 mockup). The root
 // portfolio is untouched.
-// The page is always dark; without this the mobile browser chrome
-// follows the visitor's OS theme and can flash white around it.
+// The page is always on warm paper; without this the mobile browser
+// chrome follows the visitor's OS theme and can flash dark around it.
 export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
+  themeColor: "#f3eee3",
 };
 
 export const metadata: Metadata = {
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
         url: "/assets/og-experimental.png",
         width: 1200,
         height: 630,
-        alt: "Berat Ercevik — BERAT spelled out in particles",
+        alt: "Berat Ercevik — map of papers, roles, and projects on warm paper",
       },
     ],
   },

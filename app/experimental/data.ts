@@ -34,7 +34,7 @@ export interface MapNode {
   w: number;
   tier: 1 | 2; /* 1 = papers + current role, drawn larger */
   now?: boolean;
-  plate?: boolean; /* full-lime Index plate treatment */
+  plate?: boolean; /* full-loud Index plate treatment */
   meta: string[]; /* node card sub-lines (HTML) */
   authors?: string; /* papers: full author list (HTML, Berat bold) */
   body: string[]; /* panel bullets (HTML) */
@@ -49,18 +49,21 @@ export const CENTRE = { x: 1300, y: 900 };
 export const ZONES: Zone[] = [
   {
     id: "research", num: "01", label: "Research", count: "2",
-    frame: { x: 300, y: 110, w: 1050, h: 400 },
-    cam: { x: 840, y: 320, s: 0.92 },
+    /* Grid (2026-12-13 organize pass): left card edges and frame left
+       edges share x=330/282 with Projects below; top row centres at
+       y=330 with Education; 48-unit frame padding around the cards. */
+    frame: { x: 282, y: 110, w: 1056, h: 440 },
+    cam: { x: 810, y: 330, s: 0.92 },
   },
   {
     id: "work", num: "02", label: "Work", count: "6",
-    frame: { x: 1920, y: 110, w: 580, h: 1580 },
-    cam: { x: 2190, y: 900, s: 0.5, sm: 0.5 },
+    frame: { x: 1920, y: 110, w: 580, h: 1630 },
+    cam: { x: 2190, y: 925, s: 0.5, sm: 0.5 },
   },
   {
     id: "projects", num: "03", label: "Projects", count: "3",
-    frame: { x: 240, y: 760, w: 560, h: 930 },
-    cam: { x: 520, y: 1225, s: 0.72 },
+    frame: { x: 282, y: 760, w: 516, h: 930 },
+    cam: { x: 540, y: 1225, s: 0.72 },
   },
   {
     id: "education", num: "04", label: "Education", count: "2",
@@ -71,13 +74,15 @@ export const ZONES: Zone[] = [
        card and 10 clear of the Work column; the top tick then shares
        its line with Work's top-left tick, reading as one registration
        bridge between the plates. */
-    frame: { x: 1390, y: 110, w: 590, h: 790 },
-    cam: { x: 1685, y: 470, s: 0.8, sm: 0.62 },
+    frame: { x: 1382, y: 110, w: 598, h: 700 },
+    cam: { x: 1681, y: 460, s: 0.8, sm: 0.62 },
   },
   {
     id: "contact", num: "05", label: "Contact", count: "1",
-    frame: { x: 1150, y: 1380, w: 520, h: 360 },
-    cam: { x: 1410, y: 1560, s: 0.8 },
+    /* Centred on the hero's axis (x=1300) instead of drifting right —
+       the strand drops straight from the name to the card. */
+    frame: { x: 1022, y: 1380, w: 556, h: 360 },
+    cam: { x: 1300, y: 1560, s: 0.8 },
   },
 ];
 
@@ -100,7 +105,7 @@ export const NODES: MapNode[] = [
   {
     id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
     when: "ICML 2026 · AIWILD Workshop", title: "SkillOptimizer",
-    x: 590, y: 315, w: 460, tier: 1,
+    x: 560, y: 330, w: 460, tier: 1,
     meta: ["9 authors — Berat 5th", "<b>+6.85% on SciCode</b>"],
     authors: "Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang",
     body: [
@@ -114,7 +119,7 @@ export const NODES: MapNode[] = [
   {
     id: "grokset", zone: "research", idx: "01.2", kind: "Paper",
     when: "arXiv · February 2026", title: "@GrokSet",
-    x: 1090, y: 315, w: 460, tier: 1, plate: true,
+    x: 1060, y: 330, w: 460, tier: 1, plate: true,
     meta: ["8 authors — Berat 2nd", "<b>1.09M tweets · 182K conversations</b>"],
     authors: "Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda",
     body: [
@@ -129,7 +134,7 @@ export const NODES: MapNode[] = [
   {
     id: "education", zone: "education", idx: "04.1", kind: "Education",
     when: "Sep 2024 – Dec 2026", title: "UC Santa Cruz",
-    x: 1630, y: 315, w: 380, tier: 2,
+    x: 1630, y: 330, w: 400, tier: 2,
     meta: ["B.S. Computer Science", "<b>4.0 GPA · Dean's Honors</b>"],
     body: [
       "<b>B.S. in Computer Science</b> — GPA 4.0 / 4.0. Dean's Honors, six quarters; Campus Merit Scholarship.",
@@ -141,7 +146,7 @@ export const NODES: MapNode[] = [
   {
     id: "orchestrade", zone: "work", idx: "02.1", kind: "Work",
     when: "Aug – Dec 2026", title: "Orchestrade",
-    x: 2190, y: 300, w: 440, tier: 1, now: true,
+    x: 2190, y: 302, w: 420, tier: 1, now: true,
     meta: ["Software Developer Intern", "<b>−30% manual patching · recall@3 +40%</b>"],
     body: [
       "Building a .NET desktop tool that resolves merge conflicts across tickets and SVN changes — manual patching time down <b>30%</b> so far.",
@@ -152,7 +157,7 @@ export const NODES: MapNode[] = [
   {
     id: "genplay", zone: "work", idx: "02.2", kind: "Work",
     when: "Apr – Aug 2026", title: "GenPlay AI",
-    x: 2190, y: 565, w: 400, tier: 2,
+    x: 2190, y: 564, w: 420, tier: 2,
     meta: ["AI Systems Engineer Intern", "Multi-agent 2D game generation"],
     body: [
       "Built a multi-agent system with <b>Google ADK</b> that generates software from multimodal inputs, with a Ralph loop refining outputs through execution and feedback.",
@@ -163,7 +168,7 @@ export const NODES: MapNode[] = [
   {
     id: "ucsc-research", zone: "work", idx: "02.3", kind: "Work",
     when: "Oct 2025 – Jun 2026", title: "UCSC Researcher",
-    x: 2190, y: 830, w: 400, tier: 2,
+    x: 2190, y: 826, w: 420, tier: 2,
     meta: ["Undergraduate Researcher", "SWE-bench agent evaluation"],
     body: [
       "Built an LLM agent evaluation framework for <b>SWE-bench</b> on mini-swe-agent, and a four-stage skill generation pipeline over SciCode and OfficeQA.",
@@ -174,7 +179,7 @@ export const NODES: MapNode[] = [
   {
     id: "algoverse", zone: "work", idx: "02.4", kind: "Work",
     when: "Jun 2025 – Jan 2026", title: "Algoverse",
-    x: 2190, y: 1095, w: 400, tier: 2,
+    x: 2190, y: 1088, w: 420, tier: 2,
     meta: ["LLM Researcher", "The @GrokSet pipeline"],
     body: [
       "Built the collection pipeline behind <b>@GrokSet</b>: 1.09M tweets across 182K conversations.",
@@ -185,7 +190,7 @@ export const NODES: MapNode[] = [
   {
     id: "tutor", zone: "work", idx: "02.5", kind: "Work",
     when: "Apr 2025 – Dec 2026", title: "Course Assistant",
-    x: 2190, y: 1348, w: 400, tier: 2,
+    x: 2190, y: 1350, w: 420, tier: 2,
     meta: ["UC Santa Cruz", "<b>100+ students / quarter</b>"],
     body: [
       "Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving <b>100+ students per quarter</b>.",
@@ -195,7 +200,7 @@ export const NODES: MapNode[] = [
   {
     id: "trustd", zone: "work", idx: "02.6", kind: "Work",
     when: "Oct 2024 – Feb 2025", title: "Trustd",
-    x: 2190, y: 1612, w: 400, tier: 2,
+    x: 2190, y: 1612, w: 420, tier: 2,
     meta: ["Software Engineering Intern", "Next.js admin dashboard"],
     body: [
       "Built a full-stack <b>Next.js</b> admin dashboard managing thousands of user records over REST APIs and MongoDB, with Playwright end-to-end and Jest tests integrated into an AWS Amplify CI/CD pipeline.",
@@ -205,7 +210,7 @@ export const NODES: MapNode[] = [
   {
     id: "vitae", zone: "projects", idx: "03.1", kind: "Project",
     when: "Jan – Jun 2026 · team of 5", title: "Vitae",
-    x: 520, y: 960, w: 420, tier: 2,
+    x: 540, y: 925, w: 420, tier: 2,
     meta: ["Version control for resumes", "<b>~70% fewer merge conflicts</b>"],
     body: [
       "Git-style version control for resumes, built with a team of five: branch a version for each application, diff changes, and merge the best parts back.",
@@ -216,7 +221,7 @@ export const NODES: MapNode[] = [
   {
     id: "retention", zone: "projects", idx: "03.2", kind: "Project",
     when: "Jun 2025 – Jan 2026 · iOS", title: "Retention",
-    x: 520, y: 1255, w: 420, tier: 2,
+    x: 540, y: 1215, w: 420, tier: 2,
     meta: ["An iOS app that gives your attention back", "Expo + custom Swift modules"],
     body: [
       "A productivity app with study tools, configurable screen-time limits, and app blocking — custom Swift native modules bridging Apple's FamilyControls, DeviceActivity, and ManagedSettings frameworks, plus Gemini-powered study features.",
@@ -226,7 +231,7 @@ export const NODES: MapNode[] = [
   {
     id: "discord", zone: "projects", idx: "03.3", kind: "Project",
     when: "Aug – Sep 2024 · LLM", title: "AI Discord Chatbot",
-    x: 520, y: 1550, w: 420, tier: 2,
+    x: 540, y: 1505, w: 420, tier: 2,
     meta: ["A Llama 3 chatbot for Discord communities", "<b>10K+ messages indexed</b>"],
     body: [
       "A Llama 3 assistant for a Discord community of 50+ members: a multi-agent RAG system with self-correction, retrieving over the server's indexed message history.",
@@ -242,7 +247,7 @@ export const NODES: MapNode[] = [
        the surname nearly touching the card while every other hero
        neighbour keeps 80+. 1785 leaves a 28-unit gap and still clears
        the Work column (left edge 1990) by 35. */
-    x: 1785, y: 670, w: 340, tier: 2,
+    x: 1785, y: 655, w: 340, tier: 2,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
@@ -254,7 +259,7 @@ export const NODES: MapNode[] = [
   {
     id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
     when: "Santa Cruz, California", title: "Say hello",
-    x: 1410, y: 1560, w: 460, tier: 2,
+    x: 1300, y: 1560, w: 460, tier: 2,
     meta: [EMAIL],
     body: [
       "Code on GitHub, the rest on LinkedIn, and the one-page version in the resume.",

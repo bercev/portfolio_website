@@ -10,7 +10,7 @@ export function BibButton({ bib }: { bib: string }) {
   return (
     <>
       {/* Near-opaque face like the hero/nav buttons: clear glass here
-          refracts whatever is behind the panel or the lime plate, so
+          refracts whatever is behind the panel or the loud plate, so
           the label ghosted over node chips showing through. */}
       <GlassButton
         size="md"
