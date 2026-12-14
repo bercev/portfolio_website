@@ -73,6 +73,13 @@ export default function MapPage() {
   const lastPinch = useRef(0);
   const vel = useRef({ x: 0, y: 0 });
   const interacted = useRef(false);
+  /* Zone the camera was explicitly flown to. The rail highlight used to
+     infer it from the nearest zone cam, which breaks once framing is
+     biased (Work's column sits right of centre with the hero as left
+     context — the camera centre then sits nearer Education's cam than
+     Work's). Explicit until a manual pan/zoom hands it back to the
+     nearest-centre inference. */
+  const zoneRef = useRef<string | null>(null);
   const reduced = useRef(false);
   const [mounted, setMounted] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -323,6 +330,7 @@ export default function MapPage() {
     let on = "overview";
     const sel = selectedRef.current;
     if (sel) on = byId[sel].zone;
+    else if (zoneRef.current) on = zoneRef.current;
     else {
       let bd = Infinity;
       const f = fitCam();
@@ -360,6 +368,7 @@ export default function MapPage() {
   }, [apply]);
 
   const fit = useCallback((dur = 1150) => {
+    zoneRef.current = "overview";
     const f = fitCam();
     flyTo(f.x, f.y, f.s, dur);
   }, [fitCam, flyTo]);
@@ -394,18 +403,44 @@ export default function MapPage() {
          readable scale instead — the next card peeks past the edge,
          the zone tab still reads, same language as the hero framing. */
       const lead = NODES.find((n) => n.zone === z.id)!;
+      zoneRef.current = z.id;
       flyTo(lead.x, lead.y, Math.min(s, 0.7), 1250);
       return;
     }
+    zoneRef.current = z.id;
     /* Never wider than the usable width (rail on desktop, margins
        elsewhere), and centre in that usable band, not the raw
        viewport — at tablet width the Research frame used to slide
        under the rail, and on desktop every zone sat left of centre
-       in the space the rail leaves. */
+       in the space the rail leaves. Same vertically: the frame must
+       fit between nav and bottom chrome, centred in that band —
+       Work's tall frame centred on the raw viewport put its zone
+       tab behind the nav on desktop, and on phone the first card
+       sat under the nav while the last hid behind the rail. The
+       height cap floors at 0.44 on phone so Work's six cards stay
+       readable titles rather than miniatures; a frame still taller
+       than the band top-aligns under the nav instead of centring
+       under both chromes. Landscape phones (short viewport) keep
+       the old centre-crop — capping there shrinks zones to stamps. */
+    const vh = window.innerHeight;
     const L = vw > 920 ? 228 : 16, R = vw > 920 ? 28 : 16;
+    const T = phone ? 76 : 92, B = phone ? 164 : 28;
     s = Math.min(s, (vw - L - R) / z.frame.w);
-    const x = z.cam.x - ((L + (vw - L - R) / 2) - vw / 2) / s;
-    flyTo(x, z.cam.y, s, 1250);
+    if (vh > 500) s = Math.min(s, Math.max((vh - T - B) / z.frame.h, phone ? 0.44 : 0));
+    /* A tall narrow zone (Work) centred in the band leaves a void on
+       the outer side and crops the hero under the rail; bias it
+       outward so the name and stats read as left context and the
+       strands between them and the column stay in frame. */
+    const bias = vw > 920 && z.frame.h > z.frame.w * 2
+      ? Math.min(240, Math.max(0, (vw - 1100) * 0.35)) : 0;
+    const x = z.cam.x - ((L + (vw - L - R) / 2 + bias) - vw / 2) / s;
+    let y = z.cam.y;
+    if (vh > 500) {
+      y = z.frame.h * s > vh - T - B
+        ? z.frame.y + (vh / 2 - T) / s
+        : z.cam.y - ((T + (vh - T - B) / 2) - vh / 2) / s;
+    }
+    flyTo(x, y, s, 1250);
   }, [fit, flyTo, select]);
 
   /* ---------- lifecycle ---------- */
@@ -514,6 +549,7 @@ export default function MapPage() {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       interacted.current = true;
+      zoneRef.current = null;
       cancelAnimationFrame(anim.current);
       zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
     };
@@ -551,6 +587,7 @@ export default function MapPage() {
     }
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     dragMoved.current += Math.abs(dx) + Math.abs(dy);
+    if (dragMoved.current > 6) zoneRef.current = null;
     cam.current.x -= dx / cam.current.s;
     cam.current.y -= dy / cam.current.s;
     vel.current.x = vel.current.x * 0.6 + (-dx / cam.current.s) * 0.4;
@@ -824,6 +861,7 @@ export default function MapPage() {
           onClick={(e) => {
             const r = (e.currentTarget as HTMLButtonElement).getBoundingClientRect();
             interacted.current = true;
+            zoneRef.current = null;
             flyTo(
               ((e.clientX - r.left) / r.width) * WORLD.w,
               ((e.clientY - r.top) / r.height) * WORLD.h,
@@ -863,8 +901,8 @@ export default function MapPage() {
       </button>
       <div className="map-dock">
         <div className="zoomctl">
-          <button type="button" aria-label="Zoom out" onClick={() => flyTo(cam.current.x, cam.current.y, cam.current.s / 1.45, 520)}>−</button>
-          <button type="button" aria-label="Zoom in" onClick={() => flyTo(cam.current.x, cam.current.y, cam.current.s * 1.45, 520)}>+</button>
+          <button type="button" aria-label="Zoom out" onClick={() => { zoneRef.current = null; flyTo(cam.current.x, cam.current.y, cam.current.s / 1.45, 520); }}>−</button>
+          <button type="button" aria-label="Zoom in" onClick={() => { zoneRef.current = null; flyTo(cam.current.x, cam.current.y, cam.current.s * 1.45, 520); }}>+</button>
           <button type="button" className="wide" onClick={() => { select(null, false); fit(1000); }}>FIT</button>
         </div>
       </div>
