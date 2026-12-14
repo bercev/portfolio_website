@@ -143,17 +143,19 @@ function CountUp({ num }: { num: string }) {
   const [shown, setShown] = useState(num);
   useEffect(() => {
     if (!m || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    /* The load-in rise (CSS, from first paint) hides the stats until
-       ~1.2s; on a slow load hydration lands after that, and counting
-       would visibly drop the printed final value to zero first.
-       Late hydration keeps the final value — no flicker. */
-    if (performance.now() > 1600) return;
+    /* The load-in rise (CSS, from first paint) starts revealing the
+       stats at ~1.18s with their printed final values. Counting only
+       makes sense if hydration lands before that reveal; later, the
+       count would visibly drop the final value to zero and hold
+       wrong numbers on screen for seconds. Late hydration keeps the
+       final value — no flicker, no zero-hold. */
+    if (performance.now() > 1050) return;
     const target = parseFloat(m[2]);
     const dec = (m[2].split(".")[1] || "").length;
     let raf = 0;
-    const t0 = performance.now() + 650; /* after the name lands */
+    const t0 = performance.now() + 120; /* count as the stats rise */
     const step = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - t0) / 1300));
+      const t = Math.min(1, Math.max(0, (now - t0) / 1150));
       const e = 1 - Math.pow(1 - t, 3);
       setShown(`${m[1]}${(target * e).toFixed(dec)}${m[3]}`);
       if (t < 1) raf = requestAnimationFrame(step);
