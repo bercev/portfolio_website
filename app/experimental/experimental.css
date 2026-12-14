@@ -380,6 +380,24 @@ pre.ascii .a2{color:#14261b;font-weight:700}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
 .idx-entry.plate .idx-tags span{color:#ffffff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.12)}
 .idx-entry.plate .idx-fig figcaption{color:rgba(255,255,255,.8)}
+/* entry response: the ghost numeral and entry number wake up under
+   the pointer (and on keyboard focus within), so the long Index
+   feels handled, not printed-and-dead. Colour only — no layout
+   shift, no fake click affordance on the whole row. */
+.idx-ghost{transition:-webkit-text-stroke-color .35s ease}
+.idx-num{transition:color .35s ease}
+@media (hover:hover){
+  .idx-entry:hover .idx-ghost{-webkit-text-stroke-color:rgba(11,122,67,.42)}
+  .idx-entry:hover .idx-num{color:var(--accent)}
+  .idx-entry.plate:hover .idx-ghost{-webkit-text-stroke-color:rgba(255,255,255,.55)}
+  .idx-entry.plate:hover .idx-num{color:#ffffff}
+}
+.idx-entry:focus-within .idx-ghost{-webkit-text-stroke-color:rgba(11,122,67,.42)}
+.idx-entry:focus-within .idx-num{color:var(--accent)}
+.idx-entry.plate:focus-within .idx-ghost{-webkit-text-stroke-color:rgba(255,255,255,.55)}
+@media (prefers-reduced-motion:reduce){
+  .idx-ghost,.idx-num{transition:none}
+}
 .idx-skills{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-bottom:1px solid var(--line)}
 .idx-entry .idx-skills{border-bottom:0;margin-top:22px}
 .idx-skillcol{padding:26px 22px}
