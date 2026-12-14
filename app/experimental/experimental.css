@@ -614,7 +614,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    corners, links floating over the lower limb above the rail. */
 .map-vignette{background:radial-gradient(120% 92% at 50% 53%,transparent 58%,rgba(95,81,56,.16))}
 .globe-name{position:absolute;left:50%;top:54.5%;transform:translate(-50%,-50%);
-  width:min(84vmin,1080px);aspect-ratio:1;z-index:6;pointer-events:none;margin:0}
+  width:min(84vmin,1080px);aspect-ratio:1;z-index:24;pointer-events:none;margin:0}
 .globe-name svg{width:100%;height:100%;overflow:visible;display:block;
   filter:drop-shadow(0 3px 10px rgba(246,242,231,.9))}
 .globe-name text{font-family:var(--sans);font-size:80px;font-weight:800;letter-spacing:4px;fill:var(--ink)}

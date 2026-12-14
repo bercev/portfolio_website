@@ -108,7 +108,7 @@ export const NODES: MapNode[] = [
     id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
     when: "ICML 2026 · AIWILD Workshop", title: "SkillOptimizer",
     x: 560, y: 330, w: 460, tier: 1,
-    lat: 44, lon: -48,
+    lat: 38, lon: -58,
     meta: ["9 authors — Berat 5th", "<b>+6.85% on SciCode</b>"],
     authors: "Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang",
     body: [
@@ -123,7 +123,7 @@ export const NODES: MapNode[] = [
     id: "grokset", zone: "research", idx: "01.2", kind: "Paper",
     when: "arXiv · February 2026", title: "@GrokSet",
     x: 1060, y: 330, w: 460, tier: 1, plate: true,
-    lat: 30, lon: -24,
+    lat: 26, lon: -30,
     meta: ["8 authors — Berat 2nd", "<b>1.09M tweets · 182K conversations</b>"],
     authors: "Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda",
     body: [
@@ -139,7 +139,7 @@ export const NODES: MapNode[] = [
     id: "education", zone: "education", idx: "04.1", kind: "Education",
     when: "Sep 2024 – Dec 2026", title: "UC Santa Cruz",
     x: 1630, y: 330, w: 400, tier: 2,
-    lat: 60, lon: 6,
+    lat: 54, lon: 0,
     meta: ["B.S. Computer Science", "<b>4.0 GPA · Dean's Honors</b>"],
     body: [
       "<b>B.S. in Computer Science</b> — GPA 4.0 / 4.0. Dean's Honors, six quarters; Campus Merit Scholarship.",
@@ -262,7 +262,7 @@ export const NODES: MapNode[] = [
        neighbour keeps 80+. 1785 leaves a 28-unit gap and still clears
        the Work column (left edge 1990) by 35. */
     x: 1785, y: 655, w: 340, tier: 2,
-    lat: 50, lon: 34,
+    lat: 46, lon: 38,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
