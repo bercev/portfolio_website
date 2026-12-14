@@ -192,8 +192,8 @@ export default function MapPage() {
        viewport dimension across. Name arcs over its limb; role,
        stats and links compose in the corners around it. */
     const cx = w * 0.5;
-    const cy = h < 520 ? h * 0.56 : w < 760 ? h * 0.475 : h * 0.545;
-    const R = Math.min(w, h) * (w < 760 ? 0.415 : 0.405);
+    const cy = h < 520 ? h * 0.56 : w < 760 ? h * 0.515 : h * 0.545;
+    const R = Math.min(w, h) * (w < 760 ? 0.40 : 0.405);
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -548,7 +548,7 @@ export default function MapPage() {
       const ul = Math.hypot(ux, uy) || 1;
       const off = 40 + (n.tier === 1 ? 14 : 0);
       const scale = 0.8 + 0.28 * Math.max(0, p.z);
-      const op = p.z <= 0.02 ? 0 : clamp((p.z - 0.02) / 0.22, 0, 1);
+      const op = p.z <= 0.07 ? 0 : clamp((p.z - 0.07) / 0.2, 0, 1);
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
       const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 150 : 150));
