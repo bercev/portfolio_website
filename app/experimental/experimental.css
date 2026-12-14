@@ -939,3 +939,15 @@ footer{border-top:0}
   .hero-stats div{padding:8px 4px}
   .hero-stats small{white-space:nowrap;letter-spacing:0;font-size:7.5px}
 }
+
+@media (max-height:520px) and (min-width:700px) and (max-width:760px){
+  /* below 761px the intermediate-width frosted backing stops, but
+     landscape side columns still sit over the dial/dots — keep it */
+  .hero-roleblock,.hero-stats{
+    background:rgba(251,247,236,.8);
+    -webkit-backdrop-filter:blur(10px) saturate(1.05);
+    backdrop-filter:blur(10px) saturate(1.05);
+    border-radius:18px;
+    box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55);
+    padding:14px 16px 12px}
+}
