@@ -429,10 +429,10 @@ export default function MapPage() {
            mini cities, at planetary scale, so the shaded hemisphere
            reads inhabited instead of empty */
         const night = clamp((p.x * 0.58 - p.y * 0.8 - 0.16) / 0.85, 0, 1);
-        if (night > 0.22 && d.land > 0.52 && d.jitter > 0.5) {
+        if (night > 0.2 && d.land > 0.5 && d.jitter > 0.45) {
           ctx.beginPath();
-          ctx.arc(sx0, sy0, Math.max(0.8, rad * 0.52), 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(24,168,92,${night * (0.35 + 0.55 * d.jitter) * limb})`;
+          ctx.arc(sx0, sy0, Math.max(0.9, rad * 0.62), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(24,168,92,${night * (0.5 + 0.6 * d.jitter) * limb})`;
           ctx.fill();
         }
       }
