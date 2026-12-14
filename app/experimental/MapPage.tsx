@@ -13,7 +13,7 @@
    same projection each frame, so the keyboard path is the visual
    path. The static Index below stays the accessible / no-JS / print
    reading of the same content. */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { BibButton } from "./islands";
@@ -183,7 +183,11 @@ export default function MapPage() {
   const visible = useRef(true);
   const zoneRef = useRef<string | null>(null);
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -199,9 +203,10 @@ export default function MapPage() {
     setRailFade((prev) => (prev.l === l && prev.r === r ? prev : { l, r }));
   }, []);
   const selectedRef = useRef<string | null>(null);
-  selectedRef.current = selected;
   const hoverRef = useRef<string | null>(null);
-  hoverRef.current = hover;
+  // Canvas loop reads selection/hover from refs; sync after render.
+  useEffect(() => { selectedRef.current = selected; }, [selected]);
+  useEffect(() => { hoverRef.current = hover; }, [hover]);
 
   const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean }[]>([]);
   const pointer = useRef({ x: -9999, y: -9999, t: 0 });
@@ -491,7 +496,7 @@ export default function MapPage() {
       /* stronger land/ocean split: ocean dots small and faint, land
          dots big and dark, so continents read at a glance */
       let a = (0.05 + 0.38 * d.land) + (0.16 + 0.78 * d.land) * p.z * p.z;
-      let rad = (0.5 + 1.45 * d.land + 0.35 * d.jitter) * (0.55 + 0.85 * p.z);
+      const rad = (0.5 + 1.45 * d.land + 0.35 * d.jitter) * (0.55 + 0.85 * p.z);
       a *= 0.3 + 0.7 * limb;
       let spike = waveAmpAt(sx0, sy0) * 0.95;
       if (fStr > 0.01) {
@@ -1037,6 +1042,10 @@ export default function MapPage() {
   const loopRunning = useRef(false);
   const loopGen = useRef(0);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | 0>(0);
+  // step() schedules its own restart via this ref: referencing `kick`
+  // directly inside its own body trips react-hooks/immutability.
+  const kickRef = useRef<() => void>(() => {});
+  const burstRef = useRef<(id: string) => void>(() => {});
   const kick = useCallback(() => {
     if (loopRunning.current) return;
     if (idleTimer.current) { clearTimeout(idleTimer.current); idleTimer.current = 0; }
@@ -1122,14 +1131,15 @@ export default function MapPage() {
         loopRunning.current = false;
         if (!reduced.current && visible.current && !selectedRef.current) {
           const wait = Math.max(60, 2650 - idleFor);
-          idleTimer.current = setTimeout(() => { idleTimer.current = 0; kick(); }, wait);
+          idleTimer.current = setTimeout(() => { idleTimer.current = 0; kickRef.current(); }, wait);
         }
       }
     };
     rafId.current = requestAnimationFrame(step);
   }, [draw, project]);
 
-  const burstRef = useRef<(id: string) => void>(() => {});
+  useEffect(() => { kickRef.current = kick; }, [kick]);
+
   const spawnPulse = useCallback((arc?: Arc, loud?: boolean) => {
     if (reduced.current) return;
     const a = arc || ARCS[Math.floor(Math.random() * ARCS.length)];
@@ -1142,7 +1152,7 @@ export default function MapPage() {
       if (arc.a === id || arc.b === id) { spawnPulse(arc, true); spawnPulse(arc, false); }
     }
   }, [spawnPulse]);
-  burstRef.current = burst;
+  useEffect(() => { burstRef.current = burst; }, [burst]);
 
   /* ---------- camera flights ---------- */
   const flyTo = useCallback((yaw: number, pitch: number, zoom: number, dur = 1150) => {
@@ -1218,7 +1228,6 @@ export default function MapPage() {
     reduced.current = mq.matches;
     const onMq = () => { reduced.current = mq.matches; kick(); };
     mq.addEventListener("change", onMq);
-    setMounted(true);
     lastInteract.current = performance.now();
     draw();
     /* intro: settle in from a slightly turned, closer globe */
@@ -1449,7 +1458,7 @@ export default function MapPage() {
             onClick={() => { interacted.current = true; select(n.id); }}
             onPointerEnter={() => { setHover(n.id); burst(n.id); kick(); }}
             onPointerLeave={() => setHover(null)}
-            onFocus={(e) => {
+            onFocus={() => {
               setHover(n.id);
               interacted.current = true;
               lastInteract.current = performance.now();
