@@ -126,7 +126,7 @@ export default function MapPage() {
     const w = r.width, h = r.height;
     let cx: number, cy: number, R: number;
     if (w > 1020) { cx = w * 0.675; cy = h * 0.525; R = Math.min(h * 0.365, w * 0.272); }
-    else if (w > 760) { cx = w * 0.5; cy = h * 0.615; R = Math.min(h * 0.27, w * 0.40); }
+    else if (w > 760) { cx = w * 0.5; cy = h * 0.635; R = Math.min(h * 0.23, w * 0.38); }
     else { cx = w * 0.5; cy = h * 0.655; R = Math.min(w * 0.45, h * 0.19); }
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
