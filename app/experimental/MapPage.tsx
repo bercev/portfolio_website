@@ -927,12 +927,12 @@ export default function MapPage() {
          smaller — at full size the north cluster walled over the
          cities and the curved name */
       const off = (h < 520 ? 30 : w < 760 ? 56 : 40) + (n.tier === 1 ? 14 : 0);
-      /* depth cueing: front pills full-size, limb pills shrink harder
-         and fade on a smoothstep that starts later — the old linear
-         ramp left half-readable ghost pills (Trustd at the phone
-         limb, GenPlay AI at desktop) reading as smudges, not depth */
-      const scale = (0.74 + 0.34 * Math.max(0, p.z)) * (h < 520 ? 0.72 : w < 760 ? 0.8 : 1);
-      const fadeT = clamp((p.z - 0.2) / 0.16, 0, 1);
+      /* depth cueing: front pills full-size, limb pills shrink on a
+         power curve and fade in a narrow band — a linear ramp left
+         half-readable ghost pills (GenPlay AI at every width) reading
+         as smudges, not depth. Front size unchanged (z=1 → 1.08). */
+      const scale = (0.66 + 0.42 * Math.pow(Math.max(0, p.z), 1.5)) * (h < 520 ? 0.72 : w < 760 ? 0.8 : 1);
+      const fadeT = clamp((p.z - 0.25) / 0.12, 0, 1);
       const op = fadeT * fadeT * (3 - 2 * fadeT);
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
