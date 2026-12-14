@@ -442,6 +442,68 @@ export default function MapPage() {
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
+    /* engraved longitude dial: a tick ring just off the limb that
+       travels as the globe turns, longitude numerals riding their
+       ticks past a fixed green index mark at the left — the globe
+       reads as an instrument you turn, and the dial agrees with the
+       coordinates chip. The top sector stays clear for the curved
+       name; numerals also fade behind the bottom link pills. */
+    {
+      const centreLon = -rot.current.yaw / D2R;
+      const r0 = R + 9, r1 = R + (w < 760 ? 16 : 20);
+      const dialFade = (d: number) => {
+        if (d > 200 && d < 340) return 0;
+        const edge = d >= 340 ? d - 340 : 200 - d;
+        return clamp(edge / 18, 0, 1);
+      };
+      for (const rr of [r0 - 3, r1 + 3]) {
+        for (let d = 340; d < 360 + 200; d += 5) {
+          const f = Math.min(dialFade(d % 360), dialFade((d + 5) % 360));
+          if (f <= 0) continue;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rr, d * D2R, (d + 5.4) * D2R);
+          ctx.strokeStyle = `rgba(${INK},${0.17 * f})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+      ctx.font = "9.5px ui-monospace, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let L = -180; L < 180; L += 6) {
+        const th = (180 - L + centreLon) * D2R;
+        const d = ((180 - L + centreLon) % 360 + 360) % 360;
+        const f = dialFade(d);
+        if (f <= 0) continue;
+        const major = L % 30 === 0;
+        const ro = major ? r1 : r0 + (r1 - r0) * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(th) * r0, cy + Math.sin(th) * r0);
+        ctx.lineTo(cx + Math.cos(th) * ro, cy + Math.sin(th) * ro);
+        ctx.strokeStyle = `rgba(${INK},${(major ? 0.52 : 0.3) * f})`;
+        ctx.lineWidth = major ? 1.4 : 1;
+        ctx.stroke();
+        if (major && w >= 760) {
+          const bf = clamp((Math.abs(d - 90) - 28) / 16, 0, 1);
+          if (bf > 0) {
+            ctx.fillStyle = `rgba(${INK},${0.58 * f * bf})`;
+            ctx.fillText(
+              L === 0 ? "0°" : `${Math.abs(L)}°${L > 0 ? "E" : "W"}`,
+              cx + Math.cos(th) * (r1 + 15), cy + Math.sin(th) * (r1 + 15),
+            );
+          }
+        }
+      }
+      /* fixed index mark the dial turns past */
+      ctx.beginPath();
+      ctx.moveTo(cx - r1 - 11, cy - 5);
+      ctx.lineTo(cx - r1 - 3, cy);
+      ctx.lineTo(cx - r1 - 11, cy + 5);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${LOUD},.9)`;
+      ctx.fill();
+    }
+
     /* mini cities — towers standing along the local normal, ink
        silhouettes with green lit windows, depth-scaled, far cities
        drawn first. The plate city is green; the NOW city gets a green
