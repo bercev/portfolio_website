@@ -673,7 +673,7 @@ export default function MapPage() {
           {ZONES.map((z) => (
             <div
               key={z.id}
-              className="zone-frame"
+              className={`zone-frame${railOn === z.id ? " on" : ""}`}
               style={{ left: z.frame.x, top: z.frame.y, width: z.frame.w, height: z.frame.h }}
               aria-hidden="true"
             >
@@ -878,7 +878,8 @@ export default function MapPage() {
                 its ring so the name anchor is findable at a glance */}
             {ZONES.map((z) => (
               <rect key={z.id} x={z.frame.x} y={z.frame.y} width={z.frame.w} height={z.frame.h}
-                fill="rgba(207,201,187,.06)" stroke="rgba(230,224,210,.5)" strokeWidth="14" />
+                fill={railOn === z.id ? "rgba(207,201,187,.18)" : "rgba(207,201,187,.06)"}
+                stroke={railOn === z.id ? "rgba(244,241,234,.95)" : "rgba(230,224,210,.5)"} strokeWidth="14" />
             ))}
             {/* zone numerals in the rail's numbering — without them the
                 plates were anonymous rectangles and the minimap only
@@ -886,7 +887,7 @@ export default function MapPage() {
             {ZONES.map((z) => (
               <text key={z.id} x={z.frame.x + 48} y={z.frame.y + 150}
                 fontFamily="var(--mono)" fontSize="128" fontWeight="700"
-                fill="rgba(230,224,210,.62)">{z.num}</text>
+                fill={railOn === z.id ? "#f4f1ea" : "rgba(230,224,210,.62)"}>{z.num}</text>
             ))}
             {NODES.map((n) => (
               <circle key={n.id} cx={n.x} cy={n.y} r="54"

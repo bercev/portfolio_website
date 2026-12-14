@@ -97,6 +97,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   font-family:var(--mono);font-size:23px;font-weight:700;letter-spacing:.3em;color:rgba(239,233,220,.85)}
 .zone-tab b{color:var(--accent);font-weight:700}
 .zone-tab i{font-style:normal;font-size:19.5px;letter-spacing:.12em;color:var(--muted)}
+/* The active zone reads on the map itself, not only in the rail/nav:
+   bone-filled tab + full-strength ticks, same state the minimap plate
+   brightens from. Bone, not loud — loud stays reserved. */
+.zone-frame.on{--tick:rgba(244,241,234,.95)}
+.zone-frame.on .zone-tab{background:var(--ink);color:#141310;border-color:var(--ink)}
+.zone-frame.on .zone-tab b{color:#141310}
+.zone-frame.on .zone-tab i{color:rgba(20,19,16,.62)}
 
 /* strands: paired human(bone)/model(loud) curves, turn-dots flowing
    opposite ways; canvas pulses ride the same geometry */
