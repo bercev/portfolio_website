@@ -485,12 +485,16 @@ export default function MapPage() {
         ctx.stroke();
         if (major && w >= 760) {
           const bf = clamp((Math.abs(d - 90) - 28) / 16, 0, 1);
-          if (bf > 0) {
-            ctx.fillStyle = `rgba(${INK},${0.58 * f * bf})`;
-            ctx.fillText(
-              L === 0 ? "0°" : `${Math.abs(L)}°${L > 0 ? "E" : "W"}`,
-              cx + Math.cos(th) * (r1 + 15), cy + Math.sin(th) * (r1 + 15),
-            );
+          const nx = cx + Math.cos(th) * (r1 + 15);
+          const ny = cy + Math.sin(th) * (r1 + 15);
+          /* numerals fade out before they reach the corner blocks
+             (role text lower-left, stats lower-right) */
+          const zoneFade = (x0: number, y0: number, x1: number, y1: number) =>
+            clamp(Math.hypot(Math.max(x0 - nx, 0, nx - x1), Math.max(y0 - ny, 0, ny - y1)) / 36, 0, 1);
+          const zf = Math.min(zoneFade(0, h - 330, 345, h), zoneFade(w - 375, h - 255, w, h));
+          if (bf > 0 && zf > 0) {
+            ctx.fillStyle = `rgba(${INK},${0.58 * f * bf * zf})`;
+            ctx.fillText(L === 0 ? "0°" : `${Math.abs(L)}°${L > 0 ? "E" : "W"}`, nx, ny);
           }
         }
       }
@@ -1308,8 +1312,11 @@ export default function MapPage() {
                 {sel.bib && <BibButton bib={sel.bib} />}
               </div>
             )}
-            {/* where this entry sits: its globe coordinates and its
-                place in the 14-entry Index (dots grouped by zone) */}
+            {/* sticky footer: where this entry sits (globe coordinates
+                + place in the 14-entry Index, dots grouped by zone),
+                then the prev/next walk — one unit, so the meta row
+                never slides under the nav on long entries */}
+            <div className="pfoot">
             <div className="pmeta" aria-hidden="true">
               <span>
                 {Math.abs(sel.lat).toFixed(0)}°{sel.lat >= 0 ? "N" : "S"} ·{" "}
@@ -1332,6 +1339,7 @@ export default function MapPage() {
               <button type="button" onClick={() => nextNode && select(nextNode.id)}>
                 {nextNode?.idx} {nextNode?.title} ›
               </button>
+            </div>
             </div>
           </GlassCard>
         )}

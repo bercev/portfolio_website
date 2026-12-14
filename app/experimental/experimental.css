@@ -234,23 +234,23 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .ptags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);
   border-radius:999px;padding:6px 12px;background:rgba(26,23,18,.045)}
 .map-panel .plinks{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
-/* Prev/next sticks to the card's bottom edge: long entries overflow the
-   card on phone (and short desktop windows) and the nav row sat below
-   the fold with no scroll cue — the rounded corner read as "finished".
-   Sticky keeps the walk visible and the links peeking above it cue the
-   scroll. Negative margins bleed the face over the card padding so
-   text doesn't show beside the row; bg matches the panel face. */
-/* entry coordinates + position-in-Index dots, grouped by zone */
+/* The footer (meta + prev/next) sticks to the card's bottom edge:
+   long entries overflow the card on phone (and short desktop windows)
+   and the nav row sat below the fold with no scroll cue — the rounded
+   corner read as "finished". Sticky keeps the walk visible and the
+   links peeking above it cue the scroll. Negative margins bleed the
+   face over the card padding so text doesn't show beside the row;
+   bg matches the panel face. */
+.map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px -24px;
+  padding:14px 30px 24px;border-top:1px solid var(--line);background:rgba(255,255,252,.97)}
 .map-panel .pmeta{display:flex;align-items:center;justify-content:space-between;gap:14px;
-  margin-top:22px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
   text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .map-panel .pdots{display:inline-flex;align-items:center;gap:5px}
 .map-panel .pdots i{width:5px;height:5px;border-radius:50%;background:rgba(26,23,18,.22)}
 .map-panel .pdots i.gap{margin-left:7px}
 .map-panel .pdots i.on{width:8px;height:8px;background:var(--loud)}
-.map-panel .pnav{position:sticky;bottom:0;z-index:2;margin:18px -30px -24px;
-  padding:16px 30px 24px;border-top:1px solid var(--line);background:rgba(255,255,252,.97);
-  display:flex;justify-content:space-between;gap:6px}
+.map-panel .pnav{margin-top:14px;display:flex;justify-content:space-between;gap:6px}
 /* Prev/next sized to content, not capped at half each: the 48% cap
    ellipsized most titles by a character or two ("02.1 Orchestrade…")
    while the other side sat half-empty. At 11px the longest pair
@@ -451,6 +451,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   /* phone sheet is too narrow for the longest kickers on one line —
      wrap balanced instead of ellipsizing the date away */
   .map-panel .pk{white-space:normal;text-wrap:balance}
+  .map-panel .pfoot{margin:18px -22px -20px;padding:12px 22px 20px}
   .map-panel .pnav button{font-size:10.5px;padding:9px 8px}
   .idx-wrap{padding:0 18px 30px}
   .idx-stats{grid-template-columns:repeat(2,1fr)}
