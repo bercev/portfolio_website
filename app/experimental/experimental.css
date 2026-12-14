@@ -896,6 +896,18 @@ footer{border-top:0}
   .hero-stats div{padding:6px 10px 4px}
 }
 
+/* Tablet portrait (768x1024) has the vertical room the <=920px
+   thesis/legend cut assumed away: the role card sat stubby — two
+   lines in a frosted box opposite the full stats card, and the
+   human/model legend explaining the orbit bubbles was gone.
+   Restore both inside the frosted card when height allows;
+   short landscape and phone keep the cut. */
+@media (min-width:761px) and (max-width:920px) and (min-height:700px){
+  .hero-roleblock{width:min(252px,34vw)}
+  .hero-roleblock .thesis{display:block;font-size:14px;margin-top:8px}
+  .hero-roleblock .legend{display:flex;margin-top:12px;font-size:11.5px;gap:20px}
+}
+
 /* Inventions (2026-12-14): descent — name arc scales with the globe
    as it dives toward a city; corners recede while landed. */
 .globe-name{transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px)) scale(var(--name-scale,1))}
