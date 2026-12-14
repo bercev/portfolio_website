@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotion } from "motion/react";
 
-import { MotionVersionLink } from "@/components/chrome/motion-version-link";
 import { useMotionPreference } from "@/components/providers/motion-provider";
 import type { PortfolioContent } from "@/data/content";
 
