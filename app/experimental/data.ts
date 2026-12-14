@@ -108,7 +108,7 @@ export const NODES: MapNode[] = [
     id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
     when: "ICML 2026 · AIWILD Workshop", title: "SkillOptimizer",
     x: 560, y: 330, w: 460, tier: 1,
-    lat: 44, lon: 158,
+    lat: 44, lon: -48,
     meta: ["9 authors — Berat 5th", "<b>+6.85% on SciCode</b>"],
     authors: "Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang",
     body: [
@@ -139,7 +139,7 @@ export const NODES: MapNode[] = [
     id: "education", zone: "education", idx: "04.1", kind: "Education",
     when: "Sep 2024 – Dec 2026", title: "UC Santa Cruz",
     x: 1630, y: 330, w: 400, tier: 2,
-    lat: 60, lon: -2,
+    lat: 60, lon: 6,
     meta: ["B.S. Computer Science", "<b>4.0 GPA · Dean's Honors</b>"],
     body: [
       "<b>B.S. in Computer Science</b> — GPA 4.0 / 4.0. Dean's Honors, six quarters; Campus Merit Scholarship.",
@@ -275,7 +275,7 @@ export const NODES: MapNode[] = [
     id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
     when: "Santa Cruz, California", title: "Say hello",
     x: 1300, y: 1560, w: 460, tier: 2,
-    lat: -54, lon: 6,
+    lat: -54, lon: 158,
     meta: [EMAIL],
     body: [
       "Code on GitHub, the rest on LinkedIn, and the one-page version in the resume.",

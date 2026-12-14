@@ -127,7 +127,7 @@ export default function MapPage() {
     let cx: number, cy: number, R: number;
     if (w > 1020) { cx = w * 0.675; cy = h * 0.525; R = Math.min(h * 0.365, w * 0.272); }
     else if (w > 760) { cx = w * 0.5; cy = h * 0.615; R = Math.min(h * 0.27, w * 0.40); }
-    else { cx = w * 0.5; cy = h * 0.64; R = Math.min(w * 0.45, h * 0.205); }
+    else { cx = w * 0.5; cy = h * 0.655; R = Math.min(w * 0.45, h * 0.19); }
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -377,7 +377,7 @@ export default function MapPage() {
          edge reads broken even when its point is legitimately there */
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
-      const ly = clamp(sy + (uy / ul) * off, 84, h - 104);
+      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 168 : 104));
       el.style.transform =
         `translate(${lx}px,${ly}px) translate(-50%,-50%) scale(${scale})`;
       el.style.opacity = String(op);
