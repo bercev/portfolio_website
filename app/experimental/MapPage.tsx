@@ -224,8 +224,14 @@ export default function MapPage() {
        viewport dimension across. Name arcs over its limb; role,
        stats and links compose in the corners around it. */
     const cx = w * 0.5;
-    const cy = h < 520 ? h * 0.56 : w < 760 ? h * 0.505 : h * 0.545;
-    const R = Math.min(w, h) * (w < 760 ? 0.365 : 0.405);
+    /* centre fractions mirror .globe-name top in CSS exactly, so the
+       name arc always rides the limb: phone 46%, tablet 50.5%,
+       desktop 54.5% (tablet used to sit 4% of height below its name) */
+    const cy = h < 520 ? h * 0.56 : w < 760 ? h * 0.46 : w < 920 ? h * 0.505 : h * 0.545;
+    /* phone: diameter 91vw, up from 73vw — the globe was a small disc
+       floating inside its own 94vmin name arc instead of dominating
+       the screen the way it does on desktop (81vmin) */
+    const R = Math.min(w, h) * (w < 760 ? 0.455 : 0.405);
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -706,7 +712,9 @@ export default function MapPage() {
       const op = p.z <= 0.14 ? 0 : clamp((p.z - 0.14) / 0.18, 0, 1);
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
-      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 150 : 150));
+      /* phone floor clears the role/stats/links stack (role top sits
+         ~252px off the bottom), not just the rail */
+      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 268 : 150));
       placed.push({ el, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
     }
     /* keep pills out of the curved name: the arc is a static overlay,
@@ -722,7 +730,7 @@ export default function MapPage() {
     const nameW = w < 760 ? 0.94 * Math.min(w, h)
       : w < 920 ? Math.min(0.92 * Math.min(w, h), 900)
       : Math.min(0.84 * Math.min(w, h), 1080);
-    const nameCy = h * (w < 920 ? 0.505 : 0.545);
+    const nameCy = h * (w < 760 ? 0.46 : w < 920 ? 0.505 : 0.545);
     const arcR = nameW * 0.438, fontPx = nameW * 0.08;
     const bandLimit = (q: Placed): number | null => {
       /* evaluate at the pill edge nearest the arc centre — a wide
@@ -780,7 +788,7 @@ export default function MapPage() {
       ctx.fill();
     }
     for (const q of placed) {
-      q.ly = clamp(q.ly, 80, h - (w < 760 ? 148 : 148));
+      q.ly = clamp(q.ly, 80, h - (w < 760 ? 268 : 148));
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
