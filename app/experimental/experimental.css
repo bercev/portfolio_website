@@ -899,8 +899,13 @@ footer{border-top:0}
 /* Inventions (2026-12-14): descent — name arc scales with the globe
    as it dives toward a city; corners recede while landed. */
 .globe-name{transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px)) scale(var(--name-scale,1))}
-.hero-corner{transition:opacity .6s ease}
-.mapsec.panel-open .hero-corner{opacity:.32}
+/* Corners recede fully while landed: at .32 the dimmed stats/role
+   ghosted under the descended globe, zoomed cities rendering over
+   half-readable numbers — neither chrome nor content. The descent
+   is the focus; corners return on ascent. */
+.hero-corner{transition:opacity .6s ease,visibility 0s}
+.mapsec.panel-open .hero-corner{opacity:0;visibility:hidden;
+  transition:opacity .6s ease,visibility 0s .6s}
 
 /* Short landscape composition: the globe is height-bound (~65vmin),
    leaving wide empty paper on both sides while role/stats were
