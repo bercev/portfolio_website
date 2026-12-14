@@ -594,3 +594,13 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .globe-canvas{opacity:.5}
 }
 
+
+/* short landscape: compact hero left, globe right, nothing stacked */
+@media (max-height: 520px) and (min-width: 761px) {
+  .globe-hero { top: 74px; width: min(400px, 44vw); }
+  .globe-hero h1 { font-size: 42px; }
+  .globe-hero .hero-role { font-size: 16px; margin-top: 8px; }
+  .globe-hero .hero-thesis, .globe-hero .hero-legend, .globe-hero .hero-stats { display: none; }
+  .globe-hero .hero-links { margin-top: 14px; }
+  .map-coords { display: none; }
+}
