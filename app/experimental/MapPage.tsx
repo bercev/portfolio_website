@@ -105,11 +105,11 @@ const CITIES: Record<string, Tower[]> = (() => {
     };
     let seed = 1234567 + ni * 987654;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-    const count = n.tier === 1 ? 11 : 8;
+    const count = n.tier === 1 ? 13 : 10;
     const towers: Tower[] = [];
     for (let i = 0; i < count; i++) {
       const ang = rnd() * Math.PI * 2;
-      const dist = (i === 0 ? 0 : 0.028 + rnd() * 0.07) * (n.tier === 1 ? 1.2 : 1);
+      const dist = (i === 0 ? 0 : 0.03 + rnd() * 0.078) * (n.tier === 1 ? 1.2 : 1);
       const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
@@ -117,11 +117,13 @@ const CITIES: Record<string, Tower[]> = (() => {
         z: c.z + east.z * a + north.z * b,
       };
       const vl = Math.hypot(v.x, v.y, v.z) || 1;
-      const centreBoost = i === 0 ? 1.45 : 1 - dist * 4;
+      const centreBoost = i === 0 ? 1.35 : 1 - dist * 3.2;
       towers.push({
         base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
-        h: (0.088 + rnd() * 0.115) * centreBoost * (n.tier === 1 ? 1.3 : 1),
-        w: 0.027 + rnd() * 0.017,
+        /* squat and wide: tall thin towers read as sticks/splinters,
+           especially sideways at the limb */
+        h: (0.05 + rnd() * 0.068) * centreBoost * (n.tier === 1 ? 1.25 : 1),
+        w: 0.037 + rnd() * 0.021,
         shade: rnd(),
         windows: [rnd(), rnd(), rnd(), rnd()],
       });
@@ -492,10 +494,13 @@ export default function MapPage() {
         .sort((a, b) => a.p.z - b.p.z);
       for (const { t, p } of towers) {
         const bx = cx + p.x * R, by = cy - p.y * R;
-        const top = project({ x: t.base.x * (1 + t.h), y: t.base.y * (1 + t.h), z: t.base.z * (1 + t.h) });
+        /* near the limb a radial tower points sideways; shrink it so
+           cities hug the sphere instead of poking out like splinters */
+        const hScale = 0.38 + 0.62 * clamp(p.z * 1.7, 0, 1);
+        const top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
         const tx = cx + top.x * R, ty = cy - top.y * R;
         const depth = 0.45 + 0.55 * p.z;
-        const wpx = Math.max(2.2, t.w * R * depth);
+        const wpx = Math.max(2.6, t.w * R * depth);
         /* perpendicular to the tower's screen direction */
         let px = -(ty - by), py = tx - bx;
         const pl = Math.hypot(px, py) || 1;
@@ -504,55 +509,78 @@ export default function MapPage() {
         const bodyCol = n.plate
           ? `rgba(9,${96 + Math.round(t.shade * 40)},54,${alpha})`
           : `rgba(${34 + Math.round(t.shade * 26)},${29 + Math.round(t.shade * 20)},${22 + Math.round(t.shade * 14)},${alpha})`;
-        /* side face (darker), then front face, then roof cap */
-        ctx.beginPath();
-        ctx.moveTo(bx + px * 0.55, by + py * 0.55);
-        ctx.lineTo(tx + px * 0.55, ty + py * 0.55);
-        ctx.lineTo(tx + px * 1.25, ty + py * 1.25 - wpx * 0.34);
-        ctx.lineTo(bx + px * 1.25, by + py * 1.25 - wpx * 0.34);
-        ctx.closePath();
-        ctx.fillStyle = n.plate
+        const sideCol = n.plate
           ? `rgba(6,74,40,${alpha})` : `rgba(18,15,11,${alpha * 0.92})`;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(bx - px, by - py);
-        ctx.lineTo(tx - px, ty - py);
-        ctx.lineTo(tx + px, ty + py);
-        ctx.lineTo(bx + px, by + py);
-        ctx.closePath();
-        ctx.fillStyle = bodyCol;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(tx - px, ty - py);
-        ctx.lineTo(tx + px, ty + py);
-        ctx.lineTo(tx + px * 1.25, ty + py * 1.25 - wpx * 0.34);
-        ctx.lineTo(tx - px * 0.75, ty - py * 0.75 - wpx * 0.34);
-        ctx.closePath();
-        ctx.fillStyle = n.plate
+        const roofCol = n.plate
           ? `rgba(20,150,84,${alpha})` : `rgba(88,76,58,${alpha})`;
-        ctx.fill();
-        /* lit windows: green points up the front face */
+        /* fake depth offset fades at the limb, where the tower is
+           already seen side-on */
+        const dep = wpx * 0.34 * clamp(p.z * 1.5, 0, 1);
+        /* stepped setback: wide podium, narrower crown — a skyline
+           silhouette instead of a plain slab */
+        const segs = t.shade > 0.3
+          ? [{ f0: 0, f1: 0.6, w: 1 }, { f0: 0.6, f1: 1, w: 0.66 }]
+          : [{ f0: 0, f1: 1, w: 1 }];
+        for (let si = 0; si < segs.length; si++) {
+          const sg = segs[si];
+          const ax = bx + (tx - bx) * sg.f0, ay = by + (ty - by) * sg.f0;
+          const cxp = bx + (tx - bx) * sg.f1, cyp = by + (ty - by) * sg.f1;
+          const qx = px * sg.w, qy = py * sg.w;
+          /* side face (darker), then front face, then roof cap */
+          ctx.beginPath();
+          ctx.moveTo(ax + qx * 0.55, ay + qy * 0.55);
+          ctx.lineTo(cxp + qx * 0.55, cyp + qy * 0.55);
+          ctx.lineTo(cxp + qx * 1.25, cyp + qy * 1.25 - dep);
+          ctx.lineTo(ax + qx * 1.25, ay + qy * 1.25 - dep);
+          ctx.closePath();
+          ctx.fillStyle = sideCol;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(ax - qx, ay - qy);
+          ctx.lineTo(cxp - qx, cyp - qy);
+          ctx.lineTo(cxp + qx, cyp + qy);
+          ctx.lineTo(ax + qx, ay + qy);
+          ctx.closePath();
+          ctx.fillStyle = bodyCol;
+          ctx.fill();
+          if (si === segs.length - 1) {
+            ctx.beginPath();
+            ctx.moveTo(cxp - qx, cyp - qy);
+            ctx.lineTo(cxp + qx, cyp + qy);
+            ctx.lineTo(cxp + qx * 1.25, cyp + qy * 1.25 - dep);
+            ctx.lineTo(cxp - qx * 0.75, cyp - qy * 0.75 - dep);
+            ctx.closePath();
+            ctx.fillStyle = roofCol;
+            ctx.fill();
+          }
+        }
+        /* lit windows: two columns up the front face */
         if (p.z > 0.18) {
           for (let wi = 0; wi < 4; wi++) {
-            const fr = 0.22 + wi * 0.2;
-            if (t.windows[wi] < 0.34) continue;
-            const wx = bx + (tx - bx) * fr + px * (t.windows[wi] - 0.5) * 1.1;
-            const wy = by + (ty - by) * fr + py * (t.windows[wi] - 0.5) * 1.1;
-            ctx.beginPath();
-            ctx.arc(wx, wy, Math.max(1.1, wpx * 0.16), 0, Math.PI * 2);
-            ctx.fillStyle = n.plate
-              ? `rgba(255,255,246,${0.9 * alpha})`
-              : `rgba(24,${168 + Math.round(t.windows[wi] * 50)},92,${0.95 * alpha})`;
-            ctx.fill();
+            const fr = 0.18 + wi * 0.21;
+            for (let col = 0; col < 2; col++) {
+              const lit = col === 0 ? t.windows[wi] : t.windows[(wi + 2) % 4];
+              if (lit < 0.42) continue;
+              const off = (col === 0 ? -0.42 : 0.42) * (fr > 0.6 && t.shade > 0.3 ? 0.66 : 1);
+              const wx = bx + (tx - bx) * fr + px * off;
+              const wy = by + (ty - by) * fr + py * off;
+              ctx.beginPath();
+              ctx.arc(wx, wy, Math.max(1, wpx * 0.13), 0, Math.PI * 2);
+              ctx.fillStyle = n.plate
+                ? `rgba(255,255,246,${0.9 * alpha})`
+                : `rgba(24,${168 + Math.round(lit * 50)},92,${0.95 * alpha})`;
+              ctx.fill();
+            }
           }
         }
       }
       /* beacon on the tallest tower for NOW / plate */
       if (n.now || n.plate) {
         const tallest = CITIES[n.id][0];
+        const bh = tallest.h * (0.38 + 0.62 * clamp(project(tallest.base).z * 1.7, 0, 1));
         const bp = project({
-          x: tallest.base.x * (1 + tallest.h), y: tallest.base.y * (1 + tallest.h),
-          z: tallest.base.z * (1 + tallest.h),
+          x: tallest.base.x * (1 + bh), y: tallest.base.y * (1 + bh),
+          z: tallest.base.z * (1 + bh),
         });
         ctx.beginPath();
         ctx.arc(cx + bp.x * R, cy - bp.y * R, 3.2, 0, Math.PI * 2);
