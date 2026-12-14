@@ -600,7 +600,11 @@ export default function MapPage() {
       const arcR = nameW * 0.438, fontPx = nameW * 0.08;
       for (const q of placed) {
         if (q.op <= 0.05) continue;
-        const dxn = q.lx - cx;
+        /* evaluate the band at the pill edge nearest the arc centre —
+           a wide pill centred clear of the letters can still clip
+           them with its inner corner */
+        const dxRaw = q.lx - cx;
+        const dxn = Math.sign(dxRaw) * Math.max(0, Math.abs(dxRaw) - q.half * 0.8);
         if (Math.abs(dxn) > arcR * 0.98) continue;
         /* rotated letter corners hang below the arc baseline */
         const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.38;
