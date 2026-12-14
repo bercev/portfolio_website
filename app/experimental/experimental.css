@@ -397,6 +397,22 @@ pre.ascii .a2{color:#14261b;font-weight:700}
   padding:11px 2px;border-top:1px solid var(--line)}
 .idx-colophon dt{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .idx-colophon dd{margin:0;font-size:16.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+/* colophon as the closing plate: same printer's crop marks as Fig. 00
+   (green bottom-right, bookending the portrait's green top-left) over a
+   faint dot field, rows joined by contents-style leader dots — the flat
+   white card read stark against the textured ground */
+.idx-colophon{position:relative;
+  background-image:
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(var(--loud),var(--loud)),linear-gradient(var(--loud),var(--loud)),
+    radial-gradient(rgba(26,23,18,.13) 1px,transparent 1.4px);
+  background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,15px 15px;
+  background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),7px 7px;
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,repeat}
+.idx-colophon dt{flex:1;display:flex;align-items:baseline;gap:12px}
+.idx-colophon dt::after{content:"";flex:1;border-bottom:1px dotted rgba(26,23,18,.38);transform:translateY(-3px)}
 .idx-close-name{font-size:clamp(56px,11vw,150px);font-weight:800;letter-spacing:-.035em;line-height:.98;color:var(--ink);white-space:nowrap}
 .idx-close-name .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--loud);margin-left:.06em}
 .idx-close p{margin-top:20px;max-width:560px;font-size:17.5px}
