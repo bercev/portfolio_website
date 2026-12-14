@@ -806,3 +806,5 @@ footer{border-top:0}
   .globe-layer,.globe-name,.hero-roleblock,.hero-stats,.hero-links,
   .map-nav,.map-rail,.map-coords,.map-dock{animation:none}
 }
+.map-panel .pfoot{border-top:0}
+@media (max-width:760px){.hero-roleblock{bottom:224px}}
