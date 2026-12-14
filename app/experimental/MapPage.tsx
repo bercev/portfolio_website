@@ -1,108 +1,109 @@
 "use client";
 
-/* The Map direction (picked 2026-12-12: "build the map but keep elements
-   of index and organize the graph more" + "add a better reactive bg").
-   Organized graph: five numbered zones on a legible structure — Research
-   NW, Work as an aligned east column, Projects SW, Education north,
-   Contact south — hairline zone frames, Index numbering on every node,
-   @GrokSet as the full-loud plate. Reactive background: a dither dot
-   field that parts around the pointer, strand pulses (ink = human,
-   loud = model) travelling the edges, parallax with the camera.
-   The static Index section below the map (server-rendered) is the
-   accessible / no-JS path; this component is the interactive layer. */
+/* The Globe direction (2026-12-13: "make the map so it's like a globe
+   and you can turn the globe with your mouse to rotate it, and at
+   different points in the globe it's just like my history — make it
+   3D"). The 14 entries sit at lat/long points on a dither-dot sphere,
+   clustered by their five Index zones; drag to spin it (inertia on
+   release), slow idle rotation, rail/nav rotate a zone to the front,
+   click a point for the Liquid Glass detail panel. Canvas orthographic
+   projection — no new dependencies; node labels are real DOM buttons
+   positioned by the same projection each frame, so the keyboard path
+   is the visual path. The static Index below (server-rendered) stays
+   the accessible / no-JS / print reading of the same content. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { BibButton } from "./islands";
 import {
-  CENTRE, EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
-  RESUME_HREF, STATS, WORLD, ZONES, type MapNode, type ZoneId,
+  EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
+  RESUME_HREF, STATS, ZONES, type MapNode, type ZoneId,
 } from "./data";
 
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
-/* NODES is in map-layout order (04.1 sits third, 04.2 near the end);
-   panel prev/next follows the printed Index numbering instead, so
-   stepping through entries never jumps 01.2 -> 04.1 -> 02.1. */
+/* Panel prev/next follows the printed Index numbering, not layout order. */
 const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
 const zoneOf = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
 
-interface Edge {
-  id: string; /* node id, or "a|b" for cross-links */
-  x1: number; y1: number; cx: number; cy: number; x2: number; y2: number;
-  cross: boolean;
-}
+const D2R = Math.PI / 180;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-function buildEdges(): Edge[] {
-  const edges: Edge[] = [];
-  const mk = (id: string, x1: number, y1: number, x2: number, y2: number, bow: number, cross: boolean): Edge => {
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
-    const px = -dy / len, py = dx / len, bend = bow * len;
-    return { id, x1, y1, cx: mx + px * bend, cy: my + py * bend, x2, y2, cross };
+interface Vec { x: number; y: number; z: number }
+const llToVec = (lat: number, lon: number): Vec => {
+  const la = lat * D2R, lo = lon * D2R;
+  return { x: Math.cos(la) * Math.sin(lo), y: Math.sin(la), z: Math.cos(la) * Math.cos(lo) };
+};
+const NODE_VEC: Record<string, Vec> = Object.fromEntries(NODES.map((n) => [n.id, llToVec(n.lat, n.lon)]));
+
+/* Zone centroid on the sphere — the rail rotates this to front-centre. */
+const ZONE_CENTRE: Record<string, { lat: number; lon: number }> = {};
+for (const z of ZONES) {
+  const vs = NODES.filter((n) => n.zone === z.id).map((n) => NODE_VEC[n.id]);
+  const m = vs.reduce((a, v) => ({ x: a.x + v.x, y: a.y + v.y, z: a.z + v.z }), { x: 0, y: 0, z: 0 });
+  const len = Math.hypot(m.x, m.y, m.z) || 1;
+  ZONE_CENTRE[z.id] = {
+    lat: Math.asin(m.y / len) / D2R,
+    lon: Math.atan2(m.x, m.z) / D2R,
   };
-  for (const n of NODES) {
-    const dx = n.x - CENTRE.x, dy = n.y - CENTRE.y, len = Math.hypot(dx, dy);
-    const ux = dx / len, uy = dy / len;
-    /* strand starts at the hero's edge, never under the name */
-    const r = 1 / Math.hypot(ux / 560, uy / 380);
-    edges.push(mk(n.id, CENTRE.x + ux * r, CENTRE.y + uy * r, n.x, n.y, n.x < CENTRE.x ? 0.1 : -0.1, false));
-  }
-  for (const [a, b] of LINKS) {
-    const A = byId[a], B = byId[b];
-    edges.push(mk(`${a}|${b}`, A.x, A.y, B.x, B.y, 0.06, true));
-  }
-  return edges;
 }
 
-const EDGES = buildEdges();
-const clampS = (s: number) => Math.min(2.4, Math.max(0.14, s));
-/* Semantic-zoom cutoff: below it node cards are title-only. */
-const farThreshold = () => (window.innerWidth < 760 ? 0.95 : 0.55);
+/* Arcs: sequential within each zone (the history path) + the meaningful
+   cross-links, which get the paired human/model treatment. */
+interface Arc { id: string; a: string; b: string; cross: boolean }
+const ARCS: Arc[] = [];
+for (const z of ZONES) {
+  const ns = ORDERED.filter((n) => n.zone === z.id);
+  for (let i = 0; i + 1 < ns.length; i++)
+    ARCS.push({ id: `${ns[i].id}>${ns[i + 1].id}`, a: ns[i].id, b: ns[i + 1].id, cross: false });
+}
+for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
+
+/* Dither-dot sphere surface: fibonacci distribution, his dot identity
+   wrapped on the globe. */
+const DOTS: Vec[] = (() => {
+  const N = 1700, out: Vec[] = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const t = ga * i;
+    out.push({ x: Math.cos(t) * r, y, z: Math.sin(t) * r });
+  }
+  return out;
+})();
+
+const HOME = { yaw: -0.1, pitch: 0.26, zoom: 1 };
+const INK = "26,23,18";
+const LOUD = "11,122,67"; /* deep green — red is out by his order */
 
 export default function MapPage() {
   const secRef = useRef<HTMLElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
-  const worldRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mmRectRef = useRef<SVGRectElement>(null);
-  const cam = useRef({ x: CENTRE.x, y: CENTRE.y, s: 0.45 });
+  const coordsRef = useRef<HTMLSpanElement>(null);
+  const labelRefs = useRef(new Map<string, HTMLButtonElement>());
+  const zoneChipRefs = useRef(new Map<string, HTMLDivElement>());
+
+  const rot = useRef({ ...HOME });
+  const vel = useRef({ yaw: 0, pitch: 0 });
   const anim = useRef(0);
-  const inertia = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragMoved = useRef(0);
   const lastPinch = useRef(0);
-  const vel = useRef({ x: 0, y: 0 });
   const interacted = useRef(false);
-  /* Zone the camera was explicitly flown to. The rail highlight used to
-     infer it from the nearest zone cam, which breaks once framing is
-     biased (Work's column sits right of centre with the hero as left
-     context — the camera centre then sits nearer Education's cam than
-     Work's). Explicit until a manual pan/zoom hands it back to the
-     nearest-centre inference. */
-  const zoneRef = useRef<string | null>(null);
+  const lastInteract = useRef(0);
+  const hoverGlobe = useRef(false);
+  const focusWithin = useRef(false);
   const reduced = useRef(false);
+  const visible = useRef(true);
+  const zoneRef = useRef<string | null>(null);
+
   const [mounted, setMounted] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
-  /* Semantic-zoom tier as state, not a classList toggle: the section's
-     className is React-rendered, so any re-render (hover above all)
-     wiped an imperatively-toggled "far" until the next camera move —
-     hovering one card at overview swapped every kicker to its date at
-     far size, ellipsized, and popped the chips row in. */
-  const [far, setFar] = useState(true);
-  /* Same lesson as far: the view's className is React-rendered, and a
-     pan re-renders (rail highlight, tier crossing), which wiped an
-     imperatively-added "dragging" and flipped the cursor back to grab
-     mid-drag. */
   const [dragging, setDragging] = useState(false);
   const railRef = useRef<HTMLElement>(null);
-  /* Bottom-row rail (phone/tablet/landscape) holds ~970px of items in
-     as little as 364px with the scrollbar hidden — nothing said it
-     scrolls, and the active zone could sit off-screen after a pan.
-     Edge fades mark the side with more items; the active item scrolls
-     itself into view when the highlight moves out of the row. */
   const [railFade, setRailFade] = useState({ l: false, r: false });
   const syncRailFade = useCallback(() => {
     const rail = railRef.current;
@@ -116,382 +117,438 @@ export default function MapPage() {
   const hoverRef = useRef<string | null>(null);
   hoverRef.current = hover;
 
-  /* ---------- reactive background ---------- */
-  const bg = useRef({
-    raf: 0, running: false, visible: true,
-    pointer: { x: -9999, y: -9999, t: 0 },
-    pulses: [] as { e: Edge; t: number; v: number; loud: boolean }[],
-    spawnTimer: 0 as ReturnType<typeof setTimeout> | 0,
-  });
+  const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean }[]>([]);
+  const pointer = useRef({ x: -9999, y: -9999, t: 0 });
 
-  const wakeBg = useCallback(() => {
-    const b = bg.current;
-    if (b.running || !b.visible) return;
-    b.running = true;
-    const draw = () => {
-      const canvas = canvasRef.current, view = viewRef.current;
-      if (!canvas || !view) { b.running = false; return; }
-      const r = view.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (canvas.width !== Math.round(r.width * dpr) || canvas.height !== Math.round(r.height * dpr)) {
-        canvas.width = Math.round(r.width * dpr);
-        canvas.height = Math.round(r.height * dpr);
-      }
-      const ctx = canvas.getContext("2d");
-      if (!ctx) { b.running = false; return; }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, r.width, r.height);
-      const c = cam.current;
-      const now = performance.now();
-      const pAge = now - b.pointer.t;
-      const pActive = !reduced.current && pAge < 1400;
-      const pStrength = pActive ? Math.min(1, (1400 - pAge) / 500) : 0;
-
-      /* dither dot field, parallaxed against the camera, parting
-         around the pointer and brightening loud near it */
-      const spacing = 44;
-      const ox = ((-c.x * c.s * 0.35) % spacing + spacing) % spacing;
-      const oy = ((-c.y * c.s * 0.35) % spacing + spacing) % spacing;
-      const R = 185;
-      for (let gx = ox - spacing; gx < r.width + spacing; gx += spacing) {
-        for (let gy = oy - spacing; gy < r.height + spacing; gy += spacing) {
-          let x = gx, y = gy, a = 0.15, rad = 1.35, loud = 0;
-          if (pStrength > 0) {
-            const dx = gx - b.pointer.x, dy = gy - b.pointer.y;
-            const d = Math.hypot(dx, dy);
-            if (d < R && d > 0.01) {
-              const f = (1 - d / R) * pStrength;
-              x += (dx / d) * f * 17;
-              y += (dy / d) * f * 17;
-              a += f * 0.55; rad += f * 1.5; loud = f;
-            }
-          }
-          ctx.beginPath();
-          ctx.arc(x, y, rad, 0, Math.PI * 2);
-          ctx.fillStyle = loud > 0.04
-            ? `rgba(217,35,35,${a})`
-            : `rgba(23,20,16,${a})`;
-          ctx.fill();
-        }
-      }
-
-      /* strand pulses travelling the edges: ink one way (human),
-         red back (model) — his research, as traffic on the map */
-      const toScreen = (wx: number, wy: number) => [
-        r.width / 2 + (wx - c.x) * c.s,
-        r.height / 2 + (wy - c.y) * c.s,
-      ] as const;
-      const bez = (e: Edge, t: number) => {
-        const u = 1 - t;
-        return [
-          u * u * e.x1 + 2 * u * t * e.cx + t * t * e.x2,
-          u * u * e.y1 + 2 * u * t * e.cy + t * t * e.y2,
-        ] as const;
-      };
-      b.pulses = b.pulses.filter((p) => p.t <= 1.05);
-      for (const p of b.pulses) {
-        p.t += p.v;
-        for (let k = 0; k < 5; k++) {
-          const tt = p.loud ? p.t - k * 0.012 : 1 - p.t + k * 0.012;
-          if (tt < 0 || tt > 1) continue;
-          const [wx, wy] = bez(p.e, tt);
-          const [sx, sy] = toScreen(wx, wy);
-          const fade = (1 - k / 5) * 0.9;
-          ctx.beginPath();
-          ctx.arc(sx, sy, k === 0 ? 3.4 : 2.4, 0, Math.PI * 2);
-          ctx.fillStyle = p.loud
-            ? `rgba(217,35,35,${fade})`
-            : `rgba(23,20,16,${fade})`;
-          ctx.shadowBlur = k === 0 ? 10 : 0;
-          ctx.shadowColor = p.loud ? "rgba(217,35,35,.55)" : "rgba(23,20,16,.4)";
-          ctx.fill();
-          ctx.shadowBlur = 0;
-        }
-      }
-
-      /* hover / selection halo on the node, breathing */
-      const focusId = hoverRef.current || selectedRef.current;
-      if (focusId && byId[focusId]) {
-        const n = byId[focusId];
-        const [sx, sy] = toScreen(n.x, n.y);
-        const breathe = reduced.current ? 0 : Math.sin(now / 420) * 6;
-        const rad = (n.w / 2 + 26) * c.s + breathe;
-        const g = ctx.createRadialGradient(sx, sy, rad * 0.35, sx, sy, rad);
-        g.addColorStop(0, "rgba(217,35,35,0.10)");
-        g.addColorStop(1, "rgba(217,35,35,0)");
-        ctx.beginPath();
-        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
-        ctx.fillStyle = g;
-        ctx.fill();
-      }
-
-      const busy = b.pulses.length > 0 || pActive || !!focusId;
-      if (busy && b.visible && !document.hidden) {
-        b.raf = requestAnimationFrame(draw);
-      } else {
-        b.running = false;
-      }
-    };
-    b.raf = requestAnimationFrame(draw);
+  /* ---------- geometry ---------- */
+  const geom = useCallback(() => {
+    const view = viewRef.current;
+    const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
+    const w = r.width, h = r.height;
+    let cx: number, cy: number, R: number;
+    if (w > 1020) { cx = w * 0.685; cy = h * 0.545; R = Math.min(h * 0.405, w * 0.295); }
+    else if (w > 760) { cx = w * 0.62; cy = h * 0.56; R = Math.min(h * 0.38, w * 0.34); }
+    else { cx = w * 0.5; cy = h * 0.615; R = Math.min(w * 0.455, h * 0.275); }
+    return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
-  const spawnPulse = useCallback((edge?: Edge, loud?: boolean) => {
+  const project = useCallback((v: Vec) => {
+    const { yaw, pitch } = rot.current;
+    const cy1 = Math.cos(yaw), sy1 = Math.sin(yaw);
+    const x1 = v.x * cy1 + v.z * sy1;
+    const z1 = -v.x * sy1 + v.z * cy1;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const y2 = v.y * cp - z1 * sp;
+    const z2 = v.y * sp + z1 * cp;
+    return { x: x1, y: y2, z: z2 };
+  }, []);
+
+  /* ---------- drawing ---------- */
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const { w, h, cx, cy, R } = geom();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const now = performance.now();
+    const focusId = hoverRef.current || selectedRef.current;
+    const pAge = now - pointer.current.t;
+    const pActive = !reduced.current && pAge < 1200;
+    const pStr = pActive ? Math.min(1, (1200 - pAge) / 450) : 0;
+
+    /* ground shadow — the globe sits on the paper, not in a void */
+    ctx.save();
+    ctx.translate(cx, cy + R * 1.04);
+    ctx.scale(1, 0.16);
+    const sh = ctx.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 1.02);
+    sh.addColorStop(0, "rgba(80,66,44,.30)");
+    sh.addColorStop(0.7, "rgba(80,66,44,.13)");
+    sh.addColorStop(1, "rgba(80,66,44,0)");
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    /* sphere body: lit from upper-left, warm falloff to the limb */
+    const body = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.46, R * 0.1, cx, cy, R * 1.02);
+    body.addColorStop(0, "#fffef9");
+    body.addColorStop(0.55, "#faf6ea");
+    body.addColorStop(0.86, "#efe7d3");
+    body.addColorStop(1, "#e2d7bd");
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = body; ctx.fill();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+
+    const arcPoint = (a: Vec, b: Vec, t: number): Vec => {
+      const dot = clamp(a.x * b.x + a.y * b.y + a.z * b.z, -1, 1);
+      const om = Math.acos(dot);
+      if (om < 0.001) return a;
+      const so = Math.sin(om);
+      const ka = Math.sin((1 - t) * om) / so, kb = Math.sin(t * om) / so;
+      /* lift the arc off the surface so it reads as a route, not a seam */
+      const lift = 1 + 0.055 * Math.sin(Math.PI * t);
+      return {
+        x: (a.x * ka + b.x * kb) * lift,
+        y: (a.y * ka + b.y * kb) * lift,
+        z: (a.z * ka + b.z * kb) * lift,
+      };
+    };
+    const drawArc = (arc: Arc, style: string, width: number, off: number) => {
+      const A = NODE_VEC[arc.a], B = NODE_VEC[arc.b];
+      ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i <= 42; i++) {
+        const p = project(arcPoint(A, B, i / 42));
+        const liftR = R * (off ? 1 + off : 1);
+        const sx = cx + p.x * liftR, sy = cy - p.y * liftR;
+        if (p.z > -0.02) {
+          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
+        } else pen = false;
+      }
+      ctx.strokeStyle = style;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    };
+
+    /* backside ghost markers — history on the far side, hinted through
+       the sphere so rotation feels like it reveals, not invents */
+    for (const n of NODES) {
+      const p = project(NODE_VEC[n.id]);
+      if (p.z >= 0) continue;
+      ctx.beginPath();
+      ctx.arc(cx + p.x * R, cy - p.y * R, 3, 0, Math.PI * 2);
+      ctx.fillStyle = n.plate ? `rgba(${LOUD},.20)` : `rgba(${INK},.14)`;
+      ctx.fill();
+    }
+
+    /* graticule */
+    ctx.lineWidth = 1;
+    for (let lat = -60; lat <= 60; lat += 20) {
+      ctx.beginPath();
+      let pen = false;
+      for (let lon = -180; lon <= 180; lon += 4) {
+        const p = project(llToVec(lat, lon));
+        if (p.z > 0.01) {
+          const sx = cx + p.x * R, sy = cy - p.y * R;
+          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
+        } else pen = false;
+      }
+      ctx.strokeStyle = `rgba(${INK},${lat === 0 ? 0.16 : 0.09})`;
+      ctx.stroke();
+    }
+    for (let lon = -180; lon < 180; lon += 30) {
+      ctx.beginPath();
+      let pen = false;
+      for (let lat = -84; lat <= 84; lat += 4) {
+        const p = project(llToVec(lat, lon));
+        if (p.z > 0.01) {
+          const sx = cx + p.x * R, sy = cy - p.y * R;
+          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
+        } else pen = false;
+      }
+      ctx.strokeStyle = `rgba(${INK},.09)`;
+      ctx.stroke();
+    }
+
+    /* dither dots — the sphere's surface. Alpha + size by depth, limb
+       falloff, pointer stir brightens green nearby. */
+    for (const d of DOTS) {
+      const p = project(d);
+      if (p.z <= 0.015) continue;
+      let sx = cx + p.x * R, sy = cy - p.y * R;
+      const limb = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y));
+      let a = 0.10 + 0.5 * p.z * p.z;
+      let rad = 0.7 + 1.15 * p.z;
+      let loud = 0;
+      if (pStr > 0) {
+        const dx = sx - pointer.current.x, dy = sy - pointer.current.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 150 && dist > 0.01) {
+          const f = (1 - dist / 150) * pStr;
+          sx += (dx / dist) * f * 9;
+          sy += (dy / dist) * f * 9;
+          a += f * 0.5; rad += f * 1.1; loud = f;
+        }
+      }
+      a *= 0.35 + 0.65 * limb;
+      ctx.beginPath();
+      ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      ctx.fillStyle = loud > 0.05 ? `rgba(${LOUD},${a})` : `rgba(${INK},${a})`;
+      ctx.fill();
+    }
+
+    /* arcs */
+    for (const arc of ARCS) {
+      const lit = focusId && (arc.a === focusId || arc.b === focusId);
+      if (arc.cross) {
+        drawArc(arc, `rgba(${INK},${lit ? 0.75 : 0.30})`, lit ? 2 : 1.4, -0.012);
+        drawArc(arc, `rgba(${LOUD},${lit ? 0.9 : 0.42})`, lit ? 2 : 1.4, 0.012);
+      } else {
+        drawArc(arc, lit ? `rgba(${LOUD},.65)` : `rgba(${INK},.20)`, lit ? 1.8 : 1.2, 0);
+      }
+    }
+
+    /* pulses riding the arcs: ink one way (human), green back (model) */
+    pulses.current = pulses.current.filter((p) => p.t <= 1.05);
+    for (const p of pulses.current) {
+      p.t += p.v;
+      for (let k = 0; k < 5; k++) {
+        const tt = p.loud ? p.t - k * 0.014 : 1 - p.t + k * 0.014;
+        if (tt < 0 || tt > 1) continue;
+        const v = arcPoint(NODE_VEC[p.arc.a], NODE_VEC[p.arc.b], tt);
+        const pr = project(v);
+        if (pr.z <= 0) continue;
+        const fade = (1 - k / 5) * 0.95;
+        ctx.beginPath();
+        ctx.arc(cx + pr.x * R, cy - pr.y * R, k === 0 ? 3.4 : 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = p.loud ? `rgba(${LOUD},${fade})` : `rgba(${INK},${fade})`;
+        ctx.fill();
+      }
+    }
+
+    /* terminator shading, lower-right */
+    const term = ctx.createRadialGradient(cx + R * 0.75, cy + R * 0.8, R * 0.2, cx + R * 0.4, cy + R * 0.45, R * 1.25);
+    term.addColorStop(0, "rgba(96,78,48,.20)");
+    term.addColorStop(0.55, "rgba(96,78,48,.05)");
+    term.addColorStop(1, "rgba(96,78,48,0)");
+    ctx.fillStyle = term;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.restore();
+
+    /* rim */
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(${INK},.42)`;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R - 1.5, Math.PI * 0.95, Math.PI * 1.65);
+    ctx.strokeStyle = "rgba(255,255,255,.85)";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    /* front markers */
+    for (const n of NODES) {
+      const p = project(NODE_VEC[n.id]);
+      if (p.z <= 0) continue;
+      const sx = cx + p.x * R, sy = cy - p.y * R;
+      const s = 0.65 + 0.45 * p.z;
+      const isFocus = focusId === n.id;
+      if (isFocus) {
+        const breathe = reduced.current ? 0 : Math.sin(now / 420) * 3;
+        ctx.beginPath();
+        ctx.arc(sx, sy, (n.tier === 1 ? 17 : 14) * s + breathe, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${LOUD},.55)`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(sx, sy, (n.plate ? 8.5 : n.tier === 1 ? 7 : 5.5) * s, 0, Math.PI * 2);
+      ctx.fillStyle = n.plate || n.now ? `rgb(${LOUD})` : "#fffdf6";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = n.plate ? "#fffdf6" : `rgb(${INK})`;
+      ctx.stroke();
+      if (n.plate) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 3 * s, 0, Math.PI * 2);
+        ctx.fillStyle = "#fffdf6";
+        ctx.fill();
+      }
+    }
+
+    /* position DOM labels + zone chips by the same projection */
+    for (const n of NODES) {
+      const el = labelRefs.current.get(n.id);
+      if (!el) continue;
+      const p = project(NODE_VEC[n.id]);
+      const sx = cx + p.x * R, sy = cy - p.y * R;
+      const ux = p.x, uy = -p.y;
+      const ul = Math.hypot(ux, uy) || 1;
+      const off = 30;
+      const scale = 0.8 + 0.28 * Math.max(0, p.z);
+      const op = p.z <= 0.02 ? 0 : clamp((p.z - 0.02) / 0.22, 0, 1);
+      el.style.transform =
+        `translate(${sx + (ux / ul) * off}px,${sy + (uy / ul) * off}px) translate(-50%,-50%) scale(${scale})`;
+      el.style.opacity = String(op);
+      el.style.zIndex = String(10 + Math.round(p.z * 20));
+      el.style.pointerEvents = op > 0.35 ? "auto" : "none";
+    }
+    for (const z of ZONES) {
+      const el = zoneChipRefs.current.get(z.id);
+      if (!el) continue;
+      const c = ZONE_CENTRE[z.id];
+      const p = project(llToVec(c.lat, c.lon));
+      const sx = cx + p.x * R, sy = cy - p.y * R;
+      const ux = p.x, uy = -p.y;
+      const ul = Math.hypot(ux, uy) || 1;
+      const op = p.z <= 0.25 ? 0 : clamp((p.z - 0.25) / 0.3, 0, 1) * 0.92;
+      el.style.transform =
+        `translate(${sx + (ux / ul) * 58}px,${sy + (uy / ul) * 58}px) translate(-50%,-50%)`;
+      el.style.opacity = String(op);
+    }
+
+    if (coordsRef.current) {
+      const latC = rot.current.pitch / D2R;
+      let lonC = -rot.current.yaw / D2R;
+      lonC = ((lonC + 540) % 360) - 180;
+      coordsRef.current.textContent =
+        `${Math.abs(latC).toFixed(1)}°${latC >= 0 ? "N" : "S"} · ${Math.abs(lonC).toFixed(1)}°${lonC >= 0 ? "E" : "W"}`;
+    }
+  }, [geom, project]);
+
+  /* ---------- motion loop ---------- */
+  const rafId = useRef(0);
+  const loopRunning = useRef(false);
+  const kick = useCallback(() => {
+    if (loopRunning.current) return;
+    loopRunning.current = true;
+    const step = () => {
+      const idleFor = performance.now() - lastInteract.current;
+      const canAuto = !reduced.current && visible.current && !document.hidden &&
+        !selectedRef.current && !hoverGlobe.current && !focusWithin.current &&
+        pointers.current.size === 0 && idleFor > 2600;
+      let busy = false;
+      if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
+      if (Math.abs(vel.current.yaw) > 0.00004 || Math.abs(vel.current.pitch) > 0.00004) {
+        rot.current.yaw += vel.current.yaw;
+        rot.current.pitch = clamp(rot.current.pitch + vel.current.pitch, -1.15, 1.15);
+        vel.current.yaw *= 0.94;
+        vel.current.pitch *= 0.94;
+        busy = true;
+      }
+      if (pulses.current.length) busy = true;
+      if (performance.now() - pointer.current.t < 1200 && !reduced.current) busy = true;
+      if (hoverRef.current && !reduced.current) busy = true; /* halo breathing */
+      draw();
+      if (busy || pointers.current.size > 0) {
+        rafId.current = requestAnimationFrame(step);
+      } else {
+        /* idle: one last frame drawn; wake on interaction, or when the
+           auto-rotation grace period expires */
+        loopRunning.current = false;
+        if (!reduced.current && visible.current && !selectedRef.current) {
+          const wait = Math.max(60, 2650 - idleFor);
+          setTimeout(() => { if (!loopRunning.current) kick(); }, wait);
+        }
+      }
+    };
+    rafId.current = requestAnimationFrame(step);
+  }, [draw]);
+
+  const spawnPulse = useCallback((arc?: Arc, loud?: boolean) => {
     if (reduced.current) return;
-    const e = edge || EDGES[Math.floor(Math.random() * (EDGES.length - LINKS.length))];
-    bg.current.pulses.push({
-      e, t: 0, v: 0.0045 + Math.random() * 0.003,
-      loud: loud ?? Math.random() > 0.5,
-    });
-    wakeBg();
-  }, [wakeBg]);
+    const a = arc || ARCS[Math.floor(Math.random() * ARCS.length)];
+    pulses.current.push({ arc: a, t: 0, v: 0.006 + Math.random() * 0.004, loud: loud ?? Math.random() > 0.5 });
+    kick();
+  }, [kick]);
 
   const burst = useCallback((id: string) => {
-    for (const e of EDGES) {
-      if (e.id === id || e.id.split("|").includes(id)) {
-        spawnPulse(e, true);
-        spawnPulse(e, false);
-      }
+    for (const arc of ARCS) {
+      if (arc.a === id || arc.b === id) { spawnPulse(arc, true); spawnPulse(arc, false); }
     }
   }, [spawnPulse]);
 
-  /* ---------- camera ---------- */
-  const fitCam = useCallback(() => {
-    const view = viewRef.current;
-    const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
-    if (r.width < 920 || r.height <= 560) {
-      /* Hero-centred framing (narrow, or short enough that fitting the
-         whole map turns it microscopic — a landscape phone got a 37px
-         name with the top row ghosting through the nav glass, and at
-         360px the bottom rail sat on the hero's second row of links).
-         Scale and centre so the hero box itself clears the nav above
-         and the bottom chrome below; nodes peeking past the edges is
-         the map inviting a pan, chrome covering the hero is not. */
-      const heroH = r.width < 760 ? 860 : 732; /* world height of .map-hero */
-      const bandTop = 84;
-      const bandBottom = r.height <= 500 ? r.height - 78
-        : r.width < 920 ? r.height - 152 : r.height - 24;
-      /* On a portrait phone, frame hero + contact as one box (hero top
-         470 to Say hello's bottom ~1661): centring the hero alone left
-         the card's title behind the bottom rail and its email peeking
-         between rail and dock — chrome covering a card reads broken,
-         where a card cropped by the screen edge invites a pan. The
-         frame centre sits 165 world units below the hero centre.
-         Landscape phones keep hero-only framing: the band is too short
-         to carry both without shrinking the name to nothing. */
-      const phone = r.width < 760 && r.height > 500;
-      const frameH = phone ? 1190 : heroH;
-      const frameCentre = CENTRE.y + (phone ? 165 : 0);
-      const s = Math.min(r.width < 760 ? 0.54 : 0.5, (bandBottom - bandTop) / frameH);
-      /* Centre the frame in the band, don't just clamp it inside: when
-         the scale cap left slack (phone, tablet) the hero sat low and
-         the contact zone tab + Say hello card slid under the bottom
-         rail/dock. s already guarantees frameH*s fits the band, so
-         centring can never push the frame into the chrome. */
-      const y = frameCentre - ((bandTop + bandBottom) / 2 - r.height / 2) / s;
-      return { x: CENTRE.x, y, s };
-    }
-    const L = 228, R = 28, T = 92, B = 108; /* clear of rail / nav / dock */
-    const bx0 = 250, bx1 = 2520, by0 = 80, by1 = 1752;
-    const s = Math.min((r.width - L - R) / (bx1 - bx0), (r.height - T - B) / (by1 - by0));
-    return {
-      x: (bx0 + bx1) / 2 - ((L + (r.width - L - R) / 2) - r.width / 2) / s,
-      y: (by0 + by1) / 2 - ((T + (r.height - T - B) / 2) - r.height / 2) / s,
-      s,
-    };
-  }, []);
-
-  const apply = useCallback(() => {
-    const view = viewRef.current, world = worldRef.current;
-    if (!view || !world) return;
-    const r = view.getBoundingClientRect();
-    const c = cam.current;
-    world.style.transform =
-      `translate(${r.width / 2 - c.x * c.s}px,${r.height / 2 - c.y * c.s}px) scale(${c.s})`;
-    /* semantic zoom: kind kickers when far, dates + chips when near */
-    setFar(c.s < farThreshold());
-    const mm = mmRectRef.current;
-    if (mm) {
-      /* Clamp to the world (inset by half the stroke): at fit zoom the
-         viewport extends past the world on every side, so the unclamped
-         rect's stroke fell outside the minimap and the overview showed
-         no viewport at all. Clamped, fit reads as an ink frame around
-         the whole map — "you see everything" — and zooming in shrinks
-         it truthfully. */
-      const x0 = Math.max(12, c.x - r.width / 2 / c.s);
-      const y0 = Math.max(12, c.y - r.height / 2 / c.s);
-      const x1 = Math.min(WORLD.w - 12, c.x + r.width / 2 / c.s);
-      const y1 = Math.min(WORLD.h - 12, c.y + r.height / 2 / c.s);
-      mm.setAttribute("x", String(x0));
-      mm.setAttribute("y", String(y0));
-      mm.setAttribute("width", String(Math.max(0, x1 - x0)));
-      mm.setAttribute("height", String(Math.max(0, y1 - y0)));
-    }
-    /* rail highlight: selected node's zone, else nearest zone centre */
-    let on = "overview";
-    const sel = selectedRef.current;
-    if (sel) on = byId[sel].zone;
-    else if (zoneRef.current) on = zoneRef.current;
-    else {
-      let bd = Infinity;
-      const f = fitCam();
-      const dOver = Math.abs(c.s - f.s) * 700 + Math.hypot(c.x - f.x, c.y - f.y) * 0.4;
-      bd = dOver;
-      for (const z of ZONES) {
-        const d = Math.hypot(c.x - z.cam.x, c.y - z.cam.y);
-        if (d < bd) { bd = d; on = z.id; }
-      }
-    }
-    setRailOn((prev) => (prev === on ? prev : on));
-    wakeBg();
-  }, [fitCam, wakeBg]);
-
-  const flyTo = useCallback((x: number, y: number, s: number, dur = 1150) => {
+  /* ---------- camera flights ---------- */
+  const flyTo = useCallback((yaw: number, pitch: number, zoom: number, dur = 1150) => {
     if (reduced.current) dur = 0;
     cancelAnimationFrame(anim.current);
-    const from = { ...cam.current };
+    vel.current = { yaw: 0, pitch: 0 };
+    const from = { ...rot.current };
+    let dyaw = yaw - from.yaw;
+    dyaw = ((dyaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     const t0 = performance.now();
-    const dist = Math.hypot(x - from.x, y - from.y);
-    const dip = Math.min(0.3, dist / 5200); /* long jumps pull back, then dive */
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now: number) => {
       const t = dur ? Math.min(1, (now - t0) / dur) : 1;
       const e = ease(t);
-      cam.current.x = from.x + (x - from.x) * e;
-      cam.current.y = from.y + (y - from.y) * e;
-      cam.current.s =
-        Math.exp(Math.log(from.s) + (Math.log(clampS(s)) - Math.log(from.s)) * e) *
-        (1 - dip * Math.sin(Math.PI * e));
-      apply();
+      rot.current.yaw = from.yaw + dyaw * e;
+      rot.current.pitch = clamp(from.pitch + (pitch - from.pitch) * e, -1.15, 1.15);
+      rot.current.zoom = from.zoom + (clamp(zoom, 0.72, 1.5) - from.zoom) * e;
+      draw();
       if (t < 1) anim.current = requestAnimationFrame(step);
+      else kick();
     };
     anim.current = requestAnimationFrame(step);
-  }, [apply]);
+  }, [draw, kick]);
 
-  const fit = useCallback((dur = 1150) => {
+  const goHome = useCallback((dur = 1150) => {
     zoneRef.current = "overview";
-    const f = fitCam();
-    flyTo(f.x, f.y, f.s, dur);
-  }, [fitCam, flyTo]);
+    setRailOn("overview");
+    flyTo(HOME.yaw, HOME.pitch, HOME.zoom, dur);
+  }, [flyTo]);
 
   const select = useCallback((id: string | null, move = true) => {
     setSelected(id);
     selectedRef.current = id;
-    if (!id) { apply(); return; }
+    lastInteract.current = performance.now();
+    if (!id) { kick(); return; }
     burst(id);
+    setRailOn(byId[id].zone);
     if (move) {
       const n = byId[id];
       const phone = window.innerWidth < 760;
-      const s = phone ? 0.68 : Math.max(cam.current.s, 0.88);
-      /* shift centre so the panel (right / bottom sheet) never covers the node */
-      flyTo(n.x + (phone ? 0 : 250 / s * 0.88), n.y + (phone ? 320 : 0), s, 1150);
-    } else apply();
-  }, [apply, burst, flyTo]);
+      /* offset so the panel (right / bottom sheet) never covers the point */
+      flyTo(
+        -n.lon * D2R + (phone ? 0 : -0.42),
+        clamp(n.lat * D2R + (phone ? -0.34 : 0), -1.15, 1.15),
+        1.14, 1150,
+      );
+    } else kick();
+  }, [burst, flyTo, kick]);
 
   const goZone = useCallback((id: string) => {
     interacted.current = true;
+    lastInteract.current = performance.now();
     setMenuOpen(false);
     select(null, false);
-    if (id === "overview") { fit(1150); return; }
-    const z = zoneOf(id as ZoneId);
-    const vw = window.innerWidth;
-    const phone = vw < 760;
-    let s = phone ? (z.cam.sm ?? Math.max(z.cam.s, 0.62)) : z.cam.s;
-    if (phone && z.frame.w > z.frame.h) {
-      /* Wide zone on a phone (Research's two side-by-side papers):
-         framing the whole frame shrinks both cards to miniatures, and
-         the old fixed scale cropped both. Frame the lead node at a
-         readable scale instead — the next card peeks past the edge,
-         the zone tab still reads, same language as the hero framing. */
-      const lead = NODES.find((n) => n.zone === z.id)!;
-      zoneRef.current = z.id;
-      flyTo(lead.x, lead.y, Math.min(s, 0.7), 1250);
-      return;
-    }
-    zoneRef.current = z.id;
-    /* Never wider than the usable width (rail on desktop, margins
-       elsewhere), and centre in that usable band, not the raw
-       viewport — at tablet width the Research frame used to slide
-       under the rail, and on desktop every zone sat left of centre
-       in the space the rail leaves. Same vertically: the frame must
-       fit between nav and bottom chrome, centred in that band —
-       Work's tall frame centred on the raw viewport put its zone
-       tab behind the nav on desktop, and on phone the first card
-       sat under the nav while the last hid behind the rail. The
-       height cap floors at 0.41 on phone so Work's six cards stay
-       readable titles rather than miniatures (0.44 left the last
-       title behind the bottom rail at 390×844); a frame still taller
-       than the band top-aligns under the nav instead of centring
-       under both chromes. Landscape phones (short viewport) keep
-       the old centre-crop — capping there shrinks zones to stamps. */
-    const vh = window.innerHeight;
-    const L = vw > 920 ? 228 : 16, R = vw > 920 ? 28 : 16;
-    const T = phone ? 76 : 92, B = phone ? 164 : 28;
-    s = Math.min(s, (vw - L - R) / z.frame.w);
-    if (vh > 500) s = Math.min(s, Math.max((vh - T - B) / z.frame.h, phone ? 0.41 : 0));
-    /* A tall narrow zone (Work) centred in the band leaves a void on
-       the outer side and crops the hero under the rail; bias it
-       outward so the name and stats read as left context and the
-       strands between them and the column stay in frame. */
-    const bias = vw > 920 && z.frame.h > z.frame.w * 2
-      ? Math.min(240, Math.max(0, (vw - 1100) * 0.35)) : 0;
-    const x = z.cam.x - ((L + (vw - L - R) / 2 + bias) - vw / 2) / s;
-    let y = z.cam.y;
-    if (vh > 500) {
-      y = z.frame.h * s > vh - T - B
-        ? z.frame.y + (vh / 2 - T) / s
-        : z.cam.y - ((T + (vh - T - B) / 2) - vh / 2) / s;
-    }
-    flyTo(x, y, s, 1250);
-  }, [fit, flyTo, select]);
+    if (id === "overview") { goHome(1150); return; }
+    zoneRef.current = id;
+    setRailOn(id);
+    const c = ZONE_CENTRE[id];
+    flyTo(-c.lon * D2R, clamp(c.lat * D2R, -1.15, 1.15), 1.12, 1250);
+  }, [flyTo, goHome, select]);
 
   /* ---------- lifecycle ---------- */
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     reduced.current = mq.matches;
-    const onMq = () => { reduced.current = mq.matches; wakeBg(); };
+    const onMq = () => { reduced.current = mq.matches; kick(); };
     mq.addEventListener("change", onMq);
-
-    const f = fitCam();
-    /* Intro starts 22% closer and settles to fit — but never across the
-       semantic-zoom cutoff: on tablet and large desktops fit is title-only
-       while fit*1.22 is not, so every card visibly collapsed mid-intro. */
-    const startS = f.s < farThreshold()
-      ? Math.min(f.s * 1.22, farThreshold() * 0.98)
-      : f.s * 1.22;
-    cam.current = { x: CENTRE.x, y: CENTRE.y - 90, s: startS };
     setMounted(true);
-    apply();
-    const intro = requestAnimationFrame(() => fit(reduced.current ? 0 : 1350));
-
-    /* ambient strand traffic, only while the map is on screen */
-    const b = bg.current;
-    const spawnLoop = () => {
-      b.spawnTimer = setTimeout(() => {
-        if (b.visible && !document.hidden) spawnPulse();
-        spawnLoop();
-      }, 2100 + Math.random() * 1600);
-    };
-    spawnLoop();
+    lastInteract.current = performance.now();
+    draw();
+    /* intro: settle in from a slightly turned, closer globe */
+    if (!reduced.current) {
+      rot.current = { yaw: HOME.yaw - 0.55, pitch: HOME.pitch + 0.18, zoom: 0.86 };
+      draw();
+      requestAnimationFrame(() => flyTo(HOME.yaw, HOME.pitch, HOME.zoom, 1500));
+    }
+    kick();
+    const spawnTimer = setInterval(() => {
+      if (visible.current && !document.hidden) spawnPulse();
+    }, 2600);
     spawnPulse(); spawnPulse();
-
     const io = new IntersectionObserver(
-      (es) => { b.visible = es[0].isIntersecting; if (b.visible) wakeBg(); },
+      (es) => { visible.current = es[0].isIntersecting; if (visible.current) kick(); },
       { threshold: 0.05 },
     );
     if (secRef.current) io.observe(secRef.current);
-
-    const onResize = () => {
-      if (!interacted.current) { const ff = fitCam(); cam.current = ff; }
-      apply();
-    };
+    const onResize = () => draw();
     window.addEventListener("resize", onResize);
     return () => {
       mq.removeEventListener("change", onMq);
       window.removeEventListener("resize", onResize);
-      cancelAnimationFrame(intro);
+      clearInterval(spawnTimer);
       cancelAnimationFrame(anim.current);
-      cancelAnimationFrame(inertia.current);
-      if (b.spawnTimer) clearTimeout(b.spawnTimer);
+      cancelAnimationFrame(rafId.current);
+      loopRunning.current = false;
       io.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -503,13 +560,22 @@ export default function MapPage() {
       const t = e.target as HTMLElement;
       if (t.closest("input,textarea,select")) return;
       if (e.key === "Escape") { select(null); setMenuOpen(false); }
-      else if (e.key === "+" || e.key === "=") flyTo(cam.current.x, cam.current.y, cam.current.s * 1.45, 520);
-      else if (e.key === "-") flyTo(cam.current.x, cam.current.y, cam.current.s / 1.45, 520);
-      else if (e.key === "0") { select(null, false); fit(1000); }
+      else if (e.key === "+" || e.key === "=") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom * 1.25, 520);
+      else if (e.key === "-") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom / 1.25, 520);
+      else if (e.key === "0") { select(null, false); goHome(1000); }
+      else if (t.closest(".mapsec") && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        lastInteract.current = performance.now();
+        const d = 0.32;
+        if (e.key === "ArrowLeft") flyTo(rot.current.yaw + d, rot.current.pitch, rot.current.zoom, 450);
+        if (e.key === "ArrowRight") flyTo(rot.current.yaw - d, rot.current.pitch, rot.current.zoom, 450);
+        if (e.key === "ArrowUp") flyTo(rot.current.yaw, rot.current.pitch + d * 0.7, rot.current.zoom, 450);
+        if (e.key === "ArrowDown") flyTo(rot.current.yaw, rot.current.pitch - d * 0.7, rot.current.zoom, 450);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [fit, flyTo, select]);
+  }, [flyTo, goHome, select]);
 
   useEffect(() => {
     syncRailFade();
@@ -531,69 +597,70 @@ export default function MapPage() {
     }
   }, [railOn]);
 
-  /* ---------- pointer: pan / pinch / wheel / reactive bg ---------- */
-  const zoomAt = useCallback((cx: number, cy: number, f: number) => {
-    const view = viewRef.current;
-    if (!view) return;
-    const r = view.getBoundingClientRect();
-    const c = cam.current;
-    const s2 = clampS(c.s * f);
-    c.x = c.x + (cx - r.left - r.width / 2) / c.s - (cx - r.left - r.width / 2) / s2;
-    c.y = c.y + (cy - r.top - r.height / 2) / c.s - (cy - r.top - r.height / 2) / s2;
-    c.s = s2;
-    apply();
-  }, [apply]);
-
+  /* ---------- pointer: drag-spin / pinch / wheel ---------- */
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
     const onWheel = (e: WheelEvent) => {
+      /* only zoom the globe when the pointer is over it — elsewhere the
+         page scrolls to the Index as usual */
+      const { cx, cy, R } = geom();
+      const r = view.getBoundingClientRect();
+      if (Math.hypot(e.clientX - r.left - cx, e.clientY - r.top - cy) > R * 1.15) return;
       e.preventDefault();
       interacted.current = true;
-      zoneRef.current = null;
+      lastInteract.current = performance.now();
       cancelAnimationFrame(anim.current);
-      zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
+      rot.current.zoom = clamp(rot.current.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), 0.72, 1.5);
+      draw();
+      kick();
     };
     view.addEventListener("wheel", onWheel, { passive: false });
     return () => view.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
+  }, [draw, geom, kick]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest("a,button")) return;
     interacted.current = true;
+    lastInteract.current = performance.now();
     viewRef.current?.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragMoved.current = 0;
+    vel.current = { yaw: 0, pitch: 0 };
     cancelAnimationFrame(anim.current);
-    cancelAnimationFrame(inertia.current);
     setDragging(true);
+    kick();
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const view = viewRef.current;
     if (view) {
       const r = view.getBoundingClientRect();
-      bg.current.pointer = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
-      wakeBg();
+      pointer.current = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
+      if (pointers.current.size === 0) kick();
     }
     if (!pointers.current.has(e.pointerId)) return;
     const prev = pointers.current.get(e.pointerId)!;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastInteract.current = performance.now();
     if (pointers.current.size === 2) {
-      const [a, bb] = [...pointers.current.values()];
-      const d = Math.hypot(a.x - bb.x, a.y - bb.y);
-      if (lastPinch.current) zoomAt((a.x + bb.x) / 2, (a.y + bb.y) / 2, d / lastPinch.current);
+      const [a, b] = [...pointers.current.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (lastPinch.current)
+        rot.current.zoom = clamp(rot.current.zoom * (d / lastPinch.current), 0.72, 1.5);
       lastPinch.current = d;
       dragMoved.current += 10;
+      draw();
       return;
     }
+    const { R } = geom();
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     dragMoved.current += Math.abs(dx) + Math.abs(dy);
-    if (dragMoved.current > 6) zoneRef.current = null;
-    cam.current.x -= dx / cam.current.s;
-    cam.current.y -= dy / cam.current.s;
-    vel.current.x = vel.current.x * 0.6 + (-dx / cam.current.s) * 0.4;
-    vel.current.y = vel.current.y * 0.6 + (-dy / cam.current.s) * 0.4;
-    apply();
+    const dyaw = dx / R, dpitch = dy / R;
+    rot.current.yaw += dyaw;
+    rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
+    vel.current.yaw = vel.current.yaw * 0.55 + dyaw * 0.45;
+    vel.current.pitch = vel.current.pitch * 0.55 + dpitch * 0.45;
+    draw();
   };
   const endPointer = (e: React.PointerEvent) => {
     const wasDrag = dragMoved.current > 6;
@@ -601,28 +668,12 @@ export default function MapPage() {
     lastPinch.current = 0;
     if (pointers.current.size) return;
     setDragging(false);
-    if (wasDrag && Math.hypot(vel.current.x, vel.current.y) > 2 && !reduced.current) {
-      let vx = Math.max(-16, Math.min(16, vel.current.x));
-      let vy = Math.max(-16, Math.min(16, vel.current.y));
-      const glide = () => {
-        vx *= 0.88; vy *= 0.88;
-        cam.current.x += vx; cam.current.y += vy;
-        apply();
-        if (Math.hypot(vx, vy) > 0.4) inertia.current = requestAnimationFrame(glide);
-      };
-      inertia.current = requestAnimationFrame(glide);
-    } else if (!wasDrag && !(e.target as HTMLElement).closest("a,button,.map-hero")) {
-      select(null);
-    }
-    vel.current = { x: 0, y: 0 };
+    lastInteract.current = performance.now();
+    if (!wasDrag && !(e.target as HTMLElement).closest("a,button")) select(null);
+    kick(); /* inertia + idle rotation resume through the loop */
   };
 
-  /* ---------- render helpers ---------- */
   const focusId = hover || selected;
-  const litEdges = useMemo(() => {
-    if (!focusId) return null;
-    return new Set(EDGES.filter((e) => e.id === focusId || e.id.split("|").includes(focusId)).map((e) => e.id));
-  }, [focusId]);
   const dimNodes = useMemo(() => {
     if (!focusId) return null;
     const keep = new Set([focusId]);
@@ -632,12 +683,6 @@ export default function MapPage() {
     }
     return keep;
   }, [focusId]);
-
-  const strandPath = (e: Edge, off: number) => {
-    const dx = e.x2 - e.x1, dy = e.y2 - e.y1, len = Math.hypot(dx, dy) || 1;
-    const px = -dy / len, py = dx / len;
-    return `M ${e.x1 + px * off} ${e.y1 + py * off} Q ${e.cx + px * off} ${e.cy + py * off} ${e.x2 + px * off} ${e.y2 + py * off}`;
-  };
 
   const sel = selected ? byId[selected] : null;
   const selIdx = sel ? ORDERED.indexOf(sel) : -1;
@@ -652,11 +697,12 @@ export default function MapPage() {
   return (
     <section
       ref={secRef}
-      className={`mapsec${mounted ? " mounted" : ""}${far ? " far" : ""}${selected ? " panel-open" : ""}${hover && !selected ? " hovering" : ""}`}
+      className={`mapsec globesec${mounted ? " mounted" : ""}${selected ? " panel-open" : ""}`}
       id="map"
-      aria-label="Map of Berat Ercevik's papers, roles, and projects"
+      aria-label="Globe of Berat Ercevik's papers, roles, and projects — drag to rotate"
+      onFocus={() => { focusWithin.current = true; }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) focusWithin.current = false; }}
     >
-      <canvas ref={canvasRef} className="map-bg" aria-hidden="true" />
       <div
         ref={viewRef}
         className={`map-view${dragging ? " dragging" : ""}`}
@@ -664,126 +710,86 @@ export default function MapPage() {
         onPointerMove={onPointerMove}
         onPointerUp={endPointer}
         onPointerCancel={endPointer}
+        onPointerEnter={() => { hoverGlobe.current = true; }}
+        onPointerLeave={() => { hoverGlobe.current = false; lastInteract.current = performance.now(); kick(); }}
       >
-        <div ref={worldRef} className="map-world">
-          <div className="dither d1" aria-hidden="true" />
-          <div className="dither d2" aria-hidden="true" />
-          <div className="dither d3" aria-hidden="true" />
+        <canvas ref={canvasRef} className="globe-canvas" aria-hidden="true" />
 
-          {ZONES.map((z) => (
-            <div
-              key={z.id}
-              className={`zone-frame${railOn === z.id ? " on" : ""}`}
-              style={{ left: z.frame.x, top: z.frame.y, width: z.frame.w, height: z.frame.h }}
-              aria-hidden="true"
-            >
-              <span className="zone-tab">
-                <b>{z.num}</b> {z.label.toUpperCase()}
-                {z.count ? <i>{z.count} {z.count === "1" ? "entry" : "entries"}</i> : null}
-              </span>
-            </div>
-          ))}
-
-          <svg className={`strands${focusId ? " focus" : ""}`} viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true">
-            {EDGES.map((e) => {
-              const lit = litEdges?.has(e.id);
-              const cls = `${e.cross ? " xlink" : ""}${lit ? " lit" : ""}`;
-              return (
-                <g key={e.id}>
-                  <path className={`strand human${cls}`} d={strandPath(e, -7)} />
-                  <path className={`strand model${cls}`} d={strandPath(e, 7)} />
-                  <path className={`strand turns-h${cls}`} d={strandPath(e, -7)} />
-                  <path className={`strand turns-m${cls}`} d={strandPath(e, 7)} />
-                </g>
-              );
-            })}
-          </svg>
-
-          <div className="map-hero">
-            <div className="kick">Berat Ercevik</div>
-            <h1>BERAT<br /><span className="cy">ERCEVIK</span></h1>
-            <p className="role">Software engineer &amp; <b>LLM researcher</b></p>
-            <p className="thesis">
-              I study how people really talk to AI in the wild — and how AI
-              gets better at the skills they ask for.
-            </p>
-            <div className="legend" aria-hidden="true">
-              <span className="h"><i />human</span>
-              <span className="m"><i />model</span>
-            </div>
-            <div className="hero-stats">
-              {STATS.map((s) => (
-                <div key={s.num}><b>{s.num}</b><small>{s.short}</small></div>
-              ))}
-            </div>
-            <div className="hero-links">
-              <GlassButton asChild size="lg" tint={0.97}>
-                <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
-              </GlassButton>
-              <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-              <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
-              <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Email</a></GlassButton>
-            </div>
+        {ZONES.map((z) => (
+          <div
+            key={z.id}
+            ref={(el) => { if (el) zoneChipRefs.current.set(z.id, el); }}
+            className={`zone-chip${railOn === z.id ? " on" : ""}`}
+            aria-hidden="true"
+          >
+            <b>{z.num}</b> {z.label.toUpperCase()}
           </div>
+        ))}
 
-          {NODES.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              className={`node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
-              style={{ left: n.x, top: n.y, width: n.w }}
-              aria-label={`${n.title} — ${n.kind}, ${n.when}`}
-              aria-pressed={selected === n.id}
-              onClick={() => { interacted.current = true; select(n.id); }}
-              onPointerEnter={() => { setHover(n.id); burst(n.id); }}
-              onPointerLeave={() => setHover(null)}
-              onFocus={(e) => {
-                setHover(n.id);
-                /* keyboard arrival: bring the node into view, instantly
-                   enough that focus is never off-screen */
-                if (e.currentTarget.matches(":focus-visible")) {
-                  interacted.current = true;
-                  flyTo(n.x, n.y, Math.max(cam.current.s, 0.8), reduced.current ? 0 : 650);
-                }
-              }}
-              onBlur={() => setHover(null)}
-            >
-              <span className="pin" aria-hidden="true" />
-              {n.now && <span className="now">NOW</span>}
-              <span className="nk">
-                <b>{n.idx}</b>
-                {/* Semantic zoom swaps the kicker, not just the size:
-                    far shows the kind, near shows the date. Kind + date
-                    together wrapped to a ragged second line on most
-                    cards at near zoom; the zone tab and idx already
-                    name the kind, and the panel carries both. */}
-                <span className="nk-full">{n.when}</span>
-                <span className="nk-short">{n.kind}</span>
-              </span>
-              <span className="nt">{n.title}</span>
-              <span className="nm">
-                {n.meta.map((m, i) => (
-                  <span key={i} dangerouslySetInnerHTML={{ __html: m }} />
-                ))}
-              </span>
-              <span className="chips" aria-hidden="true">
-                {/* narrow cards fit two chips on the single row */}
-                {n.tags.slice(0, n.w <= 340 ? 2 : 3).map((t) => <span key={t}>{t}</span>)}
-              </span>
-            </button>
-          ))}
+        {NODES.map((n) => (
+          <button
+            key={n.id}
+            ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
+            type="button"
+            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
+            aria-label={`${n.title} — ${n.kind}, ${n.when}`}
+            aria-pressed={selected === n.id}
+            onClick={() => { interacted.current = true; select(n.id); }}
+            onPointerEnter={() => { setHover(n.id); burst(n.id); kick(); }}
+            onPointerLeave={() => setHover(null)}
+            onFocus={(e) => {
+              setHover(n.id);
+              if (e.currentTarget.matches(":focus-visible")) {
+                interacted.current = true;
+                lastInteract.current = performance.now();
+                flyTo(-n.lon * D2R, clamp(n.lat * D2R, -1.15, 1.15),
+                  Math.max(rot.current.zoom, 1.05), reduced.current ? 0 : 700);
+              }
+            }}
+            onBlur={() => setHover(null)}
+          >
+            <span className="gn-idx">{n.idx}</span>
+            <span className="gn-title">{n.title}</span>
+            {n.now && <span className="gn-now">NOW</span>}
+            {n.tier === 1 && !n.now && <span className="gn-meta">{n.kind}</span>}
+          </button>
+        ))}
+
+        <div className="globe-hero">
+          <div className="kick">Berat Ercevik</div>
+          <h1>BERAT<br /><span className="cy">ERCEVIK</span></h1>
+          <p className="role">Software engineer &amp; <b>LLM researcher</b></p>
+          <p className="thesis">
+            I study how people really talk to AI in the wild — and how AI
+            gets better at the skills they ask for.
+          </p>
+          <div className="legend" aria-hidden="true">
+            <span className="h"><i />human</span>
+            <span className="m"><i />model</span>
+          </div>
+          <div className="hero-stats">
+            {STATS.map((s) => (
+              <div key={s.num}><b>{s.num}</b><small>{s.short}</small></div>
+            ))}
+          </div>
+          <div className="hero-links">
+            <GlassButton asChild size="lg" tint={0.97}>
+              <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+            </GlassButton>
+            <GlassButton asChild size="lg" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+            <GlassButton asChild size="lg" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+            <GlassButton asChild size="lg" tint={0.97}><a href={EMAIL_HREF}>Email</a></GlassButton>
+          </div>
         </div>
       </div>
       <div className="map-vignette" aria-hidden="true" />
 
       {/* ---------- chrome ---------- */}
       <header className="map-nav">
-        {/* near-opaque face like the panel/menu: clear glass let node
-            titles and the loud plate ghost through the nav at near zoom */}
         <GlassCard live tint={0.97} blur={5} className="navshell">
-          <nav aria-label="Map">
+          <nav aria-label="Globe">
             <button type="button" className="brand" onClick={() => goZone("overview")}>
-              Berat Ercevik <span className="brand-map">/ Map</span>
+              Berat Ercevik <span className="brand-map">/ Globe</span>
             </button>
             <div className="links">
               {ZONES.map((z) => (
@@ -803,7 +809,7 @@ export default function MapPage() {
             </div>
             <GlassButton
               size="sm" material="tinted"
-              className="menu-btn bg-[#171410] text-[#f3eee3]"
+              className="menu-btn bg-[#1a1712] text-[#f6f2e7]"
               aria-expanded={menuOpen}
               aria-controls="map-menu"
               aria-label="Toggle navigation menu"
@@ -833,7 +839,7 @@ export default function MapPage() {
         ref={railRef}
         onScroll={syncRailFade}
         className={`map-rail${railFade.l ? " fade-l" : ""}${railFade.r ? " fade-r" : ""}`}
-        aria-label="Map index"
+        aria-label="Globe index"
       >
         {railItems.map((r) => (
           <button
@@ -854,56 +860,14 @@ export default function MapPage() {
         </a>
       </nav>
 
-
-      <button
-          type="button"
-          className="minimap"
-          aria-label="Minimap — activate to fit the whole map"
-          onClick={(e) => {
-            const r = (e.currentTarget as HTMLButtonElement).getBoundingClientRect();
-            interacted.current = true;
-            zoneRef.current = null;
-            flyTo(
-              ((e.clientX - r.left) / r.width) * WORLD.w,
-              ((e.clientY - r.top) / r.height) * WORLD.h,
-              Math.max(cam.current.s, fitCam().s * 1.5),
-              1050,
-            );
-          }}
-        >
-          <svg viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} preserveAspectRatio="none" aria-hidden="true">
-            {/* zone plates carry a faint fill + firmer stroke so the
-                minimap reads as a miniature of the map's five zones,
-                not loose dots; the centre gets a filled ink dot inside
-                its ring so the name anchor is findable at a glance */}
-            {ZONES.map((z) => (
-              <rect key={z.id} x={z.frame.x} y={z.frame.y} width={z.frame.w} height={z.frame.h}
-                fill={railOn === z.id ? "rgba(23,20,16,.14)" : "rgba(23,20,16,.05)"}
-                stroke={railOn === z.id ? "rgba(23,20,16,.9)" : "rgba(23,20,16,.38)"} strokeWidth="14" />
-            ))}
-            {/* zone numerals in the rail's numbering — without them the
-                plates were anonymous rectangles and the minimap only
-                made sense once you already knew the layout */}
-            {ZONES.map((z) => (
-              <text key={z.id} x={z.frame.x + 48} y={z.frame.y + 150}
-                fontFamily="var(--mono)" fontSize="128" fontWeight="700"
-                fill={railOn === z.id ? "#171410" : "rgba(23,20,16,.55)"}>{z.num}</text>
-            ))}
-            {NODES.map((n) => (
-              <circle key={n.id} cx={n.x} cy={n.y} r="54"
-                fill={n.plate ? "#d92323" : "#171410"} opacity={n.plate ? ".95" : ".72"} />
-            ))}
-            <circle cx={CENTRE.x} cy={CENTRE.y} r="78" fill="none" stroke="#171410" strokeWidth="16" opacity=".8" />
-            <circle cx={CENTRE.x} cy={CENTRE.y} r="32" fill="#171410" />
-            {/* viewport rect in ink + faint wash — loud stays off chrome */}
-            <rect ref={mmRectRef} fill="rgba(23,20,16,.06)" stroke="rgba(23,20,16,.75)" strokeWidth="18" />
-          </svg>
-      </button>
+      <div className="map-coords" aria-hidden="true">
+        <span ref={coordsRef}>14.9°N · 5.7°E</span>
+      </div>
       <div className="map-dock">
         <div className="zoomctl">
-          <button type="button" aria-label="Zoom out" onClick={() => { zoneRef.current = null; flyTo(cam.current.x, cam.current.y, cam.current.s / 1.45, 520); }}>−</button>
-          <button type="button" aria-label="Zoom in" onClick={() => { zoneRef.current = null; flyTo(cam.current.x, cam.current.y, cam.current.s * 1.45, 520); }}>+</button>
-          <button type="button" className="wide" onClick={() => { select(null, false); fit(1000); }}>FIT</button>
+          <button type="button" aria-label="Zoom out" onClick={() => flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom / 1.25, 520)}>−</button>
+          <button type="button" aria-label="Zoom in" onClick={() => flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom * 1.25, 520)}>+</button>
+          <button type="button" className="wide" onClick={() => { select(null, false); goHome(1000); }}>FIT</button>
         </div>
       </div>
 
@@ -930,7 +894,7 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="md" material="tinted" className="bg-[#d92323] font-semibold text-white">
+                  <GlassButton asChild size="md" material="tinted" className="bg-[#0b7a43] font-semibold text-white">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>
