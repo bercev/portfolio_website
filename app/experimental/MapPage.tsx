@@ -397,10 +397,20 @@ export default function MapPage() {
   /* ---------- motion loop ---------- */
   const rafId = useRef(0);
   const loopRunning = useRef(false);
+  const loopGen = useRef(0);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | 0>(0);
   const kick = useCallback(() => {
     if (loopRunning.current) return;
+    if (idleTimer.current) { clearTimeout(idleTimer.current); idleTimer.current = 0; }
     loopRunning.current = true;
+    /* Generation guard: a chain that ended (loopRunning=false) while a
+       sibling chain was still scheduled let the next kick start a
+       second chain — inertia and auto-rotation then applied 2-3x per
+       frame and a 240px drag spun the globe 130 degrees. Only the
+       newest chain may run. */
+    const gen = ++loopGen.current;
     const step = () => {
+      if (gen !== loopGen.current) return;
       const idleFor = performance.now() - lastInteract.current;
       const canAuto = !reduced.current && visible.current && !document.hidden &&
         !selectedRef.current && !hoverGlobe.current && !focusWithin.current &&
@@ -426,7 +436,7 @@ export default function MapPage() {
         loopRunning.current = false;
         if (!reduced.current && visible.current && !selectedRef.current) {
           const wait = Math.max(60, 2650 - idleFor);
-          setTimeout(() => { if (!loopRunning.current) kick(); }, wait);
+          idleTimer.current = setTimeout(() => { idleTimer.current = 0; kick(); }, wait);
         }
       }
     };
@@ -614,7 +624,7 @@ export default function MapPage() {
     if ((e.target as HTMLElement).closest("a,button")) return;
     interacted.current = true;
     lastInteract.current = performance.now();
-    viewRef.current?.setPointerCapture(e.pointerId);
+    try { viewRef.current?.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragMoved.current = 0;
     vel.current = { yaw: 0, pitch: 0 };
