@@ -341,17 +341,17 @@ pre.ascii .a2{color:#14261b;font-weight:700}
 .idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
 /* right inset, not flush: at 2px the entry's overflow:hidden sheared
    the last digit's outline flat against the container edge.
-   The mask fades the numeral's left edge: prose caps at 760px and the
-   ghost starts ~766px into the entry, so full-width lines ran straight
-   through the first digit's outline ("…without heavy task supervision
-   — by" over the 0 of 01.1). Fading the left third keeps the numeral
-   in the void it was meant to fill and out of the reading column. */
+   Prose caps at 692px, leaving a real gutter before the ghost
+   numeral starts (~766px into the entry): full-width lines used to
+   run straight through the first digit's outline. With the gutter
+   the mask only softens the numeral's left edge, and the outline
+   can carry a touch more weight as a deliberate right column. */
 .idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:158px;font-weight:800;
-  letter-spacing:-.045em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(26,23,18,.15);
+  letter-spacing:-.045em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(26,23,18,.19);
   pointer-events:none;font-variant-numeric:tabular-nums;user-select:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);
-          mask-image:linear-gradient(90deg,transparent,#000 34%)}
-.idx-entry.plate .idx-ghost{-webkit-text-stroke-color:rgba(255,255,255,.22)}
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);
+          mask-image:linear-gradient(90deg,transparent,#000 18%)}
+.idx-entry.plate .idx-ghost{-webkit-text-stroke-color:rgba(255,255,255,.27)}
 .idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
 .idx-num,.idx-main{position:relative;z-index:1}
 .idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
@@ -362,9 +362,9 @@ pre.ascii .a2{color:#14261b;font-weight:700}
 .now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
   color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:4px 11px;font-weight:700}
 .idx-when{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:8px}
-.idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:760px}
+.idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:692px}
 .idx-authors b{color:var(--ink)}
-.idx-main p{margin-top:12px;max-width:760px;font-size:16.5px}
+.idx-main p{margin-top:12px;max-width:692px;font-size:16.5px}
 .idx-main p b{color:var(--ink)}
 .idx-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
 .idx-tags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;background:rgba(255,255,252,.6)}
