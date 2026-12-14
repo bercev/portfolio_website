@@ -417,8 +417,9 @@ export default function MapPage() {
        Work's tall frame centred on the raw viewport put its zone
        tab behind the nav on desktop, and on phone the first card
        sat under the nav while the last hid behind the rail. The
-       height cap floors at 0.44 on phone so Work's six cards stay
-       readable titles rather than miniatures; a frame still taller
+       height cap floors at 0.41 on phone so Work's six cards stay
+       readable titles rather than miniatures (0.44 left the last
+       title behind the bottom rail at 390×844); a frame still taller
        than the band top-aligns under the nav instead of centring
        under both chromes. Landscape phones (short viewport) keep
        the old centre-crop — capping there shrinks zones to stamps. */
@@ -426,7 +427,7 @@ export default function MapPage() {
     const L = vw > 920 ? 228 : 16, R = vw > 920 ? 28 : 16;
     const T = phone ? 76 : 92, B = phone ? 164 : 28;
     s = Math.min(s, (vw - L - R) / z.frame.w);
-    if (vh > 500) s = Math.min(s, Math.max((vh - T - B) / z.frame.h, phone ? 0.44 : 0));
+    if (vh > 500) s = Math.min(s, Math.max((vh - T - B) / z.frame.h, phone ? 0.41 : 0));
     /* A tall narrow zone (Work) centred in the band leaves a void on
        the outer side and crops the hero under the rail; bias it
        outward so the name and stats read as left context and the
