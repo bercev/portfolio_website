@@ -345,8 +345,10 @@ export default function MapPage() {
       if (p.z <= 0.012) continue;
       const sx0 = cx + p.x * R, sy0 = cy - p.y * R;
       const limb = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y));
-      let a = (0.1 + 0.3 * d.land) + (0.3 + 0.58 * d.land) * p.z * p.z;
-      let rad = (0.7 + 1.05 * d.land + 0.4 * d.jitter) * (0.6 + 0.8 * p.z);
+      /* stronger land/ocean split: ocean dots small and faint, land
+         dots big and dark, so continents read at a glance */
+      let a = (0.05 + 0.38 * d.land) + (0.16 + 0.78 * d.land) * p.z * p.z;
+      let rad = (0.5 + 1.45 * d.land + 0.35 * d.jitter) * (0.55 + 0.85 * p.z);
       a *= 0.3 + 0.7 * limb;
       let spike = 0;
       if (fStr > 0.01) {
@@ -383,7 +385,11 @@ export default function MapPage() {
       } else {
         ctx.beginPath();
         ctx.arc(sx0, sy0, rad, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${INK},${a})`;
+        /* deepest landmass takes a green-black tint, tying the
+           surface to the loud colour without spending it */
+        ctx.fillStyle = d.land > 0.82
+          ? `rgba(30,54,38,${Math.min(1, a)})`
+          : `rgba(${INK},${a})`;
         ctx.fill();
       }
     }
@@ -419,8 +425,8 @@ export default function MapPage() {
 
     /* terminator shading, lower-right */
     const term = ctx.createRadialGradient(cx + R * 0.75, cy + R * 0.8, R * 0.2, cx + R * 0.4, cy + R * 0.45, R * 1.25);
-    term.addColorStop(0, "rgba(96,78,48,.20)");
-    term.addColorStop(0.55, "rgba(96,78,48,.05)");
+    term.addColorStop(0, "rgba(96,78,48,.27)");
+    term.addColorStop(0.55, "rgba(96,78,48,.08)");
     term.addColorStop(1, "rgba(96,78,48,0)");
     ctx.fillStyle = term;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
