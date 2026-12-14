@@ -143,6 +143,11 @@ function CountUp({ num }: { num: string }) {
   const [shown, setShown] = useState(num);
   useEffect(() => {
     if (!m || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    /* The load-in rise (CSS, from first paint) hides the stats until
+       ~1.2s; on a slow load hydration lands after that, and counting
+       would visibly drop the printed final value to zero first.
+       Late hydration keeps the final value — no flicker. */
+    if (performance.now() > 1600) return;
     const target = parseFloat(m[2]);
     const dec = (m[2].split(".")[1] || "").length;
     let raf = 0;
