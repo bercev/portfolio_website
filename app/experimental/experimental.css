@@ -901,3 +901,32 @@ footer{border-top:0}
 .globe-name{transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px)) scale(var(--name-scale,1))}
 .hero-corner{transition:opacity .6s ease}
 .mapsec.panel-open .hero-corner{opacity:.32}
+
+/* Short landscape composition: the globe is height-bound (~65vmin),
+   leaving wide empty paper on both sides while role/stats were
+   hidden outright and the links row sat on the lower-left limb
+   under the @GrokSet pill. Use the side space the way desktop uses
+   its corners — role left, stats right, links centred over the
+   lower limb above the rail (node pills already floor at h-150,
+   clear of the row). Narrow landscape (<700px) keeps the old
+   compact chrome: no side room to spend. */
+@media (max-height:520px) and (min-width:700px){
+  .hero-roleblock{display:block;left:20px;right:auto;top:100px;bottom:auto;
+    width:min(252px,28vw);text-align:left}
+  .hero-roleblock .role{font-size:21px}
+  .hero-roleblock .thesis{display:block;font-size:13.5px;margin-top:8px}
+  .hero-roleblock .legend{display:flex;margin-top:12px}
+  .hero-stats{display:grid;right:20px;left:auto;top:100px;bottom:auto;
+    width:min(236px,27vw);grid-template-columns:1fr 1fr}
+  .hero-stats div{padding:8px 10px 6px}
+  .hero-stats b{font-size:21px}
+  .hero-stats small{font-size:8.5px;margin-top:3px}
+  .hero-links{left:50%;right:auto;bottom:72px;
+    transform:translate(calc(-50% + var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
+}
+@media (max-height:400px) and (min-width:700px){
+  /* very short landscape: thesis yields so role/legend clear the links */
+  .hero-roleblock{top:92px}
+  .hero-roleblock .thesis{display:none}
+  .hero-stats{top:92px}
+}
