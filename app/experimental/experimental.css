@@ -714,7 +714,9 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-rail{bottom:12px;right:178px;max-width:none}
 }
 @media (max-height:520px){
-  .globe-name{top:56%;width:80vmin}
+  /* mirrors MapPage geom (cy 58.5%, R 32.5vmin): name arc rides the
+     smaller limb and clears the nav instead of hiding behind it */
+  .globe-name{top:58.5%;width:66vmin}
   .hero-roleblock,.hero-stats{display:none}
   .hero-links{left:16px;right:auto;bottom:74px;transform:none}
   .hero-links a{font-size:13px;padding:9px 16px}
