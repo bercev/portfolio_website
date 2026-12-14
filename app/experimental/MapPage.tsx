@@ -438,14 +438,28 @@ export default function MapPage() {
       }
     }
 
-    /* arcs */
+    /* arcs — the cross-links are the conversation itself (human ink
+       one way, model green back), so they get an engraved-route
+       treatment: a soft underlay bed, the paired strands on top,
+       and a small ring where each route lands on its city. Plain
+       zone arcs stay hairlines. */
     for (const arc of ARCS) {
       const lit = focusId && (arc.a === focusId || arc.b === focusId);
       if (arc.cross) {
-        drawArc(arc, `rgba(${INK},${lit ? 0.75 : 0.30})`, lit ? 2 : 1.4, -0.012);
-        drawArc(arc, `rgba(${LOUD},${lit ? 0.9 : 0.42})`, lit ? 2 : 1.4, 0.012);
+        drawArc(arc, `rgba(${LOUD},${lit ? 0.16 : 0.09})`, lit ? 7 : 5.5, 0);
+        drawArc(arc, `rgba(${INK},${lit ? 0.8 : 0.38})`, lit ? 2 : 1.5, -0.012);
+        drawArc(arc, `rgba(${LOUD},${lit ? 0.95 : 0.55})`, lit ? 2 : 1.5, 0.012);
+        for (const id of [arc.a, arc.b]) {
+          const p = project(NODE_VEC[id]);
+          if (p.z <= 0.05) continue;
+          ctx.beginPath();
+          ctx.arc(cx + p.x * R, cy - p.y * R, 4.6, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${LOUD},${(lit ? 0.85 : 0.5) * clamp(p.z * 2, 0, 1)})`;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
       } else {
-        drawArc(arc, lit ? `rgba(${LOUD},.65)` : `rgba(${INK},.20)`, lit ? 1.8 : 1.2, 0);
+        drawArc(arc, lit ? `rgba(${LOUD},.65)` : `rgba(${INK},.26)`, lit ? 1.8 : 1.2, 0);
       }
     }
 
@@ -460,10 +474,24 @@ export default function MapPage() {
         const pr = project(v);
         if (pr.z <= 0) continue;
         const fade = (1 - k / 5) * 0.95;
+        if (k === 0) {
+          /* halo so the travelling pulse reads at a glance, with a
+             paper-white core like a lit window in motion */
+          ctx.beginPath();
+          ctx.arc(cx + pr.x * R, cy - pr.y * R, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = p.loud ? `rgba(${LOUD},.22)` : `rgba(${INK},.16)`;
+          ctx.fill();
+        }
         ctx.beginPath();
-        ctx.arc(cx + pr.x * R, cy - pr.y * R, k === 0 ? 3.4 : 2.4, 0, Math.PI * 2);
+        ctx.arc(cx + pr.x * R, cy - pr.y * R, k === 0 ? 3.6 : 2.4, 0, Math.PI * 2);
         ctx.fillStyle = p.loud ? `rgba(${LOUD},${fade})` : `rgba(${INK},${fade})`;
         ctx.fill();
+        if (k === 0) {
+          ctx.beginPath();
+          ctx.arc(cx + pr.x * R, cy - pr.y * R, 1.5, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,254,246,.95)";
+          ctx.fill();
+        }
       }
     }
 
