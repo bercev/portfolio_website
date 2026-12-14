@@ -617,7 +617,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   width:min(84vmin,1080px);aspect-ratio:1;z-index:6;pointer-events:none;margin:0}
 .globe-name svg{width:100%;height:100%;overflow:visible;display:block;
   filter:drop-shadow(0 3px 10px rgba(246,242,231,.9))}
-.globe-name text{font-family:var(--sans);font-size:94px;font-weight:800;letter-spacing:5px;fill:var(--ink)}
+.globe-name text{font-family:var(--sans);font-size:85px;font-weight:800;letter-spacing:4px;fill:var(--ink)}
 .globe-name text .cy{fill:var(--loud)}
 .hero-corner{position:absolute;z-index:6;pointer-events:none}
 .hero-roleblock{left:4vw;bottom:104px;width:min(308px,26vw)}
@@ -646,13 +646,13 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .hero-stats{width:min(264px,30vw)}
 }
 @media (max-width:920px){
-  .globe-name{top:47.5%;width:min(86vmin,900px)}
+  .globe-name{top:51.5%;width:min(94vmin,900px)}
   .map-rail{bottom:16px}
   .hero-links{bottom:78px}
   .hero-roleblock .thesis,.hero-roleblock .legend{display:none}
 }
 @media (max-width:760px){
-  .globe-name{width:88vmin}
+  .globe-name{width:96vmin}
   .hero-roleblock{left:18px;right:18px;bottom:202px;width:auto;text-align:center}
   .hero-roleblock .role{font-size:18px}
   .hero-stats{left:14px;right:14px;bottom:134px;width:auto;grid-template-columns:repeat(4,1fr);
