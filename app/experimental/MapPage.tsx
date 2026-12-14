@@ -214,6 +214,17 @@ export default function MapPage() {
      back). Mouse only; target zeroes while dragging / panel open so
      it never fights rotation. */
   const par = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+  /* Inventions (2026-12-14 "go that extra step"):
+     - orbital conversation: message packets orbit the globe on a
+       tilted ring, one periodically docking at a city;
+     - ferrofluid pulse: double-click sends a magnetic wave across
+       the surface, windows flicker as it passes;
+     - cities rise when hovered/selected; click = descent. */
+  const orbit = useRef({ ang: 0.6, dockCycle: -1 });
+  const wave = useRef({ x: 0, y: 0, t0: -1e9 });
+  const dwell = useRef({ x: -9999, y: -9999, since: 0 });
+  const cityGrow = useRef<Record<string, number>>({});
+  const nameScale = useRef(1);
 
   /* ---------- geometry ---------- */
   const geom = useCallback(() => {
@@ -264,7 +275,26 @@ export default function MapPage() {
     ctx.clearRect(0, 0, w, h);
     const now = performance.now();
     const focusId = hoverRef.current || selectedRef.current;
-    const fStr = reduced.current ? 0 : ferro.current.strength;
+    /* name arc rides the limb as the globe descends/zooms */
+    const ns = 0.72 + 0.28 * rot.current.zoom;
+    if (Math.abs(ns - nameScale.current) > 0.002) {
+      nameScale.current = ns;
+      secRef.current?.style.setProperty("--name-scale", ns.toFixed(3));
+    }
+    /* dwell: hold the magnet still and the spikes grow + tremble */
+    const dwellF = reduced.current ? 0
+      : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
+        (now - pointer.current.t < 2600 ? 1 : 0);
+    const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.5 * dwellF);
+    const waveAge = now - wave.current.t0;
+    const waveOn = !reduced.current && waveAge < 1500;
+    const waveFront = waveAge * 0.62;
+    const waveAmpAt = (x: number, y: number) => {
+      if (!waveOn) return 0;
+      const d = Math.hypot(x - wave.current.x, y - wave.current.y);
+      const g = Math.exp(-((d - waveFront) ** 2) / (2 * 52 * 52));
+      return g * (1 - waveAge / 1500);
+    };
     const fX = ferro.current.x, fY = ferro.current.y;
 
     /* ground shadow — the globe sits on the paper, not in a void */
@@ -282,6 +312,85 @@ export default function MapPage() {
     /* No atmosphere halo (unslop tip 6: generic glow -> elegant
        gradient). The limb lifts off the paper via the directional
        body gradient + rim light below, not a radial bloom. */
+
+    /* ORBITAL CONVERSATION — his research literally orbiting his
+       world: a tilted ring carrying human (ink) / model (green)
+       message packets as satellites. Back half drawn before the
+       sphere, front half after the cities, so packets pass behind
+       and in front of the planet. One packet periodically leaves
+       the ring, docks at a city (tether + arc burst), and returns. */
+    const orbitTilt = -0.28;
+    const orbitPoint = (t: number, off = 0) => {
+      const rx = R * 1.24 + off, ry = R * 0.36 + off * 0.4;
+      const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry;
+      return {
+        x: cx + ex * Math.cos(orbitTilt) - ey * Math.sin(orbitTilt),
+        y: cy + ex * Math.sin(orbitTilt) + ey * Math.cos(orbitTilt),
+        depth: Math.sin(t),
+      };
+    };
+    const drawOrbit = (front: boolean) => {
+      if (w < 520 && !front) { /* still draw: ring is the signature */ }
+      for (const [off, col] of [[-3.2, INK], [3.2, LOUD]] as const) {
+        for (let i = 0; i < 72; i++) {
+          const t0 = (i / 72) * Math.PI * 2, t1 = ((i + 1.15) / 72) * Math.PI * 2;
+          const a = orbitPoint(t0, off), b = orbitPoint(t1, off);
+          if ((a.depth >= 0) !== front) continue;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(${col},${front ? 0.34 : 0.16})`;
+          ctx.lineWidth = front ? 1.5 : 1.1;
+          ctx.stroke();
+        }
+      }
+      /* docking target for packet 0 */
+      const cycle = Math.floor(now / 9000);
+      const dockNode = ORDERED[((cycle % ORDERED.length) + ORDERED.length) % ORDERED.length];
+      const dockP = project(NODE_VEC[dockNode.id]);
+      const phase = (now % 9000) / 9000;
+      const dockBell = reduced.current || dockP.z < 0.32 ? 0
+        : Math.exp(-((phase - 0.5) ** 2) / (2 * 0.09 * 0.09));
+      for (let i = 0; i < 8; i++) {
+        const t = orbit.current.ang + (i / 8) * Math.PI * 2;
+        const pos = orbitPoint(t);
+        if ((pos.depth >= 0) !== front) continue;
+        let px2 = pos.x, py2 = pos.y;
+        const loud = i % 2 === 1;
+        if (i === 0 && dockBell > 0.02 && front) {
+          const tx2 = cx + dockP.x * R, ty2 = cy - dockP.y * R - R * 0.09;
+          px2 += (tx2 - px2) * dockBell;
+          py2 += (ty2 - py2) * dockBell;
+          ctx.save();
+          ctx.setLineDash([3, 5]);
+          ctx.beginPath(); ctx.moveTo(px2, py2); ctx.lineTo(cx + dockP.x * R, cy - dockP.y * R);
+          ctx.strokeStyle = `rgba(${LOUD},${0.55 * dockBell})`;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+          ctx.restore();
+        }
+        const sc = (0.72 + 0.4 * Math.max(0, pos.depth)) * (w < 760 ? 0.8 : 1);
+        const ahead = orbitPoint(t + 0.05);
+        const tang = Math.atan2(ahead.y - pos.y, ahead.x - pos.x);
+        ctx.save();
+        ctx.translate(px2, py2);
+        ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
+        ctx.scale(sc, sc);
+        ctx.globalAlpha = front ? 0.96 : 0.4;
+        /* speech-bubble packet: rounded body + tail, typing dots */
+        ctx.beginPath();
+        ctx.roundRect(-14, -9, 28, 18, 8);
+        ctx.fillStyle = loud ? `rgb(${LOUD})` : `rgb(${INK})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-4, 8); ctx.lineTo(1, 14); ctx.lineTo(5, 8);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,246,.95)";
+        for (const dx of [-7, 0, 7]) {
+          ctx.beginPath(); ctx.arc(dx, 0, 2.1, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    };
+    drawOrbit(false);
 
     /* sphere body: one directional gradient, light from upper-left
        falling to warm shade lower-right */
@@ -384,23 +493,25 @@ export default function MapPage() {
       let a = (0.05 + 0.38 * d.land) + (0.16 + 0.78 * d.land) * p.z * p.z;
       let rad = (0.5 + 1.45 * d.land + 0.35 * d.jitter) * (0.55 + 0.85 * p.z);
       a *= 0.3 + 0.7 * limb;
-      let spike = 0;
+      let spike = waveAmpAt(sx0, sy0) * 0.95;
       if (fStr > 0.01) {
         const dx = sx0 - fX, dy = sy0 - fY;
         const dist = Math.hypot(dx, dy);
         if (dist < fRadius) {
           const fall = 1 - dist / fRadius;
-          spike = fStr * fall * fall * (0.55 + 0.45 * d.jitter);
+          spike += fStr * fall * fall * (0.55 + 0.45 * d.jitter)
+            * (1 + dwellF * 0.14 * Math.sin(now * 0.021 + d.jitter * 22));
         }
       }
       if (spike > 0.02) {
         const ul = Math.hypot(p.x, p.y) || 1;
         const ux = p.x / ul, uy = -p.y / ul;
         const lift = spike * R * 0.23;
+        const pull = fStr > 0.01 ? spike * 0.08 : 0;
         const tx = sx0 + ux * lift + ferro.current.vx * spike * 0.55
-          + (fX - sx0) * spike * 0.08;
+          + (fX - sx0) * pull;
         const ty = sy0 + uy * lift + ferro.current.vy * spike * 0.55
-          + (fY - sy0) * spike * 0.08;
+          + (fY - sy0) * pull;
         /* spike body: tapered line from surface to tip */
         ctx.beginPath();
         ctx.moveTo(sx0, sy0);
@@ -438,6 +549,20 @@ export default function MapPage() {
           ctx.fill();
         }
       }
+    }
+
+    /* magnetic pulse ring expanding across the surface */
+    if (waveOn) {
+      ctx.beginPath();
+      ctx.arc(wave.current.x, wave.current.y, waveFront, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${LOUD},${0.5 * (1 - waveAge / 1500)})`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(wave.current.x, wave.current.y, Math.max(0, waveFront - 26), 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${INK},${0.3 * (1 - waveAge / 1500)})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
     }
 
     /* conversation currents — the southern ocean was the one empty
@@ -627,6 +752,8 @@ export default function MapPage() {
       .sort((a, b) => a.p.z - b.p.z);
     for (const { n, p: cp } of cityOrder) {
       const isFocus = focusId === n.id;
+      const grow = cityGrow.current[n.id] || 0;
+      const cityWave = waveAmpAt(cx + cp.x * R, cy - cp.y * R);
       const fade = clamp((cp.z - 0.015) / 0.2, 0, 1);
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
@@ -677,7 +804,7 @@ export default function MapPage() {
         const bx = cx + p.x * R, by = cy - p.y * R;
         /* near the limb a radial tower points sideways; shrink it so
            cities hug the sphere instead of poking out like splinters */
-        const hScale = 0.38 + 0.62 * clamp(p.z * 1.7, 0, 1);
+        const hScale = (0.38 + 0.62 * clamp(p.z * 1.7, 0, 1)) * (1 + 0.24 * grow);
         const top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
         const tx = cx + top.x * R, ty = cy - top.y * R;
         const depth = 0.45 + 0.55 * p.z;
@@ -746,7 +873,7 @@ export default function MapPage() {
               const wx = bx + (tx - bx) * fr + px * off;
               const wy = by + (ty - by) * fr + py * off;
               ctx.beginPath();
-              ctx.arc(wx, wy, Math.max(1, wpx * 0.13), 0, Math.PI * 2);
+              ctx.arc(wx, wy, Math.max(1, wpx * 0.13) * (1 + cityWave * 1.1), 0, Math.PI * 2);
               ctx.fillStyle = n.plate
                 ? `rgba(255,255,246,${0.9 * alpha})`
                 : `rgba(24,${168 + Math.round(lit * 50)},92,${0.95 * alpha})`;
@@ -771,6 +898,8 @@ export default function MapPage() {
         ctx.fill();
       }
     }
+
+    drawOrbit(true);
 
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
@@ -937,6 +1066,31 @@ export default function MapPage() {
         busy = true;
       }
       if (pulses.current.length) busy = true;
+      /* orbital conversation keeps turning while the hero is live;
+         freezes for panel/focus/reduced-motion so the loop can
+         still idle-stop */
+      if (!reduced.current && visible.current && !document.hidden &&
+          !selectedRef.current && !focusWithin.current) {
+        orbit.current.ang += 0.0016;
+        busy = true;
+        const cycle = Math.floor(performance.now() / 9000);
+        const phase = (performance.now() % 9000) / 9000;
+        if (phase > 0.46 && phase < 0.56 && orbit.current.dockCycle !== cycle) {
+          orbit.current.dockCycle = cycle;
+          const dn = ORDERED[((cycle % ORDERED.length) + ORDERED.length) % ORDERED.length];
+          if (project(NODE_VEC[dn.id]).z > 0.32) burstRef.current(dn.id);
+        }
+      }
+      if (!reduced.current && performance.now() - wave.current.t0 < 1500) busy = true;
+      /* cities rise toward hover/selected, settle back after */
+      for (const n of NODES) {
+        const target = (hoverRef.current === n.id || selectedRef.current === n.id) ? 1 : 0;
+        const cur = cityGrow.current[n.id] || 0;
+        if (Math.abs(target - cur) > 0.01) {
+          cityGrow.current[n.id] = cur + (target - cur) * 0.11;
+          busy = true;
+        }
+      }
       if (!reduced.current) {
         const p = par.current;
         const frozen = pointers.current.size > 0 || !!selectedRef.current;
@@ -973,8 +1127,9 @@ export default function MapPage() {
       }
     };
     rafId.current = requestAnimationFrame(step);
-  }, [draw]);
+  }, [draw, project]);
 
+  const burstRef = useRef<(id: string) => void>(() => {});
   const spawnPulse = useCallback((arc?: Arc, loud?: boolean) => {
     if (reduced.current) return;
     const a = arc || ARCS[Math.floor(Math.random() * ARCS.length)];
@@ -987,6 +1142,7 @@ export default function MapPage() {
       if (arc.a === id || arc.b === id) { spawnPulse(arc, true); spawnPulse(arc, false); }
     }
   }, [spawnPulse]);
+  burstRef.current = burst;
 
   /* ---------- camera flights ---------- */
   const flyTo = useCallback((yaw: number, pitch: number, zoom: number, dur = 1150) => {
@@ -1021,17 +1177,25 @@ export default function MapPage() {
     setSelected(id);
     selectedRef.current = id;
     lastInteract.current = performance.now();
-    if (!id) { kick(); return; }
+    if (!id) {
+      /* ascent: closing the panel pulls back out to orbit */
+      if (move && rot.current.zoom > 1.03)
+        flyTo(rot.current.yaw, rot.current.pitch, 1, 820);
+      else kick();
+      return;
+    }
     burst(id);
     setRailOn(byId[id].zone);
     if (move) {
       const n = byId[id];
       const phone = window.innerWidth < 760;
-      /* offset so the panel (right / bottom sheet) never covers the point */
+      /* DESCENT: clicking a city dives toward it — globe grows,
+         city rises, panel arrives as the landing. Offset so the
+         panel (right / bottom sheet) never covers the city. */
       flyTo(
-        -n.lon * D2R + (phone ? 0 : -0.42),
+        -n.lon * D2R + (phone ? 0 : -0.52),
         clamp(n.lat * D2R + (phone ? -0.34 : 0), -1.15, 1.15),
-        1.14, 1150,
+        phone ? 1.3 : 1.44, 880,
       );
     } else kick();
   }, [burst, flyTo, kick]);
@@ -1180,6 +1344,8 @@ export default function MapPage() {
       f.target = reduced.current ? 0
         : clamp(1.25 - dCentre / (R * 1.18), 0, 1) * (pointers.current.size ? 1.15 : 1);
       pointer.current = { x: nx, y: ny, t: performance.now() };
+      if (Math.hypot(nx - dwell.current.x, ny - dwell.current.y) > 16)
+        dwell.current = { x: nx, y: ny, since: performance.now() };
       if (e.pointerType === "mouse" && !reduced.current) {
         par.current.tx = clamp((nx / r.width) * 2 - 1, -1, 1);
         par.current.ty = clamp((ny / r.height) * 2 - 1, -1, 1);
@@ -1258,6 +1424,14 @@ export default function MapPage() {
         onPointerMove={onPointerMove}
         onPointerUp={endPointer}
         onPointerCancel={endPointer}
+        onDoubleClick={(e) => {
+          if ((e.target as HTMLElement).closest("a,button") || reduced.current) return;
+          const r = viewRef.current?.getBoundingClientRect();
+          if (!r) return;
+          wave.current = { x: e.clientX - r.left, y: e.clientY - r.top, t0: performance.now() };
+          lastInteract.current = performance.now();
+          kick();
+        }}
         onPointerEnter={() => { hoverGlobe.current = true; }}
         onPointerLeave={() => { hoverGlobe.current = false; ferro.current.target = 0; par.current.tx = 0; par.current.ty = 0; lastInteract.current = performance.now(); kick(); }}
       >
