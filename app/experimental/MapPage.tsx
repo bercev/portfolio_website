@@ -786,8 +786,13 @@ export default function MapPage() {
          smaller — at full size the north cluster walled over the
          cities and the curved name */
       const off = (w < 760 ? 56 : 40) + (n.tier === 1 ? 14 : 0);
-      const scale = (0.8 + 0.28 * Math.max(0, p.z)) * (w < 760 ? 0.8 : 1);
-      const op = p.z <= 0.14 ? 0 : clamp((p.z - 0.14) / 0.18, 0, 1);
+      /* depth cueing: front pills full-size, limb pills shrink harder
+         and fade on a smoothstep that starts later — the old linear
+         ramp left half-readable ghost pills (Trustd at the phone
+         limb, GenPlay AI at desktop) reading as smudges, not depth */
+      const scale = (0.74 + 0.34 * Math.max(0, p.z)) * (w < 760 ? 0.8 : 1);
+      const fadeT = clamp((p.z - 0.2) / 0.16, 0, 1);
+      const op = fadeT * fadeT * (3 - 2 * fadeT);
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
       /* phone floor clears the role/stats/links stack (role top sits
