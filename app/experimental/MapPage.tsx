@@ -591,45 +591,49 @@ export default function MapPage() {
        pushed just below the letters (the mobile north cluster used
        to hide UC Santa Cruz behind BERAT). Geometry mirrors the CSS:
        name box centred at (50%, 54.5% / 50.5%), width 84vmin desktop,
-       94vmin small; arc radius 438/1000 of the box, font 80/1000. */
-    const applyNameBand = () => {
-      const nameW = w < 760 ? 0.94 * Math.min(w, h)
-        : w < 920 ? Math.min(0.92 * Math.min(w, h), 900)
-        : Math.min(0.84 * Math.min(w, h), 1080);
-      const nameCy = h * (w < 920 ? 0.505 : 0.545);
-      const arcR = nameW * 0.438, fontPx = nameW * 0.08;
-      for (const q of placed) {
-        if (q.op <= 0.05) continue;
-        /* evaluate the band at the pill edge nearest the arc centre —
-           a wide pill centred clear of the letters can still clip
-           them with its inner corner */
-        const dxRaw = q.lx - cx;
-        const dxn = Math.sign(dxRaw) * Math.max(0, Math.abs(dxRaw) - q.half * 0.8);
-        if (Math.abs(dxn) > arcR * 0.98) continue;
-        /* rotated letter corners hang below the arc baseline */
-        const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.38;
-        const letterTop = letterBottom - fontPx * 1.15;
-        if (q.ly + 18 > letterTop && q.ly - 18 < letterBottom)
-          q.ly = letterBottom + 22;
-      }
+       94vmin small; arc radius 438/1000 of the box, font 80/1000.
+       bandLimit is the smallest ly a pill may take without clipping
+       the letters (null when its x-range misses the arc, or it sits
+       fully above the band). Declutter respects it: a pill that
+       cannot move up yields the whole push to its neighbour. */
+    const nameW = w < 760 ? 0.94 * Math.min(w, h)
+      : w < 920 ? Math.min(0.92 * Math.min(w, h), 900)
+      : Math.min(0.84 * Math.min(w, h), 1080);
+    const nameCy = h * (w < 920 ? 0.505 : 0.545);
+    const arcR = nameW * 0.438, fontPx = nameW * 0.08;
+    const bandLimit = (q: Placed): number | null => {
+      /* evaluate at the pill edge nearest the arc centre — a wide
+         pill centred clear of the letters can still clip them */
+      const dxRaw = q.lx - cx;
+      const dxn = Math.sign(dxRaw) * Math.max(0, Math.abs(dxRaw) - q.half * 0.8);
+      if (Math.abs(dxn) > arcR * 0.98) return null;
+      /* rotated letter corners hang below the arc baseline */
+      const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.38;
+      const letterTop = letterBottom - fontPx * 1.15;
+      return q.ly + 18 > letterTop ? letterBottom + 22 : null;
     };
-    applyNameBand();
+    for (const q of placed) {
+      if (q.op <= 0.05) continue;
+      const lim = bandLimit(q);
+      if (lim !== null && q.ly < lim) q.ly = lim;
+    }
     const vis = placed.filter((q) => q.op > 0.05);
-    for (let iter = 0; iter < 3; iter++) {
+    for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < vis.length; i++) {
         for (let j = i + 1; j < vis.length; j++) {
           const A = vis[i], B = vis[j];
           const overlapX = A.half + B.half + 8 - Math.abs(A.lx - B.lx);
           const overlapY = 40 - Math.abs(A.ly - B.ly);
-          if (overlapX > 0 && overlapY > 0) {
-            const push = overlapY / 2 + 1;
-            if (A.ly <= B.ly) { A.ly -= push; B.ly += push; }
-            else { A.ly += push; B.ly -= push; }
-          }
+          if (overlapX <= 0 || overlapY <= 0) continue;
+          const [up, down] = A.ly <= B.ly ? [A, B] : [B, A];
+          const push = overlapY / 2 + 1;
+          const lim = bandLimit(up);
+          const upMove = lim === null ? push : Math.max(0, Math.min(push, up.ly - lim));
+          up.ly -= upMove;
+          down.ly += push * 2 - upMove;
         }
       }
     }
-    applyNameBand(); /* pairwise pushes must not shove pills back into the name */
     /* leader lines: a hairline from each pill back to its city, so
        the label-to-place association survives declutter pushes */
     for (const q of placed) {
