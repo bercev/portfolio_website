@@ -653,10 +653,17 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (max-width:1100px){
   .hero-roleblock{width:min(270px,30vw)}
   .hero-stats{width:min(264px,30vw)}
+  /* bottom row stops colliding at tablet/small-desktop widths: the
+     centred links (~440px) overlapped both corner blocks, and the
+     full-width rail ran under the zoom dock. Corners lift above the
+     links row; the rail starts at the left edge and reserves the
+     dock's width instead of centring under it. */
+  .hero-roleblock,.hero-stats{bottom:148px}
+  .map-rail{left:12px;transform:none;max-width:calc(100vw - 212px)}
 }
 @media (max-width:920px){
   .globe-name{top:50.5%;width:min(92vmin,900px)}
-  .map-rail{bottom:16px}
+  .map-rail{bottom:16px;right:192px}
   .hero-links{bottom:78px}
   .hero-roleblock .thesis,.hero-roleblock .legend{display:none}
 }
@@ -675,7 +682,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .hero-stats small{font-size:8px}
   .hero-links{left:14px;right:14px;bottom:74px;transform:none;gap:7px}
   .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
-  .map-rail{bottom:12px;right:178px}
+  .map-rail{bottom:12px;right:178px;max-width:none}
 }
 @media (max-height:520px){
   .globe-name{top:56%;width:80vmin}
