@@ -574,7 +574,7 @@ export default function MapPage() {
       q.el.style.transform =
         `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
       q.el.style.opacity = String(q.op);
-      q.el.style.zIndex = String(10 + Math.round(q.z * 20));
+      q.el.style.zIndex = String(10 + Math.round(q.z * 8));
       q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none";
     }
 
