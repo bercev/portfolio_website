@@ -951,3 +951,15 @@ footer{border-top:0}
     box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55);
     padding:14px 16px 12px}
 }
+
+/* Very wide screens: the globe and name cap out (~1080px) but the
+   corner blocks kept riding 4vw to the viewport edges, so at 1920
+   the composition fell apart — role/stats stranded ~250px of empty
+   paper from the limb, coords chip alone in the far corner. Anchor
+   the corners to the centred composition instead: same 4vw inset
+   until the viewport outgrows a 1600px stage, then hold position. */
+@media (min-width:1680px) and (min-height:521px){
+  .hero-roleblock{left:max(4vw,calc(50% - 800px))}
+  .hero-stats{right:max(4vw,calc(50% - 800px))}
+  .map-coords{left:max(22px,calc(50% - 800px))}
+}
