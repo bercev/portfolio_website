@@ -109,7 +109,7 @@ const CITIES: Record<string, Tower[]> = (() => {
     const towers: Tower[] = [];
     for (let i = 0; i < count; i++) {
       const ang = rnd() * Math.PI * 2;
-      const dist = (i === 0 ? 0 : 0.02 + rnd() * 0.052) * (n.tier === 1 ? 1.2 : 1);
+      const dist = (i === 0 ? 0 : 0.028 + rnd() * 0.07) * (n.tier === 1 ? 1.2 : 1);
       const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
@@ -120,8 +120,8 @@ const CITIES: Record<string, Tower[]> = (() => {
       const centreBoost = i === 0 ? 1.45 : 1 - dist * 4;
       towers.push({
         base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
-        h: (0.052 + rnd() * 0.075) * centreBoost * (n.tier === 1 ? 1.35 : 1),
-        w: 0.02 + rnd() * 0.014,
+        h: (0.088 + rnd() * 0.115) * centreBoost * (n.tier === 1 ? 1.3 : 1),
+        w: 0.027 + rnd() * 0.017,
         shade: rnd(),
         windows: [rnd(), rnd(), rnd(), rnd()],
       });
@@ -454,6 +454,38 @@ export default function MapPage() {
         ctx.lineWidth = 1.6;
         ctx.stroke();
       }
+      /* plaza: the city sits on a paved disc with a soft cast shadow
+         thrown down-right, away from the upper-left light — grounds
+         the towers instead of letting them float on the dots */
+      {
+        const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
+        const pr = (n.tier === 1 ? 34 : 27) * (0.55 + 0.45 * cp.z);
+        const squash = 0.42 + 0.4 * Math.abs(cp.y);
+        ctx.save();
+        ctx.translate(px0 + pr * 0.34, py0 + pr * 0.3);
+        ctx.scale(1, squash);
+        const shg = ctx.createRadialGradient(0, 0, pr * 0.15, 0, 0, pr * 1.05);
+        shg.addColorStop(0, `rgba(80,66,44,${0.34 * fade})`);
+        shg.addColorStop(1, "rgba(80,66,44,0)");
+        ctx.fillStyle = shg;
+        ctx.beginPath(); ctx.arc(0, 0, pr * 1.05, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(px0, py0);
+        ctx.scale(1, squash);
+        ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2);
+        ctx.fillStyle = n.plate
+          ? `rgba(11,122,67,${0.16 * fade})` : `rgba(120,104,74,${0.15 * fade})`;
+        ctx.fill();
+        ctx.strokeStyle = n.plate
+          ? `rgba(${LOUD},${0.55 * fade})` : `rgba(${INK},${0.34 * fade})`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, pr * 0.62, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${INK},${0.16 * fade})`;
+        ctx.stroke();
+        ctx.restore();
+      }
       const towers = CITIES[n.id]
         .map((t) => ({ t, p: project(t.base) }))
         .filter((x) => x.p.z > 0)
@@ -537,7 +569,7 @@ export default function MapPage() {
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
        top cluster used to stack UCSC/Toolbox/Orchestrade). */
-    interface Placed { el: HTMLButtonElement; lx: number; ly: number; half: number; scale: number; op: number; z: number }
+    interface Placed { el: HTMLButtonElement; lx: number; ly: number; sx: number; sy: number; half: number; scale: number; op: number; z: number; plate: boolean }
     const placed: Placed[] = [];
     for (const n of NODES) {
       const el = labelRefs.current.get(n.id);
@@ -552,7 +584,7 @@ export default function MapPage() {
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
       const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 150 : 150));
-      placed.push({ el, lx, ly, half, scale, op, z: p.z });
+      placed.push({ el, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
     }
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 3; iter++) {
@@ -568,6 +600,28 @@ export default function MapPage() {
           }
         }
       }
+    }
+    /* leader lines: a hairline from each pill back to its city, so
+       the label-to-place association survives declutter pushes */
+    for (const q of placed) {
+      if (q.op <= 0.05) continue;
+      const dx = q.sx - q.lx, dy = q.sy - q.ly;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 34) continue;
+      const ux2 = dx / dist, uy2 = dy / dist;
+      ctx.beginPath();
+      ctx.moveTo(q.lx + ux2 * Math.min(q.half * 0.82, dist * 0.55),
+                 q.ly + uy2 * Math.min(q.half * 0.82, dist * 0.55));
+      ctx.lineTo(q.sx - ux2 * 7, q.sy - uy2 * 7);
+      ctx.strokeStyle = q.plate
+        ? `rgba(${LOUD},${0.55 * q.op})` : `rgba(${INK},${0.38 * q.op})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(q.sx, q.sy, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = q.plate
+        ? `rgba(${LOUD},${0.9 * q.op})` : `rgba(${INK},${0.75 * q.op})`;
+      ctx.fill();
     }
     for (const q of placed) {
       q.ly = clamp(q.ly, 80, h - (w < 760 ? 148 : 148));
