@@ -938,7 +938,9 @@ export default function MapPage() {
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
       /* phone floor clears the role/stats/links stack (role top sits
          ~252px off the bottom), not just the rail */
-      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 268 : 150));
+      /* short landscape: floor below the nav — a pill rotating to the
+         north limb passed behind the nav bar at 740x360 */
+      const ly = clamp(sy + (uy / ul) * off, h < 520 ? 104 : 84, h - (w < 760 ? 268 : 150));
       placed.push({ el, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
     }
     /* keep pills out of the curved name: the arc is a static overlay,
@@ -1021,7 +1023,7 @@ export default function MapPage() {
       ctx.fill();
     }
     for (const q of placed) {
-      q.ly = clamp(q.ly, 80, h - (w < 760 ? 268 : 148));
+      q.ly = clamp(q.ly, h < 520 ? 104 : 80, h - (w < 760 ? 268 : 148));
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
