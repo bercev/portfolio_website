@@ -439,6 +439,9 @@ pre.ascii .a2{color:#14261b;font-weight:700}
 .idx-close p{margin-top:20px;max-width:560px;font-size:17.5px}
 .idx-close-links{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
 .idx-close-links a{color:var(--ink)}
+/* the green primary keeps loud-ink text like the hero Resume — the
+   rule above out-specified its text-white and left ink on green */
+.idx-close-links a.close-primary{color:var(--loud-ink)}
 .sig{font-size:19px;font-weight:600;color:var(--ink);margin-top:38px;letter-spacing:-.01em}
 footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);font-size:14px;
   display:flex;justify-content:space-between;align-items:center;gap:16px;max-width:1180px;margin:0 auto;width:100%}
