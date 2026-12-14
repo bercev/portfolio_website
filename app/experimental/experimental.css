@@ -59,7 +59,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* Paper grain: fine fractal noise tiled over the dot grid — the
    texture he asked for. Kept at low alpha so text stays crisp. */
 :root{
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.34'/%3E%3C/svg%3E");
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
 }
 
 /* ================= GLOBE ================= */
@@ -685,4 +685,124 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (forced-colors: active){
   .globe-name text{fill:CanvasText}
   .globe-name text .cy{fill:CanvasText}
+}
+
+/* ================= UNSLOP PASS (2026-12-14, Charles Liu reel
+   Dg5ThLByVmU "10 underrated tips to unslop your website" — user:
+   "follow all of this and fix"). Overrides only; composition,
+   palette and globe direction unchanged. ================= */
+
+/* Tip 6+7: radial glow pools out, one directional wash + stronger
+   grain/dot texture so the gradient never reads flat-digital. */
+.mapsec{background:
+  var(--grain),
+  radial-gradient(circle,rgba(26,23,18,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  linear-gradient(155deg,rgba(255,255,252,.9),rgba(246,242,231,0) 46%,rgba(138,122,95,.12) 82%,rgba(11,122,67,.05)),
+  linear-gradient(180deg,var(--bg2),var(--bg) 58%);
+  background-blend-mode:multiply,normal,normal,normal}
+.map-vignette{background:linear-gradient(180deg,transparent 72%,rgba(95,81,56,.13))}
+#index{background:
+  var(--grain),
+  linear-gradient(180deg,rgba(255,255,252,.75),rgba(255,255,252,0) 420px) no-repeat,
+  radial-gradient(circle,rgba(26,23,18,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  var(--bg);
+  background-blend-mode:multiply,normal,normal,normal}
+.globe-name svg{filter:drop-shadow(0 2px 6px rgba(246,242,231,.85))}
+.globe-node.sel{box-shadow:0 14px 34px rgba(95,81,56,.28),0 0 0 1.5px rgba(11,122,67,.55)}
+/* Tip 3: legend dots are plain dots, no halo rings */
+.hero-roleblock .legend .h i,.hero-roleblock .legend .m i{box-shadow:none;width:8px;height:8px}
+
+/* Tip 2: decorative hairlines out — shadow/space carries surfaces;
+   structural rules (Index entry separators, zone heads, stats top
+   rule) stay. */
+.globe-node{border-color:transparent;padding:9px 16px 9px 10px}
+.globe-node:hover,.globe-node:focus-visible{border-color:rgba(26,23,18,.45)}
+.globe-node.sel{border-color:var(--loud)}
+.globe-node .gn-idx{border:0}
+.hero-stats div:nth-child(even),.hero-stats div:nth-child(n+3){border:0}
+.map-rail,.map-coords{border:0}
+.zoomctl button{border:0}
+.map-panel .ptags span{border:0;background:rgba(26,23,18,.07)}
+.map-panel .pnav{border-top:0}
+.map-panel .pnav button{border:0;background:rgba(26,23,18,.055)}
+.pclose{border:0}
+.idx-linkrows{border-top:0;margin-top:34px}
+.idx-linkrows a{border-bottom:0;padding:14px 10px;border-radius:10px}
+.idx-contents{border-top:0}
+.idx-contents a{border-bottom:0;padding:14px 10px;border-radius:10px}
+.idx-stats{border-bottom:0}
+.idx-stat+.idx-stat{border-left:0}
+.plate-fig,.idx-colophon{border:0}
+.idx-colophon dl>div{border-top:0;padding:13px 2px}
+.idx-skillcol+.idx-skillcol{border-left:0}
+.idx-tags span{border:0;background:rgba(26,23,18,.06)}
+.idx-entry.plate .idx-tags span{background:rgba(255,255,255,.16)}
+footer{border-top:0}
+@media (max-width:760px){
+  .hero-stats{border-bottom:0}
+  .hero-stats div+div{border-left:0}
+  .idx-stat:nth-child(n+3){border-top:0}
+  .idx-skillcol+.idx-skillcol{border-top:0}
+}
+
+/* Tip 5: leading + spacing breathe */
+.map-panel .pb{line-height:1.74;margin-top:20px}
+.map-panel .pb li{margin-bottom:14px}
+.map-panel .pauthors{line-height:1.7;margin-top:14px}
+.map-panel .ptags{margin-top:20px;gap:9px}
+.map-panel .ptags span{padding:7px 13px}
+.hero-roleblock .thesis{line-height:1.62;margin-top:12px}
+.hero-roleblock .legend{margin-top:18px}
+.hero-stats div{padding:14px 14px 10px}
+.hero-stats small{margin-top:6px;line-height:1.55}
+.idx-entry{padding:38px 14px}
+.idx-main p{line-height:1.72;margin-top:14px}
+.idx-authors{line-height:1.7}
+.idx-tags{margin-top:20px;gap:9px}
+.idx-tags span{padding:7px 13px}
+.idx-stat{padding:24px 20px 20px}
+.idx-zone{padding-top:88px}
+
+/* Tip 4: CTA hierarchy — Resume xl green, the rest step down;
+   row aligns on the primary's centre. */
+.hero-links{align-items:center;gap:12px}
+.idx-close-links{align-items:center;gap:12px}
+
+/* Tip 10: cursor parallax layers (vars eased in MapPage; mouse
+   only, zeroed while dragging/panel open/reduced-motion). Globe
+   layer drifts back, name/corners/links come forward. */
+.globe-layer{position:absolute;inset:0;z-index:1;
+  transform:translate(calc(var(--par-x,0)*-7px),calc(var(--par-y,0)*-5px))}
+.globe-name{transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px))}
+.hero-roleblock{transform:translate(calc(var(--par-x,0)*15px),calc(var(--par-y,0)*10px))}
+.hero-stats{transform:translate(calc(var(--par-x,0)*13px),calc(var(--par-y,0)*9px))}
+.hero-links{transform:translate(calc(-50% + var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
+@media (max-width:760px){
+  .hero-links{transform:translate(calc(var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
+}
+@media (max-height:520px){
+  .hero-links{transform:translate(calc(var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
+}
+
+/* Tip 9: staggered load-in, stall on the headline. Globe settles,
+   name arcs in and holds the eye, then corners/links/chrome rise.
+   Backwards fill only — no-JS and post-animation states are the
+   plain page; reduced-motion gets everything at once. */
+@keyframes unslop-globe{from{opacity:0}to{opacity:1}}
+@keyframes unslop-name{
+  0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-47% + var(--par-y,0)*8px)) scale(.985)}
+  55%{opacity:1}
+  100%{opacity:1;transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px)) scale(1)}}
+@keyframes unslop-rise{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+@keyframes unslop-fade{from{opacity:0}to{opacity:1}}
+.globe-layer{animation:unslop-globe 1s ease-out backwards}
+.globe-name{animation:unslop-name 1.25s cubic-bezier(.2,.8,.2,1) .3s backwards}
+.hero-roleblock{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.05s backwards}
+.hero-stats{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.18s backwards}
+.hero-links{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.32s backwards}
+.map-nav{animation:unslop-fade .7s ease-out 1.45s backwards}
+.map-rail,.map-coords,.map-dock{animation:unslop-fade .7s ease-out 1.58s backwards}
+@media (prefers-reduced-motion: reduce){
+  .globe-layer,.globe-name,.hero-roleblock,.hero-stats,.hero-links,
+  .map-nav,.map-rail,.map-coords,.map-dock{animation:none}
 }
