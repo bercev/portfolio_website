@@ -1,0 +1,47 @@
+# Regression checks — every correction becomes a check
+
+Method (Lauren Tan / poteto, "All Code Is Slop (Except Mine)", pstack
+`/correct`): a correction is not fixed by prose. It becomes a
+**deterministic check** at the strongest layer that fits — architecture
+first, then types, then a lint rule whose error message names the fix,
+then a test, docs last (this file). CI runs the checks so they fire
+without asking the agent. A mistake class counts once it has happened
+twice; each check below was mutation-proven: the original mistake was
+reintroduced and the check went red with its fix-naming message.
+
+**Standing rule:** every future correction that happens twice becomes a
+check here *before* the fix ships. Add the row, prove it fails on the
+mistake, then fix.
+
+Run locally: `npm run check:regressions` (~2s). CI job:
+"Regression checks (past mistakes)" in `.github/workflows/ci.yml`.
+
+| # | Mistake (when) | Layer | Check |
+|---|---|---|---|
+| 1 | Banned palette colors returning to /experimental — purple, pink, blueish bg, tangerine/lime, dark bg, red, cyan, gold each rejected (2026-12-12/13) | test (hue/chroma scan) | `tests/regressions/palette.test.ts` — saturated colors must be green-band; `--bg` must stay light |
+| 2 | Pitch copy ("open to roles", proof framing, 2026-12-05), slop narration ("scroll to begin journey", 2026-12-06), hint text | test (phrase scan) | `tests/regressions/copy.test.ts` |
+| 3 | Dead/placeholder links; fabricated Google Scholar; CV PDF served; resume phone placeholder "fixed" | test (data + source + PDF scan) | `tests/regressions/links-content.test.ts` |
+| 4 | `overflow-x:hidden` breaking `position:sticky` (repeatedly) | test (CSS scan) | `tests/regressions/structure.test.ts` — hidden only as pre-clip fallback |
+| 5 | Vendored `components/liquid-glass` edited locally (copy-verbatim) | structure (hash manifest) | `tests/regressions/manifest.test.ts` + `manifest.json` |
+| 6 | Terminal changed after freeze (2026-10-31) | structure (hash manifest) | same; tree only exists on muse branch, absent tree = nothing to freeze |
+| 7 | `vercel.json` deploy config drift (paused) | test (byte compare) | `structure.test.ts` — absent or byte-identical |
+| 8 | CV facts corrupted by copy edits (1.09M/182K, author lists 9/8, current role) | types+data test | `links-content.test.ts` imports `data.ts` directly |
+| 9 | Visuals polished while conversion links dead + no mobile nav (2026-12-05) | test (presence) | `links-content.test.ts` — links, menu, static Index, reduced motion |
+| 10 | React classList-toggle state wiped on re-render | **lint** + test backup | `eslint.config.mjs` `no-restricted-syntax` scoped to `app/experimental/**`; `structure.test.ts` |
+| 11 | GlassBadge (fixed-width marquee) misused as tag | **lint** + test backup | `no-restricted-imports` on glass-badge; `structure.test.ts` |
+| 12 | /experimental work leaking into root homepage | architecture (import isolation) | `structure.test.ts` — no imports from root sections/terminal. A root hash-manifest was rejected: root legitimately changes on the muse branch, so it would false-positive constantly; isolation is the deterministic part |
+
+## Updating frozen code (deliberate only)
+
+Vendored glass and the terminal change only with explicit owner
+approval. With approval: make the change, run
+`node tests/regressions/update-manifest.mjs`, commit manifest + change
+together. Without approval, CI red is the correct outcome — revert.
+
+## Not deterministically checkable (honest list)
+
+- "Too basic / sloppy" design quality, palette taste beyond the bans,
+  motion feel — judged by eye with screenshots/video, not CI.
+- Helper-text tone beyond known phrases — the phrase list catches the
+  observed forms; new forms get added when they happen twice.
+- Real-device frame cost — unmeasured; no CI proxy worth trusting yet.
