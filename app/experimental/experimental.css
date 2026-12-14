@@ -1,0 +1,868 @@
+/* Globe + Index /experimental (globe direction 2026-12-13: "make the
+   map so it's like a globe and you can turn it with your mouse... at
+   different points in the globe it's just like my history... I don't
+   like the red color, and make the white background a better white or
+   have some texture in the background"). The globe is the interactive
+   layer; the Index below it is the editorial, accessible reading of
+   the same content. One language: textured warm white, ink structure,
+   deep-green loud, hairlines, mono numbering, dither/ASCII figures,
+   Liquid Glass on real surfaces (nav, panel, buttons). */
+
+:root{
+  color-scheme: light;
+  /* Palette "Textured white" (2026-12-13, reel rule: 2 soft + 1 loud.
+     Red is out by his order; the ground is a brighter, cleaner warm
+     white than the paper build, with visible grain + dot texture so
+     it never reads as flat stark white. Purple, pink, blueish
+     backgrounds, gold and cyan remain out.)
+     Soft 1: textured warm white ground. Soft 2: ink / warm-grey
+     structure. Loud 1: deep green #0b7a43 — surname, featured plate,
+     primary CTAs, NOW badge, selected point, model pulses ONLY. */
+  --ink:#1a1712;            /* ink — text, human voice */
+  --body:#38302a; --muted:#716552; --dim:#94876f;
+  --line:rgba(26,23,18,.16); --line2:rgba(26,23,18,.36);
+  --structure:#8a7a5f;      /* soft primary: structure, hairlines, figures */
+  --structure-deep:#5f5138; /* deepened structure: fills, large-scale structure */
+  --accent:#63553c;         /* structure at small-text contrast on white */
+  --loud:#0b7a43;           /* deep green — the one loud color */
+  --loud-deep:#075e33;
+  --loud-ink:#ffffff;       /* text on loud fills */
+  --bg:#f6f2e7; --bg2:#fdfaf2;
+  --card:rgba(255,255,252,.94); --card-hi:#fffffc;
+  --sans:var(--font-grotesk),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+/* background on html too, so overscroll matches the ground. */
+html{scroll-behavior:smooth;scrollbar-color:#b8ab90 var(--bg);background:var(--bg)}
+html:has(:focus-visible){scroll-behavior:auto}
+body{font-family:var(--sans);background:var(--bg);color:var(--body);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
+a:not([data-glass-host]){color:var(--accent);text-decoration:none}
+::selection{background:rgba(11,122,67,.9);color:var(--loud-ink)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--loud);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+a.skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--loud);color:var(--loud-ink);font-weight:700;padding:10px 18px;border-radius:10px;transition:top .2s}
+.skip:focus{top:12px}
+
+/* Glass CSS fallback is always the textured white on this page: the
+   library's fallback follows the visitor's OS theme, so a dark-mode
+   visitor (or no WebGL2 / no JS) would get dark surfaces with pale
+   text until the engine booted. */
+[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){
+  background-color:rgb(253 250 242/94%);
+  border-color:rgba(26,23,18,.14);
+  color:var(--body);
+}
+a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
+button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
+[data-glass-host]{--glass-tint:#fdfaf2}
+
+/* Paper grain: fine fractal noise tiled over the dot grid — the
+   texture he asked for. Kept at low alpha so text stays crisp. */
+:root{
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+}
+
+/* ================= GLOBE ================= */
+.mapsec{user-select:none;-webkit-user-select:none;position:relative;height:100vh;height:100dvh;overflow:hidden;background:
+  var(--grain),
+  radial-gradient(circle,rgba(26,23,18,.055) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  radial-gradient(1100px 720px at 68% 52%,rgba(255,255,252,.85),transparent 62%),
+  radial-gradient(760px 540px at 8% 6%,rgba(138,122,95,.13),transparent 60%),
+  radial-gradient(820px 620px at 94% 96%,rgba(11,122,67,.06),transparent 60%),
+  linear-gradient(180deg,var(--bg2),var(--bg) 58%);
+  background-blend-mode:multiply,normal,normal,normal,normal,normal}
+.map-view{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none;z-index:1}
+.map-view.dragging{cursor:grabbing}
+.globe-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.map-vignette{position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:radial-gradient(120% 92% at 55% 46%,transparent 60%,rgba(95,81,56,.15))}
+
+/* hero text column, left of the globe; pointer-events pass through
+   to the drag surface except on the link pills */
+.globe-hero{position:absolute;left:5.5vw;top:50%;transform:translateY(-53%);width:min(500px,37vw);
+  z-index:6;pointer-events:none}
+.globe-hero .kick{font-family:var(--mono);font-size:13px;letter-spacing:.34em;color:var(--accent);text-transform:uppercase}
+.globe-hero h1{font-size:clamp(58px,6.2vw,96px);line-height:.92;font-weight:800;letter-spacing:-.015em;margin-top:14px;
+  background:linear-gradient(180deg,#2a241b 30%,#1a1712 78%,#40382b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.globe-hero h1 .cy{background:none;color:var(--loud)}
+.globe-hero .role{margin-top:16px;font-size:clamp(20px,1.9vw,27px);font-weight:600;color:var(--body)}
+.globe-hero .role b{color:var(--ink);font-weight:600;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--structure);text-decoration-thickness:3px;text-underline-offset:6px}
+.globe-hero .thesis{margin-top:12px;max-width:440px;font-size:16.5px;line-height:1.5;color:var(--body);text-wrap:balance}
+.globe-hero .legend{margin-top:16px;display:flex;gap:30px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.globe-hero .legend span{display:inline-flex;align-items:center;gap:9px}
+.globe-hero .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.globe-hero .legend .h i{background:var(--ink);box-shadow:0 0 0 3px rgba(26,23,18,.12)}
+.globe-hero .legend .m i{background:var(--loud);box-shadow:0 0 0 3px rgba(11,122,67,.16)}
+.hero-stats{margin-top:22px;display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.hero-stats div{padding:12px 14px;flex:1}
+.hero-stats div+div{border-left:1px solid var(--line)}
+.hero-stats b{display:block;font-size:29px;font-weight:800;color:var(--ink);line-height:1.1}
+.hero-stats small{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);text-transform:uppercase;line-height:1.45;display:block;margin-top:4px}
+.hero-links{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:auto}
+.hero-links a{font-size:15px;padding:11px 24px}
+
+/* node labels: glass-slab pills projected from the sphere. JS sets
+   transform/opacity per frame; CSS owns the face. */
+.globe-node{position:absolute;left:0;top:0;z-index:10;display:inline-flex;align-items:center;gap:8px;
+  white-space:nowrap;cursor:pointer;font-family:var(--sans);color:var(--ink);
+  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,255,252,.93) 40%,rgba(253,250,242,.95));
+  border:1px solid var(--line2);border-radius:999px;padding:7px 14px 7px 9px;
+  box-shadow:0 10px 26px rgba(95,81,56,.20),0 2px 6px rgba(95,81,56,.12),inset 0 1px 0 rgba(255,255,255,.95);
+  opacity:0;will-change:transform,opacity;transition:border-color .2s,box-shadow .2s,filter .3s}
+.globe-node:hover,.globe-node:focus-visible{border-color:rgba(26,23,18,.7);
+  box-shadow:0 14px 34px rgba(95,81,56,.28),0 0 0 1px rgba(26,23,18,.16),inset 0 1px 0 rgba(255,255,255,.95)}
+.globe-node.sel{border-color:var(--loud);
+  box-shadow:0 14px 34px rgba(95,81,56,.28),0 0 0 1.5px rgba(11,122,67,.55),0 0 34px rgba(11,122,67,.18)}
+.globe-node .gn-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
+  background:rgba(26,23,18,.06);border:1px solid rgba(26,23,18,.24);border-radius:999px;padding:2px 7px}
+.globe-node .gn-title{font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1}
+.globe-node.tier1 .gn-title{font-size:17.5px}
+.globe-node .gn-meta{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.globe-node .gn-now{font-family:var(--mono);font-size:10px;letter-spacing:.14em;font-weight:700;
+  color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:3px 8px}
+.globe-node.plate{background:linear-gradient(160deg,#0e8f4f,#0b7a43 55%,#075e33);border-color:rgba(7,94,51,.9);color:#fff;
+  box-shadow:0 12px 30px rgba(7,94,51,.34),0 2px 6px rgba(95,81,56,.18),inset 0 1px 0 rgba(255,255,255,.4)}
+.globe-node.plate .gn-idx{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.45)}
+.globe-node.plate .gn-meta{color:rgba(255,255,255,.85)}
+.globe-node.plate.sel{border-color:var(--ink)}
+/* dim toward the ground, not toward black */
+.globe-node.dim{filter:saturate(.35)}
+.globe-node.dim-soft{filter:saturate(.6)}
+
+
+/* chrome: nav / rail / coords / dock / minimap */
+.map-nav{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));z-index:20}
+.map-nav .navshell{border-radius:18px}
+.map-nav nav{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 10px 0 22px}
+.map-nav .brand{font-family:var(--sans);font-weight:800;color:var(--ink);font-size:16.5px;background:none;border:0;cursor:pointer;padding-block:9px;white-space:nowrap}
+.map-nav .brand-map{color:var(--accent);font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.14em}
+.map-nav .links{display:flex;gap:24px;align-items:center}
+.map-nav .links button,.map-nav .links a.nav-index{
+  font-family:var(--sans);background:none;border:0;cursor:pointer;
+  color:var(--body);font-size:15px;padding-block:10px;transition:color .18s ease;white-space:nowrap}
+.map-nav .links button:hover,.map-nav .links a.nav-index:hover{color:var(--ink)}
+.map-nav .links button.active{color:var(--ink);text-shadow:.35px 0 0 currentColor,-.35px 0 0 currentColor}
+.map-nav .lnum{font-family:var(--mono);font-size:11.5px;color:var(--accent)}
+.map-nav .links a.nav-resume{color:var(--ink)}
+.menu-btn{display:none;min-width:44px;min-height:44px;font-size:18px;cursor:pointer;align-items:center;justify-content:center}
+.m-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;border-radius:16px;padding:10px;display:flex;flex-direction:column}
+.m-menu a,.m-menu button{color:var(--body);font-size:16.5px;font-weight:600;padding:12px 14px;border-radius:10px;background:none;border:0;text-align:left;cursor:pointer;font-family:var(--sans)}
+.m-menu a:hover,.m-menu button:hover{color:var(--ink);background:rgba(26,23,18,.06)}
+.m-menu .lnum{font-family:var(--mono);font-size:11.5px;color:var(--accent);margin-right:6px}
+@media (min-width:921px){.m-menu{display:none}}
+
+/* Chrome faces near-opaque, same lesson as the glass buttons: at
+   .6-.78 alpha node text ghosted through the rail (Say hello's email
+   readable under the phone rail). Blur stays for the edge, the
+   paper face stops text. */
+.map-rail{position:absolute;left:22px;top:50%;transform:translateY(-50%);z-index:20;
+  display:flex;flex-direction:column;gap:4px;transition:opacity .3s ease,visibility 0s;
+  background:rgba(253,250,242,.94);border:1px solid var(--line2);border-radius:16px;padding:10px;box-shadow:0 14px 36px rgba(95,81,56,.18);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.map-rail button,.map-rail a.rail-index{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 14px;border-radius:10px;
+  font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  background:none;border:0;cursor:pointer;transition:.2s;white-space:nowrap}
+.map-rail i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--dim);flex:none;transition:.2s}
+.map-rail .rnum{color:var(--dim);font-size:11.5px}
+.map-rail button:hover,.map-rail a.rail-index:hover{color:var(--ink);background:rgba(26,23,18,.06)}
+.map-rail button.on{color:var(--ink);background:rgba(26,23,18,.09)}
+.map-rail button.on i{background:var(--ink);border-color:var(--ink)}
+.map-rail button.on .rnum{color:var(--accent)}
+.map-rail small{margin-left:auto;color:var(--dim);font-size:11px;padding-left:14px}
+
+.map-coords{position:absolute;left:24px;bottom:22px;z-index:20;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim);
+  background:rgba(253,250,242,.94);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;backdrop-filter:blur(8px)}
+.map-coords b{color:var(--ink);font-weight:500}
+
+.map-dock{position:absolute;right:22px;bottom:22px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  transition:opacity .3s ease,visibility 0s}
+.minimap{position:absolute;left:22px;bottom:72px;z-index:20;width:184px;height:128px;border:1px solid var(--line2);border-radius:14px;overflow:hidden;padding:0;cursor:pointer;
+  background:rgba(253,250,242,.95);backdrop-filter:blur(8px);transition:opacity .3s;box-shadow:0 14px 36px rgba(95,81,56,.18)}
+.minimap svg{width:100%;height:100%;display:block}
+.mapsec.panel-open .minimap{opacity:0;pointer-events:none}
+/* Short desktop windows: the centred rail (~340px) and the minimap
+   collide below ~764px tall — at 1280x600 the minimap covered the
+   rail's Index row. The minimap yields, as it does on tablet/phone. */
+@media (max-height:760px){.minimap{display:none}}
+/* Where the rail is a bottom row (tablet/phone/landscape), it and the
+   zoom dock yield to the open panel like the minimap does — the sheet
+   takes their space instead of squeezing the entry into inner scroll
+   with its links buried below the fold. */
+@media (max-width:920px),(max-height:500px){
+  .mapsec.panel-open .map-rail,.mapsec.panel-open .map-dock{
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .3s ease,visibility 0s .3s}
+  /* row rail: fade the edge that still has items past it — the hidden
+     scrollbar gave no hint the row scrolls (970px of items, 364px shown) */
+  .map-rail.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 42px),transparent);
+    mask-image:linear-gradient(90deg,#000 calc(100% - 42px),transparent)}
+  .map-rail.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 42px);
+    mask-image:linear-gradient(90deg,transparent,#000 42px)}
+  .map-rail.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 42px,#000 calc(100% - 42px),transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 42px,#000 calc(100% - 42px),transparent)}
+}
+.zoomctl{display:flex;gap:6px}
+.zoomctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);cursor:pointer;
+  background:rgba(253,250,242,.94);backdrop-filter:blur(8px);font-family:var(--mono);font-size:19px;color:var(--body);transition:.2s;box-shadow:0 8px 22px rgba(95,81,56,.16)}
+.zoomctl button:hover{border-color:var(--ink);color:var(--ink)}
+.zoomctl button.wide{width:auto;padding:0 16px;font-size:12px;letter-spacing:.14em}
+
+/* detail panel — Liquid Glass, near-opaque face (stacked-panel lesson) */
+.map-panel{position:absolute;z-index:30;top:82px;right:22px;width:min(410px,calc(100vw - 44px));
+  opacity:0;transform:translateX(26px);pointer-events:none;
+  transition:opacity .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1)}
+.map-panel.open{opacity:1;transform:none;pointer-events:auto}
+.map-panel .panel-card[class]{background-color:rgba(255,255,252,.97) !important;box-shadow:0 24px 60px rgba(95,81,56,.28)}
+.panel-card{border-radius:22px;padding:30px 30px 24px;max-height:calc(100dvh - 112px);overflow:auto}
+/* Kicker sized for the longest line, not the average: at 12px/.1em
+   6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 10.5px/.05em
+   fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */
+.map-panel .pk{padding-right:36px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-panel .pk b{color:var(--ink)}
+.map-panel h2{font-size:35px;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
+.map-panel .pauthors{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.6}
+.map-panel .pauthors b{color:var(--ink)}
+.map-panel .pb{margin-top:16px;font-size:16px;line-height:1.62;color:var(--body);list-style:none}
+/* hanging dash markers: list-style:none killed the ::marker, leaving the
+   body indented 18px with nothing in the gutter — a ragged left edge
+   against the title, authors and tags. The dash sits in that gutter. */
+.map-panel .pb li{position:relative;margin:0 0 10px 20px}
+.map-panel .pb li::before{content:"";position:absolute;left:-20px;top:.72em;width:11px;height:2px;
+  background:var(--structure);border-radius:1px}
+.map-panel .pb b{color:var(--ink)}
+.map-panel .ptags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.map-panel .ptags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);
+  border-radius:999px;padding:6px 12px;background:rgba(26,23,18,.045)}
+.map-panel .plinks{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
+/* The footer (meta + prev/next) sticks to the card's bottom edge:
+   long entries overflow the card on phone (and short desktop windows)
+   and the nav row sat below the fold with no scroll cue — the rounded
+   corner read as "finished". Sticky keeps the walk visible and the
+   links peeking above it cue the scroll. Negative margins bleed the
+   face over the card padding so text doesn't show beside the row;
+   bg matches the panel face. */
+.map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px -24px;
+  padding:14px 30px 24px;border-top:1px solid var(--line);background:rgba(255,255,252,.97)}
+.map-panel .pmeta{display:flex;align-items:center;justify-content:space-between;gap:14px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.map-panel .pdots{display:inline-flex;align-items:center;gap:5px}
+.map-panel .pdots i{width:5px;height:5px;border-radius:50%;background:rgba(26,23,18,.22)}
+.map-panel .pdots i.gap{margin-left:7px}
+.map-panel .pdots i.on{width:8px;height:8px;background:var(--loud)}
+.map-panel .pnav{margin-top:14px;display:flex;justify-content:space-between;gap:6px}
+/* Prev/next sized to content, not capped at half each: the 48% cap
+   ellipsized most titles by a character or two ("02.1 Orchestrade…")
+   while the other side sat half-empty. At 11px the longest pair
+   (UCSC Researcher + Course Assistant) fits the panel whole;
+   min-width:0 keeps ellipsis as the guard if it ever doesn't. */
+.map-panel .pnav button{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--muted);cursor:pointer;
+  padding:9px 9px;border:1px solid var(--line);border-radius:999px;background:none;transition:.2s;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-panel .pnav button:hover{color:var(--ink);border-color:var(--ink)}
+.pclose{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;cursor:pointer;z-index:2;
+  border:1px solid var(--line2);color:var(--muted);font-size:16px;transition:.2s;background:rgba(253,250,242,.75)}
+.pclose:hover{color:var(--ink);border-color:var(--ink)}
+
+
+/* ================= INDEX ================= */
+/* The Index carries the map's dot field at reading strength — same
+   44px grid as the canvas, ink alpha halved so prose sits on it
+   quietly — plus the map's centre glow spilling over the seam, so
+   scrolling down stays on the same sheet of paper. */
+#index{position:relative;z-index:1;border-top:1px solid var(--line2);scroll-margin-top:0;
+  background:
+    var(--grain),
+    radial-gradient(1100px 520px at 50% 0,rgba(255,255,252,.8),transparent 65%) no-repeat,
+    radial-gradient(circle,rgba(26,23,18,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
+    var(--bg);
+  background-blend-mode:multiply,normal,normal,normal}
+.idx-wrap{max-width:1180px;margin:0 auto;padding:0 28px 40px}
+.idx-cover{display:grid;grid-template-columns:1fr 384px;gap:52px;padding-top:34px;align-items:start}
+/* grid items default to min-content width: the ASCII figure's unbreakable
+   pre forced the single phone column to 390px inside a 354px track,
+   pushing the whole cover 18px off the right edge */
+.idx-cover>*{min-width:0}
+.idx-meta-row{display:flex;justify-content:space-between;gap:16px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line2)}
+.idx-meta-row b{color:var(--accent);font-weight:500}
+.idx-name{font-size:clamp(64px,9vw,124px);line-height:.92;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin-top:26px}
+/* surname carries the loud colour as an outline — the map's solid
+   green ERCEVIK, drawn instead of filled; the cover was the one
+   screen with no loud colour on it at all */
+.idx-name span{color:transparent;-webkit-text-stroke:2px var(--loud)}
+.idx-role{font-size:clamp(22px,3vw,30px);font-weight:700;color:var(--ink);margin-top:20px;letter-spacing:-.01em}
+.idx-role b{color:var(--ink);white-space:nowrap;text-decoration:underline;text-decoration-color:var(--structure);text-decoration-thickness:3px;text-underline-offset:5px}
+.idx-about{margin-top:16px;max-width:640px;font-size:17px;color:var(--body)}
+.idx-about em{color:var(--ink);font-style:normal;font-weight:600}
+.idx-linkrows{margin-top:26px;border-top:1px solid var(--line)}
+.idx-linkrows a{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:baseline;
+  padding:11px 10px;border-bottom:1px solid var(--line);color:var(--muted);transition:background .2s,color .2s}
+.idx-linkrows a span{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.idx-linkrows a b{color:var(--ink);font-size:16.5px;font-weight:600}
+.idx-linkrows a i{font-style:normal;color:var(--accent)}
+.idx-linkrows a:hover{background:rgba(26,23,18,.05)}
+/* Fig. 00 plate: printer's crop marks at the corners (green top-left,
+   ink elsewhere) so the ASCII portrait reads as a printed plate */
+.plate-fig{border:1px solid var(--line2);background-color:var(--bg2);padding:16px 16px 13px;margin:0;box-shadow:0 14px 36px rgba(95,81,56,.14);
+  background-image:
+    linear-gradient(var(--accent),var(--accent)),linear-gradient(var(--accent),var(--accent)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55));
+  background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px;
+  background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px);
+  background-repeat:no-repeat}
+.fig-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
+.fig-head b{color:var(--accent);font-weight:500}
+pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:0;white-space:pre;color:var(--body);overflow:hidden}
+pre.ascii .a0{color:rgba(26,23,18,.28)}
+pre.ascii .a1{color:rgba(26,23,18,.58)}
+pre.ascii .a2{color:#14261b;font-weight:700}
+.plate-fig figcaption,.idx-fig figcaption{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px;line-height:1.6}
+.idx-contents{margin-top:26px;border-top:1px solid var(--line2);padding-top:14px}
+.idx-contents a{display:grid;grid-template-columns:38px 1fr auto 16px;gap:12px;align-items:baseline;
+  padding:12px 10px;border-bottom:1px solid var(--line);color:var(--muted);transition:background .2s,color .2s}
+.idx-contents a:hover{background:rgba(26,23,18,.05);color:var(--ink)}
+.idx-contents .cnum{font-family:var(--mono);font-size:11.5px;color:var(--accent)}
+.idx-contents b{color:var(--ink);font-size:16.5px;font-weight:600;letter-spacing:-.01em}
+.idx-contents small{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.idx-contents i{font-style:normal;color:var(--accent);text-align:right}
+.idx-stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:48px}
+.idx-stat{padding:18px 20px 16px}
+.idx-stat+.idx-stat{border-left:1px solid var(--line)}
+.idx-stat b{display:block;font-size:40px;font-weight:800;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums}
+.idx-stat span{font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;line-height:1.55;display:block;margin-top:6px}
+.idx-zone{padding-top:72px;scroll-margin-top:8px}
+.idx-shead{display:flex;align-items:baseline;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:14px}
+.idx-snum{font-family:var(--mono);font-size:14px;color:var(--accent)}
+.idx-shead h2{font-size:clamp(38px,5.4vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--ink);text-transform:uppercase}
+.idx-smeta{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:right}
+.idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+/* right inset, not flush: at 2px the entry's overflow:hidden sheared
+   the last digit's outline flat against the container edge.
+   Prose caps at 692px, leaving a real gutter before the ghost
+   numeral starts (~766px into the entry): full-width lines used to
+   run straight through the first digit's outline. With the gutter
+   the mask only softens the numeral's left edge, and the outline
+   can carry a touch more weight as a deliberate right column. */
+.idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:158px;font-weight:800;
+  letter-spacing:-.045em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(26,23,18,.19);
+  pointer-events:none;font-variant-numeric:tabular-nums;user-select:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);
+          mask-image:linear-gradient(90deg,transparent,#000 18%)}
+.idx-entry.plate .idx-ghost{-webkit-text-stroke-color:rgba(255,255,255,.27)}
+.idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
+.idx-num,.idx-main{position:relative;z-index:1}
+.idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
+.idx-num{font-family:var(--mono);font-size:13px;color:var(--dim);padding-top:8px}
+.idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
+.idx-entry h3 a{color:var(--ink)}
+.idx-entry h3 a:hover{color:var(--accent)}
+.now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+  color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:4px 11px;font-weight:700}
+.idx-when{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:8px}
+.idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:692px}
+.idx-authors b{color:var(--ink)}
+.idx-main p{margin-top:12px;max-width:692px;font-size:16.5px}
+.idx-main p b{color:var(--ink)}
+.idx-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.idx-tags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;background:rgba(255,255,252,.6)}
+.idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.idx-fig{margin-top:20px}
+.idx-fig pre{font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto}
+/* loud plate entry */
+.idx-entry.plate{background:linear-gradient(160deg,#0e8f4f,#075e33 78%);color:rgba(255,255,255,.92);margin:0 -14px;padding-left:28px;padding-right:28px;border-bottom:0}
+.idx-entry.plate .idx-num{color:rgba(255,255,255,.75)}
+.idx-entry.plate h3,.idx-entry.plate h3 a{color:#ffffff}
+.idx-entry.plate .idx-when{color:rgba(255,255,255,.8)}
+.idx-entry.plate .idx-authors{color:rgba(255,255,255,.88)}
+.idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
+.idx-entry.plate .idx-tags span{color:#ffffff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.12)}
+.idx-entry.plate .idx-fig figcaption{color:rgba(255,255,255,.8)}
+.idx-skills{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-bottom:1px solid var(--line)}
+.idx-entry .idx-skills{border-bottom:0;margin-top:22px}
+.idx-skillcol{padding:26px 22px}
+.idx-entry .idx-skillcol{padding-top:6px;padding-bottom:6px}
+.idx-entry .idx-skillcol:first-child{padding-left:0}
+.idx-skillcol+.idx-skillcol{border-left:1px solid var(--line)}
+.idx-skillcol h3{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.idx-skillcol ul{list-style:none}
+.idx-skillcol li{font-size:18px;font-weight:600;color:var(--ink);padding:4px 0;letter-spacing:-.01em}
+.idx-close{padding:96px 0 30px;display:grid;grid-template-columns:1fr 384px;gap:52px;align-items:start}
+.idx-close>*{min-width:0}
+.idx-colophon{border:1px solid var(--line2);background:var(--bg2);padding:16px 16px 6px;margin-top:14px;box-shadow:0 14px 36px rgba(95,81,56,.14)}
+.idx-colophon dl{margin:0}
+.idx-colophon dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+  padding:11px 2px;border-top:1px solid var(--line)}
+.idx-colophon dt{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.idx-colophon dd{margin:0;font-size:16.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+/* colophon as the closing plate: same printer's crop marks as Fig. 00
+   (green bottom-right, bookending the portrait's green top-left) over a
+   faint dot field, rows joined by contents-style leader dots — the flat
+   white card read stark against the textured ground */
+.idx-colophon{position:relative;
+  background-image:
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(var(--loud),var(--loud)),linear-gradient(var(--loud),var(--loud)),
+    radial-gradient(rgba(26,23,18,.13) 1px,transparent 1.4px);
+  background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,15px 15px;
+  background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),7px 7px;
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,repeat}
+.idx-colophon dt{flex:1;display:flex;align-items:baseline;gap:12px}
+.idx-colophon dt::after{content:"";flex:1;border-bottom:1px dotted rgba(26,23,18,.38);transform:translateY(-3px)}
+.idx-close-name{font-size:clamp(56px,11vw,150px);font-weight:800;letter-spacing:-.035em;line-height:.98;color:var(--ink);white-space:nowrap}
+.idx-close-name .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--loud);margin-left:.06em}
+.idx-close p{margin-top:20px;max-width:560px;font-size:17.5px}
+.idx-close-links{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
+.idx-close-links a{color:var(--ink)}
+.sig{font-size:19px;font-weight:600;color:var(--ink);margin-top:38px;letter-spacing:-.01em}
+footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);font-size:14px;
+  display:flex;justify-content:space-between;align-items:center;gap:16px;max-width:1180px;margin:0 auto;width:100%}
+
+/* ================= responsive ================= */
+@media (max-width:1100px){
+  .map-nav .links{gap:16px}
+  .map-nav .links button{font-size:14px}
+}
+@media (max-width:920px){
+  .idx-ghost{display:none} /* prose runs full width here; ghost would sit under text */
+  .map-nav .links button,.map-nav .links a.nav-index{display:none}
+  .menu-btn{display:inline-flex}
+  .map-rail{left:12px;right:12px;top:auto;bottom:86px;transform:none;flex-direction:row;overflow-x:auto;
+    padding:7px;scrollbar-width:none}
+  .map-rail::-webkit-scrollbar{display:none}
+  .map-rail button,.map-rail a.rail-index{padding:9px 13px;font-size:12px}
+  .map-rail small{display:none}
+  .minimap{display:none}
+  .idx-cover{grid-template-columns:1fr;gap:36px}
+  .idx-cover-side{max-width:420px}
+  .idx-close{grid-template-columns:1fr;gap:40px}
+  .idx-colophon{max-width:420px;margin-top:0}
+}
+@media (max-width:760px){
+  /* meta row: middle label duplicates the role line below; dropping it
+     keeps "06 Index" and the years on one line instead of three ragged wraps */
+  .idx-meta-row span{white-space:nowrap}
+  .idx-meta-row span:nth-child(2){display:none}
+  /* link rows: label over value — side-by-side, the email's unbreakable
+     width pushed the arrow off the right edge at 390 and 360 */
+  .idx-linkrows a{grid-template-columns:1fr auto;row-gap:3px;padding:13px 10px}
+  .idx-linkrows a span{grid-column:1/-1}
+  .idx-linkrows a b{overflow-wrap:anywhere}
+  .map-hero{width:500px}
+  .map-hero .kick{font-size:22px}
+  .map-hero h1{font-size:96px;margin-top:12px}
+  .map-hero .role{font-size:32px;margin-top:14px}
+  .map-hero .thesis{font-size:23px}
+  .map-hero .legend{font-size:22px;gap:32px;margin-top:16px}
+  .hero-stats{flex-wrap:wrap;margin:18px 0 0}
+  .hero-stats div{flex:1 1 42%;padding:13px 10px}
+  .hero-stats div+div{border-left:0}
+  .hero-stats div:nth-child(even){border-left:1px solid var(--line)}
+  .hero-stats div:nth-child(n+3){border-top:1px solid var(--line)}
+  .hero-links{gap:14px;margin-top:20px}
+  .hero-links a{flex:1 1 40%;text-align:center;font-size:24px;padding:16px 20px}
+  .map-rail{left:12px;right:12px;top:auto;bottom:86px;transform:none;flex-direction:row;overflow-x:auto;
+    padding:7px;scrollbar-width:none}
+  .map-rail::-webkit-scrollbar{display:none}
+  .map-rail button,.map-rail a.rail-index{padding:9px 13px;font-size:12px}
+  .map-rail small{display:none}
+  .minimap{display:none}
+  .map-dock{right:14px;bottom:14px}
+  .map-coords{display:none}
+  .map-panel{top:auto;right:12px;left:12px;bottom:14px;width:auto;transform:translateY(24px)}
+  .map-panel.open{transform:none}
+  .panel-card{max-height:calc(100dvh - 158px);padding:24px 22px 20px}
+  .map-panel h2{font-size:29px}
+  /* phone sheet is too narrow for the longest kickers on one line —
+     wrap balanced instead of ellipsizing the date away */
+  .map-panel .pk{white-space:normal;text-wrap:balance}
+  .map-panel .pfoot{margin:18px -22px -20px;padding:12px 22px 20px}
+  .map-panel .pnav button{font-size:10.5px;padding:9px 8px}
+  .idx-wrap{padding:0 18px 30px}
+  .idx-stats{grid-template-columns:repeat(2,1fr)}
+  .idx-stat:nth-child(3){border-left:0}
+  .idx-stat:nth-child(n+3){border-top:1px solid var(--line)}
+  .idx-entry{grid-template-columns:44px 1fr;padding:24px 6px}
+  .idx-entry.plate{margin:0 -6px;padding-left:18px;padding-right:18px}
+  .idx-skills{grid-template-columns:1fr}
+  .idx-skillcol+.idx-skillcol{border-left:0;border-top:1px solid var(--line)}
+  .idx-entry .idx-skillcol{padding-left:0;padding-top:16px;padding-bottom:16px}
+  .idx-entry .idx-skillcol:first-child{padding-top:6px}
+  .idx-close-name{white-space:normal}
+  footer{flex-direction:column;gap:6px;text-align:center}
+  pre.ascii{font-size:min(8px,1.84vw)}
+}
+@media (max-width:400px){
+  .map-nav nav{padding:0 6px 0 16px}
+  .map-nav .brand{font-size:15px}
+  .map-nav .brand-map{display:none}
+}
+@media (max-width:300px){
+  .map-nav .links a.nav-resume{display:none}
+}
+/* landscape phones: keep chrome compact so the map stays usable */
+@media (max-height:500px){
+  .map-rail{top:auto;bottom:14px;transform:none;flex-direction:row;left:12px;right:auto;max-width:calc(100vw - 220px);overflow-x:auto;scrollbar-width:none}
+  .map-rail::-webkit-scrollbar{display:none}
+  .map-rail small{display:none}
+  .minimap,.map-coords{display:none}
+  .map-panel{top:76px;bottom:auto}
+  .panel-card{max-height:calc(100dvh - 96px)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .strand.turns-h,.strand.turns-m{animation:none}
+  .map-world,.map-panel,.node,.strand,.map-rail,.map-dock{transition:none}
+}
+
+/* OS display preferences: more contrast lifts muted text and firms
+   hairlines; reduced transparency gives glass opaque faces and dims
+   the decorative field behind text. */
+@media (prefers-contrast: more){
+  :root{--body:#1a1712;--muted:#4a3f30;--dim:#6b5c48;--line:rgba(26,23,18,.4);--line2:rgba(26,23,18,.62)}
+  a:focus-visible,button:focus-visible{outline-width:3px}
+}
+@media (prefers-reduced-transparency: reduce){
+  [data-glass-host][class],[data-glass-host][data-glass-ready][class]{
+    background-color:#fdfaf2 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  .node,.map-rail,.map-coords,.zoomctl button{background:#fffffc;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .map-bg{opacity:.35}
+  .dither{opacity:.2}
+}
+
+/* Forced colors (Windows High Contrast): canvas/SVG decoration is exempt
+   from forcing and would stay coloured under forced text. Drop it, give
+   surfaces plain Canvas faces. The Index below carries all content. */
+@media (forced-colors: active){
+  [data-glass-host] > canvas,.map-bg,.dither,.strands,.map-vignette,.idx-ghost{display:none !important}
+  [data-glass-host],[data-glass-host][data-glass-ready]{
+    background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;
+    box-shadow:none !important;backdrop-filter:none !important}
+  a[data-glass-host],button[data-glass-host]{border-color:ButtonText !important}
+  .node,.map-rail,.map-coords,.zoomctl button,.minimap{
+    background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
+  .node .nt,.map-hero h1,.map-hero .role,.hero-stats b{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
+  .node.plate{background:Canvas;color:CanvasText}
+  .node.plate .nt,.node.plate .nm,.node.plate .nk{color:CanvasText}
+  .idx-entry.plate{background:Canvas;color:CanvasText}
+  .idx-entry.plate h3,.idx-entry.plate h3 a,.idx-entry.plate .idx-main p b{color:CanvasText}
+  .zone-frame{border:1px solid CanvasText;background:none}
+  .zone-tab{background:Canvas;color:CanvasText;border-color:CanvasText}
+  a:focus-visible,button:focus-visible{outline-color:Highlight}
+}
+
+/* Print: the map is an interactive surface; print the Index, dark on
+   white (browsers drop backgrounds by default). */
+@media print{
+  :root{--ink:#111;--body:#333;--muted:#555;--dim:#666;--accent:#075e33;--bg:#fff;--bg2:#fff;
+    --line:#ccc;--line2:#999;--card:#fff;--card-hi:#fff}
+  body{background:#fff;color:var(--body)}
+  .mapsec,.skip{display:none !important}
+  #index{border-top:0;background:#fff}
+  .idx-name span{color:var(--ink);-webkit-text-stroke:0}
+  .idx-ghost{display:none}
+  .idx-entry.plate{background:#fff;color:var(--body);border:1px solid #999}
+  .idx-entry.plate h3,.idx-entry.plate h3 a{color:var(--ink)}
+  .idx-entry,.idx-stat,.plate-fig,.idx-colophon{break-inside:avoid}
+  [data-glass-host]{background:#fff !important;color:var(--body) !important;border:1px solid #ccc !important;box-shadow:none !important}
+  a{color:var(--accent) !important}
+  footer{color:#555}
+}
+
+/* ---- globe chrome placement: rail bottom-centre (hero owns the
+   left), coords bottom-left, dock bottom-right ---- */
+.map-rail{left:50%;right:auto;top:auto;bottom:20px;transform:translateX(-50%);
+  flex-direction:row;max-width:calc(100vw - 430px);overflow-x:auto;scrollbar-width:none}
+.map-rail button,.map-rail a.rail-index{padding:9px 12px;font-size:12.5px}
+.map-rail::-webkit-scrollbar{display:none}
+.map-coords{left:22px;bottom:20px}
+.mapsec.panel-open .map-coords{opacity:0;pointer-events:none}
+.map-coords{transition:opacity .3s}
+@media (max-width:1100px){
+  .globe-hero{left:4vw;width:min(430px,40vw)}
+  .map-rail{max-width:calc(100vw - 40px)}
+}
+@media (max-width:920px){
+  .globe-hero{left:22px;right:22px;top:86px;transform:none;width:auto}
+  .globe-hero h1{font-size:clamp(44px,9vw,64px)}
+  .globe-hero .thesis{display:none}
+  .globe-hero .legend{display:none}
+  .hero-stats{max-width:520px}
+  .map-rail{left:12px;right:12px;bottom:86px;transform:none;max-width:none}
+  .map-coords{display:none}
+}
+@media (max-width:760px){
+  .globe-hero{top:76px}
+  .globe-hero .kick{font-size:11px}
+  .globe-hero h1{font-size:46px;margin-top:6px}
+  .globe-hero .role{font-size:17.5px;margin-top:8px}
+  .hero-stats{margin-top:12px;flex-wrap:nowrap;max-width:none}
+  .hero-stats div{flex:1;padding:8px 8px}
+  .hero-stats b{font-size:20px}
+  .hero-stats small{font-size:8.5px}
+  .hero-links{margin-top:12px;gap:7px;flex-wrap:nowrap}
+  .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
+  .globe-node .gn-meta{display:none}
+  .globe-node .gn-title{font-size:13.5px}
+  .globe-node.tier1 .gn-title{font-size:15px}
+  .globe-node{padding:6px 11px 6px 7px;gap:6px}
+  }
+@media (max-height:500px){
+  .globe-hero{top:72px;left:18px;width:min(380px,46vw)}
+  .globe-hero h1{font-size:40px}
+  .globe-hero .thesis,.globe-hero .legend,.hero-stats{display:none}
+  .hero-links{margin-top:12px}
+  .map-rail{bottom:14px;left:12px;right:auto;transform:none;max-width:calc(100vw - 230px)}
+}
+@media (prefers-reduced-motion: reduce){
+  .globe-node{transition:none}
+}
+@media (forced-colors: active){
+  .globe-canvas{display:none !important}
+  .globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
+  .globe-hero h1{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
+}
+@media (prefers-reduced-transparency: reduce){
+  .globe-node{background:#fffffc}
+  .globe-canvas{opacity:.5}
+}
+
+
+/* short landscape: compact hero left, globe right, nothing stacked */
+@media (max-height: 520px) and (min-width: 761px) {
+  .globe-hero { top: 74px; width: min(400px, 44vw); }
+  .globe-hero h1 { font-size: 42px; }
+  .globe-hero .hero-role { font-size: 16px; margin-top: 8px; }
+  .globe-hero .hero-thesis, .globe-hero .hero-legend, .globe-hero .hero-stats { display: none; }
+  .globe-hero .hero-links { display: none; }
+  .map-coords { display: none; }
+  .globe-node { font-size: 11px; padding: 4px 9px 4px 5px; }
+}
+
+/* ================= GLOBE v2: centred, name on the arc =================
+   2026-12-13 18:16: "the center of the screen to be the globe...
+   the whole website revolves around the globe... my name on top of
+   the globe curved... much bigger". Globe dead centre (~84vmin
+   across), BERAT ERCEVIK riding its limb, role/stats in the bottom
+   corners, links floating over the lower limb above the rail. */
+.map-vignette{background:radial-gradient(120% 92% at 50% 53%,transparent 58%,rgba(95,81,56,.16))}
+.globe-name{position:absolute;left:50%;top:54.5%;transform:translate(-50%,-50%);
+  width:min(84vmin,1080px);aspect-ratio:1;z-index:24;pointer-events:none;margin:0}
+.globe-name svg{width:100%;height:100%;overflow:visible;display:block;
+  filter:drop-shadow(0 3px 10px rgba(246,242,231,.9))}
+.globe-name text{font-family:var(--sans);font-size:80px;font-weight:800;letter-spacing:4px;fill:var(--ink)}
+.globe-name text .cy{fill:var(--loud)}
+.hero-corner{position:absolute;z-index:6;pointer-events:none}
+.hero-roleblock{left:4vw;bottom:104px;width:min(308px,26vw)}
+.hero-roleblock .role{font-size:clamp(20px,1.8vw,26px);font-weight:600;color:var(--body);line-height:1.25}
+.hero-roleblock .role b{color:var(--ink);font-weight:600;white-space:nowrap;text-decoration:underline;
+  text-decoration-color:var(--structure);text-decoration-thickness:3px;text-underline-offset:6px}
+.hero-roleblock .thesis{margin-top:10px;font-size:15.5px;line-height:1.5;color:var(--body);text-wrap:balance}
+.hero-roleblock .legend{margin-top:14px;display:flex;gap:26px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.hero-roleblock .legend span{display:inline-flex;align-items:center;gap:9px}
+.hero-roleblock .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.hero-roleblock .legend .h i{background:var(--ink);box-shadow:0 0 0 3px rgba(26,23,18,.12)}
+.hero-roleblock .legend .m i{background:var(--loud);box-shadow:0 0 0 3px rgba(11,122,67,.16)}
+.hero-stats{right:4vw;bottom:104px;width:min(300px,26vw);display:grid;grid-template-columns:1fr 1fr;
+  border-top:1px solid var(--line2);margin:0}
+.hero-stats div{padding:10px 12px 8px;flex:none}
+.hero-stats div+div{border-left:0}
+.hero-stats div:nth-child(even){border-left:1px solid var(--line)}
+.hero-stats div:nth-child(n+3){border-top:1px solid var(--line)}
+.hero-stats b{font-size:26px}
+.hero-links{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);z-index:7;
+  display:flex;gap:10px;flex-wrap:nowrap;pointer-events:auto;margin:0}
+.hero-links a{font-size:15px;padding:11px 24px;white-space:nowrap}
+.map-coords{left:22px;bottom:auto;top:86px}
+@media (max-width:1100px){
+  .hero-roleblock{width:min(270px,30vw)}
+  .hero-stats{width:min(264px,30vw)}
+  /* bottom row stops colliding at tablet/small-desktop widths: the
+     centred links (~440px) overlapped both corner blocks, and the
+     full-width rail ran under the zoom dock. Corners lift above the
+     links row; the rail starts at the left edge and reserves the
+     dock's width instead of centring under it. */
+  .hero-roleblock,.hero-stats{bottom:148px}
+  .map-rail{left:12px;transform:none;max-width:calc(100vw - 212px)}
+}
+@media (max-width:920px){
+  .globe-name{top:50.5%;width:min(92vmin,900px)}
+  .map-rail{bottom:16px;right:192px}
+  .hero-links{bottom:78px}
+  .hero-roleblock .thesis,.hero-roleblock .legend{display:none}
+}
+@media (max-width:760px){
+  /* top mirrors the phone globe centre (46% in MapPage geom) so the
+     arc rides the limb of the now-91vw globe, clear of the stack */
+  .globe-name{width:94vmin;top:46%}
+  .hero-roleblock{left:18px;right:18px;bottom:202px;width:auto;text-align:center}
+  .hero-roleblock .role{font-size:18px}
+  .hero-stats{left:14px;right:14px;bottom:134px;width:auto;grid-template-columns:repeat(4,1fr);
+    border-bottom:1px solid var(--line)}
+  .hero-stats div{padding:8px 6px}
+  .hero-stats div:nth-child(n+3){border-top:0}
+  .hero-stats div+div{border-left:1px solid var(--line)}
+  .hero-stats b{font-size:19px}
+  .hero-stats small{font-size:8px}
+  .hero-links{left:14px;right:14px;bottom:74px;transform:none;gap:7px}
+  .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
+  .map-rail{bottom:12px;right:178px;max-width:none}
+}
+@media (max-height:520px){
+  .globe-name{top:56%;width:80vmin}
+  .hero-roleblock,.hero-stats{display:none}
+  .hero-links{left:16px;right:auto;bottom:74px;transform:none}
+  .hero-links a{font-size:13px;padding:9px 16px}
+  .map-rail{bottom:12px}
+}
+@media (forced-colors: active){
+  .globe-name text{fill:CanvasText}
+  .globe-name text .cy{fill:CanvasText}
+}
+
+/* ================= UNSLOP PASS (2026-12-14, Charles Liu reel
+   Dg5ThLByVmU "10 underrated tips to unslop your website" — user:
+   "follow all of this and fix"). Overrides only; composition,
+   palette and globe direction unchanged. ================= */
+
+/* Tip 6+7: radial glow pools out, one directional wash + stronger
+   grain/dot texture so the gradient never reads flat-digital. */
+.mapsec{background:
+  var(--grain),
+  radial-gradient(circle,rgba(26,23,18,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  linear-gradient(155deg,rgba(255,255,252,.9),rgba(246,242,231,0) 46%,rgba(138,122,95,.12) 82%,rgba(11,122,67,.05)),
+  linear-gradient(180deg,var(--bg2),var(--bg) 58%);
+  background-blend-mode:multiply,normal,normal,normal}
+.map-vignette{background:linear-gradient(180deg,transparent 72%,rgba(95,81,56,.13))}
+#index{background:
+  var(--grain),
+  linear-gradient(180deg,rgba(255,255,252,.75),rgba(255,255,252,0) 420px) no-repeat,
+  radial-gradient(circle,rgba(26,23,18,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  var(--bg);
+  background-blend-mode:multiply,normal,normal,normal}
+.globe-name svg{filter:drop-shadow(0 2px 6px rgba(246,242,231,.85))}
+.globe-node.sel{box-shadow:0 14px 34px rgba(95,81,56,.28),0 0 0 1.5px rgba(11,122,67,.55)}
+/* Tip 3: legend dots are plain dots, no halo rings */
+.hero-roleblock .legend .h i,.hero-roleblock .legend .m i{box-shadow:none;width:8px;height:8px}
+
+/* Tip 2: decorative hairlines out — shadow/space carries surfaces;
+   structural rules (Index entry separators, zone heads, stats top
+   rule) stay. */
+.globe-node{border-color:transparent;padding:9px 16px 9px 10px}
+.globe-node:hover,.globe-node:focus-visible{border-color:rgba(26,23,18,.45)}
+.globe-node.sel{border-color:var(--loud)}
+.globe-node .gn-idx{border:0}
+.hero-stats div:nth-child(even),.hero-stats div:nth-child(n+3){border:0}
+.map-rail,.map-coords{border:0}
+.zoomctl button{border:0}
+.map-panel .ptags span{border:0;background:rgba(26,23,18,.07)}
+.map-panel .pnav{border-top:0}
+.map-panel .pnav button{border:0;background:rgba(26,23,18,.055)}
+.pclose{border:0}
+.idx-linkrows{border-top:0;margin-top:34px}
+.idx-linkrows a{border-bottom:0;padding:14px 10px;border-radius:10px}
+.idx-contents{border-top:0}
+.idx-contents a{border-bottom:0;padding:14px 10px;border-radius:10px}
+.idx-stats{border-bottom:0}
+.idx-stat+.idx-stat{border-left:0}
+.plate-fig,.idx-colophon{border:0}
+.idx-colophon dl>div{border-top:0;padding:13px 2px}
+.idx-skillcol+.idx-skillcol{border-left:0}
+.idx-tags span{border:0;background:rgba(26,23,18,.06)}
+.idx-entry.plate .idx-tags span{background:rgba(255,255,255,.16)}
+footer{border-top:0}
+@media (max-width:760px){
+  .hero-stats{border-bottom:0}
+  .hero-stats div+div{border-left:0}
+  .idx-stat:nth-child(n+3){border-top:0}
+  .idx-skillcol+.idx-skillcol{border-top:0}
+}
+
+/* Tip 5: leading + spacing breathe */
+.map-panel .pb{line-height:1.74;margin-top:20px}
+.map-panel .pb li{margin-bottom:14px}
+.map-panel .pauthors{line-height:1.7;margin-top:14px}
+.map-panel .ptags{margin-top:20px;gap:9px}
+.map-panel .ptags span{padding:7px 13px}
+.hero-roleblock .thesis{line-height:1.62;margin-top:12px}
+.hero-roleblock .legend{margin-top:18px}
+.hero-stats div{padding:14px 14px 10px}
+.hero-stats small{margin-top:6px;line-height:1.55}
+.idx-entry{padding:38px 14px}
+.idx-main p{line-height:1.72;margin-top:14px}
+.idx-authors{line-height:1.7}
+.idx-tags{margin-top:20px;gap:9px}
+.idx-tags span{padding:7px 13px}
+.idx-stat{padding:24px 20px 20px}
+.idx-zone{padding-top:88px}
+
+/* Tip 4: CTA hierarchy — Resume xl green, the rest step down;
+   row aligns on the primary's centre. */
+.hero-links{align-items:center;gap:12px}
+.idx-close-links{align-items:center;gap:12px}
+
+/* Tip 10: cursor parallax layers (vars eased in MapPage; mouse
+   only, zeroed while dragging/panel open/reduced-motion). Globe
+   layer drifts back, name/corners/links come forward. */
+.globe-layer{position:absolute;inset:0;z-index:1;
+  transform:translate(calc(var(--par-x,0)*-7px),calc(var(--par-y,0)*-5px))}
+.globe-name{transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px))}
+.hero-roleblock{transform:translate(calc(var(--par-x,0)*15px),calc(var(--par-y,0)*10px))}
+.hero-stats{transform:translate(calc(var(--par-x,0)*13px),calc(var(--par-y,0)*9px))}
+.hero-links{transform:translate(calc(-50% + var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
+@media (max-width:760px){
+  .hero-links{transform:translate(calc(var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
+}
+@media (max-height:520px){
+  .hero-links{transform:translate(calc(var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
+}
+
+/* Tip 9: staggered load-in, stall on the headline. Globe settles,
+   name arcs in and holds the eye, then corners/links/chrome rise.
+   Backwards fill only — no-JS and post-animation states are the
+   plain page; reduced-motion gets everything at once. */
+@keyframes unslop-globe{from{opacity:0}to{opacity:1}}
+@keyframes unslop-name{
+  0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-47% + var(--par-y,0)*8px)) scale(.985)}
+  55%{opacity:1}
+  100%{opacity:1;transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px)) scale(1)}}
+@keyframes unslop-rise{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+@keyframes unslop-fade{from{opacity:0}to{opacity:1}}
+.globe-layer{animation:unslop-globe 1s ease-out backwards}
+.globe-name{animation:unslop-name 1.25s cubic-bezier(.2,.8,.2,1) .3s backwards}
+.hero-roleblock{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.05s backwards}
+.hero-stats{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.18s backwards}
+.hero-links{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.32s backwards}
+.map-nav{animation:unslop-fade .7s ease-out 1.45s backwards}
+.map-rail,.map-coords,.map-dock{animation:unslop-fade .7s ease-out 1.58s backwards}
+@media (prefers-reduced-motion: reduce){
+  .globe-layer,.globe-name,.hero-roleblock,.hero-stats,.hero-links,
+  .map-nav,.map-rail,.map-coords,.map-dock{animation:none}
+}
+.map-panel .pfoot{border-top:0}
+@media (max-width:760px){.hero-roleblock{bottom:224px}}
+
+/* Intermediate widths: the centred globe is wide enough that the
+   role/stats corners sit ON its dotted limb (768/1024 shots: stats
+   over city lights, a far-side label bleeding through). Give both
+   corners a frosted paper backing there — same glass language as
+   the chrome — so the text reads on a surface, not on the sphere.
+   Desktop keeps the bare corners on plain paper; phone already
+   stacks below the globe. */
+@media (min-width:761px) and (max-width:1180px){
+  .hero-roleblock,.hero-stats{
+    background:rgba(251,247,236,.8);
+    -webkit-backdrop-filter:blur(10px) saturate(1.05);
+    backdrop-filter:blur(10px) saturate(1.05);
+    border-radius:18px;
+    box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55);
+    padding:16px 18px 14px}
+  .hero-roleblock{left:18px}
+  .hero-stats{right:18px;border-top:0;width:min(292px,38vw)}
+  .hero-stats div{padding:6px 10px 4px}
+}

@@ -1,0 +1,228 @@
+/* Globe + Index /experimental (globe direction 2026-12-13). The globe
+   is the interactive layer (./MapPage, client); below it, this server
+   component renders the full Index — numbered entries, hairlines,
+   figure captions, the green @GrokSet plate — which doubles as the
+   accessible / no-JS / print path through everything on the globe.
+   Content comes from ./data, shared with the map nodes. */
+import MapPage from "./MapPage";
+import { BibButton } from "./islands";
+// Direct file imports, not the barrel: across the server/client boundary
+// the barrel's re-exports defeat tree-shaking and pulled every glass
+// component into the page chunk (136KB -> 260KB raw).
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  EMAIL, EMAIL_HREF, GITHUB_HREF, LINKEDIN_HREF, NODES, PORTRAIT,
+  RESUME_HREF, SKILLS, STATS, ZONES, type MapNode,
+} from "./data";
+
+function Entry({ n }: { n: MapNode }) {
+  return (
+    <article className={`idx-entry${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
+      <div className="idx-num">{n.idx}</div>
+      {/* Ghost numeral fills the entry's empty right column on desktop
+          (prose caps at 760px) — same outline treatment as the cover's
+          ERCEVIK. Decorative; the real number is .idx-num. */}
+      <div className="idx-ghost" aria-hidden="true">{n.idx}</div>
+      <div className="idx-main">
+        <h3>
+          {n.link ? (
+            <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
+              {n.title}
+            </a>
+          ) : (
+            n.title
+          )}
+          {n.now && <span className="now-chip">NOW</span>}
+        </h3>
+        <div className="idx-when">{n.kind} · {n.when}</div>
+        {n.authors && (
+          <p className="idx-authors" dangerouslySetInnerHTML={{ __html: n.authors }} />
+        )}
+        {/* Toolbox: the skills table is the entry — its body prose and
+            tags (kept for the map panel) repeat the same three groups. */}
+        {n.id === "skills" ? (
+          <div className="idx-skills">
+            {SKILLS.map((s) => (
+              <div key={s.head} className="idx-skillcol">
+                <h3>{s.head}</h3>
+                <ul>
+                  {s.items.map((i) => <li key={i}>{i}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : (
+          n.body.map((b, i) => (
+            <p key={i} dangerouslySetInnerHTML={{ __html: b }} />
+          ))
+        )}
+        {n.plate && (
+          <figure className="idx-fig">
+            <pre aria-hidden="true">{`LIKES    ▓▓▓▓▓▓▓▓······························  −8.3%
+REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
+            <figcaption>Fig. 01.2 — Grok posts vs. comparison, engagement difference</figcaption>
+          </figure>
+        )}
+        {n.id !== "skills" && (
+          <div className="idx-tags">
+            {n.tags.map((t) => <span key={t}>{t}</span>)}
+          </div>
+        )}
+        {(n.link || n.bib) && (
+          <div className="idx-links">
+            {n.link && (
+              <GlassButton asChild size="md" tint={0.97}>
+                <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
+                  {n.link.label}
+                </a>
+              </GlassButton>
+            )}
+            {n.bib && <BibButton bib={n.bib} />}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function IndexSection() {
+  return (
+    <section id="index" aria-label="Index of papers, roles, and projects">
+      <div className="idx-wrap">
+        <div className="idx-cover">
+          <div>
+            <div className="idx-meta-row">
+              <span><b>06</b> Index</span>
+              <span>2024 — 2026</span>
+            </div>
+            <h2 className="idx-name">
+              BERAT<br /><span>ERCEVIK</span>
+            </h2>
+            <p className="idx-role">Software engineer &amp; <b>LLM researcher.</b></p>
+            <p className="idx-about">
+              I write software first. And I study how large language models
+              behave <em>in the wild</em> — not in a lab, not in a benchmark.
+              Across millions of real conversations, where people say what
+              they actually mean. Currently a Software Developer Intern at
+              Orchestrade; before that, AI systems at GenPlay AI,
+              agent-evaluation research at UC Santa Cruz, and two papers
+              (ICML 2026 AIWILD, arXiv) — alongside a 4.0 CS degree
+              finishing December 2026.
+            </p>
+            <div className="idx-linkrows">
+              <a href={RESUME_HREF} target="_blank" rel="noreferrer">
+                <span>Resume</span><b>PDF</b><i>↗</i>
+              </a>
+              <a href={GITHUB_HREF} target="_blank" rel="noreferrer">
+                <span>GitHub</span><b>github.com/bercev</b><i>↗</i>
+              </a>
+              <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">
+                <span>LinkedIn</span><b>in/berat-ercevik</b><i>↗</i>
+              </a>
+              <a href={EMAIL_HREF}>
+                <span>Email</span><b>{EMAIL}</b><i>↗</i>
+              </a>
+            </div>
+          </div>
+          <div className="idx-cover-side">
+            <figure className="plate-fig">
+              <div className="fig-head"><b>FIG. 00</b><span>PLATE 1 / 1</span></div>
+              {/* tonal bands: one flat ink made the profile read as a
+                  blob — background glyphs fade, dense glyphs carry */}
+              <pre className="ascii" aria-hidden="true">{PORTRAIT.split(/([·:]+|[-=+]+|[#@]+)/).map((run, i) =>
+                !run ? null : /^[·:]+$/.test(run) ? <span key={i} className="a0">{run}</span>
+                : /^[-=+]+$/.test(run) ? <span key={i} className="a1">{run}</span>
+                : /^[#@]+$/.test(run) ? <span key={i} className="a2">{run}</span>
+                : run)}</pre>
+              <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 72 columns.</figcaption>
+            </figure>
+            {/* Contents under the plate: the cover's right column ended
+                at the portrait while the left ran on for another
+                screen-half of empty. The zone list fills it with the
+                Index's own table of contents — same numbering as the
+                map rail — and gives the long Index real jump links. */}
+            <nav className="idx-contents" aria-label="Index contents">
+              <div className="fig-head"><b>CONTENTS</b><span>14 ENTRIES</span></div>
+              {ZONES.map((z) => (
+                <a key={z.id} href={`#zone-${z.id}`}>
+                  <span className="cnum">{z.num}</span>
+                  <b>{z.label}</b>
+                  <small>{z.count} {z.count === "1" ? "entry" : "entries"}</small>
+                  <i aria-hidden="true">↓</i>
+                </a>
+              ))}
+            </nav>
+          </div>
+        </div>
+
+        <div className="idx-stats" role="table" aria-label="By the numbers">
+          {STATS.map((s) => (
+            <div key={s.num} className="idx-stat">
+              <b>{s.num}</b>
+              <span>{s.label}</span>
+            </div>
+          ))}
+        </div>
+
+        {ZONES.map((z) => (
+          <div key={z.id} className="idx-zone" id={`zone-${z.id}`}>
+            <div className="idx-shead">
+              <span className="idx-snum">{z.num}</span>
+              <h2>{z.label}</h2>
+              <div className="idx-smeta">
+                {z.count} {z.count === "1" ? "entry" : "entries"}
+              </div>
+            </div>
+            {NODES.filter((n) => n.zone === z.id).map((n) => (
+              <Entry key={n.id} n={n} />
+            ))}
+          </div>
+        ))}
+
+        <div className="idx-close">
+          <div>
+            <div className="idx-close-name">BERAT<span className="dot" /></div>
+            <p>The fastest way to reach me is email — I read everything that comes through it.</p>
+            <div className="idx-close-links">
+              <GlassButton asChild size="xl" material="tinted" className="bg-[#0b7a43] font-semibold text-white"><a href={EMAIL_HREF}>Send a message</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.97}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+            </div>
+            <div className="sig">— berat ercevik, santa cruz</div>
+          </div>
+          {/* Colophon plate, mirroring the cover's Fig. 00 plate: the
+              closing's right half was empty void next to BERAT. — the
+              Index's own counts close the book instead. */}
+          <aside className="idx-colophon" aria-label="Index colophon">
+            <div className="fig-head"><b>COLOPHON</b><span>END OF INDEX</span></div>
+            <dl>
+              <div><dt>Entries</dt><dd>{NODES.length}</dd></div>
+              <div><dt>Zones</dt><dd>{ZONES.length}</dd></div>
+              <div><dt>Papers</dt><dd>{NODES.filter((n) => n.kind === "Paper").length}</dd></div>
+              <div><dt>Span</dt><dd>2024 — 2026</dd></div>
+              <div><dt>Base</dt><dd>Santa Cruz, California</dd></div>
+            </dl>
+          </aside>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function Experimental() {
+  return (
+    <>
+      <a className="skip" href="#index">Skip to index</a>
+      <main id="main">
+        <MapPage />
+        <IndexSection />
+      </main>
+      <footer>
+        <span>© 2026 Berat Ercevik</span>
+        <span>Santa Cruz, California</span>
+        <GlassButton asChild size="md" tint={0.97}><a href="#map">Back to globe</a></GlassButton>
+      </footer>
+    </>
+  );
+}

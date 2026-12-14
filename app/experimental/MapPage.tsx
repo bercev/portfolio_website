@@ -1,0 +1,1489 @@
+"use client";
+
+/* The Globe, v2 (2026-12-13 18:16: "the center of the screen to be
+   the globe... the whole website revolves around the globe... my name
+   on top of the globe curved... much bigger, more detail, mini cities
+   in it... make it liquidy... kind of like ferrofluid"). The globe is
+   dead centre and dominant; BERAT ERCEVIK arcs over its limb; the 14
+   entries are mini cities standing on the surface at lat/long points,
+   clustered by their five Index zones; drag to spin (inertia), slow
+   idle rotation, hover/drag pulls the dot surface into ferrofluid
+   spikes toward the pointer. Canvas orthographic projection — no new
+   dependencies; node labels are real DOM buttons positioned by the
+   same projection each frame, so the keyboard path is the visual
+   path. The static Index below stays the accessible / no-JS / print
+   reading of the same content. */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassCard } from "@/components/liquid-glass/glass-card";
+import { BibButton } from "./islands";
+import {
+  EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
+  RESUME_HREF, STATS, ZONES, type MapNode, type ZoneId,
+} from "./data";
+
+const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
+/* Panel prev/next follows the printed Index numbering, not layout order. */
+const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+const zoneOf = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
+
+const D2R = Math.PI / 180;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+interface Vec { x: number; y: number; z: number }
+const llToVec = (lat: number, lon: number): Vec => {
+  const la = lat * D2R, lo = lon * D2R;
+  return { x: Math.cos(la) * Math.sin(lo), y: Math.sin(la), z: Math.cos(la) * Math.cos(lo) };
+};
+const NODE_VEC: Record<string, Vec> = Object.fromEntries(NODES.map((n) => [n.id, llToVec(n.lat, n.lon)]));
+
+/* Zone centroid on the sphere — the rail rotates this to front-centre. */
+const ZONE_CENTRE: Record<string, { lat: number; lon: number }> = {};
+for (const z of ZONES) {
+  const vs = NODES.filter((n) => n.zone === z.id).map((n) => NODE_VEC[n.id]);
+  const m = vs.reduce((a, v) => ({ x: a.x + v.x, y: a.y + v.y, z: a.z + v.z }), { x: 0, y: 0, z: 0 });
+  const len = Math.hypot(m.x, m.y, m.z) || 1;
+  ZONE_CENTRE[z.id] = {
+    lat: Math.asin(m.y / len) / D2R,
+    lon: Math.atan2(m.x, m.z) / D2R,
+  };
+}
+
+/* Arcs: sequential within each zone (the history path) + the meaningful
+   cross-links, which get the paired human/model treatment. */
+interface Arc { id: string; a: string; b: string; cross: boolean }
+const ARCS: Arc[] = [];
+for (const z of ZONES) {
+  const ns = ORDERED.filter((n) => n.zone === z.id);
+  for (let i = 0; i + 1 < ns.length; i++)
+    ARCS.push({ id: `${ns[i].id}>${ns[i + 1].id}`, a: ns[i].id, b: ns[i + 1].id, cross: false });
+}
+for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
+
+/* Dither-dot sphere surface: fibonacci distribution, his dot identity
+   wrapped on the globe. A deterministic pseudo-continent field (sum of
+   spherical sines) makes some regions dense/dark like landmass and
+   others sparse like ocean, so the sphere reads as a crafted object
+   rather than a uniform wireframe ball. */
+interface Dot extends Vec { land: number; jitter: number }
+const landAt = (x: number, y: number, z: number) => clamp((
+  Math.sin(x * 3.1 + y * 1.7) * 0.42 +
+  Math.sin(z * 4.3 - x * 2.2 + 1.3) * 0.34 +
+  Math.sin((x + z) * 6.1 + y * 5.2) * 0.24 + 0.18) / 0.9, 0, 1);
+const DOTS: Dot[] = (() => {
+  const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const t = ga * i;
+    const x = Math.cos(t) * r, z = Math.sin(t) * r;
+    const land = landAt(x, y, z);
+    const jitter = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
+    out.push({ x, y, z, land, jitter });
+  }
+  return out;
+})();
+
+/* Mini cities: each entry is a little cluster of towers standing on
+   the surface along the local normal — his history as places. Tower
+   layout is deterministic per entry (seeded by index) so the skyline
+   is stable across frames and visits. Tier-1 entries (papers, current
+   role) get taller, denser cities; the @GrokSet plate city is green. */
+interface Tower { base: Vec; h: number; w: number; shade: number; windows: number[] }
+const CITIES: Record<string, Tower[]> = (() => {
+  const out: Record<string, Tower[]> = {};
+  const up: Vec = { x: 0, y: 1, z: 0 };
+  NODES.forEach((n, ni) => {
+    const c = NODE_VEC[n.id];
+    let east: Vec = { x: up.y * c.z - up.z * c.y, y: up.z * c.x - up.x * c.z, z: up.x * c.y - up.y * c.x };
+    const el = Math.hypot(east.x, east.y, east.z) || 1;
+    east = { x: east.x / el, y: east.y / el, z: east.z / el };
+    const north: Vec = {
+      x: c.y * east.z - c.z * east.y,
+      y: c.z * east.x - c.x * east.z,
+      z: c.x * east.y - c.y * east.x,
+    };
+    let seed = 1234567 + ni * 987654;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const count = n.tier === 1 ? 13 : 10;
+    const towers: Tower[] = [];
+    for (let i = 0; i < count; i++) {
+      const ang = rnd() * Math.PI * 2;
+      const dist = (i === 0 ? 0 : 0.03 + rnd() * 0.078) * (n.tier === 1 ? 1.2 : 1);
+      const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
+      const v: Vec = {
+        x: c.x + east.x * a + north.x * b,
+        y: c.y + east.y * a + north.y * b,
+        z: c.z + east.z * a + north.z * b,
+      };
+      const vl = Math.hypot(v.x, v.y, v.z) || 1;
+      const centreBoost = i === 0 ? 1.35 : 1 - dist * 3.2;
+      towers.push({
+        base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
+        /* squat and wide: tall thin towers read as sticks/splinters,
+           especially sideways at the limb */
+        h: (0.05 + rnd() * 0.068) * centreBoost * (n.tier === 1 ? 1.25 : 1),
+        w: 0.037 + rnd() * 0.021,
+        shade: rnd(),
+        windows: [rnd(), rnd(), rnd(), rnd()],
+      });
+    }
+    out[n.id] = towers;
+  });
+  return out;
+})();
+
+const HOME = { yaw: -0.1, pitch: 0.26, zoom: 1 };
+
+/* Animated stat (unslop tip 8: data alive). Counts to the printed
+   value on load, preserving prefix/suffix/decimals; reduced-motion
+   and no-JS show the final value. */
+function CountUp({ num }: { num: string }) {
+  const m = num.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
+  const [shown, setShown] = useState(num);
+  useEffect(() => {
+    if (!m || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const target = parseFloat(m[2]);
+    const dec = (m[2].split(".")[1] || "").length;
+    let raf = 0;
+    const t0 = performance.now() + 650; /* after the name lands */
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - t0) / 1300));
+      const e = 1 - Math.pow(1 - t, 3);
+      setShown(`${m[1]}${(target * e).toFixed(dec)}${m[3]}`);
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [num]);
+  return <b>{shown}</b>;
+}
+const INK = "26,23,18";
+const LOUD = "11,122,67"; /* deep green — red is out by his order */
+
+export default function MapPage() {
+  const secRef = useRef<HTMLElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const coordsRef = useRef<HTMLSpanElement>(null);
+  const labelRefs = useRef(new Map<string, HTMLButtonElement>());
+
+  const rot = useRef({ ...HOME });
+  const vel = useRef({ yaw: 0, pitch: 0 });
+  const anim = useRef(0);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const dragMoved = useRef(0);
+  const lastPinch = useRef(0);
+  const interacted = useRef(false);
+  const lastInteract = useRef(0);
+  const hoverGlobe = useRef(false);
+  const focusWithin = useRef(false);
+  const reduced = useRef(false);
+  const visible = useRef(true);
+  const zoneRef = useRef<string | null>(null);
+
+  const [mounted, setMounted] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [railOn, setRailOn] = useState<string>("overview");
+  const [dragging, setDragging] = useState(false);
+  const railRef = useRef<HTMLElement>(null);
+  const [railFade, setRailFade] = useState({ l: false, r: false });
+  const syncRailFade = useCallback(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const l = rail.scrollLeft > 4;
+    const r = rail.scrollLeft < rail.scrollWidth - rail.clientWidth - 4;
+    setRailFade((prev) => (prev.l === l && prev.r === r ? prev : { l, r }));
+  }, []);
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selected;
+  const hoverRef = useRef<string | null>(null);
+  hoverRef.current = hover;
+
+  const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean }[]>([]);
+  const pointer = useRef({ x: -9999, y: -9999, t: 0 });
+  /* Ferrofluid state: strength eases toward its target with a liquid
+     lag (and overshoots slightly on the way back), velocity smears the
+     spikes tangentially while dragging. */
+  const ferro = useRef({ strength: 0, target: 0, vx: 0, vy: 0, x: -9999, y: -9999 });
+  /* Cursor parallax (unslop tip 10): eased -1..1 offset published as
+     CSS vars; layers shift at different rates (name front, globe
+     back). Mouse only; target zeroes while dragging / panel open so
+     it never fights rotation. */
+  const par = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+
+  /* ---------- geometry ---------- */
+  const geom = useCallback(() => {
+    const view = viewRef.current;
+    const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
+    const w = r.width, h = r.height;
+    /* The globe IS the page: dead centre, ~84% of the smaller
+       viewport dimension across. Name arcs over its limb; role,
+       stats and links compose in the corners around it. */
+    const cx = w * 0.5;
+    /* centre fractions mirror .globe-name top in CSS exactly, so the
+       name arc always rides the limb: phone 46%, tablet 50.5%,
+       desktop 54.5% (tablet used to sit 4% of height below its name) */
+    const cy = h < 520 ? h * 0.56 : w < 760 ? h * 0.46 : w < 920 ? h * 0.505 : h * 0.545;
+    /* phone: diameter 91vw, up from 73vw — the globe was a small disc
+       floating inside its own 94vmin name arc instead of dominating
+       the screen the way it does on desktop (81vmin) */
+    const R = Math.min(w, h) * (w < 760 ? 0.455 : 0.405);
+    return { w, h, cx, cy, R: R * rot.current.zoom };
+  }, []);
+
+  const project = useCallback((v: Vec) => {
+    const { yaw, pitch } = rot.current;
+    const cy1 = Math.cos(yaw), sy1 = Math.sin(yaw);
+    const x1 = v.x * cy1 + v.z * sy1;
+    const z1 = -v.x * sy1 + v.z * cy1;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const y2 = v.y * cp - z1 * sp;
+    const z2 = v.y * sp + z1 * cp;
+    return { x: x1, y: y2, z: z2 };
+  }, []);
+
+  /* ---------- drawing ---------- */
+  const draw = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const { w, h, cx, cy, R } = geom();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const now = performance.now();
+    const focusId = hoverRef.current || selectedRef.current;
+    const fStr = reduced.current ? 0 : ferro.current.strength;
+    const fX = ferro.current.x, fY = ferro.current.y;
+
+    /* ground shadow — the globe sits on the paper, not in a void */
+    ctx.save();
+    ctx.translate(cx, cy + R * 1.04);
+    ctx.scale(1, 0.16);
+    const sh = ctx.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 1.02);
+    sh.addColorStop(0, "rgba(80,66,44,.30)");
+    sh.addColorStop(0.7, "rgba(80,66,44,.13)");
+    sh.addColorStop(1, "rgba(80,66,44,0)");
+    ctx.fillStyle = sh;
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    /* No atmosphere halo (unslop tip 6: generic glow -> elegant
+       gradient). The limb lifts off the paper via the directional
+       body gradient + rim light below, not a radial bloom. */
+
+    /* sphere body: one directional gradient, light from upper-left
+       falling to warm shade lower-right */
+    const body = ctx.createLinearGradient(cx - R * 0.85, cy - R * 0.95, cx + R * 0.8, cy + R * 0.95);
+    body.addColorStop(0, "#fffefb");
+    body.addColorStop(0.42, "#fbf7ec");
+    body.addColorStop(0.78, "#f0e8d5");
+    body.addColorStop(1, "#e2d7ba");
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = body; ctx.fill();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+
+    const arcPoint = (a: Vec, b: Vec, t: number): Vec => {
+      const dot = clamp(a.x * b.x + a.y * b.y + a.z * b.z, -1, 1);
+      const om = Math.acos(dot);
+      if (om < 0.001) return a;
+      const so = Math.sin(om);
+      const ka = Math.sin((1 - t) * om) / so, kb = Math.sin(t * om) / so;
+      /* lift the arc off the surface so it reads as a route, not a seam */
+      const lift = 1 + 0.055 * Math.sin(Math.PI * t);
+      return {
+        x: (a.x * ka + b.x * kb) * lift,
+        y: (a.y * ka + b.y * kb) * lift,
+        z: (a.z * ka + b.z * kb) * lift,
+      };
+    };
+    const drawArc = (arc: Arc, style: string, width: number, off: number) => {
+      const A = NODE_VEC[arc.a], B = NODE_VEC[arc.b];
+      ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i <= 42; i++) {
+        const p = project(arcPoint(A, B, i / 42));
+        const liftR = R * (off ? 1 + off : 1);
+        const sx = cx + p.x * liftR, sy = cy - p.y * liftR;
+        if (p.z > -0.02) {
+          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
+        } else pen = false;
+      }
+      ctx.strokeStyle = style;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    };
+
+    /* backside ghost markers — history on the far side, hinted through
+       the sphere so rotation feels like it reveals, not invents */
+    for (const n of NODES) {
+      const p = project(NODE_VEC[n.id]);
+      if (p.z >= 0) continue;
+      ctx.beginPath();
+      ctx.arc(cx + p.x * R, cy - p.y * R, 3, 0, Math.PI * 2);
+      ctx.fillStyle = n.plate ? `rgba(${LOUD},.20)` : `rgba(${INK},.14)`;
+      ctx.fill();
+    }
+
+    /* graticule */
+    ctx.lineWidth = 1;
+    for (let lat = -60; lat <= 60; lat += 20) {
+      ctx.beginPath();
+      let pen = false;
+      for (let lon = -180; lon <= 180; lon += 4) {
+        const p = project(llToVec(lat, lon));
+        if (p.z > 0.01) {
+          const sx = cx + p.x * R, sy = cy - p.y * R;
+          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
+        } else pen = false;
+      }
+      ctx.strokeStyle = `rgba(${INK},${lat === 0 ? 0.16 : 0.09})`;
+      ctx.stroke();
+    }
+    for (let lon = -180; lon < 180; lon += 30) {
+      ctx.beginPath();
+      let pen = false;
+      for (let lat = -84; lat <= 84; lat += 4) {
+        const p = project(llToVec(lat, lon));
+        if (p.z > 0.01) {
+          const sx = cx + p.x * R, sy = cy - p.y * R;
+          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
+        } else pen = false;
+      }
+      ctx.strokeStyle = `rgba(${INK},.09)`;
+      ctx.stroke();
+    }
+
+    /* dither dots — the sphere's surface, landmass-dense. Near the
+       pointer they rise into ferrofluid spikes: displaced along the
+       local surface normal (screen-outward from centre), pulled a
+       little toward the magnet, smeared by drag velocity, drawn as a
+       tapered spike with a bright tip. Falloff is spatial only, so
+       the cost is bounded to dots near the pointer. */
+    const fRadius = R * 0.46;
+    for (const d of DOTS) {
+      const p = project(d);
+      if (p.z <= 0.012) continue;
+      const sx0 = cx + p.x * R, sy0 = cy - p.y * R;
+      const limb = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y));
+      /* stronger land/ocean split: ocean dots small and faint, land
+         dots big and dark, so continents read at a glance */
+      let a = (0.05 + 0.38 * d.land) + (0.16 + 0.78 * d.land) * p.z * p.z;
+      let rad = (0.5 + 1.45 * d.land + 0.35 * d.jitter) * (0.55 + 0.85 * p.z);
+      a *= 0.3 + 0.7 * limb;
+      let spike = 0;
+      if (fStr > 0.01) {
+        const dx = sx0 - fX, dy = sy0 - fY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < fRadius) {
+          const fall = 1 - dist / fRadius;
+          spike = fStr * fall * fall * (0.55 + 0.45 * d.jitter);
+        }
+      }
+      if (spike > 0.02) {
+        const ul = Math.hypot(p.x, p.y) || 1;
+        const ux = p.x / ul, uy = -p.y / ul;
+        const lift = spike * R * 0.23;
+        const tx = sx0 + ux * lift + ferro.current.vx * spike * 0.55
+          + (fX - sx0) * spike * 0.08;
+        const ty = sy0 + uy * lift + ferro.current.vy * spike * 0.55
+          + (fY - sy0) * spike * 0.08;
+        /* spike body: tapered line from surface to tip */
+        ctx.beginPath();
+        ctx.moveTo(sx0, sy0);
+        ctx.lineTo(tx, ty);
+        ctx.strokeStyle = `rgba(${INK},${0.35 + spike * 0.5})`;
+        ctx.lineWidth = Math.max(0.9, rad * (1.8 - spike * 0.6));
+        ctx.lineCap = "round";
+        ctx.stroke();
+        /* tip: bright, green at the crest like light on liquid metal */
+        ctx.beginPath();
+        ctx.arc(tx, ty, rad * (1 + spike * 1.5), 0, Math.PI * 2);
+        ctx.fillStyle = spike > 0.32
+          ? `rgba(${LOUD},${0.55 + spike * 0.45})`
+          : `rgba(${INK},${Math.min(1, a + spike * 0.8)})`;
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx0, sy0, rad, 0, Math.PI * 2);
+        /* deepest landmass takes a green-black tint, tying the
+           surface to the loud colour without spending it */
+        ctx.fillStyle = d.land > 0.82
+          ? `rgba(30,54,38,${Math.min(1, a)})`
+          : `rgba(${INK},${a})`;
+        ctx.fill();
+        /* city lights on the night side: where the terminator shade
+           falls (lower-right, away from the upper-left light), dense
+           landmass dots light up green — the same lit windows as the
+           mini cities, at planetary scale, so the shaded hemisphere
+           reads inhabited instead of empty */
+        const night = clamp((p.x * 0.58 - p.y * 0.8 - 0.16) / 0.85, 0, 1);
+        if (night > 0.2 && d.land > 0.5 && d.jitter > 0.45) {
+          ctx.beginPath();
+          ctx.arc(sx0, sy0, Math.max(0.9, rad * 0.62), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(24,168,92,${night * (0.5 + 0.6 * d.jitter) * limb})`;
+          ctx.fill();
+        }
+      }
+    }
+
+    /* conversation currents — the southern ocean was the one empty
+       hemisphere (every city sits north). Three dashed streamlines
+       circulate there: human ink running west, model green running
+       east back, the same pairing as the arcs and the legend. They
+       fade over landmass and toward the limb, so they read as
+       currents in the ocean, not stripes on the ball. */
+    for (const [lat, dir, col, base] of [
+      [-8, -1, INK, 0.38], [-20, 1, LOUD, 0.52], [-34, -1, INK, 0.30],
+    ] as const) {
+      ctx.lineCap = "round";
+      for (let lon = -180; lon < 180; lon += 7) {
+        const v0 = llToVec(lat, lon), v1 = llToVec(lat, lon + dir * 3.4);
+        const p0 = project(v0), p1 = project(v1);
+        if (p0.z <= 0.04 || p1.z <= 0.04) continue;
+        const a = base * clamp(p0.z * 1.6, 0, 1) * (1 - landAt(v0.x, v0.y, v0.z) * 0.55);
+        if (a < 0.02) continue;
+        const x0 = cx + p0.x * R, y0 = cy - p0.y * R;
+        const x1 = cx + p1.x * R, y1 = cy - p1.y * R;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+        ctx.strokeStyle = `rgba(${col},${a})`;
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+        /* chevron head every fourth dash, so the flow direction reads */
+        if (((lon + 180) / 7) % 4 === 0) {
+          const tx = x1 - x0, ty = y1 - y0, tl = Math.hypot(tx, ty) || 1;
+          const ux = tx / tl, uy = ty / tl;
+          ctx.beginPath();
+          ctx.moveTo(x1 - ux * 5 - uy * 3.4, y1 - uy * 5 + ux * 3.4);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x1 - ux * 5 + uy * 3.4, y1 - uy * 5 - ux * 3.4);
+          ctx.stroke();
+        }
+      }
+    }
+
+    /* arcs — the cross-links are the conversation itself (human ink
+       one way, model green back), so they get an engraved-route
+       treatment: a soft underlay bed, the paired strands on top,
+       and a small ring where each route lands on its city. Plain
+       zone arcs stay hairlines. */
+    for (const arc of ARCS) {
+      const lit = focusId && (arc.a === focusId || arc.b === focusId);
+      if (arc.cross) {
+        drawArc(arc, `rgba(${LOUD},${lit ? 0.16 : 0.09})`, lit ? 7 : 5.5, 0);
+        drawArc(arc, `rgba(${INK},${lit ? 0.8 : 0.38})`, lit ? 2 : 1.5, -0.012);
+        drawArc(arc, `rgba(${LOUD},${lit ? 0.95 : 0.55})`, lit ? 2 : 1.5, 0.012);
+        for (const id of [arc.a, arc.b]) {
+          const p = project(NODE_VEC[id]);
+          if (p.z <= 0.05) continue;
+          ctx.beginPath();
+          ctx.arc(cx + p.x * R, cy - p.y * R, 4.6, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${LOUD},${(lit ? 0.85 : 0.5) * clamp(p.z * 2, 0, 1)})`;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
+      } else {
+        drawArc(arc, lit ? `rgba(${LOUD},.65)` : `rgba(${INK},.26)`, lit ? 1.8 : 1.2, 0);
+      }
+    }
+
+    /* pulses riding the arcs: ink one way (human), green back (model) */
+    pulses.current = pulses.current.filter((p) => p.t <= 1.05);
+    for (const p of pulses.current) {
+      p.t += p.v;
+      for (let k = 0; k < 5; k++) {
+        const tt = p.loud ? p.t - k * 0.014 : 1 - p.t + k * 0.014;
+        if (tt < 0 || tt > 1) continue;
+        const v = arcPoint(NODE_VEC[p.arc.a], NODE_VEC[p.arc.b], tt);
+        const pr = project(v);
+        if (pr.z <= 0) continue;
+        const fade = (1 - k / 5) * 0.95;
+        if (k === 0) {
+          /* halo so the travelling pulse reads at a glance, with a
+             paper-white core like a lit window in motion */
+          ctx.beginPath();
+          ctx.arc(cx + pr.x * R, cy - pr.y * R, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = p.loud ? `rgba(${LOUD},.22)` : `rgba(${INK},.16)`;
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(cx + pr.x * R, cy - pr.y * R, k === 0 ? 3.6 : 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = p.loud ? `rgba(${LOUD},${fade})` : `rgba(${INK},${fade})`;
+        ctx.fill();
+        if (k === 0) {
+          ctx.beginPath();
+          ctx.arc(cx + pr.x * R, cy - pr.y * R, 1.5, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,254,246,.95)";
+          ctx.fill();
+        }
+      }
+    }
+
+    /* terminator shading, lower-right */
+    const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
+    term.addColorStop(0, "rgba(96,78,48,0)");
+    term.addColorStop(0.62, "rgba(96,78,48,.07)");
+    term.addColorStop(1, "rgba(96,78,48,.26)");
+    ctx.fillStyle = term;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.restore();
+
+    /* rim */
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(${INK},.42)`;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R - 1.5, Math.PI * 0.95, Math.PI * 1.65);
+    ctx.strokeStyle = "rgba(255,255,255,.85)";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    /* engraved longitude dial: a tick ring just off the limb that
+       travels as the globe turns, longitude numerals riding their
+       ticks past a fixed green index mark at the left — the globe
+       reads as an instrument you turn, and the dial agrees with the
+       coordinates chip. The top sector stays clear for the curved
+       name; numerals also fade behind the bottom link pills. */
+    {
+      const centreLon = -rot.current.yaw / D2R;
+      const r0 = R + 9, r1 = R + (w < 760 ? 16 : 20);
+      const dialFade = (d: number) => {
+        if (d > 200 && d < 340) return 0;
+        const edge = d >= 340 ? d - 340 : 200 - d;
+        return clamp(edge / 18, 0, 1);
+      };
+      for (const rr of [r0 - 3, r1 + 3]) {
+        for (let d = 340; d < 360 + 200; d += 5) {
+          const f = Math.min(dialFade(d % 360), dialFade((d + 5) % 360));
+          if (f <= 0) continue;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rr, d * D2R, (d + 5.4) * D2R);
+          ctx.strokeStyle = `rgba(${INK},${0.17 * f})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+      ctx.font = "9.5px ui-monospace, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let L = -180; L < 180; L += 6) {
+        const th = (180 - L + centreLon) * D2R;
+        const d = ((180 - L + centreLon) % 360 + 360) % 360;
+        const f = dialFade(d);
+        if (f <= 0) continue;
+        const major = L % 30 === 0;
+        const ro = major ? r1 : r0 + (r1 - r0) * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(th) * r0, cy + Math.sin(th) * r0);
+        ctx.lineTo(cx + Math.cos(th) * ro, cy + Math.sin(th) * ro);
+        ctx.strokeStyle = `rgba(${INK},${(major ? 0.52 : 0.3) * f})`;
+        ctx.lineWidth = major ? 1.4 : 1;
+        ctx.stroke();
+        if (major && w >= 760) {
+          const bf = clamp((Math.abs(d - 90) - 28) / 16, 0, 1);
+          const nx = cx + Math.cos(th) * (r1 + 15);
+          const ny = cy + Math.sin(th) * (r1 + 15);
+          /* numerals fade out before they reach the corner blocks
+             (role text lower-left, stats lower-right) */
+          const zoneFade = (x0: number, y0: number, x1: number, y1: number) =>
+            clamp(Math.hypot(Math.max(x0 - nx, 0, nx - x1), Math.max(y0 - ny, 0, ny - y1)) / 36, 0, 1);
+          const zf = Math.min(zoneFade(0, h - 330, 345, h), zoneFade(w - 375, h - 255, w, h));
+          if (bf > 0 && zf > 0) {
+            ctx.fillStyle = `rgba(${INK},${0.58 * f * bf * zf})`;
+            ctx.fillText(L === 0 ? "0°" : `${Math.abs(L)}°${L > 0 ? "E" : "W"}`, nx, ny);
+          }
+        }
+      }
+      /* fixed index mark the dial turns past */
+      ctx.beginPath();
+      ctx.moveTo(cx - r1 - 11, cy - 5);
+      ctx.lineTo(cx - r1 - 3, cy);
+      ctx.lineTo(cx - r1 - 11, cy + 5);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(${LOUD},.9)`;
+      ctx.fill();
+    }
+
+    /* mini cities — towers standing along the local normal, ink
+       silhouettes with green lit windows, depth-scaled, far cities
+       drawn first. The plate city is green; the NOW city gets a green
+       beacon tower. Backside cities stay hidden (ghost dot above). */
+    const cityOrder = NODES
+      .map((n) => ({ n, p: project(NODE_VEC[n.id]) }))
+      .filter((c) => c.p.z > 0.015)
+      .sort((a, b) => a.p.z - b.p.z);
+    for (const { n, p: cp } of cityOrder) {
+      const isFocus = focusId === n.id;
+      const fade = clamp((cp.z - 0.015) / 0.2, 0, 1);
+      if (isFocus) {
+        /* static ring — no breathing/pulsing indicators (unslop tip 3) */
+        ctx.beginPath();
+        ctx.arc(cx + cp.x * R, cy - cp.y * R,
+          (n.tier === 1 ? 30 : 24) * (0.6 + 0.4 * cp.z), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${LOUD},${0.5 * fade})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      /* plaza: the city sits on a paved disc with a soft cast shadow
+         thrown down-right, away from the upper-left light — grounds
+         the towers instead of letting them float on the dots */
+      {
+        const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
+        const pr = (n.tier === 1 ? 34 : 27) * (0.55 + 0.45 * cp.z);
+        const squash = 0.42 + 0.4 * Math.abs(cp.y);
+        ctx.save();
+        ctx.translate(px0 + pr * 0.34, py0 + pr * 0.3);
+        ctx.scale(1, squash);
+        const shg = ctx.createRadialGradient(0, 0, pr * 0.15, 0, 0, pr * 1.05);
+        shg.addColorStop(0, `rgba(80,66,44,${0.34 * fade})`);
+        shg.addColorStop(1, "rgba(80,66,44,0)");
+        ctx.fillStyle = shg;
+        ctx.beginPath(); ctx.arc(0, 0, pr * 1.05, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(px0, py0);
+        ctx.scale(1, squash);
+        ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2);
+        ctx.fillStyle = n.plate
+          ? `rgba(11,122,67,${0.16 * fade})` : `rgba(120,104,74,${0.15 * fade})`;
+        ctx.fill();
+        ctx.strokeStyle = n.plate
+          ? `rgba(${LOUD},${0.55 * fade})` : `rgba(${INK},${0.34 * fade})`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, pr * 0.62, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${INK},${0.16 * fade})`;
+        ctx.stroke();
+        ctx.restore();
+      }
+      const towers = CITIES[n.id]
+        .map((t) => ({ t, p: project(t.base) }))
+        .filter((x) => x.p.z > 0)
+        .sort((a, b) => a.p.z - b.p.z);
+      for (const { t, p } of towers) {
+        const bx = cx + p.x * R, by = cy - p.y * R;
+        /* near the limb a radial tower points sideways; shrink it so
+           cities hug the sphere instead of poking out like splinters */
+        const hScale = 0.38 + 0.62 * clamp(p.z * 1.7, 0, 1);
+        const top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
+        const tx = cx + top.x * R, ty = cy - top.y * R;
+        const depth = 0.45 + 0.55 * p.z;
+        const wpx = Math.max(2.6, t.w * R * depth);
+        /* perpendicular to the tower's screen direction */
+        let px = -(ty - by), py = tx - bx;
+        const pl = Math.hypot(px, py) || 1;
+        px = (px / pl) * wpx * 0.5; py = (py / pl) * wpx * 0.5;
+        const alpha = (0.55 + 0.45 * p.z) * fade;
+        const bodyCol = n.plate
+          ? `rgba(9,${96 + Math.round(t.shade * 40)},54,${alpha})`
+          : `rgba(${34 + Math.round(t.shade * 26)},${29 + Math.round(t.shade * 20)},${22 + Math.round(t.shade * 14)},${alpha})`;
+        const sideCol = n.plate
+          ? `rgba(6,74,40,${alpha})` : `rgba(18,15,11,${alpha * 0.92})`;
+        const roofCol = n.plate
+          ? `rgba(20,150,84,${alpha})` : `rgba(88,76,58,${alpha})`;
+        /* fake depth offset fades at the limb, where the tower is
+           already seen side-on */
+        const dep = wpx * 0.34 * clamp(p.z * 1.5, 0, 1);
+        /* stepped setback: wide podium, narrower crown — a skyline
+           silhouette instead of a plain slab */
+        const segs = t.shade > 0.3
+          ? [{ f0: 0, f1: 0.6, w: 1 }, { f0: 0.6, f1: 1, w: 0.66 }]
+          : [{ f0: 0, f1: 1, w: 1 }];
+        for (let si = 0; si < segs.length; si++) {
+          const sg = segs[si];
+          const ax = bx + (tx - bx) * sg.f0, ay = by + (ty - by) * sg.f0;
+          const cxp = bx + (tx - bx) * sg.f1, cyp = by + (ty - by) * sg.f1;
+          const qx = px * sg.w, qy = py * sg.w;
+          /* side face (darker), then front face, then roof cap */
+          ctx.beginPath();
+          ctx.moveTo(ax + qx * 0.55, ay + qy * 0.55);
+          ctx.lineTo(cxp + qx * 0.55, cyp + qy * 0.55);
+          ctx.lineTo(cxp + qx * 1.25, cyp + qy * 1.25 - dep);
+          ctx.lineTo(ax + qx * 1.25, ay + qy * 1.25 - dep);
+          ctx.closePath();
+          ctx.fillStyle = sideCol;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(ax - qx, ay - qy);
+          ctx.lineTo(cxp - qx, cyp - qy);
+          ctx.lineTo(cxp + qx, cyp + qy);
+          ctx.lineTo(ax + qx, ay + qy);
+          ctx.closePath();
+          ctx.fillStyle = bodyCol;
+          ctx.fill();
+          if (si === segs.length - 1) {
+            ctx.beginPath();
+            ctx.moveTo(cxp - qx, cyp - qy);
+            ctx.lineTo(cxp + qx, cyp + qy);
+            ctx.lineTo(cxp + qx * 1.25, cyp + qy * 1.25 - dep);
+            ctx.lineTo(cxp - qx * 0.75, cyp - qy * 0.75 - dep);
+            ctx.closePath();
+            ctx.fillStyle = roofCol;
+            ctx.fill();
+          }
+        }
+        /* lit windows: two columns up the front face */
+        if (p.z > 0.18) {
+          for (let wi = 0; wi < 4; wi++) {
+            const fr = 0.18 + wi * 0.21;
+            for (let col = 0; col < 2; col++) {
+              const lit = col === 0 ? t.windows[wi] : t.windows[(wi + 2) % 4];
+              if (lit < 0.42) continue;
+              const off = (col === 0 ? -0.42 : 0.42) * (fr > 0.6 && t.shade > 0.3 ? 0.66 : 1);
+              const wx = bx + (tx - bx) * fr + px * off;
+              const wy = by + (ty - by) * fr + py * off;
+              ctx.beginPath();
+              ctx.arc(wx, wy, Math.max(1, wpx * 0.13), 0, Math.PI * 2);
+              ctx.fillStyle = n.plate
+                ? `rgba(255,255,246,${0.9 * alpha})`
+                : `rgba(24,${168 + Math.round(lit * 50)},92,${0.95 * alpha})`;
+              ctx.fill();
+            }
+          }
+        }
+      }
+      /* beacon on the tallest tower for NOW / plate */
+      if (n.now || n.plate) {
+        const tallest = CITIES[n.id][0];
+        const bh = tallest.h * (0.38 + 0.62 * clamp(project(tallest.base).z * 1.7, 0, 1));
+        const bp = project({
+          x: tallest.base.x * (1 + bh), y: tallest.base.y * (1 + bh),
+          z: tallest.base.z * (1 + bh),
+        });
+        /* beacon is a plain lit tip — the pulsing ring read as a
+           status dot (unslop tip 3) */
+        ctx.beginPath();
+        ctx.arc(cx + bp.x * R, cy - bp.y * R, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${LOUD},${fade})`;
+        ctx.fill();
+      }
+    }
+
+    /* position DOM labels by the same projection, then declutter:
+       pills that would overlap push apart vertically (the mobile
+       top cluster used to stack UCSC/Toolbox/Orchestrade). */
+    interface Placed { el: HTMLButtonElement; lx: number; ly: number; sx: number; sy: number; half: number; scale: number; op: number; z: number; plate: boolean }
+    const placed: Placed[] = [];
+    for (const n of NODES) {
+      const el = labelRefs.current.get(n.id);
+      if (!el) continue;
+      const p = project(NODE_VEC[n.id]);
+      const sx = cx + p.x * R, sy = cy - p.y * R;
+      const ux = p.x, uy = -p.y;
+      const ul = Math.hypot(ux, uy) || 1;
+      /* phone: pills sit further out toward the limb and render
+         smaller — at full size the north cluster walled over the
+         cities and the curved name */
+      const off = (w < 760 ? 56 : 40) + (n.tier === 1 ? 14 : 0);
+      /* depth cueing: front pills full-size, limb pills shrink harder
+         and fade on a smoothstep that starts later — the old linear
+         ramp left half-readable ghost pills (Trustd at the phone
+         limb, GenPlay AI at desktop) reading as smudges, not depth */
+      const scale = (0.74 + 0.34 * Math.max(0, p.z)) * (w < 760 ? 0.8 : 1);
+      const fadeT = clamp((p.z - 0.2) / 0.16, 0, 1);
+      const op = fadeT * fadeT * (3 - 2 * fadeT);
+      const half = (el.offsetWidth * scale) / 2;
+      const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
+      /* phone floor clears the role/stats/links stack (role top sits
+         ~252px off the bottom), not just the rail */
+      const ly = clamp(sy + (uy / ul) * off, 84, h - (w < 760 ? 268 : 150));
+      placed.push({ el, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
+    }
+    /* keep pills out of the curved name: the arc is a static overlay,
+       so a label whose box crosses the letter band at its x gets
+       pushed just below the letters (the mobile north cluster used
+       to hide UC Santa Cruz behind BERAT). Geometry mirrors the CSS:
+       name box centred at (50%, 54.5% / 50.5%), width 84vmin desktop,
+       94vmin small; arc radius 438/1000 of the box, font 80/1000.
+       bandLimit is the smallest ly a pill may take without clipping
+       the letters (null when its x-range misses the arc, or it sits
+       fully above the band). Declutter respects it: a pill that
+       cannot move up yields the whole push to its neighbour. */
+    const nameW = w < 760 ? 0.94 * Math.min(w, h)
+      : w < 920 ? Math.min(0.92 * Math.min(w, h), 900)
+      : Math.min(0.84 * Math.min(w, h), 1080);
+    const nameCy = h * (w < 760 ? 0.46 : w < 920 ? 0.505 : 0.545);
+    const arcR = nameW * 0.438, fontPx = nameW * 0.08;
+    const bandLimit = (q: Placed): number | null => {
+      /* evaluate at the pill edge nearest the arc centre — a wide
+         pill centred clear of the letters can still clip them */
+      const dxRaw = q.lx - cx;
+      const dxn = Math.sign(dxRaw) * Math.max(0, Math.abs(dxRaw) - q.half * 0.8);
+      if (Math.abs(dxn) > arcR * 0.98) return null;
+      /* rotated letter corners hang below the arc baseline */
+      const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.38;
+      const letterTop = letterBottom - fontPx * 1.15;
+      return q.ly + 18 > letterTop ? letterBottom + (w < 760 ? 36 : 22) : null;
+    };
+    for (const q of placed) {
+      if (q.op <= 0.05) continue;
+      const lim = bandLimit(q);
+      if (lim !== null && q.ly < lim) q.ly = lim;
+    }
+    const vis = placed.filter((q) => q.op > 0.05);
+    for (let iter = 0; iter < 4; iter++) {
+      for (let i = 0; i < vis.length; i++) {
+        for (let j = i + 1; j < vis.length; j++) {
+          const A = vis[i], B = vis[j];
+          const overlapX = A.half + B.half + 8 - Math.abs(A.lx - B.lx);
+          const overlapY = 40 - Math.abs(A.ly - B.ly);
+          if (overlapX <= 0 || overlapY <= 0) continue;
+          /* phone width can't afford vertical-only stacking — when
+             sideways is the shallower escape, take it */
+          if (w < 760 && overlapX < overlapY) {
+            const dir = A.lx <= B.lx ? -1 : 1;
+            A.lx = clamp(A.lx + dir * (overlapX / 2 + 1), A.half + 6, w - A.half - 6);
+            B.lx = clamp(B.lx - dir * (overlapX / 2 + 1), B.half + 6, w - B.half - 6);
+            continue;
+          }
+          const [up, down] = A.ly <= B.ly ? [A, B] : [B, A];
+          const push = overlapY / 2 + 1;
+          const lim = bandLimit(up);
+          const upMove = lim === null ? push : Math.max(0, Math.min(push, up.ly - lim));
+          up.ly -= upMove;
+          down.ly += push * 2 - upMove;
+        }
+      }
+    }
+    /* leader lines: a hairline from each pill back to its city, so
+       the label-to-place association survives declutter pushes */
+    for (const q of placed) {
+      if (q.op <= 0.05) continue;
+      const dx = q.sx - q.lx, dy = q.sy - q.ly;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 34) continue;
+      const ux2 = dx / dist, uy2 = dy / dist;
+      ctx.beginPath();
+      ctx.moveTo(q.lx + ux2 * Math.min(q.half * 0.82, dist * 0.55),
+                 q.ly + uy2 * Math.min(q.half * 0.82, dist * 0.55));
+      ctx.lineTo(q.sx - ux2 * 7, q.sy - uy2 * 7);
+      ctx.strokeStyle = q.plate
+        ? `rgba(${LOUD},${0.55 * q.op})` : `rgba(${INK},${0.38 * q.op})`;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(q.sx, q.sy, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = q.plate
+        ? `rgba(${LOUD},${0.9 * q.op})` : `rgba(${INK},${0.75 * q.op})`;
+      ctx.fill();
+    }
+    for (const q of placed) {
+      q.ly = clamp(q.ly, 80, h - (w < 760 ? 268 : 148));
+      /* a far-side label drifting behind the stats/role corners read
+         as clutter under the pills — fade it out there */
+      if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
+        q.op *= 0.18;
+      q.el.style.transform =
+        `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
+      q.el.style.opacity = String(q.op);
+      q.el.style.zIndex = String(10 + Math.round(q.z * 8));
+      q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none";
+    }
+
+    if (coordsRef.current) {
+      const latC = rot.current.pitch / D2R;
+      let lonC = -rot.current.yaw / D2R;
+      lonC = ((lonC + 540) % 360) - 180;
+      coordsRef.current.textContent =
+        `${Math.abs(latC).toFixed(1)}°${latC >= 0 ? "N" : "S"} · ${Math.abs(lonC).toFixed(1)}°${lonC >= 0 ? "E" : "W"}`;
+    }
+  }, [geom, project]);
+
+  /* ---------- motion loop ---------- */
+  const rafId = useRef(0);
+  const loopRunning = useRef(false);
+  const loopGen = useRef(0);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | 0>(0);
+  const kick = useCallback(() => {
+    if (loopRunning.current) return;
+    if (idleTimer.current) { clearTimeout(idleTimer.current); idleTimer.current = 0; }
+    loopRunning.current = true;
+    /* Generation guard: a chain that ended (loopRunning=false) while a
+       sibling chain was still scheduled let the next kick start a
+       second chain — inertia and auto-rotation then applied 2-3x per
+       frame and a 240px drag spun the globe 130 degrees. Only the
+       newest chain may run. */
+    const gen = ++loopGen.current;
+    const step = () => {
+      if (gen !== loopGen.current) return;
+      const idleFor = performance.now() - lastInteract.current;
+      const canAuto = !reduced.current && visible.current && !document.hidden &&
+        !selectedRef.current && !hoverGlobe.current && !focusWithin.current &&
+        pointers.current.size === 0 && idleFor > 2600;
+      let busy = false;
+      if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
+      /* inertia only after release: applying it during the drag too
+         double-rotated (move handler + loop both turning the globe) */
+      if (pointers.current.size === 0 &&
+          (Math.abs(vel.current.yaw) > 0.00004 || Math.abs(vel.current.pitch) > 0.00004)) {
+        rot.current.yaw += vel.current.yaw;
+        rot.current.pitch = clamp(rot.current.pitch + vel.current.pitch, -1.15, 1.15);
+        vel.current.yaw *= 0.88;
+        vel.current.pitch *= 0.88;
+        busy = true;
+      }
+      if (pulses.current.length) busy = true;
+      if (!reduced.current) {
+        const p = par.current;
+        const frozen = pointers.current.size > 0 || !!selectedRef.current;
+        const tx = frozen ? 0 : p.tx, ty = frozen ? 0 : p.ty;
+        p.x += (tx - p.x) * 0.055;
+        p.y += (ty - p.y) * 0.055;
+        if (Math.abs(tx - p.x) > 0.001 || Math.abs(ty - p.y) > 0.001) busy = true;
+        secRef.current?.style.setProperty("--par-x", p.x.toFixed(4));
+        secRef.current?.style.setProperty("--par-y", p.y.toFixed(4));
+      }
+      /* ferrofluid easing: strength chases its target with liquid lag;
+         drag velocity decays. Busy while either is alive so the
+         surface springs back smoothly, then the loop idle-stops. */
+      if (!reduced.current) {
+        const f = ferro.current;
+        const stale = performance.now() - pointer.current.t > 2600;
+        const target = stale ? 0 : f.target;
+        f.strength += (target - f.strength) * (target > f.strength ? 0.16 : 0.055);
+        f.vx *= 0.86; f.vy *= 0.86;
+        if (Math.abs(target - f.strength) > 0.004 || f.strength > 0.01 ||
+            Math.abs(f.vx) > 0.4 || Math.abs(f.vy) > 0.4) busy = true;
+      }
+      draw();
+      if (busy || pointers.current.size > 0) {
+        rafId.current = requestAnimationFrame(step);
+      } else {
+        /* idle: one last frame drawn; wake on interaction, or when the
+           auto-rotation grace period expires */
+        loopRunning.current = false;
+        if (!reduced.current && visible.current && !selectedRef.current) {
+          const wait = Math.max(60, 2650 - idleFor);
+          idleTimer.current = setTimeout(() => { idleTimer.current = 0; kick(); }, wait);
+        }
+      }
+    };
+    rafId.current = requestAnimationFrame(step);
+  }, [draw]);
+
+  const spawnPulse = useCallback((arc?: Arc, loud?: boolean) => {
+    if (reduced.current) return;
+    const a = arc || ARCS[Math.floor(Math.random() * ARCS.length)];
+    pulses.current.push({ arc: a, t: 0, v: 0.006 + Math.random() * 0.004, loud: loud ?? Math.random() > 0.5 });
+    kick();
+  }, [kick]);
+
+  const burst = useCallback((id: string) => {
+    for (const arc of ARCS) {
+      if (arc.a === id || arc.b === id) { spawnPulse(arc, true); spawnPulse(arc, false); }
+    }
+  }, [spawnPulse]);
+
+  /* ---------- camera flights ---------- */
+  const flyTo = useCallback((yaw: number, pitch: number, zoom: number, dur = 1150) => {
+    if (reduced.current) dur = 0;
+    cancelAnimationFrame(anim.current);
+    vel.current = { yaw: 0, pitch: 0 };
+    const from = { ...rot.current };
+    let dyaw = yaw - from.yaw;
+    dyaw = ((dyaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const t0 = performance.now();
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const step = (now: number) => {
+      const t = dur ? Math.min(1, (now - t0) / dur) : 1;
+      const e = ease(t);
+      rot.current.yaw = from.yaw + dyaw * e;
+      rot.current.pitch = clamp(from.pitch + (pitch - from.pitch) * e, -1.15, 1.15);
+      rot.current.zoom = from.zoom + (clamp(zoom, 0.72, 1.5) - from.zoom) * e;
+      draw();
+      if (t < 1) anim.current = requestAnimationFrame(step);
+      else kick();
+    };
+    anim.current = requestAnimationFrame(step);
+  }, [draw, kick]);
+
+  const goHome = useCallback((dur = 1150) => {
+    zoneRef.current = "overview";
+    setRailOn("overview");
+    flyTo(HOME.yaw, HOME.pitch, HOME.zoom, dur);
+  }, [flyTo]);
+
+  const select = useCallback((id: string | null, move = true) => {
+    setSelected(id);
+    selectedRef.current = id;
+    lastInteract.current = performance.now();
+    if (!id) { kick(); return; }
+    burst(id);
+    setRailOn(byId[id].zone);
+    if (move) {
+      const n = byId[id];
+      const phone = window.innerWidth < 760;
+      /* offset so the panel (right / bottom sheet) never covers the point */
+      flyTo(
+        -n.lon * D2R + (phone ? 0 : -0.42),
+        clamp(n.lat * D2R + (phone ? -0.34 : 0), -1.15, 1.15),
+        1.14, 1150,
+      );
+    } else kick();
+  }, [burst, flyTo, kick]);
+
+  const goZone = useCallback((id: string) => {
+    interacted.current = true;
+    lastInteract.current = performance.now();
+    setMenuOpen(false);
+    select(null, false);
+    if (id === "overview") { goHome(1150); return; }
+    zoneRef.current = id;
+    setRailOn(id);
+    const c = ZONE_CENTRE[id];
+    flyTo(-c.lon * D2R, clamp(c.lat * D2R, -1.15, 1.15), 1.12, 1250);
+  }, [flyTo, goHome, select]);
+
+  /* ---------- lifecycle ---------- */
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reduced.current = mq.matches;
+    const onMq = () => { reduced.current = mq.matches; kick(); };
+    mq.addEventListener("change", onMq);
+    setMounted(true);
+    lastInteract.current = performance.now();
+    draw();
+    /* intro: settle in from a slightly turned, closer globe */
+    if (!reduced.current) {
+      rot.current = { yaw: HOME.yaw - 0.55, pitch: HOME.pitch + 0.18, zoom: 0.86 };
+      draw();
+      requestAnimationFrame(() => flyTo(HOME.yaw, HOME.pitch, HOME.zoom, 1500));
+    }
+    kick();
+    const spawnTimer = setInterval(() => {
+      if (visible.current && !document.hidden) spawnPulse();
+    }, 2600);
+    spawnPulse(); spawnPulse();
+    const io = new IntersectionObserver(
+      (es) => { visible.current = es[0].isIntersecting; if (visible.current) kick(); },
+      { threshold: 0.05 },
+    );
+    if (secRef.current) io.observe(secRef.current);
+    const onResize = () => draw();
+    window.addEventListener("resize", onResize);
+    return () => {
+      mq.removeEventListener("change", onMq);
+      window.removeEventListener("resize", onResize);
+      clearInterval(spawnTimer);
+      cancelAnimationFrame(anim.current);
+      cancelAnimationFrame(rafId.current);
+      loopRunning.current = false;
+      io.disconnect();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("input,textarea,select")) return;
+      if (e.key === "Escape") { select(null); setMenuOpen(false); }
+      else if (e.key === "+" || e.key === "=") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom * 1.25, 520);
+      else if (e.key === "-") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom / 1.25, 520);
+      else if (e.key === "0") { select(null, false); goHome(1000); }
+      else if (t.closest(".mapsec") && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        lastInteract.current = performance.now();
+        const d = 0.32;
+        if (e.key === "ArrowLeft") flyTo(rot.current.yaw + d, rot.current.pitch, rot.current.zoom, 450);
+        if (e.key === "ArrowRight") flyTo(rot.current.yaw - d, rot.current.pitch, rot.current.zoom, 450);
+        if (e.key === "ArrowUp") flyTo(rot.current.yaw, rot.current.pitch + d * 0.7, rot.current.zoom, 450);
+        if (e.key === "ArrowDown") flyTo(rot.current.yaw, rot.current.pitch - d * 0.7, rot.current.zoom, 450);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [flyTo, goHome, select]);
+
+  useEffect(() => {
+    syncRailFade();
+    window.addEventListener("resize", syncRailFade);
+    return () => window.removeEventListener("resize", syncRailFade);
+  }, [syncRailFade]);
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail || rail.scrollWidth <= rail.clientWidth + 4) return;
+    const active = rail.querySelector<HTMLElement>(".on");
+    if (!active) return;
+    const al = active.offsetLeft, ar = al + active.offsetWidth;
+    if (al < rail.scrollLeft + 8 || ar > rail.scrollLeft + rail.clientWidth - 8) {
+      rail.scrollTo({
+        left: al - (rail.clientWidth - active.offsetWidth) / 2,
+        behavior: reduced.current ? "auto" : "smooth",
+      });
+    }
+  }, [railOn]);
+
+  /* ---------- pointer: drag-spin / pinch / wheel ---------- */
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const onWheel = (e: WheelEvent) => {
+      /* only zoom the globe when the pointer is over it — elsewhere the
+         page scrolls to the Index as usual */
+      const { cx, cy, R } = geom();
+      const r = view.getBoundingClientRect();
+      if (Math.hypot(e.clientX - r.left - cx, e.clientY - r.top - cy) > R * 1.15) return;
+      e.preventDefault();
+      interacted.current = true;
+      lastInteract.current = performance.now();
+      cancelAnimationFrame(anim.current);
+      rot.current.zoom = clamp(rot.current.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), 0.72, 1.5);
+      draw();
+      kick();
+    };
+    view.addEventListener("wheel", onWheel, { passive: false });
+    return () => view.removeEventListener("wheel", onWheel);
+  }, [draw, geom, kick]);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("a,button")) return;
+    interacted.current = true;
+    lastInteract.current = performance.now();
+    try { viewRef.current?.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragMoved.current = 0;
+    vel.current = { yaw: 0, pitch: 0 };
+    cancelAnimationFrame(anim.current);
+    setDragging(true);
+    kick();
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const view = viewRef.current;
+    if (view) {
+      const r = view.getBoundingClientRect();
+      const nx = e.clientX - r.left, ny = e.clientY - r.top;
+      const f = ferro.current;
+      if (f.x > -9000) {
+        f.vx = clamp(f.vx * 0.6 + (nx - f.x) * 0.9, -46, 46);
+        f.vy = clamp(f.vy * 0.6 + (ny - f.y) * 0.9, -46, 46);
+      }
+      f.x = nx; f.y = ny;
+      const { cx, cy, R } = geom();
+      const dCentre = Math.hypot(nx - cx, ny - cy);
+      f.target = reduced.current ? 0
+        : clamp(1.25 - dCentre / (R * 1.18), 0, 1) * (pointers.current.size ? 1.15 : 1);
+      pointer.current = { x: nx, y: ny, t: performance.now() };
+      if (e.pointerType === "mouse" && !reduced.current) {
+        par.current.tx = clamp((nx / r.width) * 2 - 1, -1, 1);
+        par.current.ty = clamp((ny / r.height) * 2 - 1, -1, 1);
+      }
+      kick();
+    }
+    if (!pointers.current.has(e.pointerId)) return;
+    const prev = pointers.current.get(e.pointerId)!;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastInteract.current = performance.now();
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (lastPinch.current)
+        rot.current.zoom = clamp(rot.current.zoom * (d / lastPinch.current), 0.72, 1.5);
+      lastPinch.current = d;
+      dragMoved.current += 10;
+      draw();
+      return;
+    }
+    const { R } = geom();
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    dragMoved.current += Math.abs(dx) + Math.abs(dy);
+    const dyaw = dx / R, dpitch = dy / R;
+    rot.current.yaw += dyaw;
+    rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
+    vel.current.yaw = clamp(vel.current.yaw * 0.55 + dyaw * 0.45, -0.022, 0.022);
+    vel.current.pitch = clamp(vel.current.pitch * 0.55 + dpitch * 0.45, -0.02, 0.02);
+    draw();
+  };
+  const endPointer = (e: React.PointerEvent) => {
+    const wasDrag = dragMoved.current > 6;
+    pointers.current.delete(e.pointerId);
+    lastPinch.current = 0;
+    if (pointers.current.size) return;
+    setDragging(false);
+    lastInteract.current = performance.now();
+    if (!wasDrag && !(e.target as HTMLElement).closest("a,button")) select(null);
+    kick(); /* inertia + idle rotation resume through the loop */
+  };
+
+  const focusId = hover || selected;
+  const dimNodes = useMemo(() => {
+    if (!focusId) return null;
+    const keep = new Set([focusId]);
+    for (const [a, b] of LINKS) {
+      if (a === focusId) keep.add(b);
+      if (b === focusId) keep.add(a);
+    }
+    return keep;
+  }, [focusId]);
+
+  const sel = selected ? byId[selected] : null;
+  const selIdx = sel ? ORDERED.indexOf(sel) : -1;
+  const prevNode = sel ? ORDERED[(selIdx - 1 + ORDERED.length) % ORDERED.length] : null;
+  const nextNode = sel ? ORDERED[(selIdx + 1) % ORDERED.length] : null;
+
+  const railItems = [
+    { id: "overview", num: "00", label: "Overview", count: "" },
+    ...ZONES.map((z) => ({ id: z.id as string, num: z.num, label: z.label, count: z.count })),
+  ];
+
+  return (
+    <section
+      ref={secRef}
+      className={`mapsec globesec${mounted ? " mounted" : ""}${selected ? " panel-open" : ""}`}
+      id="map"
+      aria-label="Globe of Berat Ercevik's papers, roles, and projects — drag to rotate"
+      onFocus={() => { focusWithin.current = true; }}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) focusWithin.current = false; }}
+    >
+      <div
+        ref={viewRef}
+        className={`map-view${dragging ? " dragging" : ""}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endPointer}
+        onPointerCancel={endPointer}
+        onPointerEnter={() => { hoverGlobe.current = true; }}
+        onPointerLeave={() => { hoverGlobe.current = false; ferro.current.target = 0; par.current.tx = 0; par.current.ty = 0; lastInteract.current = performance.now(); kick(); }}
+      >
+        <div className="globe-layer">
+        <canvas ref={canvasRef} className="globe-canvas" aria-hidden="true" />
+
+        {NODES.map((n) => (
+          <button
+            key={n.id}
+            ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
+            type="button"
+            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
+            aria-label={`${n.title} — ${n.kind}, ${n.when}`}
+            aria-pressed={selected === n.id}
+            onClick={() => { interacted.current = true; select(n.id); }}
+            onPointerEnter={() => { setHover(n.id); burst(n.id); kick(); }}
+            onPointerLeave={() => setHover(null)}
+            onFocus={(e) => {
+              setHover(n.id);
+              interacted.current = true;
+              lastInteract.current = performance.now();
+              flyTo(-n.lon * D2R, clamp(n.lat * D2R, -1.15, 1.15),
+                Math.max(rot.current.zoom, 1.05), reduced.current ? 0 : 700);
+            }}
+            onBlur={() => setHover(null)}
+          >
+            <span className="gn-idx">{n.idx}</span>
+            <span className="gn-title">{n.title}</span>
+            {n.now && <span className="gn-now">NOW</span>}
+            {n.tier === 1 && !n.now && <span className="gn-meta">{n.kind}</span>}
+          </button>
+        ))}
+        </div>
+
+        {/* Name curved over the globe's limb — the site revolves
+            around the sphere, so the name rides its arc. */}
+        <h1 className="globe-name" aria-label="Berat Ercevik">
+          <svg viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+            <defs>
+              <path id="name-arc" d="M 62,500 A 438,438 0 0 1 938,500" fill="none" />
+            </defs>
+            <text>
+              <textPath href="#name-arc" startOffset="50%" textAnchor="middle">
+                BERAT <tspan className="cy">ERCEVIK</tspan>
+              </textPath>
+            </text>
+          </svg>
+        </h1>
+
+        <div className="hero-corner hero-roleblock">
+          <p className="role">Software engineer &amp; <b>LLM researcher</b></p>
+          <p className="thesis">
+            I study how people really talk to AI in the wild — and how AI
+            gets better at the skills they ask for.
+          </p>
+          <div className="legend" aria-hidden="true">
+            <span className="h"><i />human</span>
+            <span className="m"><i />model</span>
+          </div>
+        </div>
+
+        <div className="hero-corner hero-stats" aria-label="Selected numbers">
+          {STATS.map((s) => (
+            <div key={s.num}><CountUp num={s.num} /><small>{s.short}</small></div>
+          ))}
+        </div>
+
+        <div className="hero-links">
+          <GlassButton asChild size="xl" material="tinted" className="bg-[#0b7a43] font-semibold text-white">
+            <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+          </GlassButton>
+          <GlassButton asChild size="md" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+          <GlassButton asChild size="md" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+          <GlassButton asChild size="md" tint={0.97}><a href={EMAIL_HREF}>Email</a></GlassButton>
+        </div>
+      </div>
+      <div className="map-vignette" aria-hidden="true" />
+
+      {/* ---------- chrome ---------- */}
+      <header className="map-nav">
+        <GlassCard live tint={0.97} blur={5} className="navshell">
+          <nav aria-label="Globe">
+            <button type="button" className="brand" onClick={() => goZone("overview")}>
+              Berat Ercevik
+            </button>
+            <div className="links">
+              {ZONES.map((z) => (
+                <button
+                  key={z.id}
+                  type="button"
+                  className={railOn === z.id ? "active" : ""}
+                  onClick={() => goZone(z.id)}
+                >
+                  <span className="lnum">{z.num}</span> {z.label}
+                </button>
+              ))}
+              <a href="#index" className="nav-index">Index ↓</a>
+              <GlassButton asChild size="md" tint={0.97} className="nav-resume">
+                <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+              </GlassButton>
+            </div>
+            <GlassButton
+              size="sm" material="tinted"
+              className="menu-btn bg-[#1a1712] text-[#f6f2e7]"
+              aria-expanded={menuOpen}
+              aria-controls="map-menu"
+              aria-label="Toggle navigation menu"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              {menuOpen ? "✕" : "☰"}
+            </GlassButton>
+          </nav>
+        </GlassCard>
+        {menuOpen && (
+          <GlassCard live tint={0.97} blur={5} className="m-menu" id="map-menu">
+            {railItems.map((r) => (
+              <button key={r.id} type="button" onClick={() => goZone(r.id)}>
+                <span className="lnum">{r.num}</span> {r.label}
+              </button>
+            ))}
+            <a href="#index" onClick={() => setMenuOpen(false)}>Index ↓</a>
+            <a href={RESUME_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>Resume</a>
+            <a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub</a>
+            <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn</a>
+            <a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email</a>
+          </GlassCard>
+        )}
+      </header>
+
+      <nav
+        ref={railRef}
+        onScroll={syncRailFade}
+        className={`map-rail${railFade.l ? " fade-l" : ""}${railFade.r ? " fade-r" : ""}`}
+        aria-label="Globe index"
+      >
+        {railItems.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            className={railOn === r.id ? "on" : ""}
+            aria-current={railOn === r.id ? "true" : undefined}
+            onClick={() => goZone(r.id)}
+          >
+            <i aria-hidden="true" />
+            <span className="rnum">{r.num}</span> {r.label}
+            {r.count && <small>{r.count}</small>}
+          </button>
+        ))}
+        <a className="rail-index" href="#index">
+          <i aria-hidden="true" />
+          <span className="rnum">06</span> Index ↓
+        </a>
+      </nav>
+
+      <div className="map-coords" aria-hidden="true">
+        <span ref={coordsRef}>14.9°N · 5.7°E</span>
+      </div>
+      <div className="map-dock">
+        <div className="zoomctl">
+          <button type="button" aria-label="Zoom out" onClick={() => flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom / 1.25, 520)}>−</button>
+          <button type="button" aria-label="Zoom in" onClick={() => flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom * 1.25, 520)}>+</button>
+          <button type="button" className="wide" onClick={() => { select(null, false); goHome(1000); }}>FIT</button>
+        </div>
+      </div>
+
+      {/* ---------- detail panel ---------- */}
+      <aside className={`map-panel${sel ? " open" : ""}`} aria-live="polite" aria-hidden={!sel}>
+        {sel && (
+          <GlassCard live tint={0.97} blur={5} className="panel-card">
+            <button type="button" className="pclose" aria-label="Close panel" onClick={() => select(null)}>✕</button>
+            <div className="pk">
+              <b>{sel.idx}</b> · {sel.kind} · {sel.when}
+            </div>
+            <h2>{sel.title}</h2>
+            {sel.authors && (
+              <p className="pauthors" dangerouslySetInnerHTML={{ __html: sel.authors }} />
+            )}
+            <ul className="pb">
+              {sel.body.map((b, i) => (
+                <li key={i} dangerouslySetInnerHTML={{ __html: b }} />
+              ))}
+            </ul>
+            <div className="ptags">
+              {sel.tags.map((t) => <span key={t}>{t}</span>)}
+            </div>
+            {(sel.link || sel.bib) && (
+              <div className="plinks">
+                {sel.link && (
+                  <GlassButton asChild size="lg" material="tinted" className="bg-[#0b7a43] font-semibold text-white">
+                    <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
+                      {sel.link.label}
+                    </a>
+                  </GlassButton>
+                )}
+                {sel.bib && <BibButton bib={sel.bib} />}
+              </div>
+            )}
+            {/* sticky footer: where this entry sits (globe coordinates
+                + place in the 14-entry Index, dots grouped by zone),
+                then the prev/next walk — one unit, so the meta row
+                never slides under the nav on long entries */}
+            <div className="pfoot">
+            <div className="pmeta" aria-hidden="true">
+              <span>
+                {Math.abs(sel.lat).toFixed(0)}°{sel.lat >= 0 ? "N" : "S"} ·{" "}
+                {Math.abs(sel.lon).toFixed(0)}°{sel.lon >= 0 ? "E" : "W"}
+                {" — "}{zoneOf(sel.zone).num} {zoneOf(sel.zone).label}
+              </span>
+              <span className="pdots">
+                {ORDERED.map((n, i) => (
+                  <i
+                    key={n.id}
+                    className={`${i === selIdx ? "on" : ""}${i > 0 && n.zone !== ORDERED[i - 1].zone ? " gap" : ""}`}
+                  />
+                ))}
+              </span>
+            </div>
+            <div className="pnav">
+              <button type="button" onClick={() => prevNode && select(prevNode.id)}>
+                ‹ {prevNode?.idx} {prevNode?.title}
+              </button>
+              <button type="button" onClick={() => nextNode && select(nextNode.id)}>
+                {nextNode?.idx} {nextNode?.title} ›
+              </button>
+            </div>
+            </div>
+          </GlassCard>
+        )}
+      </aside>
+    </section>
+  );
+}
