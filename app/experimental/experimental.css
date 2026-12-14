@@ -661,7 +661,9 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .hero-roleblock .thesis,.hero-roleblock .legend{display:none}
 }
 @media (max-width:760px){
-  .globe-name{width:94vmin}
+  /* top mirrors the phone globe centre (46% in MapPage geom) so the
+     arc rides the limb of the now-91vw globe, clear of the stack */
+  .globe-name{width:94vmin;top:46%}
   .hero-roleblock{left:18px;right:18px;bottom:202px;width:auto;text-align:center}
   .hero-roleblock .role{font-size:18px}
   .hero-stats{left:14px;right:14px;bottom:134px;width:auto;grid-template-columns:repeat(4,1fr);
