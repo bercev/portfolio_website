@@ -423,6 +423,18 @@ export default function MapPage() {
           ? `rgba(30,54,38,${Math.min(1, a)})`
           : `rgba(${INK},${a})`;
         ctx.fill();
+        /* city lights on the night side: where the terminator shade
+           falls (lower-right, away from the upper-left light), dense
+           landmass dots light up green — the same lit windows as the
+           mini cities, at planetary scale, so the shaded hemisphere
+           reads inhabited instead of empty */
+        const night = clamp((p.x * 0.58 - p.y * 0.8 - 0.16) / 0.85, 0, 1);
+        if (night > 0.22 && d.land > 0.52 && d.jitter > 0.5) {
+          ctx.beginPath();
+          ctx.arc(sx0, sy0, Math.max(0.8, rad * 0.52), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(24,168,92,${night * (0.35 + 0.55 * d.jitter) * limb})`;
+          ctx.fill();
+        }
       }
     }
 
