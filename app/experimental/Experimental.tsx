@@ -1,8 +1,8 @@
-/* Map + Index /experimental (direction picked 2026-12-12). The map is
-   the interactive layer (./MapPage, client); below it, this server
+/* Globe + Index /experimental (globe direction 2026-12-13). The globe
+   is the interactive layer (./MapPage, client); below it, this server
    component renders the full Index — numbered entries, hairlines,
-   figure captions, the red @GrokSet plate — which doubles as the
-   accessible / no-JS / print path through everything on the map.
+   figure captions, the green @GrokSet plate — which doubles as the
+   accessible / no-JS / print path through everything on the globe.
    Content comes from ./data, shared with the map nodes. */
 import MapPage from "./MapPage";
 import { BibButton } from "./islands";
@@ -216,7 +216,7 @@ export default function Experimental() {
       <footer>
         <span>© 2026 Berat Ercevik</span>
         <span>Santa Cruz, California</span>
-        <GlassButton asChild size="md" tint={0.97}><a href="#map">Back to map</a></GlassButton>
+        <GlassButton asChild size="md" tint={0.97}><a href="#map">Back to globe</a></GlassButton>
       </footer>
     </>
   );
