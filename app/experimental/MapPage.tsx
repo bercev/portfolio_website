@@ -61,7 +61,7 @@ for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
    wrapped on the globe. */
 const DOTS: Vec[] = (() => {
-  const N = 1700, out: Vec[] = [], ga = Math.PI * (3 - Math.sqrt(5));
+  const N = 2600, out: Vec[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
     const y = 1 - (i / (N - 1)) * 2;
     const r = Math.sqrt(Math.max(0, 1 - y * y));
@@ -81,7 +81,6 @@ export default function MapPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const coordsRef = useRef<HTMLSpanElement>(null);
   const labelRefs = useRef(new Map<string, HTMLButtonElement>());
-  const zoneChipRefs = useRef(new Map<string, HTMLDivElement>());
 
   const rot = useRef({ ...HOME });
   const vel = useRef({ yaw: 0, pitch: 0 });
@@ -126,9 +125,9 @@ export default function MapPage() {
     const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
     const w = r.width, h = r.height;
     let cx: number, cy: number, R: number;
-    if (w > 1020) { cx = w * 0.685; cy = h * 0.545; R = Math.min(h * 0.405, w * 0.295); }
-    else if (w > 760) { cx = w * 0.62; cy = h * 0.56; R = Math.min(h * 0.38, w * 0.34); }
-    else { cx = w * 0.5; cy = h * 0.615; R = Math.min(w * 0.455, h * 0.275); }
+    if (w > 1020) { cx = w * 0.675; cy = h * 0.525; R = Math.min(h * 0.365, w * 0.272); }
+    else if (w > 760) { cx = w * 0.5; cy = h * 0.615; R = Math.min(h * 0.27, w * 0.40); }
+    else { cx = w * 0.5; cy = h * 0.64; R = Math.min(w * 0.45, h * 0.205); }
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -177,10 +176,10 @@ export default function MapPage() {
 
     /* sphere body: lit from upper-left, warm falloff to the limb */
     const body = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.46, R * 0.1, cx, cy, R * 1.02);
-    body.addColorStop(0, "#fffef9");
-    body.addColorStop(0.55, "#faf6ea");
-    body.addColorStop(0.86, "#efe7d3");
-    body.addColorStop(1, "#e2d7bd");
+    body.addColorStop(0, "#fffefb");
+    body.addColorStop(0.55, "#fbf7ec");
+    body.addColorStop(0.86, "#f0e8d5");
+    body.addColorStop(1, "#e4dabf");
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fillStyle = body; ctx.fill();
 
@@ -265,8 +264,8 @@ export default function MapPage() {
       if (p.z <= 0.015) continue;
       let sx = cx + p.x * R, sy = cy - p.y * R;
       const limb = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y));
-      let a = 0.10 + 0.5 * p.z * p.z;
-      let rad = 0.7 + 1.15 * p.z;
+      let a = 0.14 + 0.55 * p.z * p.z;
+      let rad = 0.8 + 1.3 * p.z;
       let loud = 0;
       if (pStr > 0) {
         const dx = sx - pointer.current.x, dy = sy - pointer.current.y;
@@ -371,27 +370,19 @@ export default function MapPage() {
       const sx = cx + p.x * R, sy = cy - p.y * R;
       const ux = p.x, uy = -p.y;
       const ul = Math.hypot(ux, uy) || 1;
-      const off = 30;
+      const off = 26;
       const scale = 0.8 + 0.28 * Math.max(0, p.z);
       const op = p.z <= 0.02 ? 0 : clamp((p.z - 0.02) / 0.22, 0, 1);
+      /* keep the pill on screen at the limb — a label half off the
+         edge reads broken even when its point is legitimately there */
+      const half = (el.offsetWidth * scale) / 2;
+      const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
+      const ly = clamp(sy + (uy / ul) * off, 84, h - 104);
       el.style.transform =
-        `translate(${sx + (ux / ul) * off}px,${sy + (uy / ul) * off}px) translate(-50%,-50%) scale(${scale})`;
+        `translate(${lx}px,${ly}px) translate(-50%,-50%) scale(${scale})`;
       el.style.opacity = String(op);
       el.style.zIndex = String(10 + Math.round(p.z * 20));
       el.style.pointerEvents = op > 0.35 ? "auto" : "none";
-    }
-    for (const z of ZONES) {
-      const el = zoneChipRefs.current.get(z.id);
-      if (!el) continue;
-      const c = ZONE_CENTRE[z.id];
-      const p = project(llToVec(c.lat, c.lon));
-      const sx = cx + p.x * R, sy = cy - p.y * R;
-      const ux = p.x, uy = -p.y;
-      const ul = Math.hypot(ux, uy) || 1;
-      const op = p.z <= 0.25 ? 0 : clamp((p.z - 0.25) / 0.3, 0, 1) * 0.92;
-      el.style.transform =
-        `translate(${sx + (ux / ul) * 58}px,${sy + (uy / ul) * 58}px) translate(-50%,-50%)`;
-      el.style.opacity = String(op);
     }
 
     if (coordsRef.current) {
@@ -419,8 +410,8 @@ export default function MapPage() {
       if (Math.abs(vel.current.yaw) > 0.00004 || Math.abs(vel.current.pitch) > 0.00004) {
         rot.current.yaw += vel.current.yaw;
         rot.current.pitch = clamp(rot.current.pitch + vel.current.pitch, -1.15, 1.15);
-        vel.current.yaw *= 0.94;
-        vel.current.pitch *= 0.94;
+        vel.current.yaw *= 0.90;
+        vel.current.pitch *= 0.90;
         busy = true;
       }
       if (pulses.current.length) busy = true;
@@ -658,8 +649,8 @@ export default function MapPage() {
     const dyaw = dx / R, dpitch = dy / R;
     rot.current.yaw += dyaw;
     rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
-    vel.current.yaw = vel.current.yaw * 0.55 + dyaw * 0.45;
-    vel.current.pitch = vel.current.pitch * 0.55 + dpitch * 0.45;
+    vel.current.yaw = clamp(vel.current.yaw * 0.55 + dyaw * 0.45, -0.03, 0.03);
+    vel.current.pitch = clamp(vel.current.pitch * 0.55 + dpitch * 0.45, -0.02, 0.02);
     draw();
   };
   const endPointer = (e: React.PointerEvent) => {
@@ -715,16 +706,6 @@ export default function MapPage() {
       >
         <canvas ref={canvasRef} className="globe-canvas" aria-hidden="true" />
 
-        {ZONES.map((z) => (
-          <div
-            key={z.id}
-            ref={(el) => { if (el) zoneChipRefs.current.set(z.id, el); }}
-            className={`zone-chip${railOn === z.id ? " on" : ""}`}
-            aria-hidden="true"
-          >
-            <b>{z.num}</b> {z.label.toUpperCase()}
-          </div>
-        ))}
 
         {NODES.map((n) => (
           <button

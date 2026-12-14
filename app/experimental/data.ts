@@ -108,7 +108,7 @@ export const NODES: MapNode[] = [
     id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
     when: "ICML 2026 · AIWILD Workshop", title: "SkillOptimizer",
     x: 560, y: 330, w: 460, tier: 1,
-    lat: 44, lon: -52,
+    lat: 44, lon: 158,
     meta: ["9 authors — Berat 5th", "<b>+6.85% on SciCode</b>"],
     authors: "Nicholas Crispino, Shubham Gaur, Xuefang Yang, Angela Yu, <b>Berat Ercevik</b>, Clara Sapugay, Yujin Potter, Dawn Song, Chenguang Wang",
     body: [
@@ -123,7 +123,7 @@ export const NODES: MapNode[] = [
     id: "grokset", zone: "research", idx: "01.2", kind: "Paper",
     when: "arXiv · February 2026", title: "@GrokSet",
     x: 1060, y: 330, w: 460, tier: 1, plate: true,
-    lat: 30, lon: -30,
+    lat: 30, lon: -24,
     meta: ["8 authors — Berat 2nd", "<b>1.09M tweets · 182K conversations</b>"],
     authors: "Matteo Migliarini, <b>Berat Ercevik</b>, Oluwagbemike Olowe, Saira Fatima, Sarah Zhao, Minh Anh Le, Vasu Sharma, Ashwinee Panda",
     body: [
@@ -152,7 +152,7 @@ export const NODES: MapNode[] = [
     id: "orchestrade", zone: "work", idx: "02.1", kind: "Work",
     when: "Aug – Dec 2026", title: "Orchestrade",
     x: 2190, y: 302, w: 420, tier: 1, now: true,
-    lat: 36, lon: 62,
+    lat: 36, lon: 64,
     meta: ["Software Developer Intern", "<b>−30% manual patching · recall@3 +40%</b>"],
     body: [
       "Building a .NET desktop tool that resolves merge conflicts across tickets and SVN changes — manual patching time down <b>30%</b> so far.",
@@ -164,7 +164,7 @@ export const NODES: MapNode[] = [
     id: "genplay", zone: "work", idx: "02.2", kind: "Work",
     when: "Apr – Aug 2026", title: "GenPlay AI",
     x: 2190, y: 564, w: 420, tier: 2,
-    lat: 20, lon: 78,
+    lat: 20, lon: 84,
     meta: ["AI Systems Engineer Intern", "Multi-agent 2D game generation"],
     body: [
       "Built a multi-agent system with <b>Google ADK</b> that generates software from multimodal inputs, with a Ralph loop refining outputs through execution and feedback.",
@@ -176,7 +176,7 @@ export const NODES: MapNode[] = [
     id: "ucsc-research", zone: "work", idx: "02.3", kind: "Work",
     when: "Oct 2025 – Jun 2026", title: "UCSC Researcher",
     x: 2190, y: 826, w: 420, tier: 2,
-    lat: 4, lon: 70,
+    lat: 4, lon: 76,
     meta: ["Undergraduate Researcher", "SWE-bench agent evaluation"],
     body: [
       "Built an LLM agent evaluation framework for <b>SWE-bench</b> on mini-swe-agent, and a four-stage skill generation pipeline over SciCode and OfficeQA.",
@@ -188,7 +188,7 @@ export const NODES: MapNode[] = [
     id: "algoverse", zone: "work", idx: "02.4", kind: "Work",
     when: "Jun 2025 – Jan 2026", title: "Algoverse",
     x: 2190, y: 1088, w: 420, tier: 2,
-    lat: -12, lon: 82,
+    lat: -12, lon: 96,
     meta: ["LLM Researcher", "The @GrokSet pipeline"],
     body: [
       "Built the collection pipeline behind <b>@GrokSet</b>: 1.09M tweets across 182K conversations.",
@@ -200,7 +200,7 @@ export const NODES: MapNode[] = [
     id: "tutor", zone: "work", idx: "02.5", kind: "Work",
     when: "Apr 2025 – Dec 2026", title: "Course Assistant",
     x: 2190, y: 1350, w: 420, tier: 2,
-    lat: -28, lon: 68,
+    lat: -28, lon: 86,
     meta: ["UC Santa Cruz", "<b>100+ students / quarter</b>"],
     body: [
       "Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving <b>100+ students per quarter</b>.",
@@ -211,7 +211,7 @@ export const NODES: MapNode[] = [
     id: "trustd", zone: "work", idx: "02.6", kind: "Work",
     when: "Oct 2024 – Feb 2025", title: "Trustd",
     x: 2190, y: 1612, w: 420, tier: 2,
-    lat: -42, lon: 52,
+    lat: -42, lon: 68,
     meta: ["Software Engineering Intern", "Next.js admin dashboard"],
     body: [
       "Built a full-stack <b>Next.js</b> admin dashboard managing thousands of user records over REST APIs and MongoDB, with Playwright end-to-end and Jest tests integrated into an AWS Amplify CI/CD pipeline.",
@@ -222,7 +222,7 @@ export const NODES: MapNode[] = [
     id: "vitae", zone: "projects", idx: "03.1", kind: "Project",
     when: "Jan – Jun 2026 · team of 5", title: "Vitae",
     x: 540, y: 925, w: 420, tier: 2,
-    lat: -16, lon: -78,
+    lat: -16, lon: -104,
     meta: ["Version control for resumes", "<b>~70% fewer merge conflicts</b>"],
     body: [
       "Git-style version control for resumes, built with a team of five: branch a version for each application, diff changes, and merge the best parts back.",
@@ -234,7 +234,7 @@ export const NODES: MapNode[] = [
     id: "retention", zone: "projects", idx: "03.2", kind: "Project",
     when: "Jun 2025 – Jan 2026 · iOS", title: "Retention",
     x: 540, y: 1215, w: 420, tier: 2,
-    lat: -32, lon: -60,
+    lat: -32, lon: -124,
     meta: ["An iOS app that gives your attention back", "Expo + custom Swift modules"],
     body: [
       "A productivity app with study tools, configurable screen-time limits, and app blocking — custom Swift native modules bridging Apple's FamilyControls, DeviceActivity, and ManagedSettings frameworks, plus Gemini-powered study features.",
@@ -245,7 +245,7 @@ export const NODES: MapNode[] = [
     id: "discord", zone: "projects", idx: "03.3", kind: "Project",
     when: "Aug – Sep 2024 · LLM", title: "AI Discord Chatbot",
     x: 540, y: 1505, w: 420, tier: 2,
-    lat: -46, lon: -82,
+    lat: -46, lon: -142,
     meta: ["A Llama 3 chatbot for Discord communities", "<b>10K+ messages indexed</b>"],
     body: [
       "A Llama 3 assistant for a Discord community of 50+ members: a multi-agent RAG system with self-correction, retrieving over the server's indexed message history.",
@@ -262,7 +262,7 @@ export const NODES: MapNode[] = [
        neighbour keeps 80+. 1785 leaves a 28-unit gap and still clears
        the Work column (left edge 1990) by 35. */
     x: 1785, y: 655, w: 340, tier: 2,
-    lat: 50, lon: 28,
+    lat: 50, lon: 34,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
@@ -294,7 +294,7 @@ export const LINKS: [string, string][] = [
 
 export const STATS: { num: string; label: string; short: string }[] = [
   { num: "1.09M", label: "tweets in @GrokSet, across 182K conversations", short: "tweets studied" },
-  { num: "100+", label: "students per quarter in courses I support at UCSC", short: "students / quarter" },
+  { num: "100+", label: "students per quarter in courses I support at UCSC", short: "students / qtr" },
   { num: "+40%", label: "recall@3 gain on Orchestrade's root-cause model", short: "recall@3" },
   { num: "4.0", label: "GPA, B.S. Computer Science", short: "GPA" },
 ];
