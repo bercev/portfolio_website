@@ -592,7 +592,7 @@ export default function MapPage() {
        to hide UC Santa Cruz behind BERAT). Geometry mirrors the CSS:
        name box centred at (50%, 54.5% / 50.5%), width 84vmin desktop,
        94vmin small; arc radius 438/1000 of the box, font 80/1000. */
-    {
+    const applyNameBand = () => {
       const nameW = w < 760 ? 0.94 * Math.min(w, h)
         : w < 920 ? Math.min(0.92 * Math.min(w, h), 900)
         : Math.min(0.84 * Math.min(w, h), 1080);
@@ -602,12 +602,14 @@ export default function MapPage() {
         if (q.op <= 0.05) continue;
         const dxn = q.lx - cx;
         if (Math.abs(dxn) > arcR * 0.98) continue;
-        const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.22;
-        const letterTop = letterBottom - fontPx;
+        /* rotated letter corners hang below the arc baseline */
+        const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.38;
+        const letterTop = letterBottom - fontPx * 1.15;
         if (q.ly + 18 > letterTop && q.ly - 18 < letterBottom)
-          q.ly = letterBottom + 21;
+          q.ly = letterBottom + 22;
       }
-    }
+    };
+    applyNameBand();
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 3; iter++) {
       for (let i = 0; i < vis.length; i++) {
@@ -623,6 +625,7 @@ export default function MapPage() {
         }
       }
     }
+    applyNameBand(); /* pairwise pushes must not shove pills back into the name */
     /* leader lines: a hairline from each pill back to its city, so
        the label-to-place association survives declutter pushes */
     for (const q of placed) {
