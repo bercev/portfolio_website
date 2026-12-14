@@ -445,7 +445,7 @@ export default function MapPage() {
        fade over landmass and toward the limb, so they read as
        currents in the ocean, not stripes on the ball. */
     for (const [lat, dir, col, base] of [
-      [-22, -1, INK, 0.42], [-36, 1, LOUD, 0.55], [-50, -1, INK, 0.32],
+      [-8, -1, INK, 0.38], [-20, 1, LOUD, 0.52], [-34, -1, INK, 0.30],
     ] as const) {
       ctx.lineCap = "round";
       for (let lon = -180; lon < 180; lon += 7) {
