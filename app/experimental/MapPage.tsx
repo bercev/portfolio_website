@@ -819,7 +819,7 @@ export default function MapPage() {
       /* rotated letter corners hang below the arc baseline */
       const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.38;
       const letterTop = letterBottom - fontPx * 1.15;
-      return q.ly + 18 > letterTop ? letterBottom + 22 : null;
+      return q.ly + 18 > letterTop ? letterBottom + (w < 760 ? 36 : 22) : null;
     };
     for (const q of placed) {
       if (q.op <= 0.05) continue;
