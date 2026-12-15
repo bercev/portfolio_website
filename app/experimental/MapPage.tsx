@@ -803,11 +803,9 @@ export default function MapPage() {
       const centreLon = -rot.current.yaw / D2R;
       const r0 = R + 9, r1 = R + (w < 760 ? 16 : 20);
       /* full ring now that no curved name needs the top sector */
-      const dialFade = () => 1;
       for (const rr of [r0 - 3, r1 + 3]) {
-        for (let d = 340; d < 360 + 200; d += 5) {
-          const f = Math.min(dialFade(d % 360), dialFade((d + 5) % 360));
-          if (f <= 0) continue;
+        for (let d = 0; d < 360; d += 5) {
+          const f = 1;
           ctx.beginPath();
           ctx.arc(cx, cy, rr, d * D2R, (d + 5.4) * D2R);
           ctx.strokeStyle = `rgba(${INK},${0.17 * f})`;
@@ -821,8 +819,7 @@ export default function MapPage() {
       for (let L = -180; L < 180; L += 6) {
         const th = (180 - L + centreLon) * D2R;
         const d = ((180 - L + centreLon) % 360 + 360) % 360;
-        const f = dialFade(d);
-        if (f <= 0) continue;
+        const f = 1;
         const major = L % 30 === 0;
         const ro = major ? r1 : r0 + (r1 - r0) * 0.55;
         ctx.beginPath();
