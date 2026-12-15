@@ -998,3 +998,31 @@ footer{border-top:0}
   .zoomctl button{width:38px;height:38px}
   .zoomctl button.wide{padding:0 12px}
 }
+
+/* ================= GLOBE v3 (2026-12-14 17:57) =================
+   "don't put my name right on top of the globe that makes no
+   sense just put it like above the globe or like in the
+   background so it's like kind of like a spacey theme thing"
+   Name = backdrop plane behind the planet: huge straight type,
+   sphere occludes the middle, ends read in deep space either
+   side. Overrides the v2 arc rules above. */
+.globe-name{top:max(76px,9vh);width:auto;aspect-ratio:auto;z-index:0;
+  font-family:var(--sans);font-weight:800;letter-spacing:-.015em;
+  font-size:clamp(46px,9.4vw,168px);line-height:.95;white-space:nowrap;
+  color:var(--ink);text-align:center;
+  transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(var(--par-y,0)*-9px))}
+.globe-name .cy{color:var(--loud)}
+@keyframes globe3-name{
+  0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(10px + var(--par-y,0)*-9px))}
+  55%{opacity:1}
+  100%{opacity:1;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(var(--par-y,0)*-9px))}}
+.globe-name{animation:globe3-name 1.25s cubic-bezier(.2,.8,.2,1) .3s backwards}
+@media (max-width:760px){
+  .globe-name{top:86px;font-size:10.6vw}
+}
+@media (max-height:520px){
+  .globe-name{top:62px;font-size:15vh}
+}
+@media (forced-colors: active){
+  .globe-name,.globe-name .cy{color:CanvasText}
+}

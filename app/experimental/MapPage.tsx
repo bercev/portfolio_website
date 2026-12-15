@@ -4,9 +4,9 @@
    the globe... the whole website revolves around the globe... my name
    on top of the globe curved... much bigger, more detail, mini cities
    in it... make it liquidy... kind of like ferrofluid"). The globe is
-   dead centre and dominant; BERAT ERCEVIK arcs over its limb; the 14
-   entries are mini cities standing on the surface at lat/long points,
-   clustered by their five Index zones; drag to spin (inertia), slow
+   dead centre and dominant; BERAT ERCEVIK is a backdrop plane
+   behind the planet; the 14 entries are mini cities standing on
+   the surface at lat/long points spread across the whole sphere; drag to spin (inertia), slow
    idle rotation, hover/drag pulls the dot surface into ferrofluid
    spikes toward the pointer. Canvas orthographic projection — no new
    dependencies; node labels are real DOM buttons positioned by the
@@ -238,7 +238,6 @@ export default function MapPage() {
   const wave = useRef({ x: 0, y: 0, t0: -1e9 });
   const dwell = useRef({ x: -9999, y: -9999, since: 0 });
   const cityGrow = useRef<Record<string, number>>({});
-  const nameScale = useRef(1);
 
   /* ---------- geometry ---------- */
   const geom = useCallback(() => {
@@ -301,12 +300,6 @@ export default function MapPage() {
           a === focusId ? [b] : b === focusId ? [a] : [])])
       : null;
     const dimF = selectedRef.current ? 0.4 : 0.72;
-    /* name arc rides the limb as the globe descends/zooms */
-    const ns = 0.72 + 0.28 * rot.current.zoom;
-    if (Math.abs(ns - nameScale.current) > 0.002) {
-      nameScale.current = ns;
-      secRef.current?.style.setProperty("--name-scale", ns.toFixed(3));
-    }
     /* dwell: hold the magnet still and the spikes grow + tremble */
     const dwellF = reduced.current ? 0
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
@@ -322,6 +315,37 @@ export default function MapPage() {
       return g * (1 - waveAge / 1500);
     };
     const fX = ferro.current.x, fY = ferro.current.y;
+
+    /* star dust in the paper — deep space behind the planet, the
+       name plane and the orbit ring live in it. Deterministic
+       field, drifts a touch against rotation for parallax, never
+       inside the sphere. */
+    {
+      const drift = ((rot.current.yaw * 26) % w + w) % w;
+      for (let i = 0; i < 150; i++) {
+        const hx = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
+        const hy = ((Math.sin(i * 311.7) * 12543.123) % 1 + 1) % 1;
+        const sx = (hx * w + drift * (0.3 + hy * 0.7)) % w;
+        const sy = hy * h;
+        if (Math.hypot(sx - cx, sy - cy) < R * 1.04) continue;
+        const tw = reduced.current ? 0.7
+          : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0011 + i * 2.39));
+        const big = i % 17 === 0;
+        ctx.beginPath();
+        ctx.arc(sx, sy, big ? 1.9 : 1.1, 0, Math.PI * 2);
+        ctx.fillStyle = i % 9 === 0
+          ? `rgba(${LOUD},${0.5 * tw})` : `rgba(${INK},${0.34 * tw})`;
+        ctx.fill();
+        if (big) {
+          ctx.beginPath();
+          ctx.moveTo(sx - 5, sy); ctx.lineTo(sx + 5, sy);
+          ctx.moveTo(sx, sy - 5); ctx.lineTo(sx, sy + 5);
+          ctx.strokeStyle = `rgba(${INK},${0.22 * tw})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
 
     /* ground shadow — the globe sits on the paper, not in a void */
     ctx.save();
@@ -707,16 +731,12 @@ export default function MapPage() {
        travels as the globe turns, longitude numerals riding their
        ticks past a fixed green index mark at the left — the globe
        reads as an instrument you turn, and the dial agrees with the
-       coordinates chip. The top sector stays clear for the curved
-       name; numerals also fade behind the bottom link pills. */
+       coordinates chip. Numerals fade behind the bottom link pills. */
     {
       const centreLon = -rot.current.yaw / D2R;
       const r0 = R + 9, r1 = R + (w < 760 ? 16 : 20);
-      const dialFade = (d: number) => {
-        if (d > 200 && d < 340) return 0;
-        const edge = d >= 340 ? d - 340 : 200 - d;
-        return clamp(edge / 18, 0, 1);
-      };
+      /* full ring now that no curved name needs the top sector */
+      const dialFade = (_d: number) => 1;
       for (const rr of [r0 - 3, r1 + 3]) {
         for (let d = 340; d < 360 + 200; d += 5) {
           const f = Math.min(dialFade(d % 360), dialFade((d + 5) % 360));
@@ -998,38 +1018,6 @@ export default function MapPage() {
         q.lx = clamp(q.lx, channel.l + q.half, channel.r - q.half);
     };
     placed.forEach(clampChannel);
-    /* keep pills out of the curved name: the arc is a static overlay,
-       so a label whose box crosses the letter band at its x gets
-       pushed just below the letters (the mobile north cluster used
-       to hide UC Santa Cruz behind BERAT). Geometry mirrors the CSS:
-       name box centred at (50%, 54.5% / 50.5%), width 84vmin desktop,
-       94vmin small; arc radius 438/1000 of the box, font 80/1000.
-       bandLimit is the smallest ly a pill may take without clipping
-       the letters (null when its x-range misses the arc, or it sits
-       fully above the band). Declutter respects it: a pill that
-       cannot move up yields the whole push to its neighbour. */
-    const nameW = h < 520 ? 0.66 * Math.min(w, h)
-      : w < 760 ? 0.94 * Math.min(w, h)
-      : w < 920 ? Math.min(0.92 * Math.min(w, h), 900)
-      : Math.min(0.84 * Math.min(w, h), 1080);
-    const nameCy = h * (h < 520 ? 0.585 : w < 760 ? 0.46 : w < 920 ? 0.505 : 0.545);
-    const arcR = nameW * 0.438, fontPx = nameW * 0.08;
-    const bandLimit = (q: Placed): number | null => {
-      /* evaluate at the pill edge nearest the arc centre — a wide
-         pill centred clear of the letters can still clip them */
-      const dxRaw = q.lx - cx;
-      const dxn = Math.sign(dxRaw) * Math.max(0, Math.abs(dxRaw) - q.half * 0.8);
-      if (Math.abs(dxn) > arcR * 0.98) return null;
-      /* rotated letter corners hang below the arc baseline */
-      const letterBottom = nameCy - Math.sqrt(arcR * arcR - dxn * dxn) + fontPx * 0.38;
-      const letterTop = letterBottom - fontPx * 1.15;
-      return q.ly + 18 > letterTop ? letterBottom + (h < 520 ? 30 : w < 760 ? 36 : 22) : null;
-    };
-    for (const q of placed) {
-      if (q.op <= 0.05) continue;
-      const lim = bandLimit(q);
-      if (lim !== null && q.ly < lim) q.ly = lim;
-    }
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < vis.length; i++) {
@@ -1048,8 +1036,7 @@ export default function MapPage() {
           }
           const [up, down] = A.ly <= B.ly ? [A, B] : [B, A];
           const push = overlapY / 2 + 1;
-          const lim = bandLimit(up);
-          const upMove = lim === null ? push : Math.max(0, Math.min(push, up.ly - lim));
+          const upMove = push;
           up.ly -= upMove;
           down.ly += push * 2 - upMove;
         }
@@ -1539,19 +1526,14 @@ export default function MapPage() {
         ))}
         </div>
 
-        {/* Name curved over the globe's limb — the site revolves
-            around the sphere, so the name rides its arc. */}
+        {/* Name as a backdrop plane behind the planet (2026-12-14:
+            "don't put my name right on top of the globe... put it
+            above the globe or in the background, kind of a spacey
+            theme"). The sphere occludes its middle, so the type
+            sits in deep space behind the world and parallax sells
+            the depth. */}
         <h1 className="globe-name" aria-label="Berat Ercevik">
-          <svg viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
-            <defs>
-              <path id="name-arc" d="M 62,500 A 438,438 0 0 1 938,500" fill="none" />
-            </defs>
-            <text>
-              <textPath href="#name-arc" startOffset="50%" textAnchor="middle">
-                BERAT <tspan className="cy">ERCEVIK</tspan>
-              </textPath>
-            </text>
-          </svg>
+          BERAT <span className="cy">ERCEVIK</span>
         </h1>
 
         <div className="hero-corner hero-roleblock">
