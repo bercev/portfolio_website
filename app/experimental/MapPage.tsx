@@ -916,7 +916,7 @@ export default function MapPage() {
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
        top cluster used to stack UCSC/Toolbox/Orchestrade). */
-    interface Placed { el: HTMLButtonElement; lx: number; ly: number; sx: number; sy: number; half: number; scale: number; op: number; z: number; plate: boolean }
+    interface Placed { el: HTMLButtonElement; id: string; lx: number; ly: number; sx: number; sy: number; half: number; scale: number; op: number; z: number; plate: boolean }
     const placed: Placed[] = [];
     for (const n of NODES) {
       const el = labelRefs.current.get(n.id);
@@ -943,7 +943,25 @@ export default function MapPage() {
       /* short landscape: floor below the nav — a pill rotating to the
          north limb passed behind the nav bar at 740x360 */
       const ly = clamp(sy + (uy / ul) * off, h < 520 ? 104 : 84, h - (w < 760 ? 268 : 150));
-      placed.push({ el, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
+      placed.push({ el, id: n.id, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
+    }
+    /* short landscape: the north cluster projects into the ~280px
+       channel between the side cards — seven pills crushed into one
+       overlapping row under the nav, half behind the cards. Keep
+       the four nearest labels (plate / hovered / selected always
+       stay); the rest yield to their city, cross-fading with z so
+       rotation swaps labels without popping. Rail, Index and
+       keyboard focus (which flies the globe to the node) still
+       reach every entry. */
+    if (h < 520) {
+      const rank = placed.filter((q) => q.op > 0.05).sort((a, b) => b.z - a.z);
+      if (rank.length > 4) {
+        const cut = rank[3].z;
+        for (const q of rank.slice(4)) {
+          if (q.plate || q.id === focusId) continue;
+          q.op *= clamp((q.z - cut + 0.05) / 0.1, 0, 1);
+        }
+      }
     }
     /* keep pills out of the curved name: the arc is a static overlay,
        so a label whose box crosses the letter band at its x gets
