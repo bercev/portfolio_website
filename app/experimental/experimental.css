@@ -1198,3 +1198,14 @@ footer{border-top:0}
   .hero-roleblock{left:14px;right:14px;bottom:216px;padding:8px 12px}
   .hero-stats{bottom:128px;border-top:0;padding:4px 6px}
 }
+
+/* Short-landscape backdrop name: the surname gap desktop got never
+   reached this band, so at 844x390 the limb ate ERCEVIK's E stem
+   and the name read "BERAT FRCEVIK" between the side cards. Same
+   fix, sized for the channel: wider gap + rightward padding so B
+   stays put while E clears the limb, a step smaller so K keeps
+   clear of the stats card. */
+@media (max-height:520px){
+  .globe-name{font-size:9.8vh;padding-left:7vw}
+  .globe-name .cy{margin-left:1.4em}
+}
