@@ -130,8 +130,8 @@ const CITIES: Record<string, Tower[]> = (() => {
       const profile = i === 0 ? 1.5 : i === 3 ? 1.18 : Math.max(0.42, 1.05 - dist * 4.6);
       towers.push({
         base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
-        h: (0.052 + rnd() * 0.06) * profile * (n.tier === 1 ? 1.28 : 1),
-        w: 0.034 + rnd() * 0.024,
+        h: (0.062 + rnd() * 0.07) * profile * (n.tier === 1 ? 1.28 : 1),
+        w: 0.04 + rnd() * 0.027,
         shade: rnd(),
         windows: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
         seed: rnd() * 100,
@@ -955,11 +955,11 @@ export default function MapPage() {
            side face, pale roof — the tower reads as a solid with
            light on it, not a flat bar */
         const litCol = n.plate
-          ? `rgba(18,${132 + Math.round(t.shade * 34)},74,${alpha})`
-          : `rgba(${74 + Math.round(t.shade * 30)},${63 + Math.round(t.shade * 24)},${46 + Math.round(t.shade * 16)},${alpha})`;
+          ? `rgba(34,${158 + Math.round(t.shade * 30)},92,${alpha})`
+          : `rgba(${122 + Math.round(t.shade * 30)},${104 + Math.round(t.shade * 24)},${78 + Math.round(t.shade * 16)},${alpha})`;
         const shadeCol = n.plate
-          ? `rgba(9,${96 + Math.round(t.shade * 26)},54,${alpha})`
-          : `rgba(${40 + Math.round(t.shade * 20)},${34 + Math.round(t.shade * 15)},${25 + Math.round(t.shade * 10)},${alpha})`;
+          ? `rgba(16,${118 + Math.round(t.shade * 24)},66,${alpha})`
+          : `rgba(${66 + Math.round(t.shade * 20)},${55 + Math.round(t.shade * 15)},${40 + Math.round(t.shade * 10)},${alpha})`;
         const sideCol = n.plate
           ? `rgba(6,70,38,${alpha})` : `rgba(20,17,12,${alpha * 0.95})`;
         const roofCol = n.plate
@@ -1050,7 +1050,7 @@ export default function MapPage() {
               const hsh = t.windows[(r2 * 2 + col) % 6];
               const flick = reduced.current ? 1
                 : 0.75 + 0.25 * Math.sin(now * 0.0016 + t.seed * 7 + r2 * 3.1 + col * 5.7);
-              if (hsh < 0.34) continue;
+              if (hsh < 0.46) continue;
               const off = (cols === 2 ? (col === 0 ? -0.45 : 0.45)
                 : (col - 1) * 0.52) * segW;
               const wx = bx + (tx - bx) * fr + px * off;
@@ -1076,7 +1076,7 @@ export default function MapPage() {
        Phase rides the orbit clock, so he freezes with the panel
        open / reduced-motion exactly like the packets. */
     {
-      const wt = orbit.current.ang * 9;
+      const wt = orbit.current.ang * 9 + 6;
       const legDur = 8;
       const leg = Math.floor(wt / legDur) % ORDERED.length;
       const local = (wt % legDur) / legDur;
@@ -1106,7 +1106,7 @@ export default function MapPage() {
         const ul2 = Math.hypot(ux, uy);
         if (ul2 < 0.12) { ux = 0; uy = -1; } else { ux /= ul2; uy /= ul2; }
         const rx2 = -uy, ry2 = ux;
-        const H = clamp(R * 0.062, 17, 34) * (0.55 + 0.45 * wp.z);
+        const H = clamp(R * 0.078, 20, 42) * (0.55 + 0.45 * wp.z);
         const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
         const P = (r: number, u: number) => [
           fx + rx2 * r * H + ux * (u * H + bob),

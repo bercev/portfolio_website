@@ -152,7 +152,7 @@ export const NODES: MapNode[] = [
     id: "orchestrade", zone: "work", idx: "02.1", kind: "Work",
     when: "Aug – Dec 2026", title: "Orchestrade",
     x: 2190, y: 302, w: 420, tier: 1, now: true,
-    lat: 34, lon: 96,
+    lat: 34, lon: 78,
     meta: ["Software Developer Intern", "<b>−30% manual patching · recall@3 +40%</b>"],
     body: [
       "Building a .NET desktop tool that resolves merge conflicts across tickets and SVN changes — manual patching time down <b>30%</b> so far.",
@@ -176,7 +176,7 @@ export const NODES: MapNode[] = [
     id: "ucsc-research", zone: "work", idx: "02.3", kind: "Work",
     when: "Oct 2025 – Jun 2026", title: "UCSC Researcher",
     x: 2190, y: 826, w: 420, tier: 2,
-    lat: -38, lon: 58,
+    lat: -38, lon: 34,
     meta: ["Undergraduate Researcher", "SWE-bench agent evaluation"],
     body: [
       "Built an LLM agent evaluation framework for <b>SWE-bench</b> on mini-swe-agent, and a four-stage skill generation pipeline over SciCode and OfficeQA.",
@@ -200,7 +200,7 @@ export const NODES: MapNode[] = [
     id: "tutor", zone: "work", idx: "02.5", kind: "Work",
     when: "Apr 2025 – Dec 2026", title: "Course Assistant",
     x: 2190, y: 1350, w: 420, tier: 2,
-    lat: -24, lon: -78,
+    lat: -20, lon: -70,
     meta: ["UC Santa Cruz", "<b>100+ students / quarter</b>"],
     body: [
       "Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving <b>100+ students per quarter</b>.",
@@ -262,7 +262,7 @@ export const NODES: MapNode[] = [
        neighbour keeps 80+. 1785 leaves a 28-unit gap and still clears
        the Work column (left edge 1990) by 35. */
     x: 1785, y: 655, w: 340, tier: 2,
-    lat: -58, lon: -18,
+    lat: -34, lon: -6,
     meta: ["Python · C# · TypeScript · C/C++", "Java · SQL"],
     body: [
       "<b>Languages</b> — Python, C#, TypeScript, C/C++, Java, SQL.",
