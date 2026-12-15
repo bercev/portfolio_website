@@ -369,11 +369,13 @@ export default function MapPage() {
        inside the sphere. */
     {
       const drift = ((rot.current.yaw * 26) % w + w) % w;
+      const stars: { x: number; y: number }[] = [];
       for (let i = 0; i < 150; i++) {
         const hx = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
         const hy = ((Math.sin(i * 311.7) * 12543.123) % 1 + 1) % 1;
         const sx = (hx * w + drift * (0.3 + hy * 0.7)) % w;
         const sy = hy * h;
+        stars.push({ x: sx, y: sy });
         if (Math.hypot(sx - cx, sy - cy) < R * 1.04) continue;
         const tw = reduced.current ? 0.7
           : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0011 + i * 2.39));
@@ -391,6 +393,39 @@ export default function MapPage() {
           ctx.lineWidth = 1;
           ctx.stroke();
         }
+      }
+      /* constellations: a few of the dust stars are joined into
+         engraved star-chart chains, one model-green node per chain
+         — the conversation pairing again, at backdrop scale. At
+         1920 the sides of the stage were empty paper; the chains
+         give the space around the planet structure without
+         competing with it. Segments that would cross the sphere
+         or stretch across the stage are dropped, so rotation
+         parallax slides chains behind the limb instead of over it. */
+      for (const chain of [[3, 41, 87, 122], [18, 63, 105, 140], [29, 72, 118, 55]]) {
+        for (let s = 0; s < chain.length - 1; s++) {
+          const A = stars[chain[s]], B = stars[chain[s + 1]];
+          if (!A || !B) continue;
+          if (Math.hypot(A.x - B.x, A.y - B.y) > w * 0.3) continue;
+          const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+          if (Math.hypot(mx - cx, my - cy) < R * 1.1) continue;
+          if (Math.hypot(A.x - cx, A.y - cy) < R * 1.06 ||
+              Math.hypot(B.x - cx, B.y - cy) < R * 1.06) continue;
+          ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
+          ctx.strokeStyle = `rgba(${INK},0.17)`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        chain.forEach((idx, s) => {
+          const P = stars[idx];
+          if (!P || Math.hypot(P.x - cx, P.y - cy) < R * 1.08) return;
+          ctx.beginPath();
+          ctx.arc(P.x, P.y, 3.4, 0, Math.PI * 2);
+          ctx.strokeStyle = s === 1
+            ? `rgba(${LOUD},0.55)` : `rgba(${INK},0.34)`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
       }
     }
 
