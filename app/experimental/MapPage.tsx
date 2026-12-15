@@ -143,6 +143,31 @@ const CITIES: Record<string, Tower[]> = (() => {
   return out;
 })();
 
+/* Tangent basis per city (east/north on the surface) so the plaza,
+   streets and trees can be drawn in the city's own ground plane —
+   foreshortened and rotated by the projection — instead of as a
+   screen-space ellipse that disconnects from the towers near the
+   limb, where the ground plane is nearly edge-on. */
+const NODE_BASIS: Record<string, { east: Vec; north: Vec }> = (() => {
+  const out: Record<string, { east: Vec; north: Vec }> = {};
+  const up: Vec = { x: 0, y: 1, z: 0 };
+  for (const n of NODES) {
+    const c = NODE_VEC[n.id];
+    let east: Vec = { x: up.y * c.z - up.z * c.y, y: up.z * c.x - up.x * c.z, z: up.x * c.y - up.y * c.x };
+    const el = Math.hypot(east.x, east.y, east.z) || 1;
+    east = { x: east.x / el, y: east.y / el, z: east.z / el };
+    out[n.id] = {
+      east,
+      north: {
+        x: c.y * east.z - c.z * east.y,
+        y: c.z * east.x - c.x * east.z,
+        z: c.x * east.y - c.y * east.x,
+      },
+    };
+  }
+  return out;
+})();
+
 const HOME = { yaw: -0.1, pitch: 0.26, zoom: 1 };
 
 /* Animated stat (unslop tip 8: data alive). Counts to the printed
@@ -876,65 +901,70 @@ export default function MapPage() {
         ctx.lineWidth = 1.6;
         ctx.stroke();
       }
-      /* plaza: the city sits on a paved disc with a soft cast shadow
-         thrown down-right, away from the upper-left light — grounds
-         the towers instead of letting them float on the dots */
+      /* plaza in the city's own tangent plane: the projected
+         east/north basis foreshortens and rotates the ground disc
+         exactly as the towers' bases are spread, so plaza, streets
+         and trees stay glued to the skyline at the limb and the
+         poles instead of floating as a screen-space ellipse. The
+         rim fades out (radial gradient, no hard plate edge) and a
+         soft cast shadow is thrown down-right in ground space,
+         away from the upper-left light. Radius is in surface units
+         so it tracks the tower footprint at any zoom. */
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
-        const pr = (n.tier === 1 ? 46 : 37) * (0.55 + 0.45 * cp.z) * rot.current.zoom;
-        const squash = 0.42 + 0.4 * Math.abs(cp.y);
-        ctx.save();
-        ctx.translate(px0 + pr * 0.34, py0 + pr * 0.3);
-        ctx.scale(1, squash);
-        const shg = ctx.createRadialGradient(0, 0, pr * 0.15, 0, 0, pr * 1.05);
-        shg.addColorStop(0, `rgba(80,66,44,${0.34 * fade})`);
+        const pr = R * (n.tier === 1 ? 0.168 : 0.142);
+        const pe = project(NODE_BASIS[n.id].east);
+        const pn = project(NODE_BASIS[n.id].north);
+        const ground = (ox: number, oy: number) => {
+          ctx.setTransform(
+            dpr * pe.x * pr, dpr * -pe.y * pr,
+            dpr * pn.x * pr, dpr * -pn.y * pr,
+            dpr * (px0 + ox), dpr * (py0 + oy));
+        };
+        /* cast shadow, offset in screen space, shaped by the plane */
+        ground(pr * 0.3, pr * 0.26);
+        const shg = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1.12);
+        shg.addColorStop(0, `rgba(80,66,44,${0.3 * fade})`);
         shg.addColorStop(1, "rgba(80,66,44,0)");
         ctx.fillStyle = shg;
-        ctx.beginPath(); ctx.arc(0, 0, pr * 1.05, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        ctx.save();
-        ctx.translate(px0, py0);
-        ctx.scale(1, squash);
-        ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2);
-        ctx.fillStyle = n.plate
-          ? `rgba(11,122,67,${0.16 * fade})` : `rgba(120,104,74,${0.15 * fade})`;
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 1.12, 0, Math.PI * 2); ctx.fill();
+        ground(0, 0);
+        const pg = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1);
+        pg.addColorStop(0, n.plate
+          ? `rgba(11,122,67,${0.2 * fade})` : `rgba(120,104,74,${0.19 * fade})`);
+        pg.addColorStop(0.82, n.plate
+          ? `rgba(11,122,67,${0.13 * fade})` : `rgba(120,104,74,${0.12 * fade})`);
+        pg.addColorStop(1, n.plate ? "rgba(11,122,67,0)" : "rgba(120,104,74,0)");
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = n.plate
-          ? `rgba(${LOUD},${0.55 * fade})` : `rgba(${INK},${0.34 * fade})`;
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, 0, pr * 0.62, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${INK},${0.16 * fade})`;
-        ctx.stroke();
-        ctx.restore();
-      }
-      /* streets + trees on the plaza before towers rise */
-      {
-        const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
-        const pr = (n.tier === 1 ? 46 : 37) * (0.55 + 0.45 * cp.z) * rot.current.zoom;
-        const squash = 0.42 + 0.4 * Math.abs(cp.y);
-        ctx.save();
-        ctx.translate(px0, py0); ctx.scale(1, squash);
-        ctx.strokeStyle = `rgba(${INK},${0.22 * fade})`;
-        ctx.lineWidth = 2.2;
+          ? `rgba(${LOUD},${0.5 * fade})` : `rgba(${INK},${0.3 * fade})`;
+        ctx.lineWidth = 1.1 / pr;
+        ctx.beginPath(); ctx.arc(0, 0, 0.97, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(${INK},${0.15 * fade})`;
+        ctx.beginPath(); ctx.arc(0, 0, 0.62, 0, Math.PI * 2); ctx.stroke();
+        /* streets along the two avenues the towers snap to */
+        ctx.strokeStyle = `rgba(${INK},${0.2 * fade})`;
+        ctx.lineWidth = 2.4 / pr;
         ctx.beginPath();
-        ctx.moveTo(-pr, 0); ctx.lineTo(pr, 0);
-        ctx.moveTo(0, -pr); ctx.lineTo(0, pr);
+        ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0);
+        ctx.moveTo(0, -0.97); ctx.lineTo(0, 0.97);
         ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,246,${0.5 * fade})`;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(-pr, 0); ctx.lineTo(pr, 0); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,246,${0.45 * fade})`;
+        ctx.lineWidth = 1 / pr;
+        ctx.setLineDash([4 / pr, 4 / pr]);
+        ctx.beginPath(); ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0); ctx.stroke();
         ctx.setLineDash([]);
+        /* plaza trees ring the rim, in ground space */
         for (let i = 0; i < 9; i++) {
           const a = (i / 9) * Math.PI * 2 + 0.4;
-          const tx2 = Math.cos(a) * pr * 0.86, ty2 = Math.sin(a) * pr * 0.86;
-          ctx.beginPath(); ctx.arc(tx2, ty2, 2.6, 0, Math.PI * 2);
+          const tx2 = Math.cos(a) * 0.86, ty2 = Math.sin(a) * 0.86;
+          ctx.beginPath(); ctx.arc(tx2, ty2, 2.6 / pr, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${LOUD},${0.55 * fade})`; ctx.fill();
-          ctx.beginPath(); ctx.arc(tx2 - 0.8, ty2 - 0.8, 1.1, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(tx2 - 0.8 / pr, ty2 - 0.8 / pr, 1.1 / pr, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(46,160,96,${0.8 * fade})`; ctx.fill();
         }
-        ctx.restore();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       const towers = CITIES[n.id]
         .map((t) => ({ t, p: project(t.base) }))
