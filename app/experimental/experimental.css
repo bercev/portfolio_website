@@ -1174,3 +1174,20 @@ footer{border-top:0}
 .idx-skyline .sky-tree{fill:rgba(11,122,67,.75)}
 @media (hover:hover){.idx-entry:hover .idx-skyline{opacity:1}}
 .idx-entry:focus-within .idx-skyline{opacity:1}
+
+/* Phone hero corners: role line and stats stack over the globe's
+   lower limb, and the orbit ring + dot field cross the bare text
+   (360 shot: ring through the GPA label). Tablet band already
+   solved this with a frosted paper backing — extend the same
+   surface to phone, bottoms nudged so the text itself stays put
+   and only the card grows around it. */
+@media (max-width:760px){
+  .hero-roleblock,.hero-stats{
+    background:rgba(251,247,236,.78);
+    -webkit-backdrop-filter:blur(10px) saturate(1.05);
+    backdrop-filter:blur(10px) saturate(1.05);
+    border-radius:16px;
+    box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55)}
+  .hero-roleblock{left:14px;right:14px;bottom:216px;padding:8px 12px}
+  .hero-stats{bottom:128px;border-top:0;padding:4px 6px}
+}
