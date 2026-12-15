@@ -1004,6 +1004,13 @@ footer{border-top:0}
 .hero-corner{transition:opacity .6s ease,visibility 0s}
 .mapsec.panel-open .hero-corner{opacity:0;visibility:hidden;
   transition:opacity .6s ease,visibility 0s .6s}
+/* The links row recedes with the corners: it was the one piece of
+   hero chrome left at full strength over the descended globe,
+   floating button-shaped over southern cities while the panel
+   carries its own actions. Returns on ascent with the corners. */
+.hero-links{transition:opacity .6s ease,visibility 0s}
+.mapsec.panel-open .hero-links{opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .6s ease,visibility 0s .6s}
 
 /* Short landscape composition: the globe is height-bound (~65vmin),
    leaving wide empty paper on both sides while role/stats were
