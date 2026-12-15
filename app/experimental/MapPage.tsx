@@ -1113,9 +1113,9 @@ export default function MapPage() {
         ground(0, 0);
         const pg = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1);
         pg.addColorStop(0, n.plate
-          ? `rgba(11,122,67,${0.2 * fade})` : `rgba(120,104,74,${0.19 * fade})`);
+          ? `rgba(11,122,67,${0.13 * fade})` : `rgba(120,104,74,${0.19 * fade})`);
         pg.addColorStop(0.82, n.plate
-          ? `rgba(11,122,67,${0.13 * fade})` : `rgba(120,104,74,${0.12 * fade})`);
+          ? `rgba(11,122,67,${0.08 * fade})` : `rgba(120,104,74,${0.12 * fade})`);
         pg.addColorStop(1, n.plate ? "rgba(11,122,67,0)" : "rgba(120,104,74,0)");
         ctx.fillStyle = pg;
         ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
@@ -1170,20 +1170,23 @@ export default function MapPage() {
            scale the paler stone washed out and skylines read as
            rubble; sandstone faces + dark side + green windows keep
            each city a readable silhouette */
-        /* plate city: mint-stone lit face, mid-green shade, deep
-           side, pale-mint roof — all-saturated green slabs read as
-           rubble at descent scale; the tonal spread models the
-           towers like the sandstone cities while staying loud */
+        /* plate city: pale mint-stone lit face (toward the paper,
+           like the sandstone lit face), loud mid-green shade, deep
+           side, near-white mint roof. The earlier all-saturated
+           greens sat at one luminance, so at hero/descent scale the
+           towers read as flat slabs next to the modelled stone
+           cities; the pale lit face is what carries the modelling,
+           the shade/side keep it the loud city. */
         const litCol = n.plate
-          ? `rgba(${92 + Math.round(t.shade * 34)},${192 + Math.round(t.shade * 26)},${132 + Math.round(t.shade * 22)},${alpha})`
+          ? `rgba(${156 + Math.round(t.shade * 32)},${220 + Math.round(t.shade * 18)},${184 + Math.round(t.shade * 20)},${alpha})`
           : `rgba(${186 + Math.round(t.shade * 26)},${166 + Math.round(t.shade * 22)},${126 + Math.round(t.shade * 18)},${alpha})`;
         const shadeCol = n.plate
-          ? `rgba(24,${132 + Math.round(t.shade * 26)},78,${alpha})`
+          ? `rgba(16,${124 + Math.round(t.shade * 26)},72,${alpha})`
           : `rgba(${116 + Math.round(t.shade * 24)},${100 + Math.round(t.shade * 20)},${72 + Math.round(t.shade * 14)},${alpha})`;
         const sideCol = n.plate
           ? `rgba(7,78,42,${alpha})` : `rgba(74,64,48,${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(198,238,212,${alpha})` : `rgba(224,210,180,${alpha})`;
+          ? `rgba(234,249,239,${alpha})` : `rgba(224,210,180,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
         const segs = t.kind === 1
           ? [{ f0: 0, f1: 0.52, w: 1 }, { f0: 0.52, f1: 0.82, w: 0.74 }, { f0: 0.82, f1: 1, w: 0.5 }]
@@ -1284,8 +1287,12 @@ export default function MapPage() {
               const al = Math.hypot(tx - bx, ty - by) || 1;
               const aux = ((tx - bx) / al) * wh * 0.5, auy = ((ty - by) / al) * wh * 0.5;
               const pux = (px / (wpx * 0.5 || 1)) * ww * 0.5, puy = (py / (wpx * 0.5 || 1)) * ww * 0.5;
+              /* plate windows: deep-green glass on the pale mint
+                 face (cream washed out on it), a few cream-lit */
               ctx.fillStyle = n.plate
-                ? `rgba(255,246,214,${0.88 * alpha * flick})`
+                ? hsh > 0.8
+                  ? `rgba(255,246,214,${0.92 * alpha * flick})`
+                  : `rgba(9,88,48,${0.88 * alpha * flick})`
                 : hsh > 0.78
                   ? `rgba(255,238,196,${0.95 * alpha * flick})`
                   : `rgba(30,${176 + Math.round(hsh * 44)},98,${0.95 * alpha * flick * (1 + cityWave)})`;
