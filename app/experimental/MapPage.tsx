@@ -1166,14 +1166,20 @@ export default function MapPage() {
       const te = travel * travel * (3 - 2 * travel);
       const walking = travel > 0.001 && travel < 0.999 && !reduced.current;
       /* footprints along the route just travelled */
-      for (let k = 1; k <= 7; k++) {
-        const ft = te - k * 0.016;
+      for (let k = 1; k <= 11; k++) {
+        const ft = te - k * 0.013;
         if (ft <= 0) break;
         const fp = project(arcPoint(A, B, ft));
         if (fp.z <= 0.05) continue;
+        /* alternate feet either side of the route line */
+        const fn = project(arcPoint(A, B, Math.min(1, ft + 0.01)));
+        let tx2 = fn.x - fp.x, ty2 = -(fn.y - fp.y);
+        const tl2 = Math.hypot(tx2, ty2) || 1;
+        tx2 /= tl2; ty2 /= tl2;
+        const side = (k % 2 ? 1 : -1) * 3.2;
         ctx.beginPath();
-        ctx.arc(cx + fp.x * R, cy - fp.y * R, 1.7, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${INK},${0.3 * (1 - k / 8) * clamp(fp.z * 2, 0, 1)})`;
+        ctx.arc(cx + fp.x * R - ty2 * side, cy - fp.y * R + tx2 * side, 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${INK},${0.38 * (1 - k / 12) * clamp(fp.z * 2, 0, 1)})`;
         ctx.fill();
       }
       const wp = project(arcPoint(A, B, te));
@@ -1186,7 +1192,7 @@ export default function MapPage() {
         const ul2 = Math.hypot(ux, uy);
         if (ul2 < 0.12) { ux = 0; uy = -1; } else { ux /= ul2; uy /= ul2; }
         const rx2 = -uy, ry2 = ux;
-        const H = clamp(R * 0.078, 20, 42) * (0.55 + 0.45 * wp.z);
+        const H = clamp(R * 0.108, 27, 58) * (0.55 + 0.45 * wp.z);
         const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
         const P = (r: number, u: number) => [
           fx + rx2 * r * H + ux * (u * H + bob),
@@ -1216,7 +1222,7 @@ export default function MapPage() {
         const hip = P(0, 0.42), neck = P(face * 0.05, 0.74);
         ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(neck[0], neck[1]);
         ctx.strokeStyle = `rgba(${LOUD},${0.96 * fadeW})`;
-        ctx.lineWidth = Math.max(3.4, H * 0.24); ctx.stroke();
+        ctx.lineWidth = Math.max(3.8, H * 0.27); ctx.stroke();
         /* arm swinging opposite, carrying the message ahead */
         const hand = P(face * (0.3 - swing * 0.08), 0.56);
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
