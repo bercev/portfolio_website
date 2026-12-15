@@ -472,17 +472,32 @@ export default function MapPage() {
         ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
         ctx.scale(sc, sc);
         ctx.globalAlpha = front ? 0.96 : 0.4;
-        /* speech-bubble packet: rounded body + tail, typing dots */
+        /* speech-bubble packet: rounded body + tail, typing dots.
+           One unified path with a cream keyline + soft shadow: the
+           bare ink/green blobs merged into the dot field and read
+           as ink spots, not messages. Dots type in sequence (the
+           research subject, mid-sentence); reduced-motion holds
+           them still and even. */
+        ctx.shadowColor = "rgba(95,81,56,.35)";
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetY = 2.5;
         ctx.beginPath();
-        ctx.roundRect(-14, -9, 28, 18, 8);
+        ctx.roundRect(-15, -9.5, 30, 19, 8.5);
+        ctx.moveTo(-4.5, 8.5); ctx.lineTo(1, 15); ctx.lineTo(5.5, 8.5);
+        ctx.closePath();
         ctx.fillStyle = loud ? `rgb(${LOUD})` : `rgb(${INK})`;
         ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-4, 8); ctx.lineTo(1, 14); ctx.lineTo(5, 8);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "rgba(255,255,246,.95)";
-        for (const dx of [-7, 0, 7]) {
-          ctx.beginPath(); ctx.arc(dx, 0, 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowColor = "transparent";
+        ctx.strokeStyle = "rgba(255,255,246,.9)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        for (let d = 0; d < 3; d++) {
+          const tp = reduced.current ? 0.75
+            : 0.5 + 0.5 * Math.sin(now / 340 - d * 1.15 + i * 2.1);
+          ctx.fillStyle = `rgba(255,255,246,${0.45 + 0.55 * tp})`;
+          ctx.beginPath();
+          ctx.arc(-7.5 + d * 7.5, -1.6 * tp, 2 + 0.7 * tp, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
       }
