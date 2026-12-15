@@ -1348,7 +1348,7 @@ export default function MapPage() {
         const ul2 = Math.hypot(ux, uy);
         if (ul2 < 0.12) { ux = 0; uy = -1; } else { ux /= ul2; uy /= ul2; }
         const rx2 = -uy, ry2 = ux;
-        const H = clamp(R * 0.108, 27, 58) * (0.55 + 0.45 * wp.z);
+        const H = clamp(R * 0.124, 30, 64) * (0.55 + 0.45 * wp.z);
         const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
         const P = (r: number, u: number) => [
           fx + rx2 * r * H + ux * (u * H + bob),
@@ -1364,23 +1364,38 @@ export default function MapPage() {
         ctx.restore();
         const swing = walking ? Math.sin(now * 0.011) : 0;
         ctx.lineCap = "round";
+        const hip = P(0, 0.42), neck = P(face * 0.05, 0.74);
+        const hand = P(face * (0.3 - swing * 0.08), 0.56);
+        const legPts = [1, -1].map((sgn) => ({
+          foot: P(face * swing * 0.2 * sgn, 0.02 + Math.max(0, -swing * sgn) * 0.07),
+          knee: P(face * swing * 0.11 * sgn + 0.03 * face, 0.22),
+        }));
+        /* cream keyline silhouette first — over the dense landmass
+           dots the ink/green figure dissolved into the halftone;
+           the paper halo (same treatment as the orbit packets)
+           lifts him off the surface at hero scale */
+        ctx.strokeStyle = `rgba(251,247,236,${0.92 * fadeW})`;
+        for (const { foot, knee } of legPts) {
+          ctx.beginPath();
+          ctx.moveTo(hip[0], hip[1]); ctx.lineTo(knee[0], knee[1]); ctx.lineTo(foot[0], foot[1]);
+          ctx.lineWidth = Math.max(2, H * 0.1) + 3.4; ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(neck[0], neck[1]);
+        ctx.lineWidth = Math.max(3.8, H * 0.27) + 3.4; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
+        ctx.lineWidth = Math.max(2, H * 0.09) + 3.4; ctx.stroke();
         /* legs */
-        for (const sgn of [1, -1]) {
-          const hip = P(0, 0.42);
-          const foot = P(face * swing * 0.2 * sgn, 0.02 + Math.max(0, -swing * sgn) * 0.07);
-          const knee = P(face * swing * 0.11 * sgn + 0.03 * face, 0.22);
+        for (const { foot, knee } of legPts) {
           ctx.beginPath();
           ctx.moveTo(hip[0], hip[1]); ctx.lineTo(knee[0], knee[1]); ctx.lineTo(foot[0], foot[1]);
           ctx.strokeStyle = `rgba(${INK},${0.92 * fadeW})`;
           ctx.lineWidth = Math.max(2, H * 0.1); ctx.stroke();
         }
         /* torso — green jacket */
-        const hip = P(0, 0.42), neck = P(face * 0.05, 0.74);
         ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(neck[0], neck[1]);
         ctx.strokeStyle = `rgba(${LOUD},${0.96 * fadeW})`;
         ctx.lineWidth = Math.max(3.8, H * 0.27); ctx.stroke();
         /* arm swinging opposite, carrying the message ahead */
-        const hand = P(face * (0.3 - swing * 0.08), 0.56);
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
         ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
         ctx.lineWidth = Math.max(2, H * 0.09); ctx.stroke();
@@ -1390,6 +1405,7 @@ export default function MapPage() {
         ctx.translate(hand[0] + face * bw * 0.42, hand[1] - bh * 0.72);
         ctx.globalAlpha = fadeW;
         ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.42);
+        ctx.strokeStyle = "rgba(251,247,236,.92)"; ctx.lineWidth = 3; ctx.stroke();
         ctx.fillStyle = `rgb(${INK})`; ctx.fill();
         ctx.beginPath();
         ctx.moveTo(-face * bw * 0.18, bh * 0.42);
