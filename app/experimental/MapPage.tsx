@@ -1546,7 +1546,7 @@ export default function MapPage() {
       const panelL = w - 22 - Math.min(410, w - 44);
       for (const q of placed) {
         if (q.id === selectedRef.current) continue;
-        q.op *= clamp((panelL + 10 - (q.lx + q.half)) / 56, 0, 1);
+        q.op *= clamp((panelL - 6 - (q.lx + q.half)) / 40, 0, 1);
       }
     }
     const vis = placed.filter((q) => q.op > 0.05);
