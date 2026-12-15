@@ -512,7 +512,7 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
 .col-globe .cg-city{fill:var(--ink);stroke:rgba(255,255,252,.9);stroke-width:1.1}
 .col-globe .cg-city-loud{fill:var(--loud)}
 .col-globe .cg-city-back{fill:none;stroke:rgba(26,23,18,.35);stroke-width:1}
-.col-globe .cg-halo{fill:rgba(11,122,67,.16)}
+.col-globe .cg-halo{fill:rgba(255,255,252,.72);stroke:rgba(11,122,67,.35);stroke-width:.8}
 .col-globe .cg-packet-h{fill:var(--ink)}
 .col-globe .cg-packet-m{fill:var(--loud)}
 .col-globe .cg-packet-dot{fill:rgba(255,255,252,.92)}
