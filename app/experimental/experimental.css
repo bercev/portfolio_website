@@ -396,6 +396,21 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
 @media (hover:hover){.idx-entry:hover .idx-skyline{opacity:.95}}
 .idx-entry:focus-within .idx-skyline{opacity:.95}
 @media (prefers-reduced-motion:reduce){.idx-skyline{transition:none}}
+/* conversation thread specimen in the plate's right column: human
+   bubbles hug the left of the column, model bubbles the right —
+   the hero legend's ink/green pairing, at reading scale */
+.idx-thread{width:248px;display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
+.idx-thread .th-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:rgba(255,255,255,.72);text-align:right;margin-bottom:3px}
+.idx-thread .th-b{display:flex;gap:5px;align-items:center;height:30px;padding:0 13px;
+  border-radius:16px;position:relative}
+.idx-thread .th-b i{width:5px;height:5px;border-radius:50%;flex:none}
+.idx-thread .th-b.h{align-self:flex-start;background:rgba(20,26,20,.55);
+  border:1px solid rgba(255,255,255,.35);border-bottom-left-radius:5px}
+.idx-thread .th-b.h i{background:rgba(255,255,255,.85)}
+.idx-thread .th-b.m{align-self:flex-end;flex-direction:row-reverse;background:rgba(255,255,252,.94);
+  border-bottom-right-radius:5px;box-shadow:0 6px 16px rgba(4,60,32,.28)}
+.idx-thread .th-b.m i{background:var(--loud)}
 .idx-entry.plate .idx-ghost-num{-webkit-text-stroke-color:rgba(255,255,255,.27)}
 .idx-entry.plate .idx-coords{color:rgba(255,255,255,.72)}
 .idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
