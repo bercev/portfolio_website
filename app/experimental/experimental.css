@@ -1026,3 +1026,20 @@ footer{border-top:0}
 @media (forced-colors: active){
   .globe-name,.globe-name .cy{color:CanvasText}
 }
+
+/* Panel footer walk: prev/next read grey-on-grey (muted mono on a
+   5.5% wash) — the one control that moves between entries looked
+   disabled next to the Paper/BibTeX pills above it. Same paper-pill
+   face as the city labels, ink text, hover lift; inactive progress
+   dots step up so the 14-entry walk is countable at a glance. */
+.map-panel .pnav button{color:var(--body);font-weight:600;
+  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(253,250,242,.95));
+  box-shadow:0 6px 16px rgba(95,81,56,.14),inset 0 1px 0 rgba(255,255,255,.95);
+  padding:10px 13px;transition:color .2s,box-shadow .2s,transform .2s}
+.map-panel .pnav button:hover{color:var(--ink);transform:translateY(-1px);
+  box-shadow:0 10px 22px rgba(95,81,56,.20),inset 0 1px 0 rgba(255,255,255,.95)}
+.map-panel .pdots i{background:rgba(26,23,18,.38)}
+@media (prefers-reduced-motion: reduce){
+  .map-panel .pnav button{transition:none}
+  .map-panel .pnav button:hover{transform:none}
+}
