@@ -117,7 +117,7 @@ const CITIES: Record<string, Tower[]> = (() => {
       const along = i === 0 ? 0 : (0.035 + rnd() * 0.085) * (rnd() > 0.5 ? 1 : -1);
       const across = i === 0 ? 0 : (rnd() - 0.5) * 0.055;
       const ang = Math.atan2(avenue ? across : along, avenue ? along : across);
-      const dist = Math.hypot(along, across) * (n.tier === 1 ? 1.18 : 1);
+      const dist = Math.hypot(along, across) * 1.4 * (n.tier === 1 ? 1.18 : 1);
       const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
@@ -881,7 +881,7 @@ export default function MapPage() {
          the towers instead of letting them float on the dots */
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
-        const pr = (n.tier === 1 ? 34 : 27) * (0.55 + 0.45 * cp.z);
+        const pr = (n.tier === 1 ? 46 : 37) * (0.55 + 0.45 * cp.z) * rot.current.zoom;
         const squash = 0.42 + 0.4 * Math.abs(cp.y);
         ctx.save();
         ctx.translate(px0 + pr * 0.34, py0 + pr * 0.3);
@@ -911,7 +911,7 @@ export default function MapPage() {
       /* streets + trees on the plaza before towers rise */
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
-        const pr = (n.tier === 1 ? 38 : 30) * (0.55 + 0.45 * cp.z);
+        const pr = (n.tier === 1 ? 46 : 37) * (0.55 + 0.45 * cp.z) * rot.current.zoom;
         const squash = 0.42 + 0.4 * Math.abs(cp.y);
         ctx.save();
         ctx.translate(px0, py0); ctx.scale(1, squash);
@@ -961,7 +961,7 @@ export default function MapPage() {
           ? `rgba(16,${118 + Math.round(t.shade * 24)},66,${alpha})`
           : `rgba(${66 + Math.round(t.shade * 20)},${55 + Math.round(t.shade * 15)},${40 + Math.round(t.shade * 10)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(6,70,38,${alpha})` : `rgba(20,17,12,${alpha * 0.95})`;
+          ? `rgba(6,70,38,${alpha})` : `rgba(52,43,32,${alpha * 0.95})`;
         const roofCol = n.plate
           ? `rgba(52,186,110,${alpha})` : `rgba(150,132,102,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
