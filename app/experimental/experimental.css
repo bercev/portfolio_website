@@ -988,7 +988,7 @@ footer{border-top:0}
    and active fill already carry state) so two zones read at
    390 and the second peeks clear at 360. */
 @media (max-width:760px){
-  .map-rail{right:148px;padding:6px}
+  .map-rail{right:160px;padding:6px}
   .map-rail button,.map-rail a.rail-index{padding:9px 10px;gap:7px;
     font-size:11.5px;letter-spacing:.06em}
   .map-rail i{display:none}
