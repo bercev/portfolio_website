@@ -37,16 +37,18 @@ const llToVec = (lat: number, lon: number): Vec => {
 };
 const NODE_VEC: Record<string, Vec> = Object.fromEntries(NODES.map((n) => [n.id, llToVec(n.lat, n.lon)]));
 
-/* Zone centroid on the sphere — the rail rotates this to front-centre. */
+/* Rail target per zone. Entries now spread across the whole sphere
+   (2026-12-14: "we have a whole globe why are we not using the
+   entire globe"), so a zone centroid lands in empty ocean — the
+   rail flies to the zone's signature city instead. */
+const ZONE_HOME: Record<string, string> = {
+  research: "grokset", work: "orchestrade", projects: "vitae",
+  education: "education", contact: "contact",
+};
 const ZONE_CENTRE: Record<string, { lat: number; lon: number }> = {};
 for (const z of ZONES) {
-  const vs = NODES.filter((n) => n.zone === z.id).map((n) => NODE_VEC[n.id]);
-  const m = vs.reduce((a, v) => ({ x: a.x + v.x, y: a.y + v.y, z: a.z + v.z }), { x: 0, y: 0, z: 0 });
-  const len = Math.hypot(m.x, m.y, m.z) || 1;
-  ZONE_CENTRE[z.id] = {
-    lat: Math.asin(m.y / len) / D2R,
-    lon: Math.atan2(m.x, m.z) / D2R,
-  };
+  const n = byId[ZONE_HOME[z.id]];
+  ZONE_CENTRE[z.id] = { lat: n.lat, lon: n.lon };
 }
 
 /* Arcs: sequential within each zone (the history path) + the meaningful
