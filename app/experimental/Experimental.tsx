@@ -169,6 +169,77 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
   );
 }
 
+/* The colophon's closing plate: the hero globe at rest, dotted like
+   the planet itself, with every entry's city plotted at its real
+   lat/lon (orthographic, tilted like the hero) and the conversation
+   orbit around it. The Index ends on the same planet it started on
+   instead of a bare table of counts. */
+function ColophonGlobe() {
+  const cx = 160, cy = 94, R = 70;
+  const phi0 = (12 * Math.PI) / 180, lam0 = (-10 * Math.PI) / 180;
+  const proj = (lat: number, lon: number) => {
+    const phi = (lat * Math.PI) / 180, dl = (lon * Math.PI) / 180 - lam0;
+    return {
+      x: cx + R * Math.cos(phi) * Math.sin(dl),
+      y: cy - R * (Math.cos(phi0) * Math.sin(phi) - Math.sin(phi0) * Math.cos(phi) * Math.cos(dl)),
+      z: Math.sin(phi0) * Math.sin(phi) + Math.cos(phi0) * Math.cos(phi) * Math.cos(dl),
+    };
+  };
+  const dots: { x: number; y: number; z: number }[] = [];
+  for (let lat = -66; lat <= 78; lat += 11)
+    for (let lon = -180 + ((lat / 11) % 2 ? 6 : 0); lon < 180; lon += 12) {
+      const p = proj(lat, lon);
+      if (p.z > -0.12) dots.push(p);
+    }
+  return (
+    <figure className="col-globe-fig">
+      <svg className="col-globe" viewBox="0 0 320 192" aria-hidden="true">
+        <defs>
+          <clipPath id="col-globe-clip"><circle cx={cx} cy={cy} r={R} /></clipPath>
+        </defs>
+        <ellipse className="cg-orbit" cx={cx} cy={cy} rx={128} ry={36} transform={`rotate(-16 ${cx} ${cy})`} />
+        <circle className="cg-disc" cx={cx} cy={cy} r={R} />
+        <g clipPath="url(#col-globe-clip)">
+          {[-52, -26, 0, 26, 52].map((a) => (
+            <ellipse key={a} className="cg-grat" cx={cx} cy={cy} rx={Math.abs(Math.sin((a * Math.PI) / 180)) * R + 0.1} ry={R} />
+          ))}
+          {[-44, -22, 0, 22, 44, 66].map((lat) => {
+            const p = proj(lat, -10);
+            return <line key={lat} className="cg-grat" x1={cx - R} y1={p.y} x2={cx + R} y2={p.y} />;
+          })}
+          {dots.map((d, i) => (
+            <circle key={i} className="cg-dot" cx={d.x} cy={d.y}
+              r={0.9 + Math.max(0, d.z) * 1.5} opacity={0.14 + Math.max(0, d.z) * 0.62} />
+          ))}
+        </g>
+        <circle className="cg-limb" cx={cx} cy={cy} r={R} />
+        {NODES.map((n) => {
+          const p = proj(n.lat, n.lon);
+          return p.z > -0.05 ? (
+            <g key={n.id}>
+              {n.plate && <circle className="cg-halo" cx={p.x} cy={p.y} r={9} />}
+              <circle className={n.plate || n.now ? "cg-city cg-city-loud" : "cg-city"}
+                cx={p.x} cy={p.y} r={n.plate ? 4.2 : 3} opacity={0.45 + Math.max(0, p.z) * 0.55} />
+            </g>
+          ) : (
+            <circle key={n.id} className="cg-city-back" cx={p.x} cy={p.y} r={2.4} />
+          );
+        })}
+        {/* orbit packets: human ink, model green, as in the hero legend */}
+        <g transform={`translate(${cx + 118} ${cy - 40}) rotate(-16)`}>
+          <rect className="cg-packet cg-packet-h" x={-11} y={-7} width={22} height={14} rx={7} />
+          <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
+        </g>
+        <g transform={`translate(${cx - 112} ${cy + 42}) rotate(-16)`}>
+          <rect className="cg-packet cg-packet-m" x={-11} y={-7} width={22} height={14} rx={7} />
+          <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
+        </g>
+      </svg>
+      <figcaption>Fig. 06 — The globe, at rest. {NODES.length} cities.</figcaption>
+    </figure>
+  );
+}
+
 function IndexSection() {
   return (
     <section id="index" aria-label="Index of papers, roles, and projects">
@@ -285,6 +356,7 @@ function IndexSection() {
               Index's own counts close the book instead. */}
           <aside className="idx-colophon" aria-label="Index colophon">
             <div className="fig-head"><b>COLOPHON</b><span>END OF INDEX</span></div>
+            <ColophonGlobe />
             <dl>
               <div><dt>Entries</dt><dd>{NODES.length}</dd></div>
               <div><dt>Zones</dt><dd>{ZONES.length}</dd></div>
