@@ -2105,6 +2105,14 @@ export default function MapPage() {
             <div className="ptags">
               {sel.tags.map((t) => <span key={t}>{t}</span>)}
             </div>
+            {/* sticky footer: the entry's actions first, then where it
+                sits (globe coordinates + place in the 14-entry Index,
+                dots grouped by zone), then the prev/next walk — one
+                pinned unit. The actions live IN the footer, not above
+                it: on the phone sheet long entries overflow the card
+                and the Paper/BibTeX row sat hidden behind the sticky
+                footer, clipped at the viewport's bottom edge. */}
+            <div className="pfoot">
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
@@ -2117,11 +2125,6 @@ export default function MapPage() {
                 {sel.bib && <BibButton bib={sel.bib} />}
               </div>
             )}
-            {/* sticky footer: where this entry sits (globe coordinates
-                + place in the 14-entry Index, dots grouped by zone),
-                then the prev/next walk — one unit, so the meta row
-                never slides under the nav on long entries */}
-            <div className="pfoot">
             <div className="pmeta" aria-hidden="true">
               <span>
                 {Math.abs(sel.lat).toFixed(0)}°{sel.lat >= 0 ? "N" : "S"} ·{" "}
