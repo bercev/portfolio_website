@@ -40,8 +40,15 @@ function Skyline({ n }: { n: MapNode }) {
         <g key={i}>
           <rect className={`sky-t${t.tone}`} x={t.x} y={52 - t.h} width={t.w} height={t.h} />
           <rect className="sky-roof" x={t.x} y={52 - t.h} width={t.w} height={2.4} />
-          {t.h > 30 && (
-            <rect className="sky-win" x={t.x + t.w / 2 - 1.6} y={52 - t.h + 7} width={3.2} height={t.h - 14} />
+          {/* lit window grid, seeded per tower — a single vertical
+              slit read as a scratch, not windows */}
+          {Array.from({ length: Math.floor((t.h - 8) / 7) }, (_, r) =>
+            Array.from({ length: Math.max(1, Math.floor((t.w - 4) / 6)) }, (_, c) =>
+              ((seed >> ((r * 3 + c + i) % 12)) & 1) ? (
+                <rect key={`${r}-${c}`} className={(r + c + i) % 4 === 0 ? "sky-win sky-win-g" : "sky-win"}
+                  x={t.x + 3 + c * 6} y={52 - t.h + 5 + r * 7} width={2.6} height={3.4} />
+              ) : null,
+            ),
           )}
         </g>
       ))}

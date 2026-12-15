@@ -372,7 +372,10 @@ pre.ascii .a2{color:#14261b;font-weight:700}
 .idx-skyline .sky-t1{fill:#c9b48c}
 .idx-skyline .sky-t2{fill:#e6dbc2}
 .idx-skyline .sky-roof{fill:rgba(26,23,18,.38)}
-.idx-skyline .sky-win{fill:rgba(255,255,246,.75)}
+.idx-skyline .sky-win{fill:rgba(255,244,214,.9)}
+.idx-skyline .sky-win-g{fill:rgba(11,122,67,.55)}
+.idx-entry.plate .idx-skyline .sky-win{fill:rgba(255,255,255,.85)}
+.idx-entry.plate .idx-skyline .sky-win-g{fill:rgba(255,255,255,.5)}
 .idx-skyline .sky-mast{stroke:rgba(26,23,18,.55);stroke-width:1.4}
 .idx-skyline .sky-beacon{fill:var(--loud)}
 .idx-skyline .sky-ground{stroke:rgba(26,23,18,.4);stroke-width:1.2}
