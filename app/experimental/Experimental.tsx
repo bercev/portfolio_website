@@ -20,8 +20,8 @@ import {
    so the ghost numeral sits over the place it numbers. Seeded by
    the city's own coordinates, so every entry's skyline is its own
    and stable across renders. */
-function Skyline({ n }: { n: MapNode }) {
-  let seed = Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7;
+function Skyline({ seed: seedIn, className = "" }: { seed: number; className?: string }) {
+  let seed = seedIn;
   const rand = () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
@@ -35,7 +35,7 @@ function Skyline({ n }: { n: MapNode }) {
   }
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
   return (
-    <svg className="idx-skyline" viewBox="0 0 248 58" aria-hidden="true">
+    <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true">
       {towers.map((t, i) => (
         <g key={i}>
           <rect className={`sky-t${t.tone}`} x={t.x} y={52 - t.h} width={t.w} height={t.h} />
@@ -89,7 +89,7 @@ function Entry({ n }: { n: MapNode }) {
           </div>
         )}
         <span className="idx-ghost-num">{n.idx}</span>
-        <Skyline n={n} />
+        <Skyline seed={Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7} />
         {/* The entry's city coordinates on the globe above — the
             Index's right column stops being pure decoration and
             points back at where this entry lives on the planet. */}
@@ -118,11 +118,19 @@ function Entry({ n }: { n: MapNode }) {
             tags (kept for the map panel) repeat the same three groups. */}
         {n.id === "skills" ? (
           <div className="idx-skills">
-            {SKILLS.map((s) => (
+            {SKILLS.map((s, ci) => (
               <div key={s.head} className="idx-skillcol">
-                <h3>{s.head}</h3>
+                {/* Each skill group is a district of the Toolbox city:
+                    its own seeded skyline over ruled, numbered rows —
+                    the plain three-column list was the one Index entry
+                    with no city on it. */}
+                <Skyline className="skill-skyline"
+                  seed={[...s.head].reduce((a, c) => a + c.charCodeAt(0) * 31, 7) + ci * 977} />
+                <h3>{s.head}<span>{String(s.items.length).padStart(2, "0")}</span></h3>
                 <ul>
-                  {s.items.map((i) => <li key={i}>{i}</li>)}
+                  {s.items.map((i, j) => (
+                    <li key={i}><span className="sk-num">{String(j + 1).padStart(2, "0")}</span>{i}</li>
+                  ))}
                 </ul>
               </div>
             ))}
