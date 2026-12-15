@@ -365,6 +365,28 @@ pre.ascii .a2{color:#14261b;font-weight:700}
 .idx-coords{display:flex;align-items:center;gap:7px;font-family:var(--mono);
   font-size:11px;letter-spacing:.14em;color:var(--muted);font-variant-numeric:tabular-nums}
 .idx-coords i{width:6px;height:6px;border-radius:50%;background:var(--loud)}
+/* skyline strip under the numeral: sandstone tones echoing the globe
+   cities, beacon in the loud green; wakes with the numeral on hover */
+.idx-skyline{width:248px;height:58px;opacity:.62;transition:opacity .35s ease}
+.idx-skyline .sky-t0{fill:#d8c9a8}
+.idx-skyline .sky-t1{fill:#c9b48c}
+.idx-skyline .sky-t2{fill:#e6dbc2}
+.idx-skyline .sky-roof{fill:rgba(26,23,18,.38)}
+.idx-skyline .sky-win{fill:rgba(255,255,246,.75)}
+.idx-skyline .sky-mast{stroke:rgba(26,23,18,.55);stroke-width:1.4}
+.idx-skyline .sky-beacon{fill:var(--loud)}
+.idx-skyline .sky-ground{stroke:rgba(26,23,18,.4);stroke-width:1.2}
+.idx-skyline .sky-tree{fill:rgba(11,122,67,.5)}
+.idx-entry.plate .idx-skyline .sky-t0{fill:rgba(255,255,255,.34)}
+.idx-entry.plate .idx-skyline .sky-t1{fill:rgba(255,255,255,.22)}
+.idx-entry.plate .idx-skyline .sky-t2{fill:rgba(255,255,255,.46)}
+.idx-entry.plate .idx-skyline .sky-roof{fill:rgba(255,255,255,.6)}
+.idx-entry.plate .idx-skyline .sky-beacon{fill:#ffffff}
+.idx-entry.plate .idx-skyline .sky-ground{stroke:rgba(255,255,255,.55)}
+.idx-entry.plate .idx-skyline .sky-tree{fill:rgba(255,255,255,.5)}
+@media (hover:hover){.idx-entry:hover .idx-skyline{opacity:.95}}
+.idx-entry:focus-within .idx-skyline{opacity:.95}
+@media (prefers-reduced-motion:reduce){.idx-skyline{transition:none}}
 .idx-entry.plate .idx-ghost-num{-webkit-text-stroke-color:rgba(255,255,255,.27)}
 .idx-entry.plate .idx-coords{color:rgba(255,255,255,.72)}
 .idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
