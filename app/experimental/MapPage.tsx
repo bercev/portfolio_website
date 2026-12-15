@@ -707,23 +707,35 @@ export default function MapPage() {
       if (spike > 0.02) {
         const ul = Math.hypot(p.x, p.y) || 1;
         const ux = p.x / ul, uy = -p.y / ul;
-        const lift = spike * R * 0.23;
-        const pull = fStr > 0.01 ? spike * 0.08 : 0;
-        const tx = sx0 + ux * lift + ferro.current.vx * spike * 0.55
+        /* short, dark, tapered cones clustered at the magnet —
+           at 0.23R lift with a grey uniform stroke the spikes read
+           as long hair/urchin streaks across the hemisphere, not
+           liquid. Half the lift, a stronger pull toward the
+           pointer, and a two-segment taper (wide dark base, thin
+           tip) keep them glossy and local. */
+        const lift = spike * R * 0.135;
+        const pull = fStr > 0.01 ? spike * 0.14 : 0;
+        const tx = sx0 + ux * lift + ferro.current.vx * spike * 0.35
           + (fX - sx0) * pull;
-        const ty = sy0 + uy * lift + ferro.current.vy * spike * 0.55
+        const ty = sy0 + uy * lift + ferro.current.vy * spike * 0.35
           + (fY - sy0) * pull;
-        /* spike body: tapered line from surface to tip */
+        const mx = sx0 + (tx - sx0) * 0.55, my = sy0 + (ty - sy0) * 0.55;
+        ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(sx0, sy0);
+        ctx.lineTo(mx, my);
+        ctx.strokeStyle = `rgba(${INK},${0.55 + spike * 0.45})`;
+        ctx.lineWidth = Math.max(1, rad * (1.6 - spike * 0.5));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
         ctx.lineTo(tx, ty);
-        ctx.strokeStyle = `rgba(${INK},${0.35 + spike * 0.5})`;
-        ctx.lineWidth = Math.max(0.9, rad * (1.8 - spike * 0.6));
-        ctx.lineCap = "round";
+        ctx.strokeStyle = `rgba(${INK},${0.45 + spike * 0.5})`;
+        ctx.lineWidth = Math.max(0.7, rad * (0.9 - spike * 0.35));
         ctx.stroke();
         /* tip: bright, green at the crest like light on liquid metal */
         ctx.beginPath();
-        ctx.arc(tx, ty, rad * (1 + spike * 1.5), 0, Math.PI * 2);
+        ctx.arc(tx, ty, rad * (0.85 + spike * 0.9), 0, Math.PI * 2);
         ctx.fillStyle = spike > 0.32
           ? `rgba(${LOUD},${0.55 + spike * 0.45})`
           : `rgba(${INK},${Math.min(1, a + spike * 0.8)})`;
