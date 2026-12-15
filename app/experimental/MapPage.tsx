@@ -369,6 +369,17 @@ export default function MapPage() {
        inside the sphere. */
     {
       const drift = ((rot.current.yaw * 26) % w + w) % w;
+      /* keep-out zones over the corner copy: a constellation chain
+         drawn through the stats block read as a strikethrough on
+         "TWEETS STUDIED", and dust behind the thesis competes with
+         15px text. The backdrop owns the open paper; the corners
+         own theirs. Mirrors the .hero-roleblock/.hero-stats
+         geometry (4vw insets, >=1680 stage anchoring). */
+      const stageInset = Math.max(w * 0.04, w >= 1680 ? w / 2 - 800 : 0);
+      const cornerL = stageInset + Math.min(308, w * 0.26) + 30;
+      const cornerR = w - stageInset - Math.min(300, w * 0.26) - 30;
+      const inCorner = (x: number, y: number) =>
+        w > 760 && y > h - 368 && (x < cornerL || x > cornerR);
       const stars: { x: number; y: number }[] = [];
       for (let i = 0; i < 150; i++) {
         const hx = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
@@ -377,6 +388,7 @@ export default function MapPage() {
         const sy = hy * h;
         stars.push({ x: sx, y: sy });
         if (Math.hypot(sx - cx, sy - cy) < R * 1.04) continue;
+        if (inCorner(sx, sy)) continue;
         const tw = reduced.current ? 0.7
           : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0011 + i * 2.39));
         const big = i % 17 === 0;
@@ -411,6 +423,7 @@ export default function MapPage() {
           if (Math.hypot(mx - cx, my - cy) < R * 1.1) continue;
           if (Math.hypot(A.x - cx, A.y - cy) < R * 1.06 ||
               Math.hypot(B.x - cx, B.y - cy) < R * 1.06) continue;
+          if (inCorner(A.x, A.y) || inCorner(B.x, B.y) || inCorner(mx, my)) continue;
           ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
           ctx.strokeStyle = `rgba(${INK},0.26)`;
           ctx.lineWidth = 1;
@@ -419,6 +432,7 @@ export default function MapPage() {
         chain.forEach((idx, s) => {
           const P = stars[idx];
           if (!P || Math.hypot(P.x - cx, P.y - cy) < R * 1.08) return;
+          if (inCorner(P.x, P.y)) return;
           ctx.beginPath();
           ctx.arc(P.x, P.y, 3.4, 0, Math.PI * 2);
           ctx.strokeStyle = s === 1
