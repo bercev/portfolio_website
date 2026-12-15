@@ -256,6 +256,10 @@ export default function MapPage() {
   const [hover, setHover] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
+  /* Panel walk direction: prev/next arrivals slide from the side
+     they were walked toward; a direct city click lands from below. */
+  const [panelDir, setPanelDir] = useState<-1 | 0 | 1>(0);
+  const panelRef = useRef<HTMLElement>(null);
   const [dragging, setDragging] = useState(false);
   const railRef = useRef<HTMLElement>(null);
   const [railFade, setRailFade] = useState({ l: false, r: false });
@@ -271,6 +275,14 @@ export default function MapPage() {
   // Canvas loop reads selection/hover from refs; sync after render.
   useEffect(() => { selectedRef.current = selected; }, [selected]);
   useEffect(() => { hoverRef.current = hover; }, [hover]);
+  /* A new entry starts at its title: the card is one scroll
+     container across selections, so walking prev/next from a
+     scrolled long entry landed mid-body with the title above
+     the fold and only the sticky footer to orient by. */
+  useEffect(() => {
+    const card = panelRef.current?.querySelector<HTMLElement>(".panel-card");
+    if (card) card.scrollTop = 0;
+  }, [selected]);
 
   const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean }[]>([]);
   const pointer = useRef({ x: -9999, y: -9999, t: 0 });
@@ -1767,7 +1779,8 @@ export default function MapPage() {
     flyTo(HOME.yaw, HOME.pitch, HOME.zoom, dur);
   }, [flyTo]);
 
-  const select = useCallback((id: string | null, move = true) => {
+  const select = useCallback((id: string | null, move = true, dir: -1 | 0 | 1 = 0) => {
+    setPanelDir(dir);
     setSelected(id);
     selectedRef.current = id;
     lastInteract.current = performance.now();
@@ -2211,10 +2224,12 @@ export default function MapPage() {
       </div>
 
       {/* ---------- detail panel ---------- */}
-      <aside className={`map-panel${sel ? " open" : ""}`} aria-live="polite" aria-hidden={!sel}>
+      <aside ref={panelRef} className={`map-panel${sel ? " open" : ""}`} aria-live="polite" aria-hidden={!sel}>
         {sel && (
           <GlassCard live tint={0.97} blur={5} className="panel-card">
             <button type="button" className="pclose" aria-label="Close panel" onClick={() => select(null)}>✕</button>
+            <div key={sel.id}
+              className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}`}>
             <div className="pk">
               <b>{sel.idx}</b> · {sel.kind} · {sel.when}
             </div>
@@ -2229,6 +2244,7 @@ export default function MapPage() {
             </ul>
             <div className="ptags">
               {sel.tags.map((t) => <span key={t}>{t}</span>)}
+            </div>
             </div>
             {/* sticky footer: the entry's actions first, then where it
                 sits (globe coordinates + place in the 14-entry Index,
@@ -2266,10 +2282,10 @@ export default function MapPage() {
               </span>
             </div>
             <div className="pnav">
-              <button type="button" onClick={() => prevNode && select(prevNode.id)}>
+              <button type="button" onClick={() => prevNode && select(prevNode.id, true, -1)}>
                 ‹ {prevNode?.idx} {prevNode?.title}
               </button>
-              <button type="button" onClick={() => nextNode && select(nextNode.id)}>
+              <button type="button" onClick={() => nextNode && select(nextNode.id, true, 1)}>
                 {nextNode?.idx} {nextNode?.title} ›
               </button>
             </div>
