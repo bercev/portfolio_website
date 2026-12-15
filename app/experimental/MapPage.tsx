@@ -77,8 +77,8 @@ const landAt = (x: number, y: number, z: number) => clamp((
   Math.sin(x * 3.1 + y * 1.7) * 0.42 +
   Math.sin(z * 4.3 - x * 2.2 + 1.3) * 0.34 +
   Math.sin((x + z) * 6.1 + y * 5.2) * 0.24 +
-  Math.sin(x * 11.7 - z * 8.9 + y * 6.3) * 0.13 +
-  Math.sin(z * 19.1 + x * 13.7 - y * 9.4 + 2.1) * 0.07 + 0.18) / 0.9, 0, 1);
+  Math.sin(x * 11.7 - z * 8.9 + y * 6.3) * 0.09 +
+  Math.sin(z * 19.1 + x * 13.7 - y * 9.4 + 2.1) * 0.045 + 0.3) / 0.9, 0, 1);
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -642,8 +642,8 @@ export default function MapPage() {
       let a = (0.05 + 0.38 * d.land) + (0.16 + 0.78 * d.land) * p.z * p.z;
       /* land dots vary per-dot (jitter scaled by land) so the
          interior reads as terrain, not uniform halftone */
-      a *= 1 - 0.22 * d.land + 0.4 * d.land * d.jitter;
-      const rad = (0.5 + 1.45 * d.land * (0.74 + 0.52 * d.jitter) + 0.2 * d.jitter)
+      a *= 1 - 0.1 * d.land + 0.3 * d.land * d.jitter;
+      const rad = (0.5 + 1.45 * d.land * (0.86 + 0.4 * d.jitter) + 0.2 * d.jitter)
         * (0.55 + 0.85 * p.z);
       a *= 0.3 + 0.7 * limb;
       let spike = waveAmpAt(sx0, sy0) * 0.95;
