@@ -807,6 +807,25 @@ export default function MapPage() {
     term.addColorStop(1, "rgba(96,78,48,.26)");
     ctx.fillStyle = term;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+    /* limb shading: the surface turns away at the edge — a warm
+       vignette ring inside the clip plus a soft specular pool
+       upper-left where the light lands, so the disc reads as a
+       sphere with volume instead of a flat plate of dots */
+    const limbShade = ctx.createRadialGradient(
+      cx - R * 0.18, cy - R * 0.22, R * 0.42, cx, cy, R);
+    limbShade.addColorStop(0, "rgba(96,78,48,0)");
+    limbShade.addColorStop(0.78, "rgba(96,78,48,.05)");
+    limbShade.addColorStop(0.94, "rgba(96,78,48,.17)");
+    limbShade.addColorStop(1, "rgba(80,64,38,.3)");
+    ctx.fillStyle = limbShade;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    const spec = ctx.createRadialGradient(
+      cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.72);
+    spec.addColorStop(0, "rgba(255,255,250,.34)");
+    spec.addColorStop(1, "rgba(255,255,250,0)");
+    ctx.fillStyle = spec;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     ctx.restore();
 
     /* rim */
@@ -984,16 +1003,20 @@ export default function MapPage() {
         /* two-tone front: sunlit left half, shaded right half, dark
            side face, pale roof — the tower reads as a solid with
            light on it, not a flat bar */
+        /* pale stone, not mud: sunlit faces near the paper tone so
+           the skyline reads as carved model buildings against the
+           dotted surface, with the dark side face carrying the
+           contrast and green windows carrying the life */
         const litCol = n.plate
           ? `rgba(34,${158 + Math.round(t.shade * 30)},92,${alpha})`
-          : `rgba(${122 + Math.round(t.shade * 30)},${104 + Math.round(t.shade * 24)},${78 + Math.round(t.shade * 16)},${alpha})`;
+          : `rgba(${206 + Math.round(t.shade * 26)},${192 + Math.round(t.shade * 22)},${158 + Math.round(t.shade * 18)},${alpha})`;
         const shadeCol = n.plate
           ? `rgba(16,${118 + Math.round(t.shade * 24)},66,${alpha})`
-          : `rgba(${66 + Math.round(t.shade * 20)},${55 + Math.round(t.shade * 15)},${40 + Math.round(t.shade * 10)},${alpha})`;
+          : `rgba(${138 + Math.round(t.shade * 24)},${122 + Math.round(t.shade * 20)},${92 + Math.round(t.shade * 14)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(6,70,38,${alpha})` : `rgba(52,43,32,${alpha * 0.95})`;
+          ? `rgba(6,70,38,${alpha})` : `rgba(74,64,48,${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(52,186,110,${alpha})` : `rgba(150,132,102,${alpha})`;
+          ? `rgba(52,186,110,${alpha})` : `rgba(238,229,205,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
         const segs = t.kind === 1
           ? [{ f0: 0, f1: 0.52, w: 1 }, { f0: 0.52, f1: 0.82, w: 0.74 }, { f0: 0.82, f1: 1, w: 0.5 }]
