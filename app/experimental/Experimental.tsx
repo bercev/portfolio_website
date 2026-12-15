@@ -70,6 +70,19 @@ function Entry({ n }: { n: MapNode }) {
           (prose caps at 760px) — same outline treatment as the cover's
           ERCEVIK. Decorative; the real number is .idx-num. */}
       <div className="idx-ghost" aria-hidden="true">
+        {/* The plate is the tallest entry and its right column was
+            a green void around the numeral. Fill it with the thing
+            the paper studies: a human/model thread, abstract —
+            typing dots, no invented quotes. */}
+        {n.plate && (
+          <div className="idx-thread">
+            <span className="th-cap">human · model — 182K conversations</span>
+            <span className="th-b h" style={{ width: "58%" }}><i /><i /><i /></span>
+            <span className="th-b m" style={{ width: "82%" }}><i /><i /><i /></span>
+            <span className="th-b h" style={{ width: "44%" }}><i /><i /><i /></span>
+            <span className="th-b m" style={{ width: "66%" }}><i /><i /><i /></span>
+          </div>
+        )}
         <span className="idx-ghost-num">{n.idx}</span>
         <Skyline n={n} />
         {/* The entry's city coordinates on the globe above — the
