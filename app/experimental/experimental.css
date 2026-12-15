@@ -1028,7 +1028,7 @@ footer{border-top:0}
 @media (min-width:761px){
   /* centring eats half the gap, so desktop needs a full em
      before the E actually clears the limb */
-  .globe-name .cy{margin-left:1em}
+  .globe-name .cy{margin-left:1.6em}
 }
 @keyframes globe3-name{
   0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(10px + var(--par-y,0)*-9px))}
