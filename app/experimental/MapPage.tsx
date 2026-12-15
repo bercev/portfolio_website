@@ -1404,8 +1404,25 @@ export default function MapPage() {
           q.lx + q.half > cx - 248 && q.lx - q.half < cx + 248)
         q.ly = Math.min(q.ly, h - 178);
     };
+    /* tablet band (761-1180): the frosted role/stats cards sit over
+       the southern limb and southern pills slid UNDER them — at
+       768 the UCSC Researcher pill was clipped mid-word by the
+       stats card, Toolbox by the role card. Same yield as the
+       links row: a pill whose span crosses a card rises above the
+       card top (role card is taller in tall portrait, where the
+       thesis/legend are restored); leader line keeps the city. */
+    const yieldCards = (q: Placed) => {
+      if (w < 761 || w > 1180 || h <= 520) return;
+      const roleR = 18 + Math.min(w <= 920 && h >= 700 ? 252 : 270, w * 0.34) + 36;
+      const statsL = w - 18 - Math.min(292, w * 0.38) - 36;
+      if (q.lx - q.half < roleR)
+        q.ly = Math.min(q.ly, h - (w <= 920 && h >= 700 ? 352 : 300));
+      if (q.lx + q.half > statsL)
+        q.ly = Math.min(q.ly, h - 318);
+    };
     placed.forEach(clampChannel);
     placed.forEach(yieldLinks);
+    placed.forEach(yieldCards);
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < vis.length; i++) {
@@ -1457,6 +1474,7 @@ export default function MapPage() {
         h - (h < 520 ? 148 : w < 760 ? 268 : 148));
       clampChannel(q);
       yieldLinks(q);
+      yieldCards(q);
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
