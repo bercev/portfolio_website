@@ -345,7 +345,7 @@ function IndexSection() {
 
         <div className="idx-close">
           <div>
-            <div className="idx-close-name">BERAT<span className="dot" /></div>
+            <div className="idx-close-name">BERAT<br /><span className="surname">ERCEVIK</span><span className="dot" /></div>
             <p>The fastest way to reach me is email — I read everything that comes through it.</p>
             <div className="idx-close-links">
               <GlassButton asChild size="xl" material="tinted" className="bg-[#0b7a43] font-semibold text-white"><a className="close-primary" href={EMAIL_HREF}>Send a message</a></GlassButton>

@@ -1282,3 +1282,15 @@ footer{border-top:0}
 @media (prefers-reduced-motion:reduce){
   .panel-body>*{animation:none}
 }
+
+/* Closing name stack: BERAT. alone left the left column ~190px
+   short of the colophon plate, signature floating over dead paper
+   and the green dot reading detached from the T. The surname
+   joins as the cover's outlined second line (bookend: cover opens
+   BERAT/ERCEVIK, closing signs off the same way), dot landing
+   after it; column now ends level with the plate. */
+.idx-close-name{line-height:.92}
+.idx-close-name .surname{color:transparent;-webkit-text-stroke:2.5px var(--loud)}
+@media (forced-colors:active){
+  .idx-close-name .surname{color:CanvasText;-webkit-text-stroke:0}
+}
