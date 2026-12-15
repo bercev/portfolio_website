@@ -538,7 +538,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-nav .links button{font-size:14px}
 }
 @media (max-width:920px){
-  .idx-ghost{display:none} /* prose runs full width here; ghost would sit under text */
   .map-nav .links button,.map-nav .links a.nav-index{display:none}
   .menu-btn{display:inline-flex}
   .map-rail{left:12px;right:12px;top:auto;bottom:86px;transform:none;flex-direction:row;overflow-x:auto;
@@ -1236,4 +1235,27 @@ footer{border-top:0}
 @media (max-height:520px){
   .globe-name{font-size:9.8vh;padding-left:7vw}
   .globe-name .cy{margin-left:1.4em}
+}
+
+/* Index city footer at 1100px and below: the ghost column only has
+   a real gutter on wide screens. Measured line-box overlap at
+   921/980/1024/1060/1100 — skyline towers crossed prose in up to
+   seven entries — while under 920 the city disappeared entirely
+   and phone/tablet entries lost their place on the globe. Reflow
+   the same block under the entry instead: seeded skyline left,
+   coordinates right, ghost numeral and plate thread yield. The
+   Toolbox keeps its district skylines and no footer. */
+@media (max-width:1100px){
+  .idx-ghost{position:static;grid-column:2;transform:none;
+    flex-direction:row;align-items:flex-end;justify-content:space-between;
+    gap:18px;margin-top:20px}
+  .idx-ghost-num,.idx-thread{display:none}
+  .idx-ghost .idx-skyline{width:min(248px,58vw);height:auto;flex:0 1 248px;min-width:0}
+  .idx-ghost .idx-coords{padding-bottom:5px;white-space:nowrap}
+  .idx-entry.skills .idx-ghost{display:none}
+}
+@media (max-width:760px){
+  .idx-ghost{gap:12px;margin-top:18px}
+  .idx-ghost .idx-skyline{width:min(190px,52vw);flex-basis:190px}
+  .idx-ghost .idx-coords{font-size:10.5px;letter-spacing:.1em}
 }
