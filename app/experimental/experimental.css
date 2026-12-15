@@ -1104,3 +1104,32 @@ footer{border-top:0}
   .map-panel .pnav button{transition:none}
   .map-panel .pnav button:hover{transform:none}
 }
+
+/* Phone menu as Index contents plate: numbered rows with dotted
+   leaders + entry counts (the cover plate's language), the active
+   zone inked with a green tick, external links as one pill row,
+   and the human/model legend as the sheet's foot — the plain list
+   left half the sheet dead cream. */
+.m-menu{padding:14px 12px 12px;border-radius:18px}
+.m-menu>button,.m-menu>a{display:flex;align-items:baseline;gap:10px;width:100%;
+  padding:11px 12px;font-size:17px}
+.m-menu .lnum{margin-right:0;flex:none}
+.m-menu .m-label{flex:none}
+.m-menu .m-leader{flex:1;border-bottom:1px dotted rgba(26,23,18,.35);
+  transform:translateY(-4px)}
+.m-menu .m-count{flex:none;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.m-menu>button.on{color:var(--ink);background:rgba(11,122,67,.08)}
+.m-menu>button.on .lnum{color:var(--loud)}
+.m-menu .m-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;
+  padding:14px 2px 2px;border-top:1px solid var(--line)}
+.m-menu .m-links a{flex:1 1 40%;text-align:center;font-size:14.5px;
+  padding:11px 8px;border-radius:999px;background:rgba(26,23,18,.055)}
+.m-menu .m-links a:hover{background:rgba(26,23,18,.10)}
+.m-menu .m-foot{display:flex;align-items:center;gap:18px;margin-top:14px;
+  padding:2px 12px 4px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.m-menu .m-foot i{display:inline-block;width:7px;height:7px;border-radius:50%;
+  margin-right:6px;vertical-align:1px}
+.m-menu .dot-human{background:var(--ink)}
+.m-menu .dot-model{background:var(--loud)}
+.m-menu .m-foot-base{margin-left:auto;letter-spacing:.04em}

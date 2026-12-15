@@ -2035,16 +2035,41 @@ export default function MapPage() {
         </GlassCard>
         {menuOpen && (
           <GlassCard live tint={0.97} blur={5} className="m-menu" id="map-menu">
+            {/* the phone menu is the Index contents in miniature: same
+                numbered rows, dotted leaders and entry counts as the
+                cover plate below, active zone marked — not a plain
+                list floating in a tall empty sheet */}
             {railItems.map((r) => (
-              <button key={r.id} type="button" onClick={() => goZone(r.id)}>
-                <span className="lnum">{r.num}</span> {r.label}
+              <button
+                key={r.id}
+                type="button"
+                className={railOn === r.id ? "on" : ""}
+                aria-current={railOn === r.id ? "true" : undefined}
+                onClick={() => goZone(r.id)}
+              >
+                <span className="lnum">{r.num}</span>
+                <span className="m-label">{r.label}</span>
+                <span className="m-leader" aria-hidden="true" />
+                <span className="m-count">{r.count ? `${r.count} ${r.count === "1" ? "entry" : "entries"}` : "14 entries"}</span>
               </button>
             ))}
-            <a href="#index" onClick={() => setMenuOpen(false)}>Index ↓</a>
-            <a href={RESUME_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>Resume</a>
-            <a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub</a>
-            <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn</a>
-            <a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email</a>
+            <a href="#index" onClick={() => setMenuOpen(false)}>
+              <span className="lnum">06</span>
+              <span className="m-label">Index</span>
+              <span className="m-leader" aria-hidden="true" />
+              <span className="m-count">↓</span>
+            </a>
+            <div className="m-links">
+              <a href={RESUME_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>Resume ↗</a>
+              <a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub ↗</a>
+              <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn ↗</a>
+              <a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email ↗</a>
+            </div>
+            <div className="m-foot" aria-hidden="true">
+              <span><i className="dot-human" /> human</span>
+              <span><i className="dot-model" /> model</span>
+              <span className="m-foot-base">Santa Cruz, California</span>
+            </div>
           </GlassCard>
         )}
       </header>
