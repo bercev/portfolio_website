@@ -1497,15 +1497,17 @@ export default function MapPage() {
         (!focusKeep || focusKeep.has(n.id) ? 1 : dimF);
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
-      /* phone floor clears the role/stats/links stack (role top sits
-         ~252px off the bottom), not just the rail */
+      /* phone floor clears the role/stats/links stack with the pill's
+         own half-height to spare (role top sits 262px off the bottom
+         at 390x844; a 268 reserve centred pills on its top edge), not
+         just the rail */
       /* short landscape: floor below the nav — a pill rotating to the
          north limb passed behind the nav bar at 740x360. Its bottom
          reserve is the desktop one, not the phone stack's: at
-         740 wide the phone 268 reserve sat above the 104 floor, so
+         740 wide the phone reserve sat above the 104 floor, so
          clamp pinned every pill to one row at ly=92. */
       const ly = clamp(sy + (uy / ul) * off, h < 520 ? 104 : 84,
-        h - (h < 520 ? 150 : w < 760 ? 268 : 150));
+        h - (h < 520 ? 150 : w < 760 ? 292 : 150));
       placed.push({ el, id: n.id, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
     }
     /* short landscape: the north cluster projects into the ~280px
@@ -1561,9 +1563,9 @@ export default function MapPage() {
       const roleR = 18 + Math.min(w <= 920 && h >= 700 ? 252 : 270, w * 0.34) + 36;
       const statsL = w - 18 - Math.min(292, w * 0.38) - 36;
       if (q.lx - q.half < roleR)
-        q.ly = Math.min(q.ly, h - (w <= 920 && h >= 700 ? 352 : 300));
+        q.ly = Math.min(q.ly, h - (w <= 920 && h >= 700 ? 376 : 324));
       if (q.lx + q.half > statsL)
-        q.ly = Math.min(q.ly, h - 318);
+        q.ly = Math.min(q.ly, h - 348);
     };
     placed.forEach(clampChannel);
     placed.forEach(yieldLinks);
@@ -1631,7 +1633,7 @@ export default function MapPage() {
     }
     for (const q of placed) {
       q.ly = clamp(q.ly, h < 520 ? 104 : 80,
-        h - (h < 520 ? 148 : w < 760 ? 268 : 148));
+        h - (h < 520 ? 148 : w < 760 ? 292 : 148));
       clampChannel(q);
       yieldLinks(q);
       yieldCards(q);
