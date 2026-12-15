@@ -76,14 +76,16 @@ function Entry({ n }: { n: MapNode }) {
         {/* The plate is the tallest entry and its right column was
             a green void around the numeral. Fill it with the thing
             the paper studies: a human/model thread, abstract —
-            typing dots, no invented quotes. */}
+            dithered message lines, no invented quotes. (Typing
+            dots alone in wide bubbles read as loading bars; the
+            lines are the messages, the dot is the speaker.) */}
         {n.plate && (
           <div className="idx-thread">
             <span className="th-cap">human · model — 182K conversations</span>
-            <span className="th-b h" style={{ width: "58%" }}><i /><i /><i /></span>
-            <span className="th-b m" style={{ width: "82%" }}><i /><i /><i /></span>
-            <span className="th-b h" style={{ width: "44%" }}><i /><i /><i /></span>
-            <span className="th-b m" style={{ width: "66%" }}><i /><i /><i /></span>
+            <span className="th-b h" style={{ width: "58%" }}><i /><span className="th-lines"><b style={{ width: "86%" }} /><b style={{ width: "52%" }} /></span></span>
+            <span className="th-b m" style={{ width: "82%" }}><i /><span className="th-lines"><b style={{ width: "92%" }} /><b style={{ width: "64%" }} /></span></span>
+            <span className="th-b h" style={{ width: "44%" }}><i /><span className="th-lines"><b style={{ width: "78%" }} /></span></span>
+            <span className="th-b m" style={{ width: "66%" }}><i /><span className="th-lines"><b style={{ width: "84%" }} /><b style={{ width: "44%" }} /></span></span>
           </div>
         )}
         <span className="idx-ghost-num">{n.idx}</span>
