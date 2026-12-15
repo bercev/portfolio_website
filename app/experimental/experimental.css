@@ -1011,7 +1011,11 @@ footer{border-top:0}
   font-size:clamp(46px,9.4vw,168px);line-height:.95;white-space:nowrap;
   color:var(--ink);text-align:center;
   transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(var(--par-y,0)*-9px))}
-.globe-name .cy{color:var(--loud)}
+/* Surname sits a wider word-gap right: at the natural space the
+   planet swallowed ERCEVIK's E whole and the backdrop read
+   "BERAT RCEVIK" at desktop widths. The extra gap puts the E
+   clear of the limb curve; the middle still occludes. */
+.globe-name .cy{color:var(--loud);margin-left:.34em}
 @keyframes globe3-name{
   0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(10px + var(--par-y,0)*-9px))}
   55%{opacity:1}
