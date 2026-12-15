@@ -41,10 +41,13 @@ function Skyline({ n }: { n: MapNode }) {
           <rect className={`sky-t${t.tone}`} x={t.x} y={52 - t.h} width={t.w} height={t.h} />
           <rect className="sky-roof" x={t.x} y={52 - t.h} width={t.w} height={2.4} />
           {/* lit window grid, seeded per tower — a single vertical
-              slit read as a scratch, not windows */}
+              slit read as a scratch, not windows. Draw from rand()
+              per cell: bit-slicing the post-loop seed starved the
+              grid to ~one dot per tower. Sequence is fixed, so the
+              skyline stays stable across renders. */}
           {Array.from({ length: Math.floor((t.h - 8) / 7) }, (_, r) =>
             Array.from({ length: Math.max(1, Math.floor((t.w - 4) / 6)) }, (_, c) =>
-              ((seed >> ((r * 3 + c + i) % 12)) & 1) ? (
+              rand() > 0.42 ? (
                 <rect key={`${r}-${c}`} className={(r + c + i) % 4 === 0 ? "sky-win sky-win-g" : "sky-win"}
                   x={t.x + 3 + c * 6} y={52 - t.h + 5 + r * 7} width={2.6} height={3.4} />
               ) : null,
