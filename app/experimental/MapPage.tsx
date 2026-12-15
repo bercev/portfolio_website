@@ -448,6 +448,65 @@ export default function MapPage() {
         ctx.restore();
       }
     };
+
+    /* a small satellite on a higher, counter-tilted orbit — solar
+       panels, blinking beacon; back pass before the sphere, front
+       pass after the cities, same depth trick as the packets */
+    const drawSat = (front: boolean) => {
+      const t = -orbit.current.ang * 0.62 + 2.1;
+      const rx = R * 1.42, ry = R * 0.52, tilt = 0.2;
+      const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry;
+      const sx = cx + ex * Math.cos(tilt) - ey * Math.sin(tilt);
+      const sy = cy + ex * Math.sin(tilt) + ey * Math.cos(tilt);
+      const depth = Math.sin(t);
+      if ((depth >= 0) !== front) return;
+      /* faint orbit path */
+      ctx.beginPath();
+      for (let i = 0; i <= 72; i++) {
+        const tt = (i / 72) * Math.PI * 2;
+        if ((Math.sin(tt) >= 0) !== front) continue;
+        const px3 = Math.cos(tt) * rx, py3 = Math.sin(tt) * ry;
+        const qx = cx + px3 * Math.cos(tilt) - py3 * Math.sin(tilt);
+        const qy = cy + px3 * Math.sin(tilt) + py3 * Math.cos(tilt);
+        if (i === 0 || (Math.sin(tt - 0.09) >= 0) !== front) ctx.moveTo(qx, qy);
+        else ctx.lineTo(qx, qy);
+      }
+      ctx.strokeStyle = `rgba(${INK},${front ? 0.15 : 0.09})`;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 6]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const sc = (0.66 + 0.44 * Math.max(0, depth)) * (w < 760 ? 0.78 : 1);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(tilt + Math.sin(t) * 0.24);
+      ctx.scale(sc, sc);
+      ctx.globalAlpha = front ? 0.97 : 0.42;
+      /* solar panels */
+      for (const sgn of [-1, 1]) {
+        ctx.fillStyle = `rgba(${LOUD},.88)`;
+        ctx.fillRect(sgn > 0 ? 7 : -27, -5.5, 20, 11);
+        ctx.strokeStyle = "rgba(255,255,246,.55)";
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) {
+          const gx = (sgn > 0 ? 7 : -27) + i * 5;
+          ctx.beginPath(); ctx.moveTo(gx, -5.5); ctx.lineTo(gx, 5.5); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(sgn * 4, 0); ctx.lineTo(sgn * 8, 0);
+        ctx.strokeStyle = `rgba(${INK},.8)`; ctx.stroke();
+      }
+      /* bus + dish */
+      ctx.beginPath(); ctx.roundRect(-6, -7, 12, 14, 3);
+      ctx.fillStyle = `rgb(${INK})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 9, 4.6, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 1.8; ctx.stroke();
+      const blink = reduced.current ? 1
+        : 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.004), 3);
+      ctx.beginPath(); ctx.arc(0, -8.6, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${LOUD},${blink})`; ctx.fill();
+      ctx.restore();
+    };
+    drawSat(false);
     drawOrbit(false);
 
     /* sphere body: one directional gradient, light from upper-left
@@ -744,7 +803,7 @@ export default function MapPage() {
       const centreLon = -rot.current.yaw / D2R;
       const r0 = R + 9, r1 = R + (w < 760 ? 16 : 20);
       /* full ring now that no curved name needs the top sector */
-      const dialFade = (_d: number) => 1;
+      const dialFade = () => 1;
       for (const rr of [r0 - 3, r1 + 3]) {
         for (let d = 340; d < 360 + 200; d += 5) {
           const f = Math.min(dialFade(d % 360), dialFade((d + 5) % 360));
@@ -1012,7 +1071,116 @@ export default function MapPage() {
       }
     }
 
+
+    /* THE WALKER — a tiny courier walks the great-circle routes
+       between cities carrying a message (his "something walking"
+       + the conversation research): legs swing, footprints fade
+       behind, he pauses at each city before setting off again.
+       Phase rides the orbit clock, so he freezes with the panel
+       open / reduced-motion exactly like the packets. */
+    {
+      const wt = orbit.current.ang * 9;
+      const legDur = 8;
+      const leg = Math.floor(wt / legDur) % ORDERED.length;
+      const local = (wt % legDur) / legDur;
+      const A = NODE_VEC[ORDERED[leg].id];
+      const B = NODE_VEC[ORDERED[(leg + 1) % ORDERED.length].id];
+      const travel = clamp(local / 0.8, 0, 1);
+      const te = travel * travel * (3 - 2 * travel);
+      const walking = travel > 0.001 && travel < 0.999 && !reduced.current;
+      /* footprints along the route just travelled */
+      for (let k = 1; k <= 7; k++) {
+        const ft = te - k * 0.016;
+        if (ft <= 0) break;
+        const fp = project(arcPoint(A, B, ft));
+        if (fp.z <= 0.05) continue;
+        ctx.beginPath();
+        ctx.arc(cx + fp.x * R, cy - fp.y * R, 1.7, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${INK},${0.3 * (1 - k / 8) * clamp(fp.z * 2, 0, 1)})`;
+        ctx.fill();
+      }
+      const wp = project(arcPoint(A, B, te));
+      if (wp.z > 0.04) {
+        const fx = cx + wp.x * R, fy = cy - wp.y * R;
+        const ahead = project(arcPoint(A, B, Math.min(1, te + 0.02)));
+        const face = ahead.x >= wp.x ? 1 : -1;
+        /* up = local surface normal on screen */
+        let ux = wp.x, uy = -wp.y;
+        const ul2 = Math.hypot(ux, uy);
+        if (ul2 < 0.12) { ux = 0; uy = -1; } else { ux /= ul2; uy /= ul2; }
+        const rx2 = -uy, ry2 = ux;
+        const H = clamp(R * 0.062, 17, 34) * (0.55 + 0.45 * wp.z);
+        const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
+        const P = (r: number, u: number) => [
+          fx + rx2 * r * H + ux * (u * H + bob),
+          fy + ry2 * r * H + uy * (u * H + bob),
+        ] as const;
+        const fadeW = clamp((wp.z - 0.04) / 0.18, 0, 1);
+        /* shadow */
+        ctx.save();
+        ctx.translate(fx + H * 0.14, fy + H * 0.05);
+        ctx.scale(1, 0.34);
+        ctx.beginPath(); ctx.arc(0, 0, H * 0.34, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(80,66,44,${0.32 * fadeW})`; ctx.fill();
+        ctx.restore();
+        const swing = walking ? Math.sin(now * 0.011) : 0;
+        ctx.lineCap = "round";
+        /* legs */
+        for (const sgn of [1, -1]) {
+          const hip = P(0, 0.42);
+          const foot = P(face * swing * 0.2 * sgn, 0.02 + Math.max(0, -swing * sgn) * 0.07);
+          const knee = P(face * swing * 0.11 * sgn + 0.03 * face, 0.22);
+          ctx.beginPath();
+          ctx.moveTo(hip[0], hip[1]); ctx.lineTo(knee[0], knee[1]); ctx.lineTo(foot[0], foot[1]);
+          ctx.strokeStyle = `rgba(${INK},${0.92 * fadeW})`;
+          ctx.lineWidth = Math.max(2, H * 0.1); ctx.stroke();
+        }
+        /* torso — green jacket */
+        const hip = P(0, 0.42), neck = P(face * 0.05, 0.74);
+        ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(neck[0], neck[1]);
+        ctx.strokeStyle = `rgba(${LOUD},${0.96 * fadeW})`;
+        ctx.lineWidth = Math.max(3.4, H * 0.24); ctx.stroke();
+        /* arm swinging opposite, carrying the message ahead */
+        const hand = P(face * (0.3 - swing * 0.08), 0.56);
+        ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
+        ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
+        ctx.lineWidth = Math.max(2, H * 0.09); ctx.stroke();
+        /* message bubble in hand */
+        const bw = H * 0.52, bh = H * 0.36;
+        ctx.save();
+        ctx.translate(hand[0] + face * bw * 0.42, hand[1] - bh * 0.72);
+        ctx.globalAlpha = fadeW;
+        ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.42);
+        ctx.fillStyle = `rgb(${INK})`; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-face * bw * 0.18, bh * 0.42);
+        ctx.lineTo(-face * bw * 0.42, bh * 0.78);
+        ctx.lineTo(face * bw * 0.05, bh * 0.42);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,246,.95)";
+        for (const dx of [-0.26, 0, 0.26]) {
+          ctx.beginPath(); ctx.arc(dx * bw, 0, Math.max(1.1, H * 0.045), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        /* head + cap */
+        const head = P(face * 0.07, 0.88);
+        ctx.beginPath(); ctx.arc(head[0], head[1], H * 0.16, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(251,247,236,${fadeW})`; ctx.fill();
+        ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
+        ctx.lineWidth = Math.max(1.4, H * 0.06); ctx.stroke();
+        const cap = P(face * 0.07, 0.99);
+        ctx.beginPath();
+        ctx.arc(cap[0], cap[1], H * 0.165, Math.PI * 1.02, Math.PI * 1.98);
+        ctx.strokeStyle = `rgba(${LOUD},${fadeW})`;
+        ctx.lineWidth = Math.max(2.4, H * 0.13); ctx.stroke();
+        const brim = P(face * 0.24, 0.96);
+        ctx.beginPath(); ctx.moveTo(cap[0], cap[1]); ctx.lineTo(brim[0], brim[1]);
+        ctx.lineWidth = Math.max(2, H * 0.09); ctx.stroke();
+      }
+    }
+
     drawOrbit(true);
+    drawSat(true);
 
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
