@@ -15,6 +15,46 @@ import {
   RESUME_HREF, SKILLS, STATS, ZONES, type MapNode,
 } from "./data";
 
+/* The entry's city as a skyline strip: same seeded-cluster idea as
+   the globe's mini cities, flattened into the Index's right column
+   so the ghost numeral sits over the place it numbers. Seeded by
+   the city's own coordinates, so every entry's skyline is its own
+   and stable across renders. */
+function Skyline({ n }: { n: MapNode }) {
+  let seed = Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const towers: { x: number; w: number; h: number; tone: number }[] = [];
+  let x = 6;
+  while (x < 226) {
+    const w = 12 + rand() * 16;
+    towers.push({ x, w, h: 14 + rand() * 34, tone: Math.floor(rand() * 3) });
+    x += w + 3 + rand() * 6;
+  }
+  const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
+  return (
+    <svg className="idx-skyline" viewBox="0 0 248 58" aria-hidden="true">
+      {towers.map((t, i) => (
+        <g key={i}>
+          <rect className={`sky-t${t.tone}`} x={t.x} y={52 - t.h} width={t.w} height={t.h} />
+          <rect className="sky-roof" x={t.x} y={52 - t.h} width={t.w} height={2.4} />
+          {t.h > 30 && (
+            <rect className="sky-win" x={t.x + t.w / 2 - 1.6} y={52 - t.h + 7} width={3.2} height={t.h - 14} />
+          )}
+        </g>
+      ))}
+      <line className="sky-mast" x1={tallest.x + tallest.w / 2} y1={52 - tallest.h} x2={tallest.x + tallest.w / 2} y2={44 - tallest.h} />
+      <circle className="sky-beacon" cx={tallest.x + tallest.w / 2} cy={42.5 - tallest.h} r={2.6} />
+      <line className="sky-ground" x1={0} y1={52.6} x2={248} y2={52.6} />
+      {[28, 96, 168, 228].map((tx) => (
+        <circle key={tx} className="sky-tree" cx={tx + (seed % 5)} cy={49.5} r={3.4} />
+      ))}
+    </svg>
+  );
+}
+
 function Entry({ n }: { n: MapNode }) {
   return (
     <article className={`idx-entry${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
@@ -24,6 +64,7 @@ function Entry({ n }: { n: MapNode }) {
           ERCEVIK. Decorative; the real number is .idx-num. */}
       <div className="idx-ghost" aria-hidden="true">
         <span className="idx-ghost-num">{n.idx}</span>
+        <Skyline n={n} />
         {/* The entry's city coordinates on the globe above — the
             Index's right column stops being pure decoration and
             points back at where this entry lives on the planet. */}
