@@ -1534,6 +1534,21 @@ export default function MapPage() {
     placed.forEach(clampChannel);
     placed.forEach(yieldLinks);
     placed.forEach(yieldCards);
+    /* panel keep-out: while landed, a pill sliding under the open
+       panel kept its dimmed .4 and peeked from behind the panel
+       edge — half a pill read as a rendering bug, not depth (the
+       UCSC Researcher pill under the @GrokSet panel). Fade pills
+       out as their span crosses the panel's left edge; pills clear
+       of the panel stay dimmed-but-clickable. Desktop card only —
+       the phone sheet spans the full width and occludes cleanly.
+       The selected pill is exempt: descent keeps it clear. */
+    if (selectedRef.current && w >= 761) {
+      const panelL = w - 22 - Math.min(410, w - 44);
+      for (const q of placed) {
+        if (q.id === selectedRef.current) continue;
+        q.op *= clamp((panelL + 10 - (q.lx + q.half)) / 56, 0, 1);
+      }
+    }
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < vis.length; i++) {
