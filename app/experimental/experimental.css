@@ -234,6 +234,9 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .ptags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);
   border-radius:999px;padding:6px 12px;background:rgba(26,23,18,.045)}
 .map-panel .plinks{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
+/* Footer face is warm paper, not the card's declared white: the
+   glass tint warms the card face to cream, so an opaque white
+   footer read as a stark band pasted across the sheet's bottom. */
 /* The footer (meta + prev/next) sticks to the card's bottom edge:
    long entries overflow the card on phone (and short desktop windows)
    and the nav row sat below the fold with no scroll cue — the rounded
@@ -242,7 +245,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    face over the card padding so text doesn't show beside the row;
    bg matches the panel face. */
 .map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px -24px;
-  padding:14px 30px 24px;border-top:1px solid var(--line);background:rgba(255,255,252,.97)}
+  padding:14px 30px 24px;border-top:1px solid var(--line);background:rgba(250,246,236,.97)}
 .map-panel .pmeta{display:flex;align-items:center;justify-content:space-between;gap:14px;
   font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
   text-transform:uppercase;color:var(--muted);white-space:nowrap}
