@@ -67,7 +67,7 @@ for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
    spherical sines) makes some regions dense/dark like landmass and
    others sparse like ocean, so the sphere reads as a crafted object
    rather than a uniform wireframe ball. */
-interface Dot extends Vec { land: number; jitter: number }
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number }
 /* Two finer octaves on top of the continent sines: without them the
    landmass was one smooth halftone blob with a mechanical edge.
    The fine terms break the coastline into bays/peninsulas and give
@@ -88,7 +88,14 @@ const DOTS: Dot[] = (() => {
     const x = Math.cos(t) * r, z = Math.sin(t) * r;
     const land = landAt(x, y, z);
     const jitter = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
-    out.push({ x, y, z, land, jitter });
+    /* ocean swell: curved latitude bands (phase warped by longitude)
+       so the open ocean carries flowing contour crests instead of a
+       uniform halftone grid; coast: a gaussian ridge on the land
+       threshold so continents get an inked shoreline */
+    const lon = Math.atan2(z, x), lat = Math.asin(clamp(y, -1, 1));
+    const swell = Math.pow(0.5 + 0.5 * Math.sin(lat * 15 + 1.7 * Math.sin(lon * 3 + lat * 4)), 3);
+    const coast = Math.exp(-Math.pow((land - 0.52) / 0.085, 2));
+    out.push({ x, y, z, land, jitter, swell, coast });
   }
   return out;
 })();
@@ -643,8 +650,15 @@ export default function MapPage() {
       /* land dots vary per-dot (jitter scaled by land) so the
          interior reads as terrain, not uniform halftone */
       a *= 1 - 0.1 * d.land + 0.3 * d.land * d.jitter;
+      /* swell crests lift ocean dots (bigger, darker, faintly green)
+         and troughs sink them, so the empty hemisphere flows;
+         coastline dots ink up so landmass edges read as shores */
+      const oceanF = clamp((0.55 - d.land) / 0.35, 0, 1);
+      a *= 1 + oceanF * (d.swell - 0.28) * 1.05;
+      a += d.coast * 0.2 * p.z;
       const rad = (0.5 + 1.45 * d.land * (0.86 + 0.4 * d.jitter) + 0.2 * d.jitter)
-        * (0.55 + 0.85 * p.z);
+        * (0.55 + 0.85 * p.z)
+        * (1 + oceanF * d.swell * 0.6 + d.coast * 0.32);
       a *= 0.3 + 0.7 * limb;
       let spike = waveAmpAt(sx0, sy0) * 0.95;
       if (fStr > 0.01) {
@@ -687,7 +701,9 @@ export default function MapPage() {
            surface to the loud colour without spending it */
         ctx.fillStyle = d.land > 0.82
           ? `rgba(30,54,38,${Math.min(1, a)})`
-          : `rgba(${INK},${a})`;
+          : d.swell > 0.72 && d.land < 0.42
+            ? `rgba(28,84,54,${Math.min(1, a)})`
+            : `rgba(${INK},${a})`;
         ctx.fill();
         /* city lights on the night side: where the terminator shade
            falls (lower-right, away from the upper-left light), dense
