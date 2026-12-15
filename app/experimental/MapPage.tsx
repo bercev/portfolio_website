@@ -67,7 +67,7 @@ for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
    spherical sines) makes some regions dense/dark like landmass and
    others sparse like ocean, so the sphere reads as a crafted object
    rather than a uniform wireframe ball. */
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number }
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number }
 /* Two finer octaves on top of the continent sines: without them the
    landmass was one smooth halftone blob with a mechanical edge.
    The fine terms break the coastline into bays/peninsulas and give
@@ -95,7 +95,15 @@ const DOTS: Dot[] = (() => {
     const lon = Math.atan2(z, x), lat = Math.asin(clamp(y, -1, 1));
     const swell = Math.pow(0.5 + 0.5 * Math.sin(lat * 9.5 + 2.1 * Math.sin(lon * 2.5 + lat * 3.5)), 4);
     const coast = Math.exp(-Math.pow((land - 0.52) / 0.085, 2));
-    out.push({ x, y, z, land, jitter, swell, coast });
+    /* engraved contour bands inside the landmass: gaussian ridges on
+       three elevation thresholds, so a continent reads as surveyed
+       terrain with height lines instead of one flat halftone stain */
+    const contour = Math.max(
+      Math.exp(-Math.pow((land - 0.64) / 0.028, 2)),
+      Math.exp(-Math.pow((land - 0.76) / 0.028, 2)),
+      Math.exp(-Math.pow((land - 0.88) / 0.028, 2)),
+    );
+    out.push({ x, y, z, land, jitter, swell, coast, contour });
   }
   return out;
 })();
@@ -742,21 +750,27 @@ export default function MapPage() {
       if (p.z <= 0.012) continue;
       const sx0 = cx + p.x * R, sy0 = cy - p.y * R;
       const limb = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y));
-      /* stronger land/ocean split: ocean dots small and faint, land
-         dots big and dark, so continents read at a glance */
-      let a = (0.05 + 0.38 * d.land) + (0.16 + 0.78 * d.land) * p.z * p.z;
-      /* land dots vary per-dot (jitter scaled by land) so the
-         interior reads as terrain, not uniform halftone */
-      a *= 1 - 0.1 * d.land + 0.3 * d.land * d.jitter;
+      /* land/ocean split with the top end compressed: at full land
+         the old curve saturated every dot to the same black disc and
+         the continent facing the viewer read as a stain. Alpha and
+         radius now plateau, per-dot jitter swings wider, contour
+         bands ink up like survey height lines, and a dither dropout
+         punches breathing holes in the deep interior — terrain, not
+         halftone. Ocean stays small and faint. */
+      let a = (0.05 + 0.3 * d.land) + (0.15 + 0.52 * d.land) * p.z * p.z;
+      a *= 0.8 + 0.42 * d.land * d.jitter + 0.2 * (1 - d.land) * d.jitter;
       /* swell crests lift ocean dots (bigger, darker, faintly green)
          and troughs sink them, so the empty hemisphere flows;
          coastline dots ink up so landmass edges read as shores */
       const oceanF = clamp((0.55 - d.land) / 0.35, 0, 1);
       a *= 1 + oceanF * (d.swell - 0.22) * 1.7;
-      a += d.coast * 0.2 * p.z;
-      const rad = (0.5 + 1.45 * d.land * (0.86 + 0.4 * d.jitter) + 0.2 * d.jitter)
+      a += d.coast * 0.2 * p.z + d.contour * 0.3 * p.z;
+      const hole = d.land > 0.7 && d.jitter < 0.18 && d.contour < 0.4 ? 0.45 : 1;
+      a *= hole;
+      const rad = (0.5 + 1.12 * d.land * (0.8 + 0.48 * d.jitter) + 0.2 * d.jitter)
         * (0.55 + 0.85 * p.z)
-        * (1 + oceanF * d.swell * 0.95 + d.coast * 0.32);
+        * (1 + oceanF * d.swell * 0.95 + d.coast * 0.32 + d.contour * 0.22)
+        * hole;
       a *= 0.3 + 0.7 * limb;
       let spike = waveAmpAt(sx0, sy0) * 0.95;
       if (fStr > 0.01) {
