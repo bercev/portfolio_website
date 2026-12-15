@@ -1154,3 +1154,23 @@ footer{border-top:0}
 .m-menu .dot-human{background:var(--ink)}
 .m-menu .dot-model{background:var(--loud)}
 .m-menu .m-foot-base{margin-left:auto;letter-spacing:.04em}
+
+/* Index skyline contrast: at .62 opacity over pale sandstone with
+   cream windows, the strips washed to beige smudges on the paper
+   ground — the seeded window grid was invisible until hover.
+   Deepen the tower tones a step, windows go ink/green (lit reads
+   dark-on-light at this scale, like the globe cities' faces),
+   resting opacity up; hover still wakes it the last step. The
+   green plate keeps its white-on-green treatment. */
+.idx-skyline{opacity:.88}
+.idx-skyline .sky-t0{fill:#c9ae7e}
+.idx-skyline .sky-t1{fill:#ab9160}
+.idx-skyline .sky-t2{fill:#decfab}
+.idx-skyline .sky-roof{fill:rgba(26,23,18,.55)}
+.idx-skyline .sky-win{fill:rgba(26,23,18,.5)}
+.idx-skyline .sky-win-g{fill:rgba(11,122,67,.85)}
+.idx-skyline .sky-mast{stroke:rgba(26,23,18,.7)}
+.idx-skyline .sky-ground{stroke:rgba(26,23,18,.55)}
+.idx-skyline .sky-tree{fill:rgba(11,122,67,.75)}
+@media (hover:hover){.idx-entry:hover .idx-skyline{opacity:1}}
+.idx-entry:focus-within .idx-skyline{opacity:1}
