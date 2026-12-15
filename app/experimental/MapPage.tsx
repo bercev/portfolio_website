@@ -287,6 +287,18 @@ export default function MapPage() {
     ctx.clearRect(0, 0, w, h);
     const now = performance.now();
     const focusId = hoverRef.current || selectedRef.current;
+    /* focus hierarchy: the focused entry and its linked neighbours
+       stay at full strength; everything else recedes — pills, arcs
+       and cities together. Saturate-only dimming left white pills at
+       opacity 1 competing with the open panel (and a half-clipped
+       pill under the panel edge read as a rendering bug). Hover is
+       gentler than landed/selected, and dimmed pills stay clickable
+       (front pills land at .4, above the .35 pointer threshold). */
+    const focusKeep = focusId
+      ? new Set([focusId, ...LINKS.flatMap(([a, b]) =>
+          a === focusId ? [b] : b === focusId ? [a] : [])])
+      : null;
+    const dimF = selectedRef.current ? 0.4 : 0.72;
     /* name arc rides the limb as the globe descends/zooms */
     const ns = 0.72 + 0.28 * rot.current.zoom;
     if (Math.abs(ns - nameScale.current) > 0.002) {
@@ -619,21 +631,22 @@ export default function MapPage() {
        zone arcs stay hairlines. */
     for (const arc of ARCS) {
       const lit = focusId && (arc.a === focusId || arc.b === focusId);
+      const arcDim = !focusId || lit ? 1 : dimF;
       if (arc.cross) {
-        drawArc(arc, `rgba(${LOUD},${lit ? 0.16 : 0.09})`, lit ? 7 : 5.5, 0);
-        drawArc(arc, `rgba(${INK},${lit ? 0.8 : 0.38})`, lit ? 2 : 1.5, -0.012);
-        drawArc(arc, `rgba(${LOUD},${lit ? 0.95 : 0.55})`, lit ? 2 : 1.5, 0.012);
+        drawArc(arc, `rgba(${LOUD},${(lit ? 0.16 : 0.09) * arcDim})`, lit ? 7 : 5.5, 0);
+        drawArc(arc, `rgba(${INK},${(lit ? 0.8 : 0.38) * arcDim})`, lit ? 2 : 1.5, -0.012);
+        drawArc(arc, `rgba(${LOUD},${(lit ? 0.95 : 0.55) * arcDim})`, lit ? 2 : 1.5, 0.012);
         for (const id of [arc.a, arc.b]) {
           const p = project(NODE_VEC[id]);
           if (p.z <= 0.05) continue;
           ctx.beginPath();
           ctx.arc(cx + p.x * R, cy - p.y * R, 4.6, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${LOUD},${(lit ? 0.85 : 0.5) * clamp(p.z * 2, 0, 1)})`;
+          ctx.strokeStyle = `rgba(${LOUD},${(lit ? 0.85 : 0.5) * arcDim * clamp(p.z * 2, 0, 1)})`;
           ctx.lineWidth = 1.3;
           ctx.stroke();
         }
       } else {
-        drawArc(arc, lit ? `rgba(${LOUD},.65)` : `rgba(${INK},.26)`, lit ? 1.8 : 1.2, 0);
+        drawArc(arc, lit ? `rgba(${LOUD},.65)` : `rgba(${INK},${0.26 * arcDim})`, lit ? 1.8 : 1.2, 0);
       }
     }
 
@@ -766,7 +779,8 @@ export default function MapPage() {
       const isFocus = focusId === n.id;
       const grow = cityGrow.current[n.id] || 0;
       const cityWave = waveAmpAt(cx + cp.x * R, cy - cp.y * R);
-      const fade = clamp((cp.z - 0.015) / 0.2, 0, 1);
+      const fade = clamp((cp.z - 0.015) / 0.2, 0, 1) *
+        (!focusKeep || focusKeep.has(n.id) ? 1 : 0.45 + dimF * 0.5);
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
         ctx.beginPath();
@@ -935,7 +949,8 @@ export default function MapPage() {
          as smudges, not depth. Front size unchanged (z=1 → 1.08). */
       const scale = (0.66 + 0.42 * Math.pow(Math.max(0, p.z), 1.5)) * (h < 520 ? 0.72 : w < 760 ? 0.8 : 1);
       const fadeT = clamp((p.z - 0.25) / 0.12, 0, 1);
-      const op = fadeT * fadeT * (3 - 2 * fadeT);
+      const op = fadeT * fadeT * (3 - 2 * fadeT) *
+        (!focusKeep || focusKeep.has(n.id) ? 1 : dimF);
       const half = (el.offsetWidth * scale) / 2;
       const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
       /* phone floor clears the role/stats/links stack (role top sits
