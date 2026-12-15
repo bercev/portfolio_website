@@ -1458,8 +1458,12 @@ export default function MapPage() {
         ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
         ctx.lineWidth = Math.max(1.4, H * 0.06); ctx.stroke();
         const cap = P(face * 0.07, 0.99);
+        /* cap dome in the walker's local frame: screen-space arc
+           angles kept the dome screen-up while his body tilts with
+           the surface normal, so off-centre he read as a scribble */
+        const upAng = Math.atan2(uy, ux);
         ctx.beginPath();
-        ctx.arc(cap[0], cap[1], H * 0.165, Math.PI * 1.02, Math.PI * 1.98);
+        ctx.arc(cap[0], cap[1], H * 0.165, upAng - Math.PI * 0.48, upAng + Math.PI * 0.48);
         ctx.strokeStyle = `rgba(${LOUD},${fadeW})`;
         ctx.lineWidth = Math.max(2.4, H * 0.13); ctx.stroke();
         const brim = P(face * 0.24, 0.96);
