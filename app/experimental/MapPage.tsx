@@ -412,7 +412,7 @@ export default function MapPage() {
           if (Math.hypot(A.x - cx, A.y - cy) < R * 1.06 ||
               Math.hypot(B.x - cx, B.y - cy) < R * 1.06) continue;
           ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
-          ctx.strokeStyle = `rgba(${INK},0.17)`;
+          ctx.strokeStyle = `rgba(${INK},0.26)`;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -422,7 +422,7 @@ export default function MapPage() {
           ctx.beginPath();
           ctx.arc(P.x, P.y, 3.4, 0, Math.PI * 2);
           ctx.strokeStyle = s === 1
-            ? `rgba(${LOUD},0.55)` : `rgba(${INK},0.34)`;
+            ? `rgba(${LOUD},0.65)` : `rgba(${INK},0.45)`;
           ctx.lineWidth = 1;
           ctx.stroke();
         });
