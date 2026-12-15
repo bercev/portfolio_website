@@ -970,15 +970,15 @@ footer{border-top:0}
    compact chrome: no side room to spend. */
 @media (max-height:520px) and (min-width:700px){
   .hero-roleblock{display:block;left:20px;right:auto;top:100px;bottom:auto;
-    width:min(252px,28vw);text-align:left}
+    width:min(232px,27vw);text-align:left}
   .hero-roleblock .role{font-size:21px}
   .hero-roleblock .thesis{display:block;font-size:13.5px;margin-top:8px}
   .hero-roleblock .legend{display:flex;margin-top:12px}
   .hero-stats{display:grid;right:20px;left:auto;top:100px;bottom:auto;
-    width:min(236px,27vw);grid-template-columns:1fr 1fr}
+    width:min(218px,26vw);grid-template-columns:1fr 1fr}
   .hero-stats div{padding:8px 10px 6px}
   .hero-stats b{font-size:21px}
-  .hero-stats small{font-size:8.5px;margin-top:3px}
+  .hero-stats small{font-size:8.5px;margin-top:3px;white-space:nowrap;letter-spacing:0}
   .hero-links{left:50%;right:auto;bottom:72px;
     transform:translate(calc(-50% + var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
 }
@@ -1082,7 +1082,11 @@ footer{border-top:0}
   .globe-name{top:86px;font-size:10.6vw}
 }
 @media (max-height:520px){
-  .globe-name{top:62px;font-size:15vh}
+  /* 15vh put the name's ends behind the role/stats cards and its
+     top under the nav — only a clipped middle band read. Smaller,
+     so BERAT/ERCEVIK sit in the open channel between the cards
+     with the planet occluding the middle, as at desktop. */
+  .globe-name{top:64px;font-size:11.5vh}
 }
 @media (forced-colors: active){
   .globe-name,.globe-name .cy{color:CanvasText}
