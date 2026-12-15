@@ -91,7 +91,7 @@ const DOTS: Dot[] = (() => {
    layout is deterministic per entry (seeded by index) so the skyline
    is stable across frames and visits. Tier-1 entries (papers, current
    role) get taller, denser cities; the @GrokSet plate city is green. */
-interface Tower { base: Vec; h: number; w: number; shade: number; windows: number[] }
+interface Tower { base: Vec; h: number; w: number; shade: number; windows: number[]; seed: number; kind: number }
 const CITIES: Record<string, Tower[]> = (() => {
   const out: Record<string, Tower[]> = {};
   const up: Vec = { x: 0, y: 1, z: 0 };
@@ -107,11 +107,17 @@ const CITIES: Record<string, Tower[]> = (() => {
     };
     let seed = 1234567 + ni * 987654;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-    const count = n.tier === 1 ? 13 : 10;
+    const count = n.tier === 1 ? 17 : 13;
     const towers: Tower[] = [];
     for (let i = 0; i < count; i++) {
-      const ang = rnd() * Math.PI * 2;
-      const dist = (i === 0 ? 0 : 0.03 + rnd() * 0.078) * (n.tier === 1 ? 1.2 : 1);
+      /* street-grid layout: towers snap to two avenues crossing at
+         the plaza centre, jittered — a planned little city, not a
+         random scatter of bars */
+      const avenue = i % 2 === 0;
+      const along = i === 0 ? 0 : (0.035 + rnd() * 0.085) * (rnd() > 0.5 ? 1 : -1);
+      const across = i === 0 ? 0 : (rnd() - 0.5) * 0.055;
+      const ang = Math.atan2(avenue ? across : along, avenue ? along : across);
+      const dist = Math.hypot(along, across) * (n.tier === 1 ? 1.18 : 1);
       const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
@@ -119,15 +125,17 @@ const CITIES: Record<string, Tower[]> = (() => {
         z: c.z + east.z * a + north.z * b,
       };
       const vl = Math.hypot(v.x, v.y, v.z) || 1;
-      const centreBoost = i === 0 ? 1.35 : 1 - dist * 3.2;
+      /* skyline profile: signature tower at centre, a secondary
+         peak, then a falloff to low-rise edges */
+      const profile = i === 0 ? 1.5 : i === 3 ? 1.18 : Math.max(0.42, 1.05 - dist * 4.6);
       towers.push({
         base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
-        /* squat and wide: tall thin towers read as sticks/splinters,
-           especially sideways at the limb */
-        h: (0.05 + rnd() * 0.068) * centreBoost * (n.tier === 1 ? 1.25 : 1),
-        w: 0.037 + rnd() * 0.021,
+        h: (0.052 + rnd() * 0.06) * profile * (n.tier === 1 ? 1.28 : 1),
+        w: 0.034 + rnd() * 0.024,
         shade: rnd(),
-        windows: [rnd(), rnd(), rnd(), rnd()],
+        windows: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
+        seed: rnd() * 100,
+        kind: i === 0 ? 2 : rnd() > 0.72 ? 1 : rnd() > 0.86 ? 3 : 0,
       });
     }
     out[n.id] = towers;
@@ -844,106 +852,163 @@ export default function MapPage() {
         ctx.stroke();
         ctx.restore();
       }
+      /* streets + trees on the plaza before towers rise */
+      {
+        const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
+        const pr = (n.tier === 1 ? 38 : 30) * (0.55 + 0.45 * cp.z);
+        const squash = 0.42 + 0.4 * Math.abs(cp.y);
+        ctx.save();
+        ctx.translate(px0, py0); ctx.scale(1, squash);
+        ctx.strokeStyle = `rgba(${INK},${0.22 * fade})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-pr, 0); ctx.lineTo(pr, 0);
+        ctx.moveTo(0, -pr); ctx.lineTo(0, pr);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,246,${0.5 * fade})`;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(-pr, 0); ctx.lineTo(pr, 0); ctx.stroke();
+        ctx.setLineDash([]);
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * Math.PI * 2 + 0.4;
+          const tx2 = Math.cos(a) * pr * 0.86, ty2 = Math.sin(a) * pr * 0.86;
+          ctx.beginPath(); ctx.arc(tx2, ty2, 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${LOUD},${0.55 * fade})`; ctx.fill();
+          ctx.beginPath(); ctx.arc(tx2 - 0.8, ty2 - 0.8, 1.1, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(46,160,96,${0.8 * fade})`; ctx.fill();
+        }
+        ctx.restore();
+      }
       const towers = CITIES[n.id]
         .map((t) => ({ t, p: project(t.base) }))
         .filter((x) => x.p.z > 0)
         .sort((a, b) => a.p.z - b.p.z);
       for (const { t, p } of towers) {
         const bx = cx + p.x * R, by = cy - p.y * R;
-        /* near the limb a radial tower points sideways; shrink it so
-           cities hug the sphere instead of poking out like splinters */
         const hScale = (0.38 + 0.62 * clamp(p.z * 1.7, 0, 1)) * (1 + 0.24 * grow);
         const top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
         const tx = cx + top.x * R, ty = cy - top.y * R;
         const depth = 0.45 + 0.55 * p.z;
-        const wpx = Math.max(2.6, t.w * R * depth);
-        /* perpendicular to the tower's screen direction */
+        const wpx = Math.max(3, t.w * R * depth);
         let px = -(ty - by), py = tx - bx;
         const pl = Math.hypot(px, py) || 1;
         px = (px / pl) * wpx * 0.5; py = (py / pl) * wpx * 0.5;
-        const alpha = (0.55 + 0.45 * p.z) * fade;
-        const bodyCol = n.plate
-          ? `rgba(9,${96 + Math.round(t.shade * 40)},54,${alpha})`
-          : `rgba(${34 + Math.round(t.shade * 26)},${29 + Math.round(t.shade * 20)},${22 + Math.round(t.shade * 14)},${alpha})`;
+        const alpha = (0.6 + 0.4 * p.z) * fade;
+        /* two-tone front: sunlit left half, shaded right half, dark
+           side face, pale roof — the tower reads as a solid with
+           light on it, not a flat bar */
+        const litCol = n.plate
+          ? `rgba(18,${132 + Math.round(t.shade * 34)},74,${alpha})`
+          : `rgba(${74 + Math.round(t.shade * 30)},${63 + Math.round(t.shade * 24)},${46 + Math.round(t.shade * 16)},${alpha})`;
+        const shadeCol = n.plate
+          ? `rgba(9,${96 + Math.round(t.shade * 26)},54,${alpha})`
+          : `rgba(${40 + Math.round(t.shade * 20)},${34 + Math.round(t.shade * 15)},${25 + Math.round(t.shade * 10)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(6,74,40,${alpha})` : `rgba(18,15,11,${alpha * 0.92})`;
+          ? `rgba(6,70,38,${alpha})` : `rgba(20,17,12,${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(20,150,84,${alpha})` : `rgba(88,76,58,${alpha})`;
-        /* fake depth offset fades at the limb, where the tower is
-           already seen side-on */
-        const dep = wpx * 0.34 * clamp(p.z * 1.5, 0, 1);
-        /* stepped setback: wide podium, narrower crown — a skyline
-           silhouette instead of a plain slab */
-        const segs = t.shade > 0.3
-          ? [{ f0: 0, f1: 0.6, w: 1 }, { f0: 0.6, f1: 1, w: 0.66 }]
-          : [{ f0: 0, f1: 1, w: 1 }];
+          ? `rgba(52,186,110,${alpha})` : `rgba(150,132,102,${alpha})`;
+        const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
+        const segs = t.kind === 1
+          ? [{ f0: 0, f1: 0.52, w: 1 }, { f0: 0.52, f1: 0.82, w: 0.74 }, { f0: 0.82, f1: 1, w: 0.5 }]
+          : t.shade > 0.3
+            ? [{ f0: 0, f1: 0.62, w: 1 }, { f0: 0.62, f1: 1, w: 0.68 }]
+            : [{ f0: 0, f1: 1, w: 1 }];
         for (let si = 0; si < segs.length; si++) {
           const sg = segs[si];
           const ax = bx + (tx - bx) * sg.f0, ay = by + (ty - by) * sg.f0;
           const cxp = bx + (tx - bx) * sg.f1, cyp = by + (ty - by) * sg.f1;
           const qx = px * sg.w, qy = py * sg.w;
-          /* side face (darker), then front face, then roof cap */
+          /* side face */
           ctx.beginPath();
-          ctx.moveTo(ax + qx * 0.55, ay + qy * 0.55);
-          ctx.lineTo(cxp + qx * 0.55, cyp + qy * 0.55);
-          ctx.lineTo(cxp + qx * 1.25, cyp + qy * 1.25 - dep);
-          ctx.lineTo(ax + qx * 1.25, ay + qy * 1.25 - dep);
-          ctx.closePath();
-          ctx.fillStyle = sideCol;
-          ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(ax - qx, ay - qy);
-          ctx.lineTo(cxp - qx, cyp - qy);
+          ctx.moveTo(ax + qx, ay + qy);
           ctx.lineTo(cxp + qx, cyp + qy);
-          ctx.lineTo(ax + qx, ay + qy);
-          ctx.closePath();
-          ctx.fillStyle = bodyCol;
-          ctx.fill();
+          ctx.lineTo(cxp + qx * 1.7, cyp + qy * 1.7 - dep);
+          ctx.lineTo(ax + qx * 1.7, ay + qy * 1.7 - dep);
+          ctx.closePath(); ctx.fillStyle = sideCol; ctx.fill();
+          /* shaded right half of front */
+          ctx.beginPath();
+          ctx.moveTo(ax, ay); ctx.lineTo(cxp, cyp);
+          ctx.lineTo(cxp + qx, cyp + qy); ctx.lineTo(ax + qx, ay + qy);
+          ctx.closePath(); ctx.fillStyle = shadeCol; ctx.fill();
+          /* sunlit left half */
+          ctx.beginPath();
+          ctx.moveTo(ax - qx, ay - qy); ctx.lineTo(cxp - qx, cyp - qy);
+          ctx.lineTo(cxp, cyp); ctx.lineTo(ax, ay);
+          ctx.closePath(); ctx.fillStyle = litCol; ctx.fill();
+          /* sun edge highlight */
+          ctx.beginPath();
+          ctx.moveTo(ax - qx, ay - qy); ctx.lineTo(cxp - qx, cyp - qy);
+          ctx.strokeStyle = `rgba(255,252,238,${0.55 * alpha})`;
+          ctx.lineWidth = 1; ctx.stroke();
           if (si === segs.length - 1) {
+            /* roof slab with parapet */
             ctx.beginPath();
             ctx.moveTo(cxp - qx, cyp - qy);
             ctx.lineTo(cxp + qx, cyp + qy);
-            ctx.lineTo(cxp + qx * 1.25, cyp + qy * 1.25 - dep);
-            ctx.lineTo(cxp - qx * 0.75, cyp - qy * 0.75 - dep);
-            ctx.closePath();
-            ctx.fillStyle = roofCol;
-            ctx.fill();
-          }
-        }
-        /* lit windows: two columns up the front face */
-        if (p.z > 0.18) {
-          for (let wi = 0; wi < 4; wi++) {
-            const fr = 0.18 + wi * 0.21;
-            for (let col = 0; col < 2; col++) {
-              const lit = col === 0 ? t.windows[wi] : t.windows[(wi + 2) % 4];
-              if (lit < 0.42) continue;
-              const off = (col === 0 ? -0.42 : 0.42) * (fr > 0.6 && t.shade > 0.3 ? 0.66 : 1);
-              const wx = bx + (tx - bx) * fr + px * off;
-              const wy = by + (ty - by) * fr + py * off;
+            ctx.lineTo(cxp + qx * 1.7, cyp + qy * 1.7 - dep);
+            ctx.lineTo(cxp - qx * 0.3, cyp - qy * 0.3 - dep);
+            ctx.closePath(); ctx.fillStyle = roofCol; ctx.fill();
+            /* rooftop plant box */
+            if (t.kind !== 3 && wpx > 7) {
+              const rx = cxp + qx * 0.25, ry = cyp + qy * 0.25 - dep * 0.4;
               ctx.beginPath();
-              ctx.arc(wx, wy, Math.max(1, wpx * 0.13) * (1 + cityWave * 1.1), 0, Math.PI * 2);
-              ctx.fillStyle = n.plate
-                ? `rgba(255,255,246,${0.9 * alpha})`
-                : `rgba(24,${168 + Math.round(lit * 50)},92,${0.95 * alpha})`;
+              ctx.moveTo(rx - qx * 0.3, ry - qy * 0.3);
+              ctx.lineTo(rx - qx * 0.3, ry - qy * 0.3 - wpx * 0.34);
+              ctx.lineTo(rx + qx * 0.42, ry + qy * 0.42 - wpx * 0.34);
+              ctx.lineTo(rx + qx * 0.42, ry + qy * 0.42);
+              ctx.closePath(); ctx.fillStyle = sideCol; ctx.fill();
+            }
+            /* dome crown */
+            if (t.kind === 3) {
+              ctx.beginPath();
+              ctx.arc(cxp + qx * 0.2, cyp + qy * 0.2 - dep * 0.3, wpx * 0.42, Math.PI, 0);
+              ctx.fillStyle = n.plate ? `rgba(52,186,110,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
               ctx.fill();
+            }
+            /* antenna + beacon on the signature tower */
+            if (t.kind === 2) {
+              const axx = cxp + qx * 0.2, ayy = cyp + qy * 0.2 - dep * 0.3;
+              const ah = wpx * 1.5;
+              ctx.beginPath(); ctx.moveTo(axx, ayy); ctx.lineTo(axx, ayy - ah);
+              ctx.strokeStyle = `rgba(${INK},${0.85 * alpha})`;
+              ctx.lineWidth = 1.4; ctx.stroke();
+              const blink = reduced.current ? 1
+                : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0024 + t.seed));
+              ctx.beginPath(); ctx.arc(axx, ayy - ah, 2.6, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(${LOUD},${blink * alpha})`; ctx.fill();
+              ctx.beginPath(); ctx.arc(axx, ayy - ah, 5.2, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(${LOUD},${0.18 * blink * alpha})`; ctx.fill();
             }
           }
         }
-      }
-      /* beacon on the tallest tower for NOW / plate */
-      if (n.now || n.plate) {
-        const tallest = CITIES[n.id][0];
-        const bh = tallest.h * (0.38 + 0.62 * clamp(project(tallest.base).z * 1.7, 0, 1));
-        const bp = project({
-          x: tallest.base.x * (1 + bh), y: tallest.base.y * (1 + bh),
-          z: tallest.base.z * (1 + bh),
-        });
-        /* beacon is a plain lit tip — the pulsing ring read as a
-           status dot (unslop tip 3) */
-        ctx.beginPath();
-        ctx.arc(cx + bp.x * R, cy - bp.y * R, 3.2, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${LOUD},${fade})`;
-        ctx.fill();
+        /* window grid: rects in columns, warm paper + green mix,
+           a few flicker as the city lives */
+        if (p.z > 0.16 && wpx > 5) {
+          const rows = Math.max(2, Math.min(7, Math.round(t.h * 52)));
+          const cols = wpx > 11 ? 3 : 2;
+          for (let r2 = 0; r2 < rows; r2++) {
+            const fr = 0.14 + (r2 / rows) * 0.74;
+            const segW = fr > 0.62 && t.shade > 0.3 ? 0.68 : 1;
+            for (let col = 0; col < cols; col++) {
+              const hsh = t.windows[(r2 * 2 + col) % 6];
+              const flick = reduced.current ? 1
+                : 0.75 + 0.25 * Math.sin(now * 0.0016 + t.seed * 7 + r2 * 3.1 + col * 5.7);
+              if (hsh < 0.34) continue;
+              const off = (cols === 2 ? (col === 0 ? -0.45 : 0.45)
+                : (col - 1) * 0.52) * segW;
+              const wx = bx + (tx - bx) * fr + px * off;
+              const wy = by + (ty - by) * fr + py * off;
+              const ww = Math.max(1.3, wpx * 0.16), wh = Math.max(1.6, wpx * 0.22);
+              ctx.fillStyle = n.plate
+                ? `rgba(255,255,246,${0.92 * alpha * flick})`
+                : hsh > 0.78
+                  ? `rgba(255,238,196,${0.95 * alpha * flick})`
+                  : `rgba(30,${176 + Math.round(hsh * 44)},98,${0.95 * alpha * flick * (1 + cityWave)})`;
+              ctx.fillRect(wx - ww / 2, wy - wh / 2, ww, wh);
+            }
+          }
+        }
       }
     }
 
