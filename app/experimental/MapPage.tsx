@@ -93,7 +93,7 @@ const DOTS: Dot[] = (() => {
        uniform halftone grid; coast: a gaussian ridge on the land
        threshold so continents get an inked shoreline */
     const lon = Math.atan2(z, x), lat = Math.asin(clamp(y, -1, 1));
-    const swell = Math.pow(0.5 + 0.5 * Math.sin(lat * 15 + 1.7 * Math.sin(lon * 3 + lat * 4)), 3);
+    const swell = Math.pow(0.5 + 0.5 * Math.sin(lat * 9.5 + 2.1 * Math.sin(lon * 2.5 + lat * 3.5)), 4);
     const coast = Math.exp(-Math.pow((land - 0.52) / 0.085, 2));
     out.push({ x, y, z, land, jitter, swell, coast });
   }
@@ -654,11 +654,11 @@ export default function MapPage() {
          and troughs sink them, so the empty hemisphere flows;
          coastline dots ink up so landmass edges read as shores */
       const oceanF = clamp((0.55 - d.land) / 0.35, 0, 1);
-      a *= 1 + oceanF * (d.swell - 0.28) * 1.05;
+      a *= 1 + oceanF * (d.swell - 0.22) * 1.7;
       a += d.coast * 0.2 * p.z;
       const rad = (0.5 + 1.45 * d.land * (0.86 + 0.4 * d.jitter) + 0.2 * d.jitter)
         * (0.55 + 0.85 * p.z)
-        * (1 + oceanF * d.swell * 0.6 + d.coast * 0.32);
+        * (1 + oceanF * d.swell * 0.95 + d.coast * 0.32);
       a *= 0.3 + 0.7 * limb;
       let spike = waveAmpAt(sx0, sy0) * 0.95;
       if (fStr > 0.01) {
