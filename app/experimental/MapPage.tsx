@@ -967,6 +967,20 @@ export default function MapPage() {
         }
       }
     }
+    /* short landscape side cards (CSS: role left:20 w:min(252,28vw),
+       stats right:20 w:min(236,27vw), both from y~92): a pill in
+       their band stays in the channel between them instead of
+       sliding under a card — @GrokSet lost its index and
+       Orchestrade its NOW badge that way. Below the cards the
+       full width is fair game again. */
+    const channel = h < 520 && w >= 700
+      ? { l: 26 + Math.min(252, w * 0.28), r: w - 26 - Math.min(236, w * 0.27) }
+      : null;
+    const clampChannel = (q: Placed) => {
+      if (channel && q.ly < 228)
+        q.lx = clamp(q.lx, channel.l + q.half, channel.r - q.half);
+    };
+    placed.forEach(clampChannel);
     /* keep pills out of the curved name: the arc is a static overlay,
        so a label whose box crosses the letter band at its x gets
        pushed just below the letters (the mobile north cluster used
@@ -1049,6 +1063,7 @@ export default function MapPage() {
     for (const q of placed) {
       q.ly = clamp(q.ly, h < 520 ? 104 : 80,
         h - (h < 520 ? 148 : w < 760 ? 268 : 148));
+      clampChannel(q);
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
