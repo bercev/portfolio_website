@@ -954,7 +954,7 @@ export default function MapPage() {
         /* cast shadow, offset in screen space, shaped by the plane */
         ground(pr * 0.3, pr * 0.26);
         const shg = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1.12);
-        shg.addColorStop(0, `rgba(80,66,44,${0.3 * fade})`);
+        shg.addColorStop(0, `rgba(80,66,44,${0.38 * fade})`);
         shg.addColorStop(1, "rgba(80,66,44,0)");
         ctx.fillStyle = shg;
         ctx.beginPath(); ctx.arc(0, 0, 1.12, 0, Math.PI * 2); ctx.fill();
@@ -1014,20 +1014,20 @@ export default function MapPage() {
         /* two-tone front: sunlit left half, shaded right half, dark
            side face, pale roof — the tower reads as a solid with
            light on it, not a flat bar */
-        /* pale stone, not mud: sunlit faces near the paper tone so
-           the skyline reads as carved model buildings against the
-           dotted surface, with the dark side face carrying the
-           contrast and green windows carrying the life */
+        /* warm sandstone: a step deeper than the paper tone — at hero
+           scale the paler stone washed out and skylines read as
+           rubble; sandstone faces + dark side + green windows keep
+           each city a readable silhouette */
         const litCol = n.plate
           ? `rgba(34,${158 + Math.round(t.shade * 30)},92,${alpha})`
-          : `rgba(${206 + Math.round(t.shade * 26)},${192 + Math.round(t.shade * 22)},${158 + Math.round(t.shade * 18)},${alpha})`;
+          : `rgba(${186 + Math.round(t.shade * 26)},${166 + Math.round(t.shade * 22)},${126 + Math.round(t.shade * 18)},${alpha})`;
         const shadeCol = n.plate
           ? `rgba(16,${118 + Math.round(t.shade * 24)},66,${alpha})`
-          : `rgba(${138 + Math.round(t.shade * 24)},${122 + Math.round(t.shade * 20)},${92 + Math.round(t.shade * 14)},${alpha})`;
+          : `rgba(${116 + Math.round(t.shade * 24)},${100 + Math.round(t.shade * 20)},${72 + Math.round(t.shade * 14)},${alpha})`;
         const sideCol = n.plate
           ? `rgba(6,70,38,${alpha})` : `rgba(74,64,48,${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(52,186,110,${alpha})` : `rgba(238,229,205,${alpha})`;
+          ? `rgba(52,186,110,${alpha})` : `rgba(224,210,180,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
         const segs = t.kind === 1
           ? [{ f0: 0, f1: 0.52, w: 1 }, { f0: 0.52, f1: 0.82, w: 0.74 }, { f0: 0.82, f1: 1, w: 0.5 }]
