@@ -1044,8 +1044,23 @@ export default function MapPage() {
           const zoneFade = (x0: number, y0: number, x1: number, y1: number) =>
             clamp(Math.hypot(Math.max(x0 - nx, 0, nx - x1), Math.max(y0 - ny, 0, ny - y1)) / 36, 0, 1);
           const zf = Math.min(zoneFade(0, h - 330, 345, h), zoneFade(w - 375, h - 255, w, h));
-          if (bf > 0 && zf > 0) {
-            ctx.fillStyle = `rgba(${INK},${0.58 * f * bf * zf})`;
+          /* …and where the backdrop name's letters cross the dial:
+             upper-arc numerals landed half-readable behind BERAT /
+             ERCEVIK glyphs at desktop widths. Band mirrors the CSS
+             (.globe-name top + font-size per breakpoint); the centre
+             word-gap stays readable, so fade grows with distance
+             from centre. */
+          const nameFs = h <= 520 ? 0.115 * h
+            : w >= 921 && w <= 1100 ? 0.084 * w
+            : clamp(0.094 * w, 46, 168);
+          const nameTop = h <= 520 ? 64 : Math.max(76, 0.09 * h);
+          const bandTop = nameTop + nameFs * 0.08, bandBot = nameTop + nameFs * 0.82;
+          const vf = clamp((ny - (bandTop - 14)) / 14, 0, 1) *
+            clamp(((bandBot + 16) - ny) / 16, 0, 1);
+          const hf = clamp((Math.abs(nx - cx) - nameFs * 0.85) / (nameFs * 0.35), 0, 1);
+          const nf = 1 - vf * hf;
+          if (bf > 0 && zf > 0 && nf > 0.02) {
+            ctx.fillStyle = `rgba(${INK},${0.58 * f * bf * zf * nf})`;
             ctx.fillText(L === 0 ? "0°" : `${Math.abs(L)}°${L > 0 ? "E" : "W"}`, nx, ny);
           }
         }
