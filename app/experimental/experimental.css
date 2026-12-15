@@ -352,12 +352,21 @@ pre.ascii .a2{color:#14261b;font-weight:700}
    run straight through the first digit's outline. With the gutter
    the mask only softens the numeral's left edge, and the outline
    can carry a touch more weight as a deliberate right column. */
-.idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:158px;font-weight:800;
-  letter-spacing:-.045em;line-height:1;color:transparent;-webkit-text-stroke:1.5px rgba(26,23,18,.19);
-  pointer-events:none;font-variant-numeric:tabular-nums;user-select:none;
+.idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  pointer-events:none;user-select:none}
+.idx-ghost-num{font-size:158px;font-weight:800;letter-spacing:-.045em;line-height:1;
+  color:transparent;-webkit-text-stroke:1.5px rgba(26,23,18,.19);
+  font-variant-numeric:tabular-nums;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);
           mask-image:linear-gradient(90deg,transparent,#000 18%)}
-.idx-entry.plate .idx-ghost{-webkit-text-stroke-color:rgba(255,255,255,.27)}
+/* city coordinates under the numeral, same format as the globe
+   panel footer; the green dot is the city point itself */
+.idx-coords{display:flex;align-items:center;gap:7px;font-family:var(--mono);
+  font-size:11px;letter-spacing:.14em;color:var(--muted);font-variant-numeric:tabular-nums}
+.idx-coords i{width:6px;height:6px;border-radius:50%;background:var(--loud)}
+.idx-entry.plate .idx-ghost-num{-webkit-text-stroke-color:rgba(255,255,255,.27)}
+.idx-entry.plate .idx-coords{color:rgba(255,255,255,.72)}
 .idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
 .idx-num,.idx-main{position:relative;z-index:1}
 .idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
@@ -390,19 +399,19 @@ pre.ascii .a2{color:#14261b;font-weight:700}
    the pointer (and on keyboard focus within), so the long Index
    feels handled, not printed-and-dead. Colour only — no layout
    shift, no fake click affordance on the whole row. */
-.idx-ghost{transition:-webkit-text-stroke-color .35s ease}
+.idx-ghost-num{transition:-webkit-text-stroke-color .35s ease}
 .idx-num{transition:color .35s ease}
 @media (hover:hover){
-  .idx-entry:hover .idx-ghost{-webkit-text-stroke-color:rgba(11,122,67,.42)}
+  .idx-entry:hover .idx-ghost-num{-webkit-text-stroke-color:rgba(11,122,67,.42)}
   .idx-entry:hover .idx-num{color:var(--accent)}
-  .idx-entry.plate:hover .idx-ghost{-webkit-text-stroke-color:rgba(255,255,255,.55)}
+  .idx-entry.plate:hover .idx-ghost-num{-webkit-text-stroke-color:rgba(255,255,255,.55)}
   .idx-entry.plate:hover .idx-num{color:#ffffff}
 }
-.idx-entry:focus-within .idx-ghost{-webkit-text-stroke-color:rgba(11,122,67,.42)}
+.idx-entry:focus-within .idx-ghost-num{-webkit-text-stroke-color:rgba(11,122,67,.42)}
 .idx-entry:focus-within .idx-num{color:var(--accent)}
-.idx-entry.plate:focus-within .idx-ghost{-webkit-text-stroke-color:rgba(255,255,255,.55)}
+.idx-entry.plate:focus-within .idx-ghost-num{-webkit-text-stroke-color:rgba(255,255,255,.55)}
 @media (prefers-reduced-motion:reduce){
-  .idx-ghost,.idx-num{transition:none}
+  .idx-ghost-num,.idx-num{transition:none}
 }
 .idx-skills{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-bottom:1px solid var(--line)}
 .idx-entry .idx-skills{border-bottom:0;margin-top:22px}
@@ -1016,6 +1025,11 @@ footer{border-top:0}
    "BERAT RCEVIK" at desktop widths. The extra gap puts the E
    clear of the limb curve; the middle still occludes. */
 .globe-name .cy{color:var(--loud);margin-left:.34em}
+@media (min-width:761px){
+  /* centring eats half the gap, so desktop needs a full em
+     before the E actually clears the limb */
+  .globe-name .cy{margin-left:1em}
+}
 @keyframes globe3-name{
   0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(10px + var(--par-y,0)*-9px))}
   55%{opacity:1}
