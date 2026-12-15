@@ -217,9 +217,9 @@ function ColophonGlobe() {
           const p = proj(n.lat, n.lon);
           return p.z > -0.05 ? (
             <g key={n.id}>
-              {n.plate && <circle className="cg-halo" cx={p.x} cy={p.y} r={9} />}
+              <circle className="cg-halo" cx={p.x} cy={p.y} r={n.plate ? 10 : 7} />
               <circle className={n.plate || n.now ? "cg-city cg-city-loud" : "cg-city"}
-                cx={p.x} cy={p.y} r={n.plate ? 4.2 : 3} opacity={0.45 + Math.max(0, p.z) * 0.55} />
+                cx={p.x} cy={p.y} r={n.plate ? 4.6 : 3.7} opacity={0.55 + Math.max(0, p.z) * 0.45} />
             </g>
           ) : (
             <circle key={n.id} className="cg-city-back" cx={p.x} cy={p.y} r={2.4} />
