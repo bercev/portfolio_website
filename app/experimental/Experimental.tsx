@@ -22,7 +22,17 @@ function Entry({ n }: { n: MapNode }) {
       {/* Ghost numeral fills the entry's empty right column on desktop
           (prose caps at 760px) — same outline treatment as the cover's
           ERCEVIK. Decorative; the real number is .idx-num. */}
-      <div className="idx-ghost" aria-hidden="true">{n.idx}</div>
+      <div className="idx-ghost" aria-hidden="true">
+        <span className="idx-ghost-num">{n.idx}</span>
+        {/* The entry's city coordinates on the globe above — the
+            Index's right column stops being pure decoration and
+            points back at where this entry lives on the planet. */}
+        <span className="idx-coords">
+          <i />
+          {Math.abs(n.lat).toFixed(0)}°{n.lat >= 0 ? "N" : "S"} ·{" "}
+          {Math.abs(n.lon).toFixed(0)}°{n.lon >= 0 ? "E" : "W"}
+        </span>
+      </div>
       <div className="idx-main">
         <h3>
           {n.link ? (
