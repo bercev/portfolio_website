@@ -1197,12 +1197,38 @@ export default function MapPage() {
               const wx = bx + (tx - bx) * fr + px * off;
               const wy = by + (ty - by) * fr + py * off;
               const ww = Math.max(1.3, wpx * 0.16), wh = Math.max(1.6, wpx * 0.22);
+              /* window as a parallelogram in the tower's own frame —
+                 axis-aligned rects floated upright on leaning towers
+                 at descent scale */
+              const al = Math.hypot(tx - bx, ty - by) || 1;
+              const aux = ((tx - bx) / al) * wh * 0.5, auy = ((ty - by) / al) * wh * 0.5;
+              const pux = (px / (wpx * 0.5 || 1)) * ww * 0.5, puy = (py / (wpx * 0.5 || 1)) * ww * 0.5;
               ctx.fillStyle = n.plate
                 ? `rgba(255,255,246,${0.92 * alpha * flick})`
                 : hsh > 0.78
                   ? `rgba(255,238,196,${0.95 * alpha * flick})`
                   : `rgba(30,${176 + Math.round(hsh * 44)},98,${0.95 * alpha * flick * (1 + cityWave)})`;
-              ctx.fillRect(wx - ww / 2, wy - wh / 2, ww, wh);
+              ctx.beginPath();
+              ctx.moveTo(wx - pux - aux, wy - puy - auy);
+              ctx.lineTo(wx + pux - aux, wy + puy - auy);
+              ctx.lineTo(wx + pux + aux, wy + puy + auy);
+              ctx.lineTo(wx - pux + aux, wy - puy + auy);
+              ctx.closePath(); ctx.fill();
+              /* dimmer windows on the dark side face so the solid
+                 reads lit around the corner, not blank */
+              if (col === cols - 1 && hsh > 0.62 && dep > 3) {
+                const sx = bx + (tx - bx) * fr + px * segW * 1.36;
+                const sy = by + (ty - by) * fr + py * segW * 1.36 - dep * 0.5;
+                ctx.fillStyle = n.plate
+                  ? `rgba(220,255,232,${0.5 * alpha * flick})`
+                  : `rgba(255,238,196,${0.42 * alpha * flick})`;
+                ctx.beginPath();
+                ctx.moveTo(sx - pux * 0.8 - aux, sy - puy * 0.8 - auy + dep * 0.06);
+                ctx.lineTo(sx + pux * 0.8 - aux, sy + puy * 0.8 - auy - dep * 0.06);
+                ctx.lineTo(sx + pux * 0.8 + aux, sy + puy * 0.8 + auy - dep * 0.06);
+                ctx.lineTo(sx - pux * 0.8 + aux, sy - puy * 0.8 + auy + dep * 0.06);
+                ctx.closePath(); ctx.fill();
+              }
             }
           }
         }
