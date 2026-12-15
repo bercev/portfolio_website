@@ -1300,7 +1300,18 @@ export default function MapPage() {
       if (channel && q.ly < 228)
         q.lx = clamp(q.lx, channel.l + q.half, channel.r - q.half);
     };
+    /* desktop: southern city pills landed directly on top of the
+       centred Resume/GitHub/LinkedIn/Email row — same pill shape,
+       ~6px apart, reading as a second row of buttons. Pills whose
+       span crosses the links row yield above it with a clear gap;
+       the leader line keeps the city association. */
+    const yieldLinks = (q: Placed) => {
+      if (w >= 761 && h > 520 &&
+          q.lx + q.half > cx - 248 && q.lx - q.half < cx + 248)
+        q.ly = Math.min(q.ly, h - 178);
+    };
     placed.forEach(clampChannel);
+    placed.forEach(yieldLinks);
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < vis.length; i++) {
@@ -1351,6 +1362,7 @@ export default function MapPage() {
       q.ly = clamp(q.ly, h < 520 ? 104 : 80,
         h - (h < 520 ? 148 : w < 760 ? 268 : 148));
       clampChannel(q);
+      yieldLinks(q);
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
