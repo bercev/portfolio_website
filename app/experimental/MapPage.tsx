@@ -515,33 +515,67 @@ export default function MapPage() {
       ctx.setLineDash([2, 6]);
       ctx.stroke();
       ctx.setLineDash([]);
-      const sc = (0.66 + 0.44 * Math.max(0, depth)) * (w < 760 ? 0.78 : 1);
+      const sc = (0.8 + 0.5 * Math.max(0, depth)) * (w < 760 ? 0.82 : 1);
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate(tilt + Math.sin(t) * 0.24);
       ctx.scale(sc, sc);
       ctx.globalAlpha = front ? 0.97 : 0.42;
-      /* solar panels */
+      /* Solar wings as framed cell grids, not flat green bars: the
+         old solid panels + white stripes read as a barcode at hero
+         scale. Deep-green gradient, ink frame, cells both ways. */
       for (const sgn of [-1, 1]) {
-        ctx.fillStyle = `rgba(${LOUD},.88)`;
-        ctx.fillRect(sgn > 0 ? 7 : -27, -5.5, 20, 11);
-        ctx.strokeStyle = "rgba(255,255,246,.55)";
-        ctx.lineWidth = 1;
+        const px = sgn > 0 ? 9 : -31;
+        ctx.beginPath(); ctx.moveTo(sgn * 5, 0); ctx.lineTo(sgn * 10, 0);
+        ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 2; ctx.stroke();
+        const grad = ctx.createLinearGradient(px, -7, px + 22, 7);
+        grad.addColorStop(0, "#0e8f4f");
+        grad.addColorStop(0.55, "#0b7a43");
+        grad.addColorStop(1, "#075e33");
+        ctx.beginPath(); ctx.roundRect(px, -7, 22, 14, 2);
+        ctx.fillStyle = grad; ctx.fill();
+        ctx.strokeStyle = `rgba(${INK},.75)`; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,246,.38)"; ctx.lineWidth = 0.8;
         for (let i = 1; i < 4; i++) {
-          const gx = (sgn > 0 ? 7 : -27) + i * 5;
-          ctx.beginPath(); ctx.moveTo(gx, -5.5); ctx.lineTo(gx, 5.5); ctx.stroke();
+          const gx = px + i * 5.5;
+          ctx.beginPath(); ctx.moveTo(gx, -7); ctx.lineTo(gx, 7); ctx.stroke();
         }
-        ctx.beginPath(); ctx.moveTo(sgn * 4, 0); ctx.lineTo(sgn * 8, 0);
-        ctx.strokeStyle = `rgba(${INK},.8)`; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px + 22, 0); ctx.stroke();
       }
-      /* bus + dish */
-      ctx.beginPath(); ctx.roundRect(-6, -7, 12, 14, 3);
-      ctx.fillStyle = `rgb(${INK})`; ctx.fill();
-      ctx.beginPath(); ctx.arc(0, 9, 4.6, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 1.8; ctx.stroke();
+      /* cream bus with ink outline + green window band, so the body
+         separates from the wings instead of vanishing between them */
+      ctx.beginPath(); ctx.roundRect(-6.5, -8, 13, 16, 3.5);
+      ctx.fillStyle = "#fffdf4"; ctx.fill();
+      ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = `rgba(${LOUD},.9)`;
+      ctx.fillRect(-6.5, -3, 13, 3.4);
+      ctx.fillStyle = `rgba(${INK},.75)`;
+      ctx.beginPath(); ctx.arc(0, 4.6, 1.7, 0, Math.PI * 2); ctx.fill();
+      /* dish under the bus, aimed back at the planet, feed arm + tip */
+      ctx.beginPath(); ctx.arc(0, 9.5, 5.4, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.strokeStyle = `rgba(${INK},.9)`; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 12.5); ctx.lineTo(0, 16.5);
+      ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 17.4, 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${INK},.9)`; ctx.fill();
+      /* signal arcs falling from the dish toward the surface */
+      if (front) {
+        const pulse = reduced.current ? 0.5
+          : 0.5 + 0.5 * Math.sin(now * 0.0032);
+        for (let i = 0; i < 2; i++) {
+          ctx.beginPath();
+          ctx.arc(0, 17.4, 5 + i * 5 + pulse * 2, 0.25 * Math.PI, 0.75 * Math.PI);
+          ctx.strokeStyle = `rgba(${LOUD},${0.42 - i * 0.16})`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+      /* mast + blinking beacon */
+      ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, -12);
+      ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 1.4; ctx.stroke();
       const blink = reduced.current ? 1
         : 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.004), 3);
-      ctx.beginPath(); ctx.arc(0, -8.6, 2.2, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(0, -13.4, 2.3, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${LOUD},${blink})`; ctx.fill();
       ctx.restore();
     };
