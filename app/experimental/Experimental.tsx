@@ -186,11 +186,16 @@ function IndexSection() {
             <figure className="plate-fig">
               <div className="fig-head"><b>FIG. 00</b><span>PLATE 1 / 1</span></div>
               {/* tonal bands: one flat ink made the profile read as a
-                  blob — background glyphs fade, dense glyphs carry */}
-              <pre className="ascii" aria-hidden="true">{PORTRAIT.split(/([·:]+|[-=+]+|[#@]+)/).map((run, i) =>
+                  blob — background glyphs fade, dense glyphs carry.
+                  Five bands, not three: # and @ shared the darkest
+                  ink, so the hair/face mass flattened into one
+                  silhouette with no modelling inside it. */}
+              <pre className="ascii" aria-hidden="true">{PORTRAIT.split(/([·:]+|[-=]+|\++|#+|@+)/).map((run, i) =>
                 !run ? null : /^[·:]+$/.test(run) ? <span key={i} className="a0">{run}</span>
-                : /^[-=+]+$/.test(run) ? <span key={i} className="a1">{run}</span>
-                : /^[#@]+$/.test(run) ? <span key={i} className="a2">{run}</span>
+                : /^[-=]+$/.test(run) ? <span key={i} className="a1">{run}</span>
+                : /^\++$/.test(run) ? <span key={i} className="a2">{run}</span>
+                : /^#+$/.test(run) ? <span key={i} className="a3">{run}</span>
+                : /^@+$/.test(run) ? <span key={i} className="a4">{run}</span>
                 : run)}</pre>
               <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 72 columns.</figcaption>
             </figure>
