@@ -1259,3 +1259,26 @@ footer{border-top:0}
   .idx-ghost .idx-skyline{width:min(190px,52vw);flex-basis:190px}
   .idx-ghost .idx-coords{font-size:10.5px;letter-spacing:.1em}
 }
+
+/* Panel arrival: walking prev/next used to swap the entry's text
+   instantly inside a stationary sheet while the globe flew to the
+   next city — the one moving part was the part you weren't
+   reading. The body now arrives from the walked direction
+   (direct city click: rises as the descent lands), staggered
+   kicker -> title -> body -> tags; the sticky footer and its
+   buttons stay put under the pointer. */
+.panel-body{--panel-x:0px;--panel-y:10px}
+.panel-body.dir-next{--panel-x:16px;--panel-y:4px}
+.panel-body.dir-prev{--panel-x:-16px;--panel-y:4px}
+@keyframes panel-arrive{
+  from{opacity:0;transform:translate(var(--panel-x),var(--panel-y))}
+  to{opacity:1;transform:none}
+}
+.panel-body>*{animation:panel-arrive .44s cubic-bezier(.2,.8,.2,1) both}
+.panel-body>*:nth-child(2){animation-delay:.05s}
+.panel-body>*:nth-child(3){animation-delay:.1s}
+.panel-body>*:nth-child(4){animation-delay:.15s}
+.panel-body>*:nth-child(5){animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){
+  .panel-body>*{animation:none}
+}
