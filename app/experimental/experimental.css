@@ -1294,3 +1294,16 @@ footer{border-top:0}
 @media (forced-colors:active){
   .idx-close-name .surname{color:CanvasText;-webkit-text-stroke:0}
 }
+
+/* Phone hero links: Resume's xl glass height (64px) made the row
+   10px taller than the stack allowed — its top edge rode over the
+   stats card at every phone size, the other three pills floating
+   short beside it. One height for the row (50px tap target,
+   Resume still dominant by colour and a wider flex), stack
+   nudged up 8px so links/stats/role keep even gaps. */
+@media (max-width:760px){
+  .hero-links a{height:50px}
+  .hero-links a:first-child{flex:1.25}
+  .hero-stats{bottom:136px}
+  .hero-roleblock{bottom:224px}
+}
