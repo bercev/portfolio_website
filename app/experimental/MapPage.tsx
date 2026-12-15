@@ -1095,16 +1095,20 @@ export default function MapPage() {
            scale the paler stone washed out and skylines read as
            rubble; sandstone faces + dark side + green windows keep
            each city a readable silhouette */
+        /* plate city: mint-stone lit face, mid-green shade, deep
+           side, pale-mint roof — all-saturated green slabs read as
+           rubble at descent scale; the tonal spread models the
+           towers like the sandstone cities while staying loud */
         const litCol = n.plate
-          ? `rgba(34,${158 + Math.round(t.shade * 30)},92,${alpha})`
+          ? `rgba(${92 + Math.round(t.shade * 34)},${192 + Math.round(t.shade * 26)},${132 + Math.round(t.shade * 22)},${alpha})`
           : `rgba(${186 + Math.round(t.shade * 26)},${166 + Math.round(t.shade * 22)},${126 + Math.round(t.shade * 18)},${alpha})`;
         const shadeCol = n.plate
-          ? `rgba(16,${118 + Math.round(t.shade * 24)},66,${alpha})`
+          ? `rgba(24,${132 + Math.round(t.shade * 26)},78,${alpha})`
           : `rgba(${116 + Math.round(t.shade * 24)},${100 + Math.round(t.shade * 20)},${72 + Math.round(t.shade * 14)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(6,70,38,${alpha})` : `rgba(74,64,48,${alpha * 0.95})`;
+          ? `rgba(7,78,42,${alpha})` : `rgba(74,64,48,${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(52,186,110,${alpha})` : `rgba(224,210,180,${alpha})`;
+          ? `rgba(198,238,212,${alpha})` : `rgba(224,210,180,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
         const segs = t.kind === 1
           ? [{ f0: 0, f1: 0.52, w: 1 }, { f0: 0.52, f1: 0.82, w: 0.74 }, { f0: 0.82, f1: 1, w: 0.5 }]
@@ -1173,7 +1177,9 @@ export default function MapPage() {
               const blink = reduced.current ? 1
                 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0024 + t.seed));
               ctx.beginPath(); ctx.arc(axx, ayy - ah, 2.6, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(${LOUD},${blink * alpha})`; ctx.fill();
+              ctx.fillStyle = n.plate
+                ? `rgba(255,246,214,${blink * alpha})`
+                : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
               ctx.beginPath(); ctx.arc(axx, ayy - ah, 5.2, 0, Math.PI * 2);
               ctx.fillStyle = `rgba(${LOUD},${0.18 * blink * alpha})`; ctx.fill();
             }
@@ -1204,7 +1210,7 @@ export default function MapPage() {
               const aux = ((tx - bx) / al) * wh * 0.5, auy = ((ty - by) / al) * wh * 0.5;
               const pux = (px / (wpx * 0.5 || 1)) * ww * 0.5, puy = (py / (wpx * 0.5 || 1)) * ww * 0.5;
               ctx.fillStyle = n.plate
-                ? `rgba(255,255,246,${0.92 * alpha * flick})`
+                ? `rgba(255,246,214,${0.88 * alpha * flick})`
                 : hsh > 0.78
                   ? `rgba(255,238,196,${0.95 * alpha * flick})`
                   : `rgba(30,${176 + Math.round(hsh * 44)},98,${0.95 * alpha * flick * (1 + cityWave)})`;
