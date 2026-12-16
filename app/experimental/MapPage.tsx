@@ -193,7 +193,13 @@ const NODE_BASIS: Record<string, { east: Vec; north: Vec }> = (() => {
   return out;
 })();
 
-const HOME = { yaw: -0.1, pitch: 0.26, zoom: 1 };
+/* Home faces ~42°W: at the old 6°E centre the front hemisphere was
+   mostly empty dot field with every city stranded on the limb.
+   Centring between the two papers puts @GrokSet near the middle,
+   SkillOptimizer and AI Discord Chatbot across the north,
+   Course Assistant / Toolbox across the south, UC Santa Cruz
+   clearing the surname — the whole face carries history at rest. */
+const HOME = { yaw: 0.74, pitch: 0.26, zoom: 1 };
 
 /* Animated stat (unslop tip 8: data alive). Counts to the printed
    value on load, preserving prefix/suffix/decimals; reduced-motion
