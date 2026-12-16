@@ -648,15 +648,19 @@ export default function MapPage() {
       ctx.globalAlpha = (front ? 0.97 : 0.42) * panelFade(sx, 34 * sc);
       /* Solar wings as framed cell grids, not flat green bars: the
          old solid panels + white stripes read as a barcode at hero
-         scale. Deep-green gradient, ink frame, cells both ways. */
+         scale. Ink-sage gradient, not the loud green — full-loud
+         panels were the brightest rectangles on the hero, competing
+         with the @GrokSet plate; the loud budget belongs to the
+         plate/CTA/selected point, the satellite keeps only its
+         beacon + window band. */
       for (const sgn of [-1, 1]) {
         const px = sgn > 0 ? 9 : -31;
         ctx.beginPath(); ctx.moveTo(sgn * 5, 0); ctx.lineTo(sgn * 10, 0);
         ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 2; ctx.stroke();
         const grad = ctx.createLinearGradient(px, -7, px + 22, 7);
-        grad.addColorStop(0, "#0e8f4f");
-        grad.addColorStop(0.55, "#0b7a43");
-        grad.addColorStop(1, "#075e33");
+        grad.addColorStop(0, "#4a6353");
+        grad.addColorStop(0.55, "#35493c");
+        grad.addColorStop(1, "#223128");
         ctx.beginPath(); ctx.roundRect(px, -7, 22, 14, 2);
         ctx.fillStyle = grad; ctx.fill();
         ctx.strokeStyle = `rgba(${INK},.75)`; ctx.lineWidth = 1.4; ctx.stroke();
