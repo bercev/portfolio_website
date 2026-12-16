@@ -1223,6 +1223,18 @@ footer{border-top:0}
 .idx-skyline .sky-tree{fill:rgba(11,122,67,.75)}
 @media (hover:hover){.idx-entry:hover .idx-skyline{opacity:1}}
 .idx-entry:focus-within .idx-skyline{opacity:1}
+/* skyline modelling: shade face + lit edge + cast shadow + trees,
+   same upper-left light as the globe towers; plate keeps white */
+.idx-skyline .sky-shade{fill:rgba(74,64,48,.30)}
+.idx-skyline .sky-lit{fill:rgba(255,252,238,.55)}
+.idx-skyline .sky-shadow{fill:rgba(80,66,44,.14)}
+.idx-skyline .sky-trunk{stroke:rgba(74,64,48,.65);stroke-width:1.3}
+.idx-skyline .sky-tree-hi{fill:rgba(46,160,96,.8)}
+.idx-entry.plate .idx-skyline .sky-shade{fill:rgba(255,255,255,.16)}
+.idx-entry.plate .idx-skyline .sky-lit{fill:rgba(255,255,255,.5)}
+.idx-entry.plate .idx-skyline .sky-shadow{fill:rgba(0,0,0,.18)}
+.idx-entry.plate .idx-skyline .sky-trunk{stroke:rgba(255,255,255,.55)}
+.idx-entry.plate .idx-skyline .sky-tree-hi{fill:rgba(255,255,255,.65)}
 
 /* Phone hero corners: role line and stats stack over the globe's
    lower limb, and the orbit ring + dot field cross the bare text

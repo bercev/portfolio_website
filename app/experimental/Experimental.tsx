@@ -36,30 +36,68 @@ function Skyline({ seed: seedIn, className = "" }: { seed: number; className?: s
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
   return (
     <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true">
-      {towers.map((t, i) => (
+      {/* cast shadow pooling under the cluster, thrown right of the
+          upper-left light the globe cities use */}
+      <ellipse className="sky-shadow" cx={130} cy={53.6} rx={118} ry={2.4} />
+      {towers.map((t, i) => {
+        /* modelled like the globe towers, not flat slabs: taller
+           towers step back to a narrower upper tier, the right
+           third is the shade face, the left edge catches light,
+           and the roof slab overhangs as a parapet */
+        const tier = t.h >= 32;
+        const tierH = tier ? t.h * 0.4 : 0;
+        const tierW = t.w * 0.66;
+        const tierX = t.x + (t.w - tierW) / 2;
+        const bodyY = 52 - t.h + tierH;
+        return (
         <g key={i}>
-          <rect className={`sky-t${t.tone}`} x={t.x} y={52 - t.h} width={t.w} height={t.h} />
-          <rect className="sky-roof" x={t.x} y={52 - t.h} width={t.w} height={2.4} />
+          <rect className={`sky-t${t.tone}`} x={t.x} y={bodyY} width={t.w} height={52 - bodyY} />
+          <rect className="sky-shade" x={t.x + t.w * 0.66} y={bodyY} width={t.w * 0.34} height={52 - bodyY} />
+          <rect className="sky-lit" x={t.x} y={bodyY} width={1.3} height={52 - bodyY} />
+          {tier && (
+            <>
+              <rect className={`sky-t${t.tone}`} x={tierX} y={52 - t.h} width={tierW} height={tierH} />
+              <rect className="sky-shade" x={tierX + tierW * 0.66} y={52 - t.h} width={tierW * 0.34} height={tierH} />
+              <rect className="sky-lit" x={tierX} y={52 - t.h} width={1.3} height={tierH} />
+              <rect className="sky-roof" x={t.x - 0.7} y={bodyY - 1.6} width={t.w + 1.4} height={1.8} />
+            </>
+          )}
+          <rect className="sky-roof" x={(tier ? tierX : t.x) - 0.7} y={52 - t.h - 0.4}
+            width={(tier ? tierW : t.w) + 1.4} height={2.4} />
           {/* lit window grid, seeded per tower — a single vertical
               slit read as a scratch, not windows. Draw from rand()
               per cell: bit-slicing the post-loop seed starved the
               grid to ~one dot per tower. Sequence is fixed, so the
-              skyline stays stable across renders. */}
+              skyline stays stable across renders. Cells that fall
+              outside the stepped-back tier are skipped (the rand()
+              draw still happens, keeping the sequence stable). */}
           {Array.from({ length: Math.floor((t.h - 8) / 7) }, (_, r) =>
-            Array.from({ length: Math.max(1, Math.floor((t.w - 4) / 6)) }, (_, c) =>
-              rand() > 0.42 ? (
+            Array.from({ length: Math.max(1, Math.floor((t.w - 4) / 6)) }, (_, c) => {
+              const lit = rand() > 0.42;
+              const wx = t.x + 3 + c * 6;
+              const wy = 52 - t.h + 5 + r * 7;
+              if (!lit || (tier && wy < bodyY && (wx < tierX + 1 || wx + 2.6 > tierX + tierW - 1)))
+                return null;
+              return (
                 <rect key={`${r}-${c}`} className={(r + c + i) % 4 === 0 ? "sky-win sky-win-g" : "sky-win"}
-                  x={t.x + 3 + c * 6} y={52 - t.h + 5 + r * 7} width={2.6} height={3.4} />
-              ) : null,
-            ),
+                  x={wx} y={wy} width={2.6} height={3.4} />
+              );
+            }),
           )}
         </g>
-      ))}
+        );
+      })}
       <line className="sky-mast" x1={tallest.x + tallest.w / 2} y1={52 - tallest.h} x2={tallest.x + tallest.w / 2} y2={44 - tallest.h} />
       <circle className="sky-beacon" cx={tallest.x + tallest.w / 2} cy={42.5 - tallest.h} r={2.6} />
       <line className="sky-ground" x1={0} y1={52.6} x2={248} y2={52.6} />
+      {/* plaza trees: trunk + canopy, not green dots pasted on the
+          tower bases at ground level */}
       {[28, 96, 168, 228].map((tx) => (
-        <circle key={tx} className="sky-tree" cx={tx + (seed % 5)} cy={49.5} r={3.4} />
+        <g key={tx}>
+          <line className="sky-trunk" x1={tx + (seed % 5)} y1={52.6} x2={tx + (seed % 5)} y2={47.8} />
+          <circle className="sky-tree" cx={tx + (seed % 5)} cy={45.6} r={3.6} />
+          <circle className="sky-tree-hi" cx={tx + (seed % 5) - 1.2} cy={44.4} r={1.5} />
+        </g>
       ))}
     </svg>
   );
