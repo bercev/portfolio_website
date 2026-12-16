@@ -1192,11 +1192,11 @@ export default function MapPage() {
          soft cast shadow is thrown down-right in ground space,
          away from the upper-left light. Radius is in surface units
          so it tracks the tower footprint at any zoom. */
+      const pe = project(NODE_BASIS[n.id].east);
+      const pn = project(NODE_BASIS[n.id].north);
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
         const pr = R * (n.tier === 1 ? 0.146 : 0.124);
-        const pe = project(NODE_BASIS[n.id].east);
-        const pn = project(NODE_BASIS[n.id].north);
         const ground = (ox: number, oy: number) => {
           ctx.setTransform(
             dpr * pe.x * pr, dpr * -pe.y * pr,
@@ -1293,6 +1293,68 @@ export default function MapPage() {
         const roofCol = n.plate
           ? `rgba(234,249,239,${alpha})` : `rgba(224,210,180,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
+        /* Plan view under foreshortening: a tower near the disc
+           centre points its axis at the viewer, so base->top
+           collapses to a few px and the front faces degenerate
+           into randomly-rotated slivers — the centred @GrokSet
+           city read as green confetti at home and as pixel
+           rubble on descent. Below ~0.3 foreshortening the
+           honest drawing is the rooftop in plan: footprint in
+           the city's east/north ground basis, parapet inset,
+           plant box, cast shadow — a city seen from above,
+           matching the plaza streets already drawn in plan.
+           Plan fades in under the faces from fore 0.45 and
+           takes over below 0.3 — no pop while dragging a city
+           across the disc. The descended (focused) city parks
+           off-centre at fore ~0.55 where zoomed faces still
+           overlap into rubble, so focus shifts the band up:
+           descending settles into the city plan, streets and
+           rooftops, instead of a saturated slab pile. */
+        const fore = Math.hypot(tx - bx, ty - by) / Math.max(1, t.h * hScale * R);
+        const planHi = isFocus ? 0.75 : 0.45;
+        const planLo = isFocus ? 0.55 : 0.3;
+        if (fore < planHi) {
+          ctx.globalAlpha = clamp((planHi - fore) / (planHi - planLo), 0, 1);
+          const hs = 0.85 + clamp(t.h, 0, 0.25) * 1.4;
+          const exx = pe.x * wpx * 0.58 * hs, exy = -pe.y * wpx * 0.58 * hs;
+          const nyx = pn.x * wpx * 0.5 * hs, nyy = -pn.y * wpx * 0.5 * hs;
+          const quad = (s: number, ox: number, oy: number) => {
+            ctx.beginPath();
+            ctx.moveTo(tx + ox - exx * s - nyx * s, ty + oy - exy * s - nyy * s);
+            ctx.lineTo(tx + ox + exx * s - nyx * s, ty + oy + exy * s - nyy * s);
+            ctx.lineTo(tx + ox + exx * s + nyx * s, ty + oy + exy * s + nyy * s);
+            ctx.lineTo(tx + ox - exx * s + nyx * s, ty + oy - exy * s + nyy * s);
+            ctx.closePath();
+          };
+          quad(1, wpx * 0.2, wpx * 0.26);
+          ctx.fillStyle = `rgba(80,66,44,${0.3 * alpha})`; ctx.fill();
+          quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
+          ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
+          ctx.lineWidth = 1; ctx.stroke();
+          quad(0.64, 0, 0); ctx.fillStyle = litCol; ctx.fill();
+          ctx.strokeStyle = `rgba(${INK},${0.2 * alpha})`; ctx.stroke();
+          if (t.kind === 3) {
+            ctx.beginPath(); ctx.arc(tx, ty, wpx * 0.34, 0, Math.PI * 2);
+            ctx.fillStyle = n.plate ? `rgba(52,186,110,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
+            ctx.fill();
+            ctx.strokeStyle = `rgba(${INK},${0.25 * alpha})`; ctx.stroke();
+          } else if (wpx > 7) {
+            quad(0.3, exx * 0.42 - nyx * 0.3, exy * 0.42 - nyy * 0.3);
+            ctx.fillStyle = sideCol; ctx.fill();
+          }
+          if (t.kind === 2) {
+            const blink = reduced.current ? 1
+              : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0024 + t.seed));
+            ctx.beginPath(); ctx.arc(tx, ty, 2.6, 0, Math.PI * 2);
+            ctx.fillStyle = n.plate
+              ? `rgba(255,246,214,${blink * alpha})`
+              : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
+            ctx.beginPath(); ctx.arc(tx, ty, 5.2, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${LOUD},${0.18 * blink * alpha})`; ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          if (fore < planLo) continue;
+        }
         const segs = t.kind === 1
           ? [{ f0: 0, f1: 0.52, w: 1 }, { f0: 0.52, f1: 0.82, w: 0.74 }, { f0: 0.82, f1: 1, w: 0.5 }]
           : t.shade > 0.3
@@ -1557,8 +1619,8 @@ export default function MapPage() {
            along his up — screen-x offset parked it on his head
            whenever the route ran diagonally */
         ctx.translate(
-          hand[0] + rx2 * bw * 0.42 + ux * bh * 0.72,
-          hand[1] + ry2 * bw * 0.42 + uy * bh * 0.72);
+          hand[0] + rx2 * bw * 0.6 + ux * bh * 0.98,
+          hand[1] + ry2 * bw * 0.6 + uy * bh * 0.98);
         ctx.globalAlpha = fadeW;
         ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.42);
         ctx.strokeStyle = "rgba(251,247,236,.92)"; ctx.lineWidth = 3; ctx.stroke();
@@ -1578,19 +1640,23 @@ export default function MapPage() {
         ctx.beginPath(); ctx.arc(head[0], head[1], H * 0.16, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(251,247,236,${fadeW})`; ctx.fill();
         ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
-        ctx.lineWidth = Math.max(1.4, H * 0.06); ctx.stroke();
-        const cap = P(face * 0.07, 0.99);
-        /* cap dome in the walker's local frame: screen-space arc
-           angles kept the dome screen-up while his body tilts with
-           the surface normal, so off-centre he read as a scribble */
+        ctx.lineWidth = Math.max(1.2, H * 0.045); ctx.stroke();
+        const cap = P(face * 0.07, 0.94);
+        /* cap as a FILLED dome in the walker's local frame: the old
+           arc stroke + ring head + bubble parked beside it read
+           as a magnifying glass at the limb. A solid green half-
+           disc with a brim reads as a cap at any tilt. */
         const upAng = Math.atan2(uy, ux);
         ctx.beginPath();
-        ctx.arc(cap[0], cap[1], H * 0.165, upAng - Math.PI * 0.42, upAng + Math.PI * 0.42);
+        ctx.arc(cap[0], cap[1], H * 0.17, upAng - Math.PI * 0.5, upAng + Math.PI * 0.5);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${LOUD},${fadeW})`; ctx.fill();
+        ctx.strokeStyle = `rgba(251,247,236,${0.85 * fadeW})`;
+        ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
+        const brimA = P(face * 0.16, 0.945), brimB = P(face * 0.3, 0.925);
+        ctx.beginPath(); ctx.moveTo(brimA[0], brimA[1]); ctx.lineTo(brimB[0], brimB[1]);
         ctx.strokeStyle = `rgba(${LOUD},${fadeW})`;
-        ctx.lineWidth = Math.max(2.2, H * 0.1); ctx.stroke();
-        const brim = P(face * 0.24, 0.96);
-        ctx.beginPath(); ctx.moveTo(cap[0], cap[1]); ctx.lineTo(brim[0], brim[1]);
-        ctx.lineWidth = Math.max(2, H * 0.09); ctx.stroke();
+        ctx.lineWidth = Math.max(2, H * 0.075); ctx.stroke();
       }
     }
 
