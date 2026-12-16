@@ -30,6 +30,7 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 | 10 | React classList-toggle state wiped on re-render | **lint** + test backup | `eslint.config.mjs` `no-restricted-syntax` scoped to `app/experimental/**`; `structure.test.ts` |
 | 11 | GlassBadge (fixed-width marquee) misused as tag | **lint** + test backup | `no-restricted-imports` on glass-badge; `structure.test.ts` |
 | 12 | /experimental work leaking into root homepage | architecture (import isolation) | `structure.test.ts` — no imports from root sections/terminal. A root hash-manifest was rejected: root legitimately changes on the muse branch, so it would false-positive constantly; isolation is the deterministic part |
+| 13 | Backdrop surname E stem buried behind globe limb, reads "FRCEVIK" (2026-12-14, again 2026-12-15 at 1024/1440) | test (CSS geometry floors) | `structure.test.ts` — desktop font ≤8.9vw / pad ≥9vw / gap ≥1.9em; 921–1100 font ≤7.9vw / pad ≥10.5vw / gap ≥2.4em |
 
 ## Updating frozen code (deliberate only)
 

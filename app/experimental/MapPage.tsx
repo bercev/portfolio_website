@@ -1051,8 +1051,8 @@ export default function MapPage() {
              word-gap stays readable, so fade grows with distance
              from centre. */
           const nameFs = h <= 520 ? 0.115 * h
-            : w >= 921 && w <= 1100 ? 0.084 * w
-            : clamp(0.094 * w, 46, 168);
+            : w >= 921 && w <= 1100 ? 0.079 * w
+            : clamp(0.089 * w, 46, 160);
           const nameTop = h <= 520 ? 64 : Math.max(76, 0.09 * h);
           const bandTop = nameTop + nameFs * 0.08, bandBot = nameTop + nameFs * 0.82;
           const vf = clamp((ny - (bandTop - 14)) / 14, 0, 1) *
