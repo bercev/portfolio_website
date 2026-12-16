@@ -1131,7 +1131,7 @@ export default function MapPage() {
          so it tracks the tower footprint at any zoom. */
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
-        const pr = R * (n.tier === 1 ? 0.168 : 0.142);
+        const pr = R * (n.tier === 1 ? 0.146 : 0.124);
         const pe = project(NODE_BASIS[n.id].east);
         const pn = project(NODE_BASIS[n.id].north);
         const ground = (ox: number, oy: number) => {
