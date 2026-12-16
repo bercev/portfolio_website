@@ -716,7 +716,7 @@ export default function MapPage() {
         z: (a.z * ka + b.z * kb) * lift,
       };
     };
-    const drawArc = (arc: Arc, style: string, width: number, off: number) => {
+    const drawArc = (arc: Arc, rgb: string, alpha: number, width: number, off: number) => {
       const A = NODE_VEC[arc.a], B = NODE_VEC[arc.b];
       ctx.beginPath();
       let pen = false;
@@ -728,7 +728,17 @@ export default function MapPage() {
           if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
         } else pen = false;
       }
-      ctx.strokeStyle = style;
+      /* taper both ends into the landing rings: a uniform-alpha
+         strand reads as a straight laser rule across the sphere,
+         strongest exactly where it should hand off to the city */
+      const pa = project(A), pb = project(B);
+      const grad = ctx.createLinearGradient(
+        cx + pa.x * R, cy - pa.y * R, cx + pb.x * R, cy - pb.y * R);
+      grad.addColorStop(0, `rgba(${rgb},${alpha * 0.12})`);
+      grad.addColorStop(0.16, `rgba(${rgb},${alpha})`);
+      grad.addColorStop(0.84, `rgba(${rgb},${alpha})`);
+      grad.addColorStop(1, `rgba(${rgb},${alpha * 0.12})`);
+      ctx.strokeStyle = grad;
       ctx.lineWidth = width;
       ctx.stroke();
     };
@@ -946,9 +956,9 @@ export default function MapPage() {
       const lit = focusId && (arc.a === focusId || arc.b === focusId);
       const arcDim = !focusId || lit ? 1 : dimF;
       if (arc.cross) {
-        drawArc(arc, `rgba(${LOUD},${(lit ? 0.16 : 0.09) * arcDim})`, lit ? 7 : 5.5, 0);
-        drawArc(arc, `rgba(${INK},${(lit ? 0.8 : 0.38) * arcDim})`, lit ? 2 : 1.5, -0.012);
-        drawArc(arc, `rgba(${LOUD},${(lit ? 0.95 : 0.55) * arcDim})`, lit ? 2 : 1.5, 0.012);
+        drawArc(arc, LOUD, (lit ? 0.14 : 0.07) * arcDim, lit ? 6 : 4.5, 0);
+        drawArc(arc, INK, (lit ? 0.8 : 0.38) * arcDim, lit ? 2 : 1.5, -0.012);
+        drawArc(arc, LOUD, (lit ? 0.95 : 0.55) * arcDim, lit ? 2 : 1.5, 0.012);
         for (const id of [arc.a, arc.b]) {
           const p = project(NODE_VEC[id]);
           if (p.z <= 0.05) continue;
@@ -959,7 +969,7 @@ export default function MapPage() {
           ctx.stroke();
         }
       } else {
-        drawArc(arc, lit ? `rgba(${LOUD},.65)` : `rgba(${INK},${0.26 * arcDim})`, lit ? 1.8 : 1.2, 0);
+        drawArc(arc, lit ? LOUD : INK, lit ? 0.65 : 0.26 * arcDim, lit ? 1.8 : 1.2, 0);
       }
     }
 
