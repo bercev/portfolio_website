@@ -1380,9 +1380,12 @@ footer{border-top:0}
    identity: a single row of dots per line, speaker-coloured
    (paper dots on the dark human bubble, green on the model
    bubble), second line dimmer like a trailing thought. */
-.idx-thread .th-lines b{height:7px;border-radius:0;background-color:transparent;
-  background-repeat:repeat-x;background-size:7.5px 7px;background-position:0 50%}
-.idx-thread .th-b.h .th-lines b{background-image:radial-gradient(circle,rgba(255,255,255,.62) 1.7px,transparent 1.85px)}
-.idx-thread .th-b.h .th-lines b+b{background-image:radial-gradient(circle,rgba(255,255,255,.40) 1.7px,transparent 1.85px)}
-.idx-thread .th-b.m .th-lines b{background-image:radial-gradient(circle,rgba(11,122,67,.55) 1.7px,transparent 1.85px)}
-.idx-thread .th-b.m .th-lines b+b{background-image:radial-gradient(circle,rgba(11,122,67,.34) 1.7px,transparent 1.85px)}
+.idx-thread .th-lines b{height:7px;border-radius:0}
+/* full shorthand in the speaker selectors: the original solid-bar
+   rules set `background:` at this specificity, which resets size/
+   repeat/position — longhands in the plainer selector above lost
+   to it and left one dot centred on a solid bar. */
+.idx-thread .th-b.h .th-lines b{background:radial-gradient(circle,rgba(255,255,255,.62) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.h .th-lines b+b{background:radial-gradient(circle,rgba(255,255,255,.40) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.m .th-lines b{background:radial-gradient(circle,rgba(11,122,67,.55) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.m .th-lines b+b{background:radial-gradient(circle,rgba(11,122,67,.34) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
