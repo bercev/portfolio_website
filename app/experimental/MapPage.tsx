@@ -816,7 +816,7 @@ export default function MapPage() {
        little toward the magnet, smeared by drag velocity, drawn as a
        tapered spike with a bright tip. Falloff is spatial only, so
        the cost is bounded to dots near the pointer. */
-    const fRadius = R * 0.46;
+    const fRadius = R * 0.3;
     for (const d of DOTS) {
       const p = project(d);
       if (p.z <= 0.012) continue;
@@ -858,8 +858,13 @@ export default function MapPage() {
         const dx = sx0 - fX, dy = sy0 - fY;
         const dist = Math.hypot(dx, dy);
         if (dist < fRadius) {
+          /* cubic falloff inside a tighter field: the old 0.46R
+             quadratic raised every dot in a third of the disc to
+             near-full ink, so hover read as a combed scratch field
+             (east ocean) or a radial burst (centre, panel open)
+             instead of a local cluster of cones at the magnet. */
           const fall = 1 - dist / fRadius;
-          spike += fStr * fall * fall * (0.55 + 0.45 * d.jitter)
+          spike += fStr * fall * fall * fall * (0.55 + 0.45 * d.jitter)
             * (1 + dwellF * 0.14 * Math.sin(now * 0.021 + d.jitter * 22));
         }
       }
@@ -872,32 +877,43 @@ export default function MapPage() {
            liquid. Half the lift, a stronger pull toward the
            pointer, and a two-segment taper (wide dark base, thin
            tip) keep them glossy and local. */
-        const lift = spike * R * 0.135;
-        const pull = fStr > 0.01 ? spike * 0.14 : 0;
-        const tx = sx0 + ux * lift + ferro.current.vx * spike * 0.35
-          + (fX - sx0) * pull;
-        const ty = sy0 + uy * lift + ferro.current.vy * spike * 0.35
-          + (fY - sy0) * pull;
+        /* Cones lean toward the magnet, not just screen-outward:
+           pure normal displacement combed every spike the same way
+           on the east limb and burst them radially at centre.
+           Blend the outward normal with the direction to the
+           pointer, keep the lift short and the base wide, and
+           scale ink with height — fringe dots stay faint surface,
+           only the crest inks up and takes the green tip. */
+        const lift = spike * R * 0.1;
+        const mdx = fX - sx0, mdy = fY - sy0;
+        const ml = Math.hypot(mdx, mdy) || 1;
+        const lean = fStr > 0.01 ? 0.45 : 0;
+        const dirx = ux * (1 - lean) + (mdx / ml) * lean;
+        const diry = uy * (1 - lean) + (mdy / ml) * lean;
+        const tx = sx0 + dirx * lift + ferro.current.vx * spike * 0.35;
+        const ty = sy0 + diry * lift + ferro.current.vy * spike * 0.35;
         const mx = sx0 + (tx - sx0) * 0.55, my = sy0 + (ty - sy0) * 0.55;
+        const ink = Math.min(1, a + spike * 1.15);
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(sx0, sy0);
         ctx.lineTo(mx, my);
-        ctx.strokeStyle = `rgba(${INK},${0.55 + spike * 0.45})`;
-        ctx.lineWidth = Math.max(1, rad * (1.6 - spike * 0.5));
+        ctx.strokeStyle = `rgba(${INK},${ink})`;
+        ctx.lineWidth = Math.max(1, rad * (2 - spike * 0.6));
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(tx, ty);
-        ctx.strokeStyle = `rgba(${INK},${0.45 + spike * 0.5})`;
-        ctx.lineWidth = Math.max(0.7, rad * (0.9 - spike * 0.35));
+        ctx.strokeStyle = `rgba(${INK},${ink * 0.92})`;
+        ctx.lineWidth = Math.max(0.7, rad * (1.1 - spike * 0.45));
         ctx.stroke();
-        /* tip: bright, green at the crest like light on liquid metal */
+        /* tip: droplet, green only at the crest like light on
+           liquid metal; fringe tips stay ink at surface alpha */
         ctx.beginPath();
         ctx.arc(tx, ty, rad * (0.85 + spike * 0.9), 0, Math.PI * 2);
-        ctx.fillStyle = spike > 0.32
-          ? `rgba(${LOUD},${0.55 + spike * 0.45})`
-          : `rgba(${INK},${Math.min(1, a + spike * 0.8)})`;
+        ctx.fillStyle = spike > 0.42
+          ? `rgba(${LOUD},${0.5 + spike * 0.5})`
+          : `rgba(${INK},${ink})`;
         ctx.fill();
       } else {
         ctx.beginPath();
