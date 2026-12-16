@@ -1373,3 +1373,16 @@ footer{border-top:0}
   .map-rail button,.map-rail a.rail-index{padding:8px 7px;gap:5px;
     font-size:11px;letter-spacing:.05em}
 }
+
+/* Plate thread: the human/model message lines were solid grey bars
+   — at plate scale they read as a loading skeleton, not a
+   conversation. Same lines, rendered as the site's dither-dot
+   identity: a single row of dots per line, speaker-coloured
+   (paper dots on the dark human bubble, green on the model
+   bubble), second line dimmer like a trailing thought. */
+.idx-thread .th-lines b{height:7px;border-radius:0;background-color:transparent;
+  background-repeat:repeat-x;background-size:7.5px 7px;background-position:0 50%}
+.idx-thread .th-b.h .th-lines b{background-image:radial-gradient(circle,rgba(255,255,255,.62) 1.7px,transparent 1.85px)}
+.idx-thread .th-b.h .th-lines b+b{background-image:radial-gradient(circle,rgba(255,255,255,.40) 1.7px,transparent 1.85px)}
+.idx-thread .th-b.m .th-lines b{background-image:radial-gradient(circle,rgba(11,122,67,.55) 1.7px,transparent 1.85px)}
+.idx-thread .th-b.m .th-lines b+b{background-image:radial-gradient(circle,rgba(11,122,67,.34) 1.7px,transparent 1.85px)}
