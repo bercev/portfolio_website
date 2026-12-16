@@ -1127,10 +1127,13 @@ footer{border-top:0}
   .globe-name .cy{margin-left:1.98em}
 }
 @media (min-width:921px) and (max-width:1100px){
-  /* same E clearance in the narrow band (1024 read FRCEVIK too,
-     B tucked under the coords pill): smaller type, wider gap */
-  .globe-name{font-size:7.9vw;padding-left:11vw}
-  .globe-name .cy{margin-left:2.5em}
+  /* same E clearance in the narrow band: 7.9vw/2.5em still left
+     the E stem behind the limb at 1024 (measured stem x=638 vs
+     limb x~661 at cap height — "FRCEVIK" a third time). Type
+     steps down again and the hidden gap opens further; padding
+     carries B right, clear of the coords pill (ends x=149). */
+  .globe-name{font-size:7.4vw;padding-left:13vw}
+  .globe-name .cy{margin-left:3.1em}
 }
 @keyframes globe3-name{
   0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(10px + var(--par-y,0)*-9px))}

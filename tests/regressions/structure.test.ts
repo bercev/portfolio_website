@@ -131,10 +131,10 @@ describe("backdrop surname E clears the globe limb", () => {
     const font = num(b, /\.globe-name\{font-size:([\d.]+)vw/, "font-size");
     const pad = num(b, /padding-left:([\d.]+)vw/, "padding-left");
     const gap = num(b, /\.globe-name \.cy\{margin-left:([\d.]+)em/, "surname margin-left");
-    if (font > 7.9 || pad < 10.5 || gap < 2.4)
+    if (font > 7.4 || pad < 12.5 || gap < 3.0)
       violation(
         `backdrop name geometry font=${font}vw pad=${pad}vw gap=${gap}em buries ERCEVIK's E stem (reads FRCEVIK)`,
-        "font-size <=7.9vw, padding-left >=10.5vw, surname margin-left >=2.4em in the 921-1100px band",
+        "font-size <=7.4vw, padding-left >=12.5vw, surname margin-left >=3.0em in the 921-1100px band",
         "app/experimental/experimental.css",
       );
   });
