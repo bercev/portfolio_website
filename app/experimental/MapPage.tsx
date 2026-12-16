@@ -1408,12 +1408,19 @@ export default function MapPage() {
       if (wp.z > 0.04) {
         const fx = cx + wp.x * R, fy = cy - wp.y * R;
         const ahead = project(arcPoint(A, B, Math.min(1, te + 0.02)));
-        const face = ahead.x >= wp.x ? 1 : -1;
-        /* up = local surface normal on screen */
-        let ux = wp.x, uy = -wp.y;
-        const ul2 = Math.hypot(ux, uy);
-        if (ul2 < 0.12) { ux = 0; uy = -1; } else { ux /= ul2; uy /= ul2; }
-        const rx2 = -uy, ry2 = ux;
+        /* Figure frame rides the route: right = screen travel
+           tangent, up = its perpendicular pointing away from the
+           globe centre. The old frame took up from the surface
+           normal and right as its perpendicular, so stride, arm
+           and bubble swung across the route instead of along it —
+           at the limb he sprawled diagonally, head merged into
+           the bubble. Now he always walks the way he faces. */
+        let rx2 = ahead.x - wp.x, ry2 = -(ahead.y - wp.y);
+        const rl = Math.hypot(rx2, ry2);
+        if (rl < 1e-4) { rx2 = 1; ry2 = 0; } else { rx2 /= rl; ry2 /= rl; }
+        let ux = -ry2, uy = rx2;
+        if (ux * wp.x + uy * -wp.y < 0) { ux = -ux; uy = -uy; }
+        const face = 1;
         const H = clamp(R * 0.124, 30, 64) * (0.55 + 0.45 * wp.z);
         const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
         const P = (r: number, u: number) => [
@@ -1424,6 +1431,7 @@ export default function MapPage() {
         /* shadow */
         ctx.save();
         ctx.translate(fx + H * 0.14, fy + H * 0.05);
+        ctx.rotate(Math.atan2(ry2, rx2));
         ctx.scale(1, 0.34);
         ctx.beginPath(); ctx.arc(0, 0, H * 0.34, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(80,66,44,${0.32 * fadeW})`; ctx.fill();
@@ -1468,7 +1476,12 @@ export default function MapPage() {
         /* message bubble in hand */
         const bw = H * 0.52, bh = H * 0.36;
         ctx.save();
-        ctx.translate(hand[0] + face * bw * 0.42, hand[1] - bh * 0.72);
+        /* bubble carried ahead of the hand along the route, lifted
+           along his up — screen-x offset parked it on his head
+           whenever the route ran diagonally */
+        ctx.translate(
+          hand[0] + rx2 * bw * 0.42 + ux * bh * 0.72,
+          hand[1] + ry2 * bw * 0.42 + uy * bh * 0.72);
         ctx.globalAlpha = fadeW;
         ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.42);
         ctx.strokeStyle = "rgba(251,247,236,.92)"; ctx.lineWidth = 3; ctx.stroke();
