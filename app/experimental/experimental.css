@@ -1358,3 +1358,18 @@ footer{border-top:0}
     font-size:11px;letter-spacing:.05em}
   .map-rail i{display:none}
 }
+
+/* Zone rail fit, second band: the 921+ compaction measured fit at
+   1024 (left-aligned, wider allowance) and 1440, but between them
+   the centred rail's 430px dock reserve starves it — measured
+   scrollWidth 911 vs clientWidth 751 at 1181 and 850 at 1280, so
+   06 INDEX clipped mid-word at common laptop widths, and even
+   1180 (counts already hidden) overflowed 809 vs 750. Counts stay
+   hidden until the rail genuinely fits with them (1366), and the
+   1101-1365 band takes the same compact padding the <=1100 band
+   already uses. */
+@media (min-width:1101px) and (max-width:1365px){
+  .map-rail small{display:none}
+  .map-rail button,.map-rail a.rail-index{padding:8px 7px;gap:5px;
+    font-size:11px;letter-spacing:.05em}
+}
