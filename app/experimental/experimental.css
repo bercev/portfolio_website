@@ -213,7 +213,10 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   transition:opacity .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1)}
 .map-panel.open{opacity:1;transform:none;pointer-events:auto}
 .map-panel .panel-card[class]{background-color:rgba(255,255,252,.97) !important;box-shadow:0 24px 60px rgba(95,81,56,.28)}
-.panel-card{border-radius:22px;padding:30px 30px 24px;max-height:calc(100dvh - 112px);overflow:auto}
+/* max-height reserves the bottom chrome band (rail + zoom dock sit
+   ~68px tall at the foot): at 1024x768 the old 100dvh-112 cap put
+   the panel foot 36px over the rail, shearing "06 INDEX" under it */
+.panel-card{border-radius:22px;padding:30px 30px 24px;max-height:calc(100dvh - 178px);overflow:auto}
 /* Kicker sized for the longest line, not the average: at 12px/.1em
    6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 10.5px/.05em
    fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */
