@@ -34,6 +34,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 14 | Closing ERCEVIK dot clipped under colophon plate at the 142px font cap (surname+dot 742px vs 688px column, dot -3px at >=1366; earlier step-down only checked below the cap, 2026-12-16) | test (CSS geometry) | `structure.test.ts` — surname em-width x cap <= 688px and x 921px size <= 469px |
 
+| 15 | Panel scroll-fade ghost: cut tag chip half-visible above sticky footer (30px linear, then 46px .55@38%/.97@78% left ~.75 alpha where @GrokSet's Dataset chip cuts; third occurrence 2026-12-16) | test (CSS gradient shape) | `structure.test.ts` — interpolated ramp alpha at 60% >= .9 |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

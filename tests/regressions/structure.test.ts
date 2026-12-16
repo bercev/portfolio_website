@@ -173,3 +173,46 @@ describe("closing surname + dot clear the colophon plate", () => {
       );
   });
 });
+
+describe("panel scroll fade dissolves cut chips", () => {
+  /* Mistake #15, third occurrence 2026-12-16: the fade ramp above
+     the panel's sticky footer kept leaving a cut tag chip ghosting
+     half-visible (30px linear, then 46px .55@38%/.97@78%). A chip
+     cut ~57% into the ramp saw only ~.75 alpha, so its text floated
+     above the footer actions. Encode the ramp shape: alpha at 60%
+     of the ramp must be >= .9, interpolated from the declared
+     stops, so softening the gradient re-ghosts and fails here. */
+  const css = stripComments(read("app/experimental/experimental.css"));
+  it("fade ramp alpha at 60% is >= .9", () => {
+    const m = css.match(/\.map-panel \.pfoot::before\{([^}]*)\}/);
+    if (!m)
+      violation(
+        "panel fade ramp gradient missing",
+        "keep .map-panel .pfoot::before linear-gradient stops explicit",
+        "app/experimental/experimental.css",
+      );
+    const stops = [...m![1].matchAll(/rgba\(250,246,236,([\d.]+)\)(?:\s+([\d.]+)%)?/g)]
+      .map((s, i, arr) => ({
+        a: parseFloat(s[1]),
+        at: s[2] ? parseFloat(s[2]) : i === 0 ? 0 : 100,
+        last: i === arr.length - 1,
+      }));
+    if (stops.length < 2 || !stops[stops.length - 1].last)
+      violation("panel fade stops unparsable", "declare rgba(250,246,236,a) stops with % positions", "app/experimental/experimental.css");
+    const at60 = (() => {
+      for (let i = 1; i < stops.length; i++) {
+        if (60 <= stops[i].at) {
+          const p = stops[i - 1], q = stops[i];
+          return p.a + ((q.a - p.a) * (60 - p.at)) / Math.max(1, q.at - p.at);
+        }
+      }
+      return stops[stops.length - 1].a;
+    })();
+    if (at60 < 0.9)
+      violation(
+        `panel fade alpha at 60% of ramp is ${at60.toFixed(2)} — a tag chip cut there ghosts above the footer`,
+        "front-load the ramp: alpha >= .9 by 60% (e.g. .82@36%, .97@62%)",
+        "app/experimental/experimental.css",
+      );
+  });
+});

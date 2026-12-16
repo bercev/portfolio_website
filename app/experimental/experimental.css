@@ -262,12 +262,17 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    border stays the hard edge once content ends. */
 /* taller, steeper ramp: the 30px linear fade left a cut tag chip
    half-visible above the footer (border + fill at ~50% read as a
-   rendering ghost, not scrolling content). 46px with the alpha
-   front-loaded dissolves a chip row fully before the footer edge
-   while the top of the ramp stays clear of the last full line. */
+   rendering ghost, not scrolling content). 46px front-loaded still
+   ghosted: @GrokSet's third tag ("Dataset") sits ~57% into the
+   ramp, where .55@38% -> .97@78% interpolates to only ~.75, so
+   its text floated faintly above the Paper button (measured in
+   the 2026-12-16 11:46 preview, third occurrence — regression
+   #15). Alpha must be ~.97 by 62% so a chip cut anywhere in the
+   lower half of the ramp is fully dissolved, while the top
+   stays clear of the last full line above it. */
 .map-panel .pfoot::before{content:"";position:absolute;left:0;right:0;top:-46px;height:46px;
   pointer-events:none;opacity:0;transition:opacity .25s ease;
-  background:linear-gradient(to bottom,rgba(250,246,236,0),rgba(250,246,236,.55) 38%,rgba(250,246,236,.97) 78%)}
+  background:linear-gradient(to bottom,rgba(250,246,236,0),rgba(250,246,236,.82) 36%,rgba(250,246,236,.97) 62%)}
 /* only while more content actually sits below the fold — on a
    short entry the ramp would wash the tags row for nothing */
 .map-panel.has-more .pfoot::before{opacity:1}
