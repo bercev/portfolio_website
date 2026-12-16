@@ -1172,7 +1172,15 @@ export default function MapPage() {
       const isFocus = focusId === n.id;
       const grow = cityGrow.current[n.id] || 0;
       const cityWave = waveAmpAt(cx + cp.x * R, cy - cp.y * R);
-      const fade = clamp((cp.z - 0.015) / 0.2, 0, 1) *
+      /* limb sink: towers stand along the normal, so a city near
+         the limb throws its skyline OUTSIDE the disc silhouette —
+         at full fade/height the plate city read as a saturated
+         green fringe sticking off the planet's edge (far-side
+         drag, 2026-12-16). Fade and height now fall off over a
+         wider z band so limb skylines hug the rim and sink into
+         the limb shading; front-hemisphere cities (z > .3) are
+         unchanged. */
+      const fade = clamp((cp.z - 0.03) / 0.27, 0, 1) *
         (!focusKeep || focusKeep.has(n.id) ? 1 : 0.45 + dimF * 0.5);
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
@@ -1254,7 +1262,7 @@ export default function MapPage() {
         .sort((a, b) => a.p.z - b.p.z);
       for (const { t, p } of towers) {
         const bx = cx + p.x * R, by = cy - p.y * R;
-        const hScale = (0.38 + 0.62 * clamp(p.z * 1.7, 0, 1)) * (1 + 0.24 * grow);
+        const hScale = (0.24 + 0.76 * clamp(p.z * 1.6, 0, 1)) * (1 + 0.24 * grow);
         const top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
         const tx = cx + top.x * R, ty = cy - top.y * R;
         const depth = 0.45 + 0.55 * p.z;
