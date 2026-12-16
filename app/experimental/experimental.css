@@ -1293,6 +1293,18 @@ footer{border-top:0}
   .globe-name .cy{margin-left:1.4em}
 }
 
+/* Short-landscape name, channel fit measured: the 9.8vh sizing
+   still ran the K under the stats card (name box 215-629 vs
+   stats card from 606 at 844x390; K touching at 932x430) — the
+   channel between the side cards is ~358px there, the name was
+   414. Step the type down and pull the padding/gap in so the
+   whole name reads in the channel above the planet, with room
+   for the 14px drag parallax before either end meets a card. */
+@media (max-height:520px){
+  .globe-name{font-size:8.6vh;padding-left:4vw}
+  .globe-name .cy{margin-left:1.25em}
+}
+
 /* Index city footer at 1100px and below: the ghost column only has
    a real gutter on wide screens. Measured line-box overlap at
    921/980/1024/1060/1100 — skyline towers crossed prose in up to
