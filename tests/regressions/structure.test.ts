@@ -139,3 +139,37 @@ describe("backdrop surname E clears the globe limb", () => {
       );
   });
 });
+
+describe("closing surname + dot clear the colophon plate", () => {
+  /* Mistake #14: the closing ERCEVIK tracking fix stepped the size
+     down "so the dot clears the plate" but only checked below the
+     font cap — at 142px the surname+dot ran 742px against the
+     688px grid column and the green dot sat 3px under the plate
+     at every width >=1366 (measured 2026-12-16). Surname+dot is
+     ~4.45em of glyphs + 7x tracking + .19em dot/gap; encode the
+     measured geometry so growing type or tracking re-clips it. */
+  const css = stripComments(read("app/experimental/experimental.css"));
+  it("closing name geometry fits its column at the cap and at 921px", () => {
+    const font = css.match(
+      /\.idx-close-name\{font-size:clamp\(52px,([\d.]+)vw,([\d.]+)px\)\}/,
+    );
+    const track = css.match(
+      /\.idx-close-name \.surname\{letter-spacing:([\d.]+)em\}/,
+    );
+    if (!font || !track)
+      violation(
+        "closing name font/tracking rule missing",
+        "keep .idx-close-name font-size clamp + .surname letter-spacing explicit",
+        "app/experimental/experimental.css",
+      );
+    const emWidth = 4.45 + 7 * parseFloat(track![1]) + 0.19;
+    const atCap = emWidth * parseFloat(font![2]); // column is 688px
+    const at921 = emWidth * (parseFloat(font![1]) * 9.21); // column 429px + 52px gap
+    if (atCap > 688 || at921 > 429 + 40)
+      violation(
+        `closing surname+dot ${Math.round(atCap)}px at cap / ${Math.round(at921)}px at 921px clips the colophon plate`,
+        "keep emWidth*(cap) <= 688 and emWidth*(vw coeff x 9.21) <= 469 — lower the clamp cap/coeff or the surname tracking",
+        "app/experimental/experimental.css",
+      );
+  });
+});

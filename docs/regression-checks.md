@@ -32,6 +32,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 | 12 | /experimental work leaking into root homepage | architecture (import isolation) | `structure.test.ts` — no imports from root sections/terminal. A root hash-manifest was rejected: root legitimately changes on the muse branch, so it would false-positive constantly; isolation is the deterministic part |
 | 13 | Backdrop surname E stem buried behind globe limb, reads "FRCEVIK" (2026-12-14, again 2026-12-15 at 1024/1440, third time 2026-12-15 21:46 at 1024 — the 7.9vw floors were not enough) | test (CSS geometry floors) | `structure.test.ts` — desktop font ≤8.9vw / pad ≥9vw / gap ≥1.9em; 921–1100 font ≤7.4vw / pad ≥12.5vw / gap ≥3.0em |
 
+| 14 | Closing ERCEVIK dot clipped under colophon plate at the 142px font cap (surname+dot 742px vs 688px column, dot -3px at >=1366; earlier step-down only checked below the cap, 2026-12-16) | test (CSS geometry) | `structure.test.ts` — surname em-width x cap <= 688px and x 921px size <= 469px |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

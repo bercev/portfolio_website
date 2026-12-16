@@ -1331,10 +1331,16 @@ footer{border-top:0}
    gets its own tracked-out setting (measured: glyphs interpenetrated
    ~12px at near-zero, still touching at +.05em; closing size
    steps down so the wider surname + dot clear the plate); BERAT keeps the tight solid
-   setting above it. */
+   setting above it. Measured again 2026-12-16: at the old 142px
+   cap the surname+dot ran 742px against the 688px column, so the
+   green dot sat 3px under the colophon plate at every width
+   >=1366 — the "clear the plate" step-down had only been checked
+   below the cap. Surname+dot is ~5.20em wide at .08em tracking,
+   so 9.4vw/132px keeps it inside the column at the cap (686px)
+   and clear of the plate through the 921px grid band. */
 .idx-name span{letter-spacing:.09em}
-.idx-close-name{font-size:clamp(52px,10.4vw,142px)}
-.idx-close-name .surname{letter-spacing:.085em}
+.idx-close-name{font-size:clamp(52px,9.4vw,132px)}
+.idx-close-name .surname{letter-spacing:.08em}
 
 /* Zone rail fit: the rail scrolled at every desktop width
    (scrollWidth 1149 vs 1010 available at 1440, 812 at 1024) —
