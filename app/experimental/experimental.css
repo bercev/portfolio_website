@@ -1509,3 +1509,15 @@ pre.ascii .a3{color:rgba(16,52,34,.95)}
   .idx-skillcol .skill-skyline{max-width:none}
   .idx-skillcol li{font-size:16.5px;gap:10px;white-space:nowrap}
 }
+
+/* Closing columns end together: the colophon plate ran ~140px past
+   the signature, leaving the left column floating over dead paper
+   while the plate's five rows breathed at 13px. Rows tighten and
+   the signature anchors to the plate's base line, so name, links
+   and plate close as one spread. */
+@media (min-width:921px){
+  .idx-close{align-items:stretch}
+  .idx-close>div:first-child{display:flex;flex-direction:column}
+  .idx-close .sig{margin-top:auto;padding-top:38px}
+}
+.idx-colophon dl>div{padding:10px 2px}
