@@ -730,8 +730,13 @@ export default function MapPage() {
       if (om < 0.001) return a;
       const so = Math.sin(om);
       const ka = Math.sin((1 - t) * om) / so, kb = Math.sin(t * om) / so;
-      /* lift the arc off the surface so it reads as a route, not a seam */
-      const lift = 1 + 0.055 * Math.sin(Math.PI * t);
+      /* lift the arc off the surface so it reads as a route, not a
+         seam — scaled by arc length: at a flat 0.055 the long
+         cross-links projected as straight laser spokes into the
+         @GrokSet plate, the one shape a route over a sphere never
+         takes. Longer routes climb higher and bow visibly; short
+         zone hops stay near the surface. */
+      const lift = 1 + (0.035 + 0.085 * Math.sin(om / 2)) * Math.sin(Math.PI * t);
       return {
         x: (a.x * ka + b.x * kb) * lift,
         y: (a.y * ka + b.y * kb) * lift,
