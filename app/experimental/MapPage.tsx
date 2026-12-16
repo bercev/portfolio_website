@@ -1608,11 +1608,33 @@ export default function MapPage() {
       const p = project(NODE_VEC[n.id]);
       const sx = cx + p.x * R, sy = cy - p.y * R;
       const ux = p.x, uy = -p.y;
-      const ul = Math.hypot(ux, uy) || 1;
+      const ul = Math.hypot(ux, uy);
       /* phone: pills sit further out toward the limb and render
          smaller — at full size the north cluster walled over the
          cities and the curved name */
-      const off = (h < 520 ? 30 : w < 760 ? 56 : 40) + (n.tier === 1 ? 14 : 0);
+      let off = (h < 520 ? 30 : w < 760 ? 56 : 40) + (n.tier === 1 ? 14 : 0);
+      /* nameplate bias: a city near disc centre has no radial
+         "outward" for its pill — the @GrokSet plate pill sat dead
+         on its own skyline at home view and through descent, the
+         signature city hidden behind its label. Blend the offset
+         direction toward straight up as centrality grows, and
+         stretch the offset so the pill clears the plaza rim:
+         centre pills ride above their city like a nameplate, limb
+         pills keep the radial offset. The selected pill takes the
+         full bias on the descent zoom ramp, rising off the towers
+         as you land instead of covering them. */
+      const selRamp = selectedRef.current === n.id
+        ? clamp((rot.current.zoom - 1.02) / 0.3, 0, 1) : 0;
+      const upBias = Math.max(clamp(1 - ul / 0.5, 0, 1), selRamp * 0.9);
+      let dirx = ul > 0.001 ? ux / ul : 0;
+      let diry = ul > 0.001 ? uy / ul : -1;
+      dirx *= 1 - upBias * 0.82;
+      diry = diry * (1 - upBias * 0.82) - upBias * 0.82;
+      const dl = Math.hypot(dirx, diry) || 1;
+      dirx /= dl; diry /= dl;
+      off *= 1 + upBias * 0.95;
+      if (selRamp > 0)
+        off = Math.max(off, (R * 0.146 + 42) * selRamp + off * (1 - selRamp));
       /* depth cueing: front pills full-size, limb pills shrink on a
          power curve and fade in a narrow band — a linear ramp left
          half-readable ghost pills (GenPlay AI at every width) reading
@@ -1622,7 +1644,7 @@ export default function MapPage() {
       const op = fadeT * fadeT * (3 - 2 * fadeT) *
         (!focusKeep || focusKeep.has(n.id) ? 1 : dimF);
       const half = (el.offsetWidth * scale) / 2;
-      const lx = clamp(sx + (ux / ul) * off, half + 6, w - half - 6);
+      const lx = clamp(sx + dirx * off, half + 6, w - half - 6);
       /* phone floor clears the role/stats/links stack with the pill's
          own half-height to spare (role top sits 262px off the bottom
          at 390x844; a 268 reserve centred pills on its top edge), not
@@ -1632,7 +1654,7 @@ export default function MapPage() {
          reserve is the desktop one, not the phone stack's: at
          740 wide the phone reserve sat above the 104 floor, so
          clamp pinned every pill to one row at ly=92. */
-      const ly = clamp(sy + (uy / ul) * off, h < 520 ? 104 : 84,
+      const ly = clamp(sy + diry * off, h < 520 ? 104 : 84,
         h - (h < 520 ? 150 : w < 760 ? 292 : 150));
       placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh: (el.offsetHeight * scale) / 2, scale, op, z: p.z, plate: !!n.plate });
     }
@@ -1764,12 +1786,18 @@ export default function MapPage() {
           const [up, down] = A.ly <= B.ly ? [A, B] : [B, A];
           /* split the push, but the down pill stops at its yield
              ceiling and the up pill absorbs the rest (and vice
-             versa at the ly floor) instead of re-overlapping */
+             versa at the ly floor) instead of re-overlapping. The
+             selected pill never moves: declutter shoving it back
+             down would re-cover the city it just rose off. */
           const need = overlapY + 2;
-          const downMove = Math.min(need / 2, Math.max(0, yieldCeil(down) - down.ly));
-          const upMove = Math.min(need - downMove, Math.max(0, up.ly - 80));
+          const selId = selectedRef.current;
+          const downMove = down.id === selId ? 0
+            : Math.min(need / 2, Math.max(0, yieldCeil(down) - down.ly));
+          const upMove = up.id === selId ? 0
+            : Math.min(need - downMove, Math.max(0, up.ly - 80));
           up.ly -= upMove;
-          down.ly += Math.min(need - upMove, Math.max(0, yieldCeil(down) - down.ly));
+          if (down.id !== selId)
+            down.ly += Math.min(need - upMove, Math.max(0, yieldCeil(down) - down.ly));
         }
       }
     }
