@@ -618,7 +618,11 @@ export default function MapPage() {
       ctx.setLineDash([2, 6]);
       ctx.stroke();
       ctx.setLineDash([]);
-      const sc = (0.8 + 0.5 * Math.max(0, depth)) * (w < 760 ? 0.82 : 1);
+      /* scaled to the cities it flies over: at full size the wingspan
+         (~80px) dwarfed a skyline cluster and read as a cartoon
+         sticker on the limb, especially parked over Course Assistant
+         in the home view */
+      const sc = (0.8 + 0.5 * Math.max(0, depth)) * (w < 760 ? 0.82 : 1) * 0.74;
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate(tilt + Math.sin(t) * 0.24);
