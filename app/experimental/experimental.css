@@ -1097,7 +1097,7 @@ footer{border-top:0}
    side. Overrides the v2 arc rules above. */
 .globe-name{top:max(76px,9vh);width:auto;aspect-ratio:auto;z-index:0;
   font-family:var(--sans);font-weight:800;letter-spacing:-.015em;
-  font-size:clamp(46px,9.4vw,168px);line-height:.95;white-space:nowrap;
+  font-size:clamp(46px,8.9vw,160px);line-height:.95;white-space:nowrap;
   color:var(--ink);text-align:center;
   transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(var(--par-y,0)*-9px))}
 /* Surname sits a wider word-gap right: at the natural space the
@@ -1106,23 +1106,22 @@ footer{border-top:0}
    clear of the limb curve; the middle still occludes. */
 .globe-name .cy{color:var(--loud);margin-left:.34em}
 @media (min-width:1025px){
-  /* centring eats half the gap, so desktop needs a wide gap plus
-     a rightward shift (padding, so the parallax transform and
-     load-in keyframes stay untouched) before the E reads as an E:
-     at a 1em gap the limb still ate the E's stem below its top
-     arm and the backdrop read "BERAT FRCEVIK" at 1440. Gap and
-     padding grow together so BERAT's B stays put (clear of the
-     coords pill) while the E moves ~47px right at 1440, stem
-     clear of the limb through the top half of the cap; K keeps
-     a ~28px margin. Widening alone pushed B under the pill. */
-  .globe-name{padding-left:7.6vw}
-  .globe-name .cy{margin-left:1.35em}
+  /* The 1.35em gap still left the E stem behind the limb at 1440
+     (only the top arm showed: "FRCEVIK", again). Widening alone
+     pushes K off the right edge, so the type steps down to
+     8.9vw and the gap — mostly hidden behind the planet anyway —
+     opens to ~2em; padding grows with it so BERAT's B stays put
+     clear of the coords pill. Measured at 1440: E stem clear
+     through the cap's top two-thirds and mid arm, K margin ~34px.
+     Floors are regression-checked (mistake #13). */
+  .globe-name{padding-left:9.4vw}
+  .globe-name .cy{margin-left:1.98em}
 }
 @media (min-width:921px) and (max-width:1100px){
-  /* narrower band: name a touch smaller so BERAT's B clears the
-     coords pill parked top-left; same E clearance as desktop */
-  .globe-name{font-size:8.4vw;padding-left:5.6vw}
-  .globe-name .cy{margin-left:1.35em}
+  /* same E clearance in the narrow band (1024 read FRCEVIK too,
+     B tucked under the coords pill): smaller type, wider gap */
+  .globe-name{font-size:7.9vw;padding-left:11vw}
+  .globe-name .cy{margin-left:2.5em}
 }
 @keyframes globe3-name{
   0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(10px + var(--par-y,0)*-9px))}

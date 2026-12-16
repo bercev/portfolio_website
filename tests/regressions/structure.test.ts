@@ -90,3 +90,52 @@ describe("/experimental stays isolated from root homepage code", () => {
     }
   });
 });
+
+describe("backdrop surname E clears the globe limb", () => {
+  /* Mistake #13, repeated 2026-12-14/15: the planet occludes the
+     middle of BERAT ERCEVIK, and at desktop widths the limb ate
+     ERCEVIK's E stem so the backdrop read "FRCEVIK" (measured at
+     1024 and 1440). The fix is geometry, not taste: a step smaller
+     type, a wide surname gap (mostly hidden behind the planet),
+     and padding that keeps BERAT's B put. These floors encode the
+     measured clearance; shrinking the gap or growing the type
+     re-buries the stem. */
+  const css = stripComments(read("app/experimental/experimental.css"));
+  const band = (marker: string) => {
+    const i = css.indexOf(marker);
+    if (i < 0) violation(`missing ${marker} band`, "restore the backdrop-name band", "app/experimental/experimental.css");
+    const rest = css.slice(i + marker.length);
+    const end = rest.indexOf("@media");
+    return end < 0 ? rest : rest.slice(0, end);
+  };
+  const num = (src: string, re: RegExp, what: string) => {
+    const m = src.match(re);
+    if (!m) violation(`backdrop name: no ${what}`, "keep font-size/padding-left/margin-left explicit in the band", "app/experimental/experimental.css");
+    return parseFloat(m![1]);
+  };
+  it("desktop band keeps the E stem clear of the limb", () => {
+    const b = band("@media (min-width:1025px)");
+    const base = css.match(/\.globe-name\{[^}]*font-size:clamp\(46px,([\d.]+)vw/);
+    const font = base ? parseFloat(base[1]) : 99;
+    const pad = num(b, /\.globe-name\{padding-left:([\d.]+)vw/, "padding-left");
+    const gap = num(b, /\.globe-name \.cy\{margin-left:([\d.]+)em/, "surname margin-left");
+    if (font > 8.9 || pad < 9 || gap < 1.9)
+      violation(
+        `backdrop name geometry font=${font}vw pad=${pad}vw gap=${gap}em buries ERCEVIK's E stem (reads FRCEVIK)`,
+        "font-size <=8.9vw, padding-left >=9vw, surname margin-left >=1.9em in the min-width:1025px band",
+        "app/experimental/experimental.css",
+      );
+  });
+  it("921-1100 band keeps the E stem clear of the limb", () => {
+    const b = band("@media (min-width:921px) and (max-width:1100px)");
+    const font = num(b, /\.globe-name\{font-size:([\d.]+)vw/, "font-size");
+    const pad = num(b, /padding-left:([\d.]+)vw/, "padding-left");
+    const gap = num(b, /\.globe-name \.cy\{margin-left:([\d.]+)em/, "surname margin-left");
+    if (font > 7.9 || pad < 10.5 || gap < 2.4)
+      violation(
+        `backdrop name geometry font=${font}vw pad=${pad}vw gap=${gap}em buries ERCEVIK's E stem (reads FRCEVIK)`,
+        "font-size <=7.9vw, padding-left >=10.5vw, surname margin-left >=2.4em in the 921-1100px band",
+        "app/experimental/experimental.css",
+      );
+  });
+});
