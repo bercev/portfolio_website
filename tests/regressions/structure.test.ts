@@ -208,6 +208,18 @@ describe("panel scroll fade dissolves cut chips", () => {
       }
       return stops[stops.length - 1].a;
     })();
+    /* the ghost also came THROUGH the footer face (.97 alpha) and
+       a 46px ramp washed the visible tags row: footer opaque,
+       ramp no taller than the 28px row-centre offset */
+    const foot = css.match(/\.map-panel \.pfoot\{([^}]*)\}/);
+    const rampH = m![1].match(/height:(\d+)px/);
+    if (!foot || /background:rgba\(250,246,236,0?\.\d+\)/.test(foot[1]) ||
+        !rampH || parseInt(rampH[1]) > 32)
+      violation(
+        "panel footer face translucent or fade ramp taller than 32px — cut chips ghost through / visible tags wash pale",
+        "footer background fully opaque (#faf6ec) and ramp height <= 32px",
+        "app/experimental/experimental.css",
+      );
     if (at60 < 0.9)
       violation(
         `panel fade alpha at 60% of ramp is ${at60.toFixed(2)} — a tag chip cut there ghosts above the footer`,

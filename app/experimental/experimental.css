@@ -251,8 +251,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    Negative margins bleed the
    face over the card padding so text doesn't show beside the row;
    bg matches the panel face. */
+/* Face fully opaque: at .97 the cut tag row behind the footer
+   still showed through at 3% — "Dataset" ghosted above the Paper
+   button even with a steep ramp, because the chip's top sits 2px
+   above the footer edge and its text is BEHIND the footer face,
+   not in the ramp (measured 1440x900, regression #15). */
 .map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px -24px;
-  padding:14px 30px 24px;border-top:1px solid var(--line);background:rgba(250,246,236,.97)}
+  padding:14px 30px 24px;border-top:1px solid var(--line);background:#faf6ec}
 /* scroll cue: long entries overflow the sheet (phone especially —
    @GrokSet's third bullet sheared mid-sentence at the footer edge
    and the tags sat hidden below with nothing saying "more").
@@ -260,19 +265,17 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    into the panel face, so the shear reads as scrolling content,
    not a finished card. Pointer-transparent; the footer's own
    border stays the hard edge once content ends. */
-/* taller, steeper ramp: the 30px linear fade left a cut tag chip
-   half-visible above the footer (border + fill at ~50% read as a
-   rendering ghost, not scrolling content). 46px front-loaded still
-   ghosted: @GrokSet's third tag ("Dataset") sits ~57% into the
-   ramp, where .55@38% -> .97@78% interpolates to only ~.75, so
-   its text floated faintly above the Paper button (measured in
-   the 2026-12-16 11:46 preview, third occurrence — regression
-   #15). Alpha must be ~.97 by 62% so a chip cut anywhere in the
-   lower half of the ramp is fully dissolved, while the top
-   stays clear of the last full line above it. */
-.map-panel .pfoot::before{content:"";position:absolute;left:0;right:0;top:-46px;height:46px;
+/* Short, steep ramp, sized to the measured row geometry: the
+   visible tags row centre sits 28px above the footer edge and
+   its bottom 11px above, so a 28px ramp starts exactly at that
+   row's centre (text clear, bottom edge dissolving = the scroll
+   cue) and reaches .97 well before the footer. The earlier 46px
+   ramp washed the whole visible tags row pale, and no ramp
+   height fixes a chip behind the footer face — that was the
+   .97-alpha footer above (regression #15, third occurrence). */
+.map-panel .pfoot::before{content:"";position:absolute;left:0;right:0;top:-28px;height:28px;
   pointer-events:none;opacity:0;transition:opacity .25s ease;
-  background:linear-gradient(to bottom,rgba(250,246,236,0),rgba(250,246,236,.82) 36%,rgba(250,246,236,.97) 62%)}
+  background:linear-gradient(to bottom,rgba(250,246,236,0),rgba(250,246,236,.8) 45%,rgba(250,246,236,.97) 70%)}
 /* only while more content actually sits below the fold — on a
    short entry the ramp would wash the tags row for nothing */
 .map-panel.has-more .pfoot::before{opacity:1}
