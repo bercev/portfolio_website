@@ -218,7 +218,11 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
    instead of a bare table of counts. */
 function ColophonGlobe() {
   const cx = 160, cy = 94, R = 70;
-  const phi0 = (12 * Math.PI) / 180, lam0 = (-10 * Math.PI) / 180;
+  /* Same resting face as the hero's HOME view (42°W, ~15°N tilt):
+     at the old 10°W centre the land dots piled into the disc's
+     right half and the featured city sat off-centre, so the plate
+     read as a different planet from the one up top. */
+  const phi0 = (15 * Math.PI) / 180, lam0 = (-42 * Math.PI) / 180;
   const proj = (lat: number, lon: number) => {
     const phi = (lat * Math.PI) / 180, dl = (lon * Math.PI) / 180 - lam0;
     return {
