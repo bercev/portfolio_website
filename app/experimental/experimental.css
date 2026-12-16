@@ -1449,3 +1449,25 @@ footer{border-top:0}
   .idx-ghost .idx-skyline{width:304px;height:71px}
   .idx-thread{width:304px}
 }
+
+/* Bottom chrome at phone/tablet/landscape widths: the 44px zoom
+   dock reserved ~176px of a 360px row, leaving the zone rail
+   170px — Overview plus "01 RESEA" sheared mid-word under the
+   dock, and at 768/844-landscape the rail still clipped its
+   third/fourth zone. Compact the dock (38px targets, tighter
+   FIT) and the rail's own padding, and give the reclaimed
+   width to the rail so two full zones read at 390 and the
+   fade starts past a whole word at 360. */
+@media (max-width:920px){
+  .zoomctl{gap:4px}
+  .zoomctl button{width:38px;height:38px;border-radius:11px;font-size:17px}
+  .zoomctl button.wide{width:auto;padding:0 11px;font-size:11px}
+  .map-rail{right:162px}
+}
+@media (max-width:760px){
+  .map-rail{right:148px}
+  .map-rail button,.map-rail a.rail-index{padding:8px 9px;gap:6px;font-size:11.5px}
+}
+@media (max-height:520px){
+  .map-rail{max-width:calc(100vw - 196px)}
+}
