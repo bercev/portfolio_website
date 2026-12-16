@@ -129,17 +129,17 @@ const CITIES: Record<string, Tower[]> = (() => {
     };
     let seed = 1234567 + ni * 987654;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-    const count = n.tier === 1 ? 17 : 13;
+    const count = n.tier === 1 ? 23 : 17;
     const towers: Tower[] = [];
     for (let i = 0; i < count; i++) {
       /* street-grid layout: towers snap to two avenues crossing at
          the plaza centre, jittered — a planned little city, not a
          random scatter of bars */
       const avenue = i % 2 === 0;
-      const along = i === 0 ? 0 : (0.035 + rnd() * 0.085) * (rnd() > 0.5 ? 1 : -1);
-      const across = i === 0 ? 0 : (rnd() - 0.5) * 0.055;
+      const along = i === 0 ? 0 : (0.028 + rnd() * 0.068) * (rnd() > 0.5 ? 1 : -1);
+      const across = i === 0 ? 0 : (rnd() - 0.5) * 0.044;
       const ang = Math.atan2(avenue ? across : along, avenue ? along : across);
-      const dist = Math.hypot(along, across) * 1.4 * (n.tier === 1 ? 1.18 : 1);
+      const dist = Math.hypot(along, across) * 1.22 * (n.tier === 1 ? 1.14 : 1);
       const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
@@ -149,11 +149,14 @@ const CITIES: Record<string, Tower[]> = (() => {
       const vl = Math.hypot(v.x, v.y, v.z) || 1;
       /* skyline profile: signature tower at centre, a secondary
          peak, then a falloff to low-rise edges */
-      const profile = i === 0 ? 1.5 : i === 3 ? 1.18 : Math.max(0.42, 1.05 - dist * 4.6);
+      const profile = i === 0 ? 1.5 : i === 3 ? 1.18 : Math.max(0.4, 1.05 - dist * 5.8);
+      /* taller, narrower towers in a tighter footprint: at descent
+         zoom the old wide blocks separated into scattered rubble
+         instead of a skyline — width was ~half the height. */
       towers.push({
         base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
-        h: (0.062 + rnd() * 0.07) * profile * (n.tier === 1 ? 1.28 : 1),
-        w: 0.04 + rnd() * 0.027,
+        h: (0.078 + rnd() * 0.082) * profile * (n.tier === 1 ? 1.28 : 1),
+        w: 0.027 + rnd() * 0.018,
         shade: rnd(),
         windows: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
         seed: rnd() * 100,
