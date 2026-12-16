@@ -1039,8 +1039,12 @@ footer{border-top:0}
   .hero-stats div{padding:8px 10px 6px}
   .hero-stats b{font-size:21px}
   .hero-stats small{font-size:8.5px;margin-top:3px;white-space:nowrap;letter-spacing:0}
-  .hero-links{left:50%;right:auto;bottom:72px;
+  .hero-links{left:50%;right:auto;bottom:66px;gap:8px;
     transform:translate(calc(-50% + var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
+  /* the xl Resume (64px) is desktop hierarchy; at 390px tall it
+     rode up into the southern pills — same row, landscape scale */
+  .hero-links a{height:42px;padding:0 20px;font-size:14.5px}
+  .hero-links a:first-child{padding:0 27px}
 }
 @media (max-height:400px) and (min-width:700px){
   /* very short landscape: thesis yields so role/legend clear the links */
