@@ -1227,11 +1227,16 @@ export default function MapPage() {
         const litCol = n.plate
           ? `rgba(${156 + Math.round(t.shade * 32)},${220 + Math.round(t.shade * 18)},${184 + Math.round(t.shade * 20)},${alpha})`
           : `rgba(${186 + Math.round(t.shade * 26)},${166 + Math.round(t.shade * 22)},${126 + Math.round(t.shade * 18)},${alpha})`;
+        /* plate shade/side sit in the sandstone luminance band
+           (shade ~116-140, side ~74) shifted green — the earlier
+           16/124 and 7/78 were far darker than every stone face,
+           so at descent the plate towers collapsed into saturated
+           slabs with invisible windows while stone cities modelled */
         const shadeCol = n.plate
-          ? `rgba(16,${124 + Math.round(t.shade * 26)},72,${alpha})`
+          ? `rgba(${58 + Math.round(t.shade * 22)},${150 + Math.round(t.shade * 24)},${96 + Math.round(t.shade * 16)},${alpha})`
           : `rgba(${116 + Math.round(t.shade * 24)},${100 + Math.round(t.shade * 20)},${72 + Math.round(t.shade * 14)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(7,78,42,${alpha})` : `rgba(74,64,48,${alpha * 0.95})`;
+          ? `rgba(30,${100 + Math.round(t.shade * 14)},60,${alpha})` : `rgba(74,64,48,${alpha * 0.95})`;
         const roofCol = n.plate
           ? `rgba(234,249,239,${alpha})` : `rgba(224,210,180,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
@@ -1283,7 +1288,9 @@ export default function MapPage() {
               ctx.lineTo(rx - qx * 0.3, ry - qy * 0.3 - wpx * 0.34);
               ctx.lineTo(rx + qx * 0.42, ry + qy * 0.42 - wpx * 0.34);
               ctx.lineTo(rx + qx * 0.42, ry + qy * 0.42);
-              ctx.closePath(); ctx.fillStyle = sideCol; ctx.fill();
+              /* plant box in the shade tone, not the near-black
+                 side — dark boxes capped every plate roof */
+              ctx.closePath(); ctx.fillStyle = shadeCol; ctx.fill();
             }
             /* dome crown */
             if (t.kind === 3) {
@@ -1335,9 +1342,10 @@ export default function MapPage() {
               const aux = ((tx - bx) / al) * wh * 0.5, auy = ((ty - by) / al) * wh * 0.5;
               const pux = (px / (wpx * 0.5 || 1)) * ww * 0.5, puy = (py / (wpx * 0.5 || 1)) * ww * 0.5;
               /* plate windows: deep-green glass on the pale mint
-                 face (cream washed out on it), a few cream-lit */
+                 lit face, cream-lit on the green shade half —
+                 deep glass there was invisible at descent */
               ctx.fillStyle = n.plate
-                ? hsh > 0.8
+                ? off > 0 || hsh > 0.85
                   ? `rgba(255,246,214,${0.92 * alpha * flick})`
                   : `rgba(9,88,48,${0.88 * alpha * flick})`
                 : hsh > 0.78
