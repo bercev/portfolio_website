@@ -1395,3 +1395,16 @@ footer{border-top:0}
 .idx-thread .th-b.h .th-lines b+b{background:radial-gradient(circle,rgba(255,255,255,.40) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
 .idx-thread .th-b.m .th-lines b{background:radial-gradient(circle,rgba(11,122,67,.55) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
 .idx-thread .th-b.m .th-lines b+b{background:radial-gradient(circle,rgba(11,122,67,.34) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+
+/* Coords chip, second clearance pass: the <=1280 slimming left the
+   full-size chip at 1366-1600, where BERAT's B actually starts
+   further left (146-154px, the name container centres) — measured
+   2026-12-16 the 153px chip still rode over the B's top-left
+   corner at 1366/1440. Slim at every desktop width, and on tall
+   viewports move the readout to the left margin at globe-centre
+   height, beside the dial numerals it belongs with; short
+   viewports keep it top-left (role card owns the margin there). */
+.map-coords{font-size:10.5px;letter-spacing:.08em;padding:7px 10px}
+@media (min-width:921px) and (min-height:701px){
+  .map-coords{top:50%;transform:translateY(-50%)}
+}
