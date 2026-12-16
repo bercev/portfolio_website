@@ -1569,3 +1569,19 @@ pre.ascii .a3{color:rgba(16,52,34,.95)}
   .mapsec.menu-open .hero-links,.mapsec.menu-open .map-rail,
   .mapsec.menu-open .map-dock{transition:none}
 }
+
+/* Phone rail fade vs the second zone: at 360 the rail is 200px
+   and OVERVIEW+RESEARCH end at 209 — inside the 42px edge fade,
+   so RESEARCH's last letters dissolved under the zoom dock even
+   though the word fit. Tighten the buttons a step and shorten
+   the fade so both zones read whole and WORK peeks into the
+   fade as the scroll hint instead. */
+@media (max-width:760px){
+  .map-rail button,.map-rail a.rail-index{padding:8px 7px;letter-spacing:.04em}
+  .map-rail.fade-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);
+    mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+  .map-rail.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px);
+    mask-image:linear-gradient(90deg,transparent,#000 18px)}
+  .map-rail.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+}
