@@ -1300,6 +1300,17 @@ export default function MapPage() {
           ctx.moveTo(ax - qx, ay - qy); ctx.lineTo(cxp - qx, cyp - qy);
           ctx.strokeStyle = `rgba(255,252,238,${0.55 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
+          /* ink delineation: at descent the plate city's towers
+             overlap into one saturated mass — neighbouring faces
+             share a palette, so without an edge the street grid
+             dissolves. A hairline front outline separates each
+             tower the way the stone cities' tone steps do. */
+          ctx.beginPath();
+          ctx.moveTo(ax - qx, ay - qy); ctx.lineTo(cxp - qx, cyp - qy);
+          ctx.lineTo(cxp + qx, cyp + qy); ctx.lineTo(ax + qx, ay + qy);
+          ctx.closePath();
+          ctx.strokeStyle = `rgba(${INK},${0.2 * alpha})`;
+          ctx.lineWidth = 1; ctx.stroke();
           if (si === segs.length - 1) {
             /* roof slab with parapet */
             ctx.beginPath();
@@ -1308,6 +1319,8 @@ export default function MapPage() {
             ctx.lineTo(cxp + qx * 1.7, cyp + qy * 1.7 - dep);
             ctx.lineTo(cxp - qx * 0.3, cyp - qy * 0.3 - dep);
             ctx.closePath(); ctx.fillStyle = roofCol; ctx.fill();
+            ctx.strokeStyle = `rgba(${INK},${0.22 * alpha})`;
+            ctx.lineWidth = 1; ctx.stroke();
             /* rooftop plant box */
             if (t.kind !== 3 && wpx > 7) {
               const rx = cxp + qx * 0.25, ry = cyp + qy * 0.25 - dep * 0.4;
@@ -1374,8 +1387,8 @@ export default function MapPage() {
                  deep glass there was invisible at descent */
               ctx.fillStyle = n.plate
                 ? off > 0 || hsh > 0.85
-                  ? `rgba(255,246,214,${0.92 * alpha * flick})`
-                  : `rgba(9,88,48,${0.88 * alpha * flick})`
+                  ? `rgba(255,246,214,${0.72 * alpha * flick})`
+                  : `rgba(9,88,48,${0.78 * alpha * flick})`
                 : hsh > 0.78
                   ? `rgba(255,238,196,${0.95 * alpha * flick})`
                   : `rgba(30,${176 + Math.round(hsh * 44)},98,${0.95 * alpha * flick * (1 + cityWave)})`;
