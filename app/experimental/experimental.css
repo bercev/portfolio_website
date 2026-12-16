@@ -1529,3 +1529,14 @@ pre.ascii .a3{color:rgba(16,52,34,.95)}
   .idx-close .sig{margin-top:auto;padding-top:38px}
 }
 .idx-colophon dl>div{padding:10px 2px}
+
+/* Short-landscape name vs nav: the backdrop name sat at top:64px
+   while the nav bar's bottom edge is 70px, so the glass nav sheared
+   the cap tops off BERAT/ERCEVIK at every landscape phone size
+   (measured 844x390, 932x430, 740x360, 667x375 — name top 64,
+   nav bottom 70). Drop the name clear of the bar; the channel
+   between the side cards still holds it, planet occluding the
+   middle as before. */
+@media (max-height:520px){
+  .globe-name{top:76px}
+}
