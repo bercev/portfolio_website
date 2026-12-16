@@ -1483,8 +1483,8 @@ footer{border-top:0}
    paper with nothing joining label to value — the colophon plate
    already joins its rows with dotted leaders, the cover rows that
    inspired them never got them. Same dotted rule, baseline-hung. */
-.idx-contents b,.idx-linkrows b{display:flex;align-items:baseline;gap:12px;min-width:0}
-.idx-contents b::after,.idx-linkrows b::after{content:"";flex:1;min-width:24px;
+.idx-contents a b,.idx-linkrows a b{display:flex;align-items:baseline;gap:12px;min-width:0}
+.idx-contents a b::after,.idx-linkrows a b::after{content:"";flex:1;min-width:24px;
   border-bottom:1px dotted rgba(26,23,18,.38);transform:translateY(-3px)}
 .idx-contents a:hover b::after,.idx-linkrows a:hover b::after{border-bottom-color:rgba(11,122,67,.55)}
 
