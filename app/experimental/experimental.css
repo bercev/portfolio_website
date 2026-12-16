@@ -1487,3 +1487,13 @@ footer{border-top:0}
 .idx-contents b::after,.idx-linkrows b::after{content:"";flex:1;min-width:24px;
   border-bottom:1px dotted rgba(26,23,18,.38);transform:translateY(-3px)}
 .idx-contents a:hover b::after,.idx-linkrows a:hover b::after{border-bottom-color:rgba(11,122,67,.55)}
+
+/* ASCII portrait tonal separation: the background glyph band sat
+   at .24 ink, close enough to the mid bands that the plate read
+   as one dotted field with a blob in it instead of a profile on
+   paper. Background falls back, face bands carry more weight so
+   hair/face/shoulder model against the dot field. */
+pre.ascii .a0{color:rgba(26,23,18,.13)}
+pre.ascii .a1{color:rgba(26,23,18,.42)}
+pre.ascii .a2{color:rgba(26,23,18,.82)}
+pre.ascii .a3{color:rgba(16,52,34,.95)}
