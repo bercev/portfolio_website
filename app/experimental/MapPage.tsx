@@ -1611,6 +1611,21 @@ export default function MapPage() {
         q.op *= clamp((panelL - 6 - (q.lx + q.half)) / 40, 0, 1);
       }
     }
+    /* nav keep-out: descent scales the globe up and northern pills
+       crush against the ly floor, ghosting half-readable beside the
+       nav bar and across the backdrop name (AI Discord Chatbot /
+       UC Santa Cruz in the @GrokSet descent). Fade pills out as
+       they enter the nav/name band; hero states keep northern
+       pills below y~180 at every width, so only descent/zoom is
+       affected. Short landscape is exempt — its channel pills live
+       under the nav by design and are already rank-limited. The
+       focused pill is exempt: it is the one being read. */
+    if (h >= 520) {
+      for (const q of placed) {
+        if (q.id === focusId) continue;
+        q.op *= clamp((q.ly - 100) / 56, 0, 1);
+      }
+    }
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < vis.length; i++) {
@@ -1667,6 +1682,10 @@ export default function MapPage() {
          as clutter under the pills — fade it out there */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
         q.op *= 0.18;
+      /* declutter may have pushed a pill up into the nav band after
+         its fade was computed — cap it there too */
+      if (h >= 520 && q.id !== focusId)
+        q.op = Math.min(q.op, clamp((q.ly - 100) / 56, 0, 1));
       q.el.style.transform =
         `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
       q.el.style.opacity = String(q.op);
