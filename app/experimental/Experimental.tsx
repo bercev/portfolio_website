@@ -227,12 +227,38 @@ function ColophonGlobe() {
       z: Math.sin(phi0) * Math.sin(phi) + Math.cos(phi0) * Math.cos(phi) * Math.cos(dl),
     };
   };
-  const dots: { x: number; y: number; z: number }[] = [];
-  for (let lat = -66; lat <= 78; lat += 11)
-    for (let lon = -180 + ((lat / 11) % 2 ? 6 : 0); lon < 180; lon += 12) {
+  /* Same pseudo-continent field as the hero sphere (MapPage landAt),
+     sampled on this plate's lat/lon grid: ocean dots stay pinpricks,
+     landmass dots swell ink-dark, so the closing globe is the same
+     planet — not a uniform disco-ball grid. Vector for the field is
+     the unrotated sphere point, matching the hero's continents. */
+  const landAt = (lat: number, lon: number) => {
+    const phi = (lat * Math.PI) / 180, lam = (lon * Math.PI) / 180;
+    const x = Math.cos(phi) * Math.sin(lam), y = Math.sin(phi),
+      z = Math.cos(phi) * Math.cos(lam);
+    const v = (Math.sin(x * 3.1 + y * 1.7) * 0.42 +
+      Math.sin(z * 4.3 - x * 2.2 + 1.3) * 0.34 +
+      Math.sin((x + z) * 6.1 + y * 5.2) * 0.24 +
+      Math.sin(x * 11.7 - z * 8.9 + y * 6.3) * 0.09 +
+      Math.sin(z * 19.1 + x * 13.7 - y * 9.4 + 2.1) * 0.045 + 0.3) / 0.9;
+    return Math.min(1, Math.max(0, v));
+  };
+  const dots: { x: number; y: number; z: number; land: number }[] = [];
+  for (let lat = -72; lat <= 80; lat += 7.5)
+    for (let lon = -180 + ((Math.round(lat / 7.5) % 2) ? 4 : 0); lon < 180; lon += 8) {
       const p = proj(lat, lon);
-      if (p.z > -0.12) dots.push(p);
+      if (p.z > -0.08) dots.push({ ...p, land: landAt(lat, lon) });
     }
+  /* Parallels as projected curves, not straight chords — the chords
+     sliced the disc like a layer cake against the curved meridians. */
+  const parallel = (lat: number) => {
+    const pts: string[] = [];
+    for (let lon = -180; lon <= 180; lon += 6) {
+      const p = proj(lat, lon);
+      if (p.z > -0.02) pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+    }
+    return pts.join(" ");
+  };
   return (
     <figure className="col-globe-fig">
       <svg className="col-globe" viewBox="0 0 320 192" aria-hidden="true">
@@ -245,14 +271,18 @@ function ColophonGlobe() {
           {[-52, -26, 0, 26, 52].map((a) => (
             <ellipse key={a} className="cg-grat" cx={cx} cy={cy} rx={Math.abs(Math.sin((a * Math.PI) / 180)) * R + 0.1} ry={R} />
           ))}
-          {[-44, -22, 0, 22, 44, 66].map((lat) => {
-            const p = proj(lat, -10);
-            return <line key={lat} className="cg-grat" x1={cx - R} y1={p.y} x2={cx + R} y2={p.y} />;
-          })}
-          {dots.map((d, i) => (
-            <circle key={i} className="cg-dot" cx={d.x} cy={d.y}
-              r={0.9 + Math.max(0, d.z) * 1.5} opacity={0.14 + Math.max(0, d.z) * 0.62} />
+          {[-44, -22, 0, 22, 44, 66].map((lat) => (
+            <polyline key={lat} className="cg-grat" points={parallel(lat)} />
           ))}
+          {dots.map((d, i) => {
+            const depth = Math.max(0, d.z);
+            const landK = Math.min(1, Math.max(0, (d.land - 0.42) / 0.34));
+            return (
+              <circle key={i} className="cg-dot" cx={d.x} cy={d.y}
+                r={(0.55 + landK * 1.35) * (0.55 + depth * 0.6)}
+                opacity={(0.1 + landK * 0.68) * (0.35 + depth * 0.75)} />
+            );
+          })}
         </g>
         <circle className="cg-limb" cx={cx} cy={cy} r={R} />
         {NODES.map((n) => {
