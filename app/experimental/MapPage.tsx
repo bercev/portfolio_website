@@ -2310,7 +2310,7 @@ export default function MapPage() {
   return (
     <section
       ref={secRef}
-      className={`mapsec globesec${mounted ? " mounted" : ""}${selected ? " panel-open" : ""}`}
+      className={`mapsec globesec${mounted ? " mounted" : ""}${selected ? " panel-open" : ""}${menuOpen ? " menu-open" : ""}`}
       id="map"
       aria-label="Globe of Berat Ercevik's papers, roles, and projects — drag to rotate"
       onFocus={() => { focusWithin.current = true; }}
