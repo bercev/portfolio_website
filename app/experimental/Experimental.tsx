@@ -276,11 +276,11 @@ function ColophonGlobe() {
           ))}
           {dots.map((d, i) => {
             const depth = Math.max(0, d.z);
-            const landK = Math.min(1, Math.max(0, (d.land - 0.42) / 0.34));
+            const landK = Math.min(1, Math.max(0, (d.land - 0.28) / 0.36));
             return (
               <circle key={i} className="cg-dot" cx={d.x} cy={d.y}
-                r={(0.55 + landK * 1.35) * (0.55 + depth * 0.6)}
-                opacity={(0.1 + landK * 0.68) * (0.35 + depth * 0.75)} />
+                r={(0.7 + landK * 1.25) * (0.55 + depth * 0.6)}
+                opacity={(0.16 + landK * 0.62) * (0.35 + depth * 0.75)} />
             );
           })}
         </g>
