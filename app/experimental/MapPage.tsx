@@ -1598,8 +1598,12 @@ export default function MapPage() {
       if (w < 761 || w > 1180 || h <= 520) return;
       const roleR = 18 + Math.min(w <= 920 && h >= 700 ? 252 : 270, w * 0.34) + 36;
       const statsL = w - 18 - Math.min(292, w * 0.38) - 36;
+      /* role card top sits h-354 in the 921-1180 band (measured
+         1024/1100/980), so a 324 reserve parked the Course
+         Assistant pill centre 30px INSIDE the card, clipped
+         mid-index; 388 clears the top by pill half-height + gap */
       if (q.lx - q.half < roleR)
-        q.ly = Math.min(q.ly, h - (w <= 920 && h >= 700 ? 376 : 324));
+        q.ly = Math.min(q.ly, h - (w <= 920 && h >= 700 ? 376 : 388));
       if (q.lx + q.half > statsL)
         q.ly = Math.min(q.ly, h - 348);
     };
