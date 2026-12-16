@@ -791,6 +791,15 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   display:flex;gap:10px;flex-wrap:nowrap;pointer-events:auto;margin:0}
 .hero-links a{font-size:15px;padding:11px 24px;white-space:nowrap}
 .map-coords{left:22px;bottom:auto;top:86px}
+/* coords chip vs backdrop name: the chip is a fixed 153px wide, but
+   BERAT's B starts at ~161px at 1024-1180 (name padding-left is
+   vw-based), so the chip rode over the B stem — and still touched
+   it at 1280. Slim the chip in that band so it ends clear of the
+   glyph even at full name parallax (-14px), keeping the readout
+   instead of hiding it like phone/landscape do. */
+@media (max-width:1280px){
+  .map-coords{font-size:10.5px;letter-spacing:.08em;padding:7px 10px}
+}
 @media (max-width:1100px){
   .hero-roleblock{width:min(270px,30vw)}
   .hero-stats{width:min(264px,30vw)}
