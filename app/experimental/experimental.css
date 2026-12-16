@@ -1497,3 +1497,15 @@ pre.ascii .a0{color:rgba(26,23,18,.13)}
 pre.ascii .a1{color:rgba(26,23,18,.42)}
 pre.ascii .a2{color:rgba(26,23,18,.82)}
 pre.ascii .a3{color:rgba(16,52,34,.95)}
+
+/* Toolbox districts fill their columns: the seeded skylines capped
+   at 248px inside ~300px columns, ending short of the header count
+   and the ruled rows under them, and the one two-line skill
+   ("LLM evaluation & benchmarking") pushed the AI column's dotted
+   rules out of register with Languages/Tools. Skyline runs the
+   full column width; rows set a touch smaller on one line so the
+   three districts rule across as one table. */
+@media (min-width:1101px){
+  .idx-skillcol .skill-skyline{max-width:none}
+  .idx-skillcol li{font-size:16.5px;gap:10px;white-space:nowrap}
+}
