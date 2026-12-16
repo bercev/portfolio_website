@@ -260,9 +260,14 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    into the panel face, so the shear reads as scrolling content,
    not a finished card. Pointer-transparent; the footer's own
    border stays the hard edge once content ends. */
-.map-panel .pfoot::before{content:"";position:absolute;left:0;right:0;top:-30px;height:30px;
+/* taller, steeper ramp: the 30px linear fade left a cut tag chip
+   half-visible above the footer (border + fill at ~50% read as a
+   rendering ghost, not scrolling content). 46px with the alpha
+   front-loaded dissolves a chip row fully before the footer edge
+   while the top of the ramp stays clear of the last full line. */
+.map-panel .pfoot::before{content:"";position:absolute;left:0;right:0;top:-46px;height:46px;
   pointer-events:none;opacity:0;transition:opacity .25s ease;
-  background:linear-gradient(to bottom,rgba(250,246,236,0),rgba(250,246,236,.97))}
+  background:linear-gradient(to bottom,rgba(250,246,236,0),rgba(250,246,236,.55) 38%,rgba(250,246,236,.97) 78%)}
 /* only while more content actually sits below the fold — on a
    short entry the ramp would wash the tags row for nothing */
 .map-panel.has-more .pfoot::before{opacity:1}
