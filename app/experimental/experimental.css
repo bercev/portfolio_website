@@ -250,6 +250,19 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    bg matches the panel face. */
 .map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px -24px;
   padding:14px 30px 24px;border-top:1px solid var(--line);background:rgba(250,246,236,.97)}
+/* scroll cue: long entries overflow the sheet (phone especially —
+   @GrokSet's third bullet sheared mid-sentence at the footer edge
+   and the tags sat hidden below with nothing saying "more").
+   A fade ramp above the sticky footer dissolves the cut line
+   into the panel face, so the shear reads as scrolling content,
+   not a finished card. Pointer-transparent; the footer's own
+   border stays the hard edge once content ends. */
+.map-panel .pfoot::before{content:"";position:absolute;left:0;right:0;top:-30px;height:30px;
+  pointer-events:none;opacity:0;transition:opacity .25s ease;
+  background:linear-gradient(to bottom,rgba(250,246,236,0),rgba(250,246,236,.97))}
+/* only while more content actually sits below the fold — on a
+   short entry the ramp would wash the tags row for nothing */
+.map-panel.has-more .pfoot::before{opacity:1}
 .map-panel .pmeta{display:flex;align-items:center;justify-content:space-between;gap:14px;
   font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
   text-transform:uppercase;color:var(--muted);white-space:nowrap}
