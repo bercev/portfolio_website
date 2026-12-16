@@ -2203,9 +2203,11 @@ export default function MapPage() {
                 <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
               </GlassButton>
             </div>
+            {/* pale glass like the Resume beside it — the solid ink
+                disc was the one heavy black object in the chrome */}
             <GlassButton
-              size="sm" material="tinted"
-              className="menu-btn bg-[#1a1712] text-[#f6f2e7]"
+              size="sm" tint={0.97}
+              className="menu-btn text-[#1a1712]"
               aria-expanded={menuOpen}
               aria-controls="map-menu"
               aria-label="Toggle navigation menu"
