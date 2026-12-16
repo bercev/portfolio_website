@@ -1540,3 +1540,20 @@ pre.ascii .a3{color:rgba(16,52,34,.95)}
 @media (max-height:520px){
   .globe-name{top:76px}
 }
+
+/* Phone menu open: the contents sheet carries its own Resume/
+   GitHub/LinkedIn/Email row and legend, but the hero's stats,
+   links row, zone rail and zoom dock stayed at full strength
+   under it — the same controls twice, both tappable. Recede
+   them the way panel-open recedes the corners; they return on
+   close. */
+.mapsec.menu-open .hero-corner,.mapsec.menu-open .hero-links,
+.mapsec.menu-open .map-rail,.mapsec.menu-open .map-dock{
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .35s ease,visibility 0s .35s}
+.map-rail,.map-dock{transition:opacity .35s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){
+  .map-rail,.map-dock,.mapsec.menu-open .hero-corner,
+  .mapsec.menu-open .hero-links,.mapsec.menu-open .map-rail,
+  .mapsec.menu-open .map-dock{transition:none}
+}
