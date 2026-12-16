@@ -789,12 +789,21 @@ export default function MapPage() {
          coastline dots ink up so landmass edges read as shores */
       const oceanF = clamp((0.55 - d.land) / 0.35, 0, 1);
       a *= 1 + oceanF * (d.swell - 0.22) * 1.7;
-      a += d.coast * 0.2 * p.z + d.contour * 0.3 * p.z;
+      /* engraved-map interior: deep land away from a coast/contour
+         line falls back toward paper, so the continent facing the
+         viewer is drawn by its shoreline and height lines instead
+         of filling in as a dense black dot blob at centre-globe.
+         The ink lives on the lines; the interior just tints. */
+      const interior = clamp((d.land - 0.6) / 0.35, 0, 1)
+        * (1 - Math.max(d.coast, d.contour));
+      a *= 1 - interior * 0.52;
+      a += d.coast * 0.26 * p.z + d.contour * 0.34 * p.z;
       const hole = d.land > 0.7 && d.jitter < 0.18 && d.contour < 0.4 ? 0.45 : 1;
       a *= hole;
       const rad = (0.5 + 1.12 * d.land * (0.8 + 0.48 * d.jitter) + 0.2 * d.jitter)
         * (0.55 + 0.85 * p.z)
-        * (1 + oceanF * d.swell * 0.95 + d.coast * 0.32 + d.contour * 0.22)
+        * (1 + oceanF * d.swell * 0.95 + d.coast * 0.38 + d.contour * 0.3)
+        * (1 - interior * 0.3)
         * hole;
       a *= 0.3 + 0.7 * limb;
       let spike = waveAmpAt(sx0, sy0) * 0.95;
