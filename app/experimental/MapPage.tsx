@@ -1510,7 +1510,7 @@ export default function MapPage() {
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
        top cluster used to stack UCSC/Toolbox/Orchestrade). */
-    interface Placed { el: HTMLButtonElement; id: string; lx: number; ly: number; sx: number; sy: number; half: number; scale: number; op: number; z: number; plate: boolean }
+    interface Placed { el: HTMLButtonElement; id: string; lx: number; ly: number; sx: number; sy: number; half: number; hh: number; scale: number; op: number; z: number; plate: boolean }
     const placed: Placed[] = [];
     for (const n of NODES) {
       const el = labelRefs.current.get(n.id);
@@ -1544,7 +1544,7 @@ export default function MapPage() {
          clamp pinned every pill to one row at ly=92. */
       const ly = clamp(sy + (uy / ul) * off, h < 520 ? 104 : 84,
         h - (h < 520 ? 150 : w < 760 ? 292 : 150));
-      placed.push({ el, id: n.id, lx, ly, sx, sy, half, scale, op, z: p.z, plate: !!n.plate });
+      placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh: (el.offsetHeight * scale) / 2, scale, op, z: p.z, plate: !!n.plate });
     }
     /* short landscape: the north cluster projects into the ~280px
        channel between the side cards — seven pills crushed into one
@@ -1582,11 +1582,27 @@ export default function MapPage() {
        ~6px apart, reading as a second row of buttons. Pills whose
        span crosses the links row yield above it with a clear gap;
        the leader line keeps the city association. */
-    const yieldLinks = (q: Placed) => {
+    /* the lowest centre a pill may take before it slides under the
+       links row / corner cards — declutter reads the same ceiling,
+       so a push-apart can never shove a pill back under a card
+       (Toolbox was re-yielded up into @GrokSet after declutter had
+       separated them, tucking its top under the plate pill) */
+    const yieldCeil = (q: Placed) => {
+      let ceil = Infinity;
       if (w >= 761 && h > 520 &&
           q.lx + q.half > cx - 248 && q.lx - q.half < cx + 248)
-        q.ly = Math.min(q.ly, h - 178);
+        ceil = Math.min(ceil, h - 178);
+      if (w >= 761 && w <= 1180 && h > 520) {
+        const roleR = 18 + Math.min(w <= 920 && h >= 700 ? 252 : 270, w * 0.34) + 36;
+        const statsL = w - 18 - Math.min(292, w * 0.38) - 36;
+        if (q.lx - q.half < roleR)
+          ceil = Math.min(ceil, h - (w <= 920 && h >= 700 ? 376 : 388));
+        if (q.lx + q.half > statsL)
+          ceil = Math.min(ceil, h - 348);
+      }
+      return ceil;
     };
+    const yieldLinks = (q: Placed) => { q.ly = Math.min(q.ly, yieldCeil(q)); };
     /* tablet band (761-1180): the frosted role/stats cards sit over
        the southern limb and southern pills slid UNDER them — at
        768 the UCSC Researcher pill was clipped mid-word by the
@@ -1594,19 +1610,12 @@ export default function MapPage() {
        links row: a pill whose span crosses a card rises above the
        card top (role card is taller in tall portrait, where the
        thesis/legend are restored); leader line keeps the city. */
-    const yieldCards = (q: Placed) => {
-      if (w < 761 || w > 1180 || h <= 520) return;
-      const roleR = 18 + Math.min(w <= 920 && h >= 700 ? 252 : 270, w * 0.34) + 36;
-      const statsL = w - 18 - Math.min(292, w * 0.38) - 36;
-      /* role card top sits h-354 in the 921-1180 band (measured
-         1024/1100/980), so a 324 reserve parked the Course
-         Assistant pill centre 30px INSIDE the card, clipped
-         mid-index; 388 clears the top by pill half-height + gap */
-      if (q.lx - q.half < roleR)
-        q.ly = Math.min(q.ly, h - (w <= 920 && h >= 700 ? 376 : 388));
-      if (q.lx + q.half > statsL)
-        q.ly = Math.min(q.ly, h - 348);
-    };
+    /* role card top sits h-354 in the 921-1180 band (measured
+       1024/1100/980), so a 324 reserve parked the Course
+       Assistant pill centre 30px INSIDE the card, clipped
+       mid-index; the 388 reserve in yieldCeil clears the top by
+       pill half-height + gap */
+    const yieldCards = yieldLinks;
     placed.forEach(clampChannel);
     placed.forEach(yieldLinks);
     placed.forEach(yieldCards);
@@ -1629,24 +1638,30 @@ export default function MapPage() {
        crush against the ly floor, ghosting half-readable beside the
        nav bar and across the backdrop name (AI Discord Chatbot /
        UC Santa Cruz in the @GrokSet descent). Fade pills out as
-       they enter the nav/name band; hero states keep northern
-       pills below y~180 at every width, so only descent/zoom is
-       affected. Short landscape is exempt — its channel pills live
-       under the nav by design and are already rank-limited. The
-       focused pill is exempt: it is the one being read. */
-    if (h >= 520) {
-      for (const q of placed) {
-        if (q.id === focusId) continue;
-        q.op *= clamp((q.ly - 100) / 56, 0, 1);
-      }
-    }
+       they enter the nav/name band — but only once zoomed/landed:
+       at hero zoom in the 921-1180 band the UC Santa Cruz pill
+       legitimately sits at ly~131 over ERCEVIK, and the fade left
+       it a 55% ghost smudged across the letters, while at 1440 the
+       same pill rides opaque over the E and reads as a layered
+       label. Strength ramps with zoom so crossing 1.03 never pops.
+       Short landscape is exempt — its channel pills live under the
+       nav by design and are already rank-limited. The focused pill
+       is exempt: it is the one being read. */
+    const navFadeK = selectedRef.current
+      ? 1 : clamp((rot.current.zoom - 1.03) / 0.12, 0, 1);
+    const navFade = (q: Placed) =>
+      h < 520 || q.id === focusId || navFadeK <= 0
+        ? 1 : 1 - navFadeK * (1 - clamp((q.ly - 100) / 56, 0, 1));
+    for (const q of placed) q.op *= navFade(q);
     const vis = placed.filter((q) => q.op > 0.05);
     for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < vis.length; i++) {
         for (let j = i + 1; j < vis.length; j++) {
           const A = vis[i], B = vis[j];
           const overlapX = A.half + B.half + 8 - Math.abs(A.lx - B.lx);
-          const overlapY = 40 - Math.abs(A.ly - B.ly);
+          /* real pill heights: the plate pill is 45px tall, so the
+             old fixed 40px separation tucked Toolbox under it */
+          const overlapY = A.hh + B.hh + 6 - Math.abs(A.ly - B.ly);
           if (overlapX <= 0 || overlapY <= 0) continue;
           /* phone width can't afford vertical-only stacking — when
              sideways is the shallower escape, take it */
@@ -1657,10 +1672,14 @@ export default function MapPage() {
             continue;
           }
           const [up, down] = A.ly <= B.ly ? [A, B] : [B, A];
-          const push = overlapY / 2 + 1;
-          const upMove = push;
+          /* split the push, but the down pill stops at its yield
+             ceiling and the up pill absorbs the rest (and vice
+             versa at the ly floor) instead of re-overlapping */
+          const need = overlapY + 2;
+          const downMove = Math.min(need / 2, Math.max(0, yieldCeil(down) - down.ly));
+          const upMove = Math.min(need - downMove, Math.max(0, up.ly - 80));
           up.ly -= upMove;
-          down.ly += push * 2 - upMove;
+          down.ly += Math.min(need - upMove, Math.max(0, yieldCeil(down) - down.ly));
         }
       }
     }
@@ -1698,8 +1717,7 @@ export default function MapPage() {
         q.op *= 0.18;
       /* declutter may have pushed a pill up into the nav band after
          its fade was computed — cap it there too */
-      if (h >= 520 && q.id !== focusId)
-        q.op = Math.min(q.op, clamp((q.ly - 100) / 56, 0, 1));
+      q.op = Math.min(q.op, navFade(q));
       q.el.style.transform =
         `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
       q.el.style.opacity = String(q.op);
