@@ -1312,8 +1312,10 @@ footer{border-top:0}
    glyphs interpenetrated and their outline strokes collided into
    double lines (R leg through C, V through I) — filled type hides
    that overlap, outline type shows every crossing. The surname
-   gets its own positive tracking (measured: glyphs still
-   interpenetrated ~12px at near-zero); BERAT keeps the tight solid
+   gets its own tracked-out setting (measured: glyphs interpenetrated
+   ~12px at near-zero, still touching at +.05em; closing size
+   steps down so the wider surname + dot clear the plate); BERAT keeps the tight solid
    setting above it. */
-.idx-name span{letter-spacing:.055em}
-.idx-close-name .surname{letter-spacing:.05em}
+.idx-name span{letter-spacing:.09em}
+.idx-close-name{font-size:clamp(52px,10.4vw,142px)}
+.idx-close-name .surname{letter-spacing:.085em}
