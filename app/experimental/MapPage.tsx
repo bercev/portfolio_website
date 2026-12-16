@@ -367,6 +367,16 @@ export default function MapPage() {
           a === focusId ? [b] : b === focusId ? [a] : [])])
       : null;
     const dimF = selectedRef.current ? 0.4 : 0.72;
+    /* panel keep-out for canvas life: the pills fade before the open
+       panel's edge, but the walker, satellite and orbit packets did
+       not — the courier crossing behind the panel was sheared in
+       half at its edge, reading as a rendering bug. Same fade band
+       as the pills, sized by each figure's half-width. Desktop card
+       only; the phone sheet spans the full width and occludes. */
+    const panelFade = (x: number, half: number) =>
+      selectedRef.current && w >= 761
+        ? clamp((w - 22 - Math.min(410, w - 44) - 6 - (x + half)) / 40, 0, 1)
+        : 1;
     /* dwell: hold the magnet still and the spikes grow + tremble */
     const dwellF = reduced.current ? 0
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
@@ -540,7 +550,7 @@ export default function MapPage() {
         ctx.translate(px2, py2);
         ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
         ctx.scale(sc, sc);
-        ctx.globalAlpha = front ? 0.96 : 0.4;
+        ctx.globalAlpha = (front ? 0.96 : 0.4) * panelFade(px2, 17 * sc);
         /* speech-bubble packet: rounded body + tail, typing dots.
            One unified path with a cream keyline + soft shadow: the
            bare ink/green blobs merged into the dot field and read
@@ -604,7 +614,7 @@ export default function MapPage() {
       ctx.translate(sx, sy);
       ctx.rotate(tilt + Math.sin(t) * 0.24);
       ctx.scale(sc, sc);
-      ctx.globalAlpha = front ? 0.97 : 0.42;
+      ctx.globalAlpha = (front ? 0.97 : 0.42) * panelFade(sx, 34 * sc);
       /* Solar wings as framed cell grids, not flat green bars: the
          old solid panels + white stripes read as a barcode at hero
          scale. Deep-green gradient, ink frame, cells both ways. */
@@ -1369,7 +1379,7 @@ export default function MapPage() {
         const side = (k % 2 ? 1 : -1) * 3.2;
         ctx.beginPath();
         ctx.arc(cx + fp.x * R - ty2 * side, cy - fp.y * R + tx2 * side, 2.3, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${INK},${0.38 * (1 - k / 12) * clamp(fp.z * 2, 0, 1)})`;
+        ctx.fillStyle = `rgba(${INK},${0.38 * (1 - k / 12) * clamp(fp.z * 2, 0, 1) * panelFade(cx + fp.x * R, 4)})`;
         ctx.fill();
       }
       const wp = project(arcPoint(A, B, te));
@@ -1388,7 +1398,7 @@ export default function MapPage() {
           fx + rx2 * r * H + ux * (u * H + bob),
           fy + ry2 * r * H + uy * (u * H + bob),
         ] as const;
-        const fadeW = clamp((wp.z - 0.04) / 0.18, 0, 1);
+        const fadeW = clamp((wp.z - 0.04) / 0.18, 0, 1) * panelFade(fx, H * 0.55);
         /* shadow */
         ctx.save();
         ctx.translate(fx + H * 0.14, fy + H * 0.05);
