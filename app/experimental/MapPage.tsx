@@ -292,6 +292,24 @@ export default function MapPage() {
     const card = panelRef.current?.querySelector<HTMLElement>(".panel-card");
     if (card) card.scrollTop = 0;
   }, [selected]);
+  /* Panel scroll cue: fade ramp above the sticky footer only
+     while content actually sits below the fold (same pattern as
+     the rail fade) — long entries sheared mid-sentence at the
+     footer edge with the tags hidden and no "more" signal. */
+  const [panelMore, setPanelMore] = useState(false);
+  useEffect(() => {
+    const card = panelRef.current?.querySelector<HTMLElement>(".panel-card");
+    if (!card) { setPanelMore(false); return; }
+    const sync = () =>
+      setPanelMore(card.scrollTop < card.scrollHeight - card.clientHeight - 4);
+    sync();
+    card.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      card.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [selected]);
 
   const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean }[]>([]);
   const pointer = useRef({ x: -9999, y: -9999, t: 0 });
@@ -2361,7 +2379,7 @@ export default function MapPage() {
       </div>
 
       {/* ---------- detail panel ---------- */}
-      <aside ref={panelRef} className={`map-panel${sel ? " open" : ""}`} aria-live="polite" aria-hidden={!sel}>
+      <aside ref={panelRef} className={`map-panel${sel ? " open" : ""}${panelMore ? " has-more" : ""}`} aria-live="polite" aria-hidden={!sel}>
         {sel && (
           <GlassCard live tint={0.97} blur={5} className="panel-card">
             <button type="button" className="pclose" aria-label="Close panel" onClick={() => select(null)}>✕</button>
