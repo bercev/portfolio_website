@@ -1416,18 +1416,21 @@ export default function MapPage() {
       if (wp.z > 0.04) {
         const fx = cx + wp.x * R, fy = cy - wp.y * R;
         const ahead = project(arcPoint(A, B, Math.min(1, te + 0.02)));
-        /* Figure frame rides the route: right = screen travel
-           tangent, up = its perpendicular pointing away from the
-           globe centre. The old frame took up from the surface
-           normal and right as its perpendicular, so stride, arm
-           and bubble swung across the route instead of along it —
-           at the limb he sprawled diagonally, head merged into
-           the bubble. Now he always walks the way he faces. */
-        let rx2 = ahead.x - wp.x, ry2 = -(ahead.y - wp.y);
-        const rl = Math.hypot(rx2, ry2);
-        if (rl < 1e-4) { rx2 = 1; ry2 = 0; } else { rx2 /= rl; ry2 /= rl; }
-        let ux = -ry2, uy = rx2;
-        if (ux * wp.x + uy * -wp.y < 0) { ux = -ux; uy = -uy; }
+        /* Figure frame: up blends the surface normal toward
+           screen-up, right is its perpendicular flipped to the
+           travel direction. Pure normal-up sprawled him
+           diagonally at the limb (head merged into the bubble);
+           pure route-tangent sent him diving head-down on steep
+           legs. The blend keeps him readable as a walking figure
+           everywhere while still leaning with the surface, and
+           stride/arm/bubble follow the way he travels. */
+        let ux = wp.x * 0.45, uy = -wp.y * 0.45 - 0.85;
+        const ul = Math.hypot(ux, uy) || 1;
+        ux /= ul; uy /= ul;
+        let rx2 = -uy, ry2 = ux;
+        if (rx2 * (ahead.x - wp.x) + ry2 * -(ahead.y - wp.y) < 0) {
+          rx2 = -rx2; ry2 = -ry2;
+        }
         const face = 1;
         const H = clamp(R * 0.124, 30, 64) * (0.55 + 0.45 * wp.z);
         const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
@@ -1516,9 +1519,9 @@ export default function MapPage() {
            the surface normal, so off-centre he read as a scribble */
         const upAng = Math.atan2(uy, ux);
         ctx.beginPath();
-        ctx.arc(cap[0], cap[1], H * 0.165, upAng - Math.PI * 0.48, upAng + Math.PI * 0.48);
+        ctx.arc(cap[0], cap[1], H * 0.165, upAng - Math.PI * 0.42, upAng + Math.PI * 0.42);
         ctx.strokeStyle = `rgba(${LOUD},${fadeW})`;
-        ctx.lineWidth = Math.max(2.4, H * 0.13); ctx.stroke();
+        ctx.lineWidth = Math.max(2.2, H * 0.1); ctx.stroke();
         const brim = P(face * 0.24, 0.96);
         ctx.beginPath(); ctx.moveTo(cap[0], cap[1]); ctx.lineTo(brim[0], brim[1]);
         ctx.lineWidth = Math.max(2, H * 0.09); ctx.stroke();
