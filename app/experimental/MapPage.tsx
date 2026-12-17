@@ -232,8 +232,8 @@ function CountUp({ num }: { num: string }) {
   }, [num]);
   return <b>{shown}</b>;
 }
-const INK = "26,23,18";
-const LOUD = "11,122,67"; /* deep green — red is out by his order */
+const INK = "203,234,251"; /* ice — human voice, structure */
+const LOUD = "167,110,255"; /* violet hi — model voice (exact #6B1DC6 anchors fills/ground) */
 
 export default function MapPage() {
   const secRef = useRef<HTMLElement>(null);
@@ -505,9 +505,9 @@ export default function MapPage() {
     ctx.translate(cx, cy + R * 1.04);
     ctx.scale(1, 0.16);
     const sh = ctx.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 1.02);
-    sh.addColorStop(0, "rgba(80,66,44,.30)");
-    sh.addColorStop(0.7, "rgba(80,66,44,.13)");
-    sh.addColorStop(1, "rgba(80,66,44,0)");
+    sh.addColorStop(0, "rgba(6,5,20,.30)");
+    sh.addColorStop(0.7, "rgba(6,5,20,.13)");
+    sh.addColorStop(1, "rgba(6,5,20,0)");
     ctx.fillStyle = sh;
     ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -584,7 +584,7 @@ export default function MapPage() {
            as ink spots, not messages. Dots type in sequence (the
            research subject, mid-sentence); reduced-motion holds
            them still and even. */
-        ctx.shadowColor = "rgba(95,81,56,.35)";
+        ctx.shadowColor = "rgba(8,6,26,.35)";
         ctx.shadowBlur = 5;
         ctx.shadowOffsetY = 2.5;
         ctx.beginPath();
@@ -594,13 +594,13 @@ export default function MapPage() {
         ctx.fillStyle = loud ? `rgb(${LOUD})` : `rgb(${INK})`;
         ctx.fill();
         ctx.shadowColor = "transparent";
-        ctx.strokeStyle = "rgba(255,255,246,.9)";
+        ctx.strokeStyle = "rgba(220,242,255,.9)";
         ctx.lineWidth = 1.6;
         ctx.stroke();
         for (let d = 0; d < 3; d++) {
           const tp = reduced.current ? 0.75
             : 0.5 + 0.5 * Math.sin(now / 340 - d * 1.15 + i * 2.1);
-          ctx.fillStyle = `rgba(255,255,246,${0.45 + 0.55 * tp})`;
+          ctx.fillStyle = `rgba(220,242,255,${0.45 + 0.55 * tp})`;
           ctx.beginPath();
           ctx.arc(-7.5 + d * 7.5, -1.6 * tp, 2 + 0.7 * tp, 0, Math.PI * 2);
           ctx.fill();
@@ -667,13 +667,13 @@ export default function MapPage() {
         ctx.beginPath(); ctx.moveTo(sgn * 5, 0); ctx.lineTo(sgn * 10, 0);
         ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 2; ctx.stroke();
         const grad = ctx.createLinearGradient(px, -7, px + 22, 7);
-        grad.addColorStop(0, "#4a6353");
-        grad.addColorStop(0.55, "#35493c");
-        grad.addColorStop(1, "#223128");
+        grad.addColorStop(0, "#4a3f7a");
+        grad.addColorStop(0.55, "#352b5e");
+        grad.addColorStop(1, "#221c44");
         ctx.beginPath(); ctx.roundRect(px, -7, 22, 14, 2);
         ctx.fillStyle = grad; ctx.fill();
         ctx.strokeStyle = `rgba(${INK},.75)`; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.strokeStyle = "rgba(255,255,246,.38)"; ctx.lineWidth = 0.8;
+        ctx.strokeStyle = "rgba(220,242,255,.38)"; ctx.lineWidth = 0.8;
         for (let i = 1; i < 4; i++) {
           const gx = px + i * 5.5;
           ctx.beginPath(); ctx.moveTo(gx, -7); ctx.lineTo(gx, 7); ctx.stroke();
@@ -683,7 +683,7 @@ export default function MapPage() {
       /* cream bus with ink outline + green window band, so the body
          separates from the wings instead of vanishing between them */
       ctx.beginPath(); ctx.roundRect(-6.5, -8, 13, 16, 3.5);
-      ctx.fillStyle = "#fffdf4"; ctx.fill();
+      ctx.fillStyle = "#eef8ff"; ctx.fill();
       ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.fillStyle = `rgba(${LOUD},.9)`;
       ctx.fillRect(-6.5, -3, 13, 3.4);
@@ -723,10 +723,10 @@ export default function MapPage() {
     /* sphere body: one directional gradient, light from upper-left
        falling to warm shade lower-right */
     const body = ctx.createLinearGradient(cx - R * 0.85, cy - R * 0.95, cx + R * 0.8, cy + R * 0.95);
-    body.addColorStop(0, "#fffefb");
-    body.addColorStop(0.42, "#fbf7ec");
-    body.addColorStop(0.78, "#f0e8d5");
-    body.addColorStop(1, "#e2d7ba");
+    body.addColorStop(0, "#332a6e");
+    body.addColorStop(0.42, "#241d54");
+    body.addColorStop(0.78, "#181340");
+    body.addColorStop(1, "#100f2e");
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fillStyle = body; ctx.fill();
 
@@ -934,9 +934,9 @@ export default function MapPage() {
         /* deepest landmass takes a green-black tint, tying the
            surface to the loud colour without spending it */
         ctx.fillStyle = d.land > 0.82
-          ? `rgba(30,54,38,${Math.min(1, a)})`
+          ? `rgba(139,92,246,${Math.min(1, a)})`
           : d.swell > 0.72 && d.land < 0.42
-            ? `rgba(28,84,54,${Math.min(1, a)})`
+            ? `rgba(107,29,198,${Math.min(1, a)})`
             : `rgba(${INK},${a})`;
         ctx.fill();
         /* city lights on the night side: where the terminator shade
@@ -948,7 +948,7 @@ export default function MapPage() {
         if (night > 0.2 && d.land > 0.5 && d.jitter > 0.45) {
           ctx.beginPath();
           ctx.arc(sx0, sy0, Math.max(0.9, rad * 0.62), 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(24,168,92,${night * (0.5 + 0.6 * d.jitter) * limb})`;
+          ctx.fillStyle = `rgba(203,234,251,${night * (0.5 + 0.6 * d.jitter) * limb})`;
           ctx.fill();
         }
       }
@@ -974,7 +974,7 @@ export default function MapPage() {
          as the cities) */
       ctx.beginPath();
       ctx.arc(fX - poolR * 0.3, fY - poolR * 0.34, poolR * 0.34, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,252,238,${0.16 * Math.min(1, fStr)})`;
+      ctx.fillStyle = `rgba(220,242,255,${0.16 * Math.min(1, fStr)})`;
       ctx.fill();
     }
 
@@ -1079,7 +1079,7 @@ export default function MapPage() {
         if (k === 0) {
           ctx.beginPath();
           ctx.arc(cx + pr.x * R, cy - pr.y * R, 1.5, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(255,254,246,.95)";
+          ctx.fillStyle = "rgba(238,248,255,.95)";
           ctx.fill();
         }
       }
@@ -1087,9 +1087,9 @@ export default function MapPage() {
 
     /* terminator shading, lower-right */
     const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
-    term.addColorStop(0, "rgba(96,78,48,0)");
-    term.addColorStop(0.62, "rgba(96,78,48,.07)");
-    term.addColorStop(1, "rgba(96,78,48,.26)");
+    term.addColorStop(0, "rgba(40,16,84,0)");
+    term.addColorStop(0.62, "rgba(40,16,84,.07)");
+    term.addColorStop(1, "rgba(40,16,84,.26)");
     ctx.fillStyle = term;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
 
@@ -1099,16 +1099,16 @@ export default function MapPage() {
        sphere with volume instead of a flat plate of dots */
     const limbShade = ctx.createRadialGradient(
       cx - R * 0.18, cy - R * 0.22, R * 0.42, cx, cy, R);
-    limbShade.addColorStop(0, "rgba(96,78,48,0)");
-    limbShade.addColorStop(0.78, "rgba(96,78,48,.05)");
-    limbShade.addColorStop(0.94, "rgba(96,78,48,.17)");
-    limbShade.addColorStop(1, "rgba(80,64,38,.3)");
+    limbShade.addColorStop(0, "rgba(40,16,84,0)");
+    limbShade.addColorStop(0.78, "rgba(40,16,84,.05)");
+    limbShade.addColorStop(0.94, "rgba(40,16,84,.17)");
+    limbShade.addColorStop(1, "rgba(10,8,32,.3)");
     ctx.fillStyle = limbShade;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     const spec = ctx.createRadialGradient(
       cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.72);
-    spec.addColorStop(0, "rgba(255,255,250,.34)");
-    spec.addColorStop(1, "rgba(255,255,250,0)");
+    spec.addColorStop(0, "rgba(220,242,255,.34)");
+    spec.addColorStop(1, "rgba(220,242,255,0)");
     ctx.fillStyle = spec;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     ctx.restore();
@@ -1119,7 +1119,7 @@ export default function MapPage() {
     ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, R - 1.5, Math.PI * 0.95, Math.PI * 1.65);
-    ctx.strokeStyle = "rgba(255,255,255,.85)";
+    ctx.strokeStyle = "rgba(203,234,251,.85)";
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
@@ -1251,17 +1251,17 @@ export default function MapPage() {
         /* cast shadow, offset in screen space, shaped by the plane */
         ground(pr * 0.3, pr * 0.26);
         const shg = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1.12);
-        shg.addColorStop(0, `rgba(80,66,44,${0.38 * fade})`);
-        shg.addColorStop(1, "rgba(80,66,44,0)");
+        shg.addColorStop(0, `rgba(6,5,20,${0.38 * fade})`);
+        shg.addColorStop(1, "rgba(6,5,20,0)");
         ctx.fillStyle = shg;
         ctx.beginPath(); ctx.arc(0, 0, 1.12, 0, Math.PI * 2); ctx.fill();
         ground(0, 0);
         const pg = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1);
         pg.addColorStop(0, n.plate
-          ? `rgba(11,122,67,${0.13 * fade})` : `rgba(120,104,74,${0.19 * fade})`);
+          ? `rgba(157,92,255,${0.13 * fade})` : `rgba(140,120,210,${0.19 * fade})`);
         pg.addColorStop(0.82, n.plate
-          ? `rgba(11,122,67,${0.08 * fade})` : `rgba(120,104,74,${0.12 * fade})`);
-        pg.addColorStop(1, n.plate ? "rgba(11,122,67,0)" : "rgba(120,104,74,0)");
+          ? `rgba(157,92,255,${0.08 * fade})` : `rgba(140,120,210,${0.12 * fade})`);
+        pg.addColorStop(1, n.plate ? "rgba(157,92,255,0)" : "rgba(140,120,210,0)");
         ctx.fillStyle = pg;
         ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = n.plate
@@ -1277,7 +1277,7 @@ export default function MapPage() {
         ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0);
         ctx.moveTo(0, -0.97); ctx.lineTo(0, 0.97);
         ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,246,${0.45 * fade})`;
+        ctx.strokeStyle = `rgba(220,242,255,${0.45 * fade})`;
         ctx.lineWidth = 1 / pr;
         ctx.setLineDash([4 / pr, 4 / pr]);
         ctx.beginPath(); ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0); ctx.stroke();
@@ -1289,7 +1289,7 @@ export default function MapPage() {
           ctx.beginPath(); ctx.arc(tx2, ty2, 2.6 / pr, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${LOUD},${0.55 * fade})`; ctx.fill();
           ctx.beginPath(); ctx.arc(tx2 - 0.8 / pr, ty2 - 0.8 / pr, 1.1 / pr, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(46,160,96,${0.8 * fade})`; ctx.fill();
+          ctx.fillStyle = `rgba(157,92,255,${0.8 * fade})`; ctx.fill();
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
@@ -1331,20 +1331,20 @@ export default function MapPage() {
            cities; the pale lit face is what carries the modelling,
            the shade/side keep it the loud city. */
         const litCol = n.plate
-          ? `rgba(${156 + Math.round(t.shade * 32)},${220 + Math.round(t.shade * 18)},${184 + Math.round(t.shade * 20)},${alpha})`
-          : `rgba(${186 + Math.round(t.shade * 26)},${166 + Math.round(t.shade * 22)},${126 + Math.round(t.shade * 18)},${alpha})`;
+          ? `rgba(${150 + Math.round(t.shade * 30)},${104 + Math.round(t.shade * 26)},${238 + Math.round(t.shade * 14)},${alpha})`
+          : `rgba(${172 + Math.round(t.shade * 24)},${184 + Math.round(t.shade * 20)},${226 + Math.round(t.shade * 18)},${alpha})`;
         /* plate shade/side sit in the sandstone luminance band
            (shade ~116-140, side ~74) shifted green — the earlier
            16/124 and 7/78 were far darker than every stone face,
            so at descent the plate towers collapsed into saturated
            slabs with invisible windows while stone cities modelled */
         const shadeCol = n.plate
-          ? `rgba(${58 + Math.round(t.shade * 22)},${150 + Math.round(t.shade * 24)},${96 + Math.round(t.shade * 16)},${alpha})`
-          : `rgba(${116 + Math.round(t.shade * 24)},${100 + Math.round(t.shade * 20)},${72 + Math.round(t.shade * 14)},${alpha})`;
+          ? `rgba(${92 + Math.round(t.shade * 24)},${44 + Math.round(t.shade * 20)},${176 + Math.round(t.shade * 26)},${alpha})`
+          : `rgba(${104 + Math.round(t.shade * 22)},${102 + Math.round(t.shade * 20)},${168 + Math.round(t.shade * 24)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(30,${100 + Math.round(t.shade * 14)},60,${alpha})` : `rgba(74,64,48,${alpha * 0.95})`;
+          ? `rgba(${64 + Math.round(t.shade * 18)},${30 + Math.round(t.shade * 14)},${140 + Math.round(t.shade * 22)},${alpha})` : `rgba(52,38,96,${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(234,249,239,${alpha})` : `rgba(224,210,180,${alpha})`;
+          ? `rgba(238,230,255,${alpha})` : `rgba(214,226,248,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
         /* Plan view under foreshortening: a tower near the disc
            centre points its axis at the viewer, so base->top
@@ -1380,7 +1380,7 @@ export default function MapPage() {
             ctx.closePath();
           };
           quad(1, wpx * 0.16, wpx * 0.22);
-          ctx.fillStyle = `rgba(80,66,44,${0.26 * alpha})`; ctx.fill();
+          ctx.fillStyle = `rgba(6,5,20,${0.26 * alpha})`; ctx.fill();
           /* roof field, not a hollow stamp: the old outer-shade /
              0.64-pale-centre / same-offset plant box repeated on
              every tower, so the centred city read as a QR/circuit
@@ -1392,8 +1392,8 @@ export default function MapPage() {
              roofscape instead of tiling one glyph. */
           const rt = t.shade;
           const roofField = n.plate
-            ? `rgba(${Math.round(196 - rt * 118)},${Math.round(238 - rt * 76)},${Math.round(210 - rt * 96)},${alpha})`
-            : `rgba(${Math.round(232 - rt * 52)},${Math.round(218 - rt * 50)},${Math.round(188 - rt * 44)},${alpha})`;
+            ? `rgba(${Math.round(196 - rt * 104)},${Math.round(168 - rt * 96)},${Math.round(252 - rt * 62)},${alpha})`
+            : `rgba(${Math.round(226 - rt * 58)},${Math.round(234 - rt * 52)},${Math.round(250 - rt * 30)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
@@ -1401,7 +1401,7 @@ export default function MapPage() {
           ctx.strokeStyle = `rgba(${INK},${0.16 * alpha})`; ctx.stroke();
           if (t.kind === 3) {
             ctx.beginPath(); ctx.arc(tx, ty, wpx * 0.34, 0, Math.PI * 2);
-            ctx.fillStyle = n.plate ? `rgba(52,186,110,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
+            ctx.fillStyle = n.plate ? `rgba(167,110,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
             ctx.fill();
             ctx.strokeStyle = `rgba(${INK},${0.25 * alpha})`; ctx.stroke();
           } else if (wpx > 7) {
@@ -1418,8 +1418,8 @@ export default function MapPage() {
               quad(0.16, exx * -fx * 0.95 - nyx * -fy * 0.95,
                 exy * -fx * 0.95 - nyy * -fy * 0.95);
               ctx.fillStyle = n.plate
-                ? `rgba(255,252,238,${0.75 * alpha})`
-                : `rgba(255,246,214,${0.8 * alpha})`;
+                ? `rgba(220,242,255,${0.75 * alpha})`
+                : `rgba(203,234,251,${0.8 * alpha})`;
               ctx.fill();
             }
           }
@@ -1428,7 +1428,7 @@ export default function MapPage() {
               : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0024 + t.seed));
             ctx.beginPath(); ctx.arc(tx, ty, 2.6, 0, Math.PI * 2);
             ctx.fillStyle = n.plate
-              ? `rgba(255,246,214,${blink * alpha})`
+              ? `rgba(203,234,251,${blink * alpha})`
               : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
             ctx.beginPath(); ctx.arc(tx, ty, 5.2, 0, Math.PI * 2);
             ctx.fillStyle = `rgba(${LOUD},${0.18 * blink * alpha})`; ctx.fill();
@@ -1466,7 +1466,7 @@ export default function MapPage() {
           /* sun edge highlight */
           ctx.beginPath();
           ctx.moveTo(ax - qx, ay - qy); ctx.lineTo(cxp - qx, cyp - qy);
-          ctx.strokeStyle = `rgba(255,252,238,${0.55 * alpha})`;
+          ctx.strokeStyle = `rgba(220,242,255,${0.55 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
           /* ink delineation: at descent the plate city's towers
              overlap into one saturated mass — neighbouring faces
@@ -1505,7 +1505,7 @@ export default function MapPage() {
             if (t.kind === 3) {
               ctx.beginPath();
               ctx.arc(cxp + qx * 0.2, cyp + qy * 0.2 - dep * 0.3, wpx * 0.42, Math.PI, 0);
-              ctx.fillStyle = n.plate ? `rgba(52,186,110,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
+              ctx.fillStyle = n.plate ? `rgba(167,110,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
               ctx.fill();
             }
             /* antenna + beacon on the signature tower */
@@ -1519,7 +1519,7 @@ export default function MapPage() {
                 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0024 + t.seed));
               ctx.beginPath(); ctx.arc(axx, ayy - ah, 2.6, 0, Math.PI * 2);
               ctx.fillStyle = n.plate
-                ? `rgba(255,246,214,${blink * alpha})`
+                ? `rgba(203,234,251,${blink * alpha})`
                 : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
               ctx.beginPath(); ctx.arc(axx, ayy - ah, 5.2, 0, Math.PI * 2);
               ctx.fillStyle = `rgba(${LOUD},${0.18 * blink * alpha})`; ctx.fill();
@@ -1555,8 +1555,8 @@ export default function MapPage() {
                  deep glass there was invisible at descent */
               ctx.fillStyle = n.plate
                 ? off > 0 || hsh > 0.85
-                  ? `rgba(255,246,214,${0.72 * alpha * flick})`
-                  : `rgba(9,88,48,${0.78 * alpha * flick})`
+                  ? `rgba(203,234,251,${0.72 * alpha * flick})`
+                  : `rgba(203,234,251,${0.78 * alpha * flick})`
                 : hsh > 0.78
                   ? `rgba(255,238,196,${0.95 * alpha * flick})`
                   : `rgba(30,${176 + Math.round(hsh * 44)},98,${0.95 * alpha * flick * (1 + cityWave)})`;
@@ -1654,7 +1654,7 @@ export default function MapPage() {
         ctx.rotate(Math.atan2(ry2, rx2));
         ctx.scale(1, 0.34);
         ctx.beginPath(); ctx.arc(0, 0, H * 0.34, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(80,66,44,${0.32 * fadeW})`; ctx.fill();
+        ctx.fillStyle = `rgba(6,5,20,${0.32 * fadeW})`; ctx.fill();
         ctx.restore();
         const swing = walking ? Math.sin(now * 0.011) : 0;
         ctx.lineCap = "round";
@@ -1668,7 +1668,7 @@ export default function MapPage() {
            dots the ink/green figure dissolved into the halftone;
            the paper halo (same treatment as the orbit packets)
            lifts him off the surface at hero scale */
-        ctx.strokeStyle = `rgba(251,247,236,${0.92 * fadeW})`;
+        ctx.strokeStyle = `rgba(34,28,72,${0.92 * fadeW})`;
         for (const { foot, knee } of legPts) {
           ctx.beginPath();
           ctx.moveTo(hip[0], hip[1]); ctx.lineTo(knee[0], knee[1]); ctx.lineTo(foot[0], foot[1]);
@@ -1704,14 +1704,14 @@ export default function MapPage() {
           hand[1] + ry2 * bw * 0.6 + uy * bh * 0.98);
         ctx.globalAlpha = fadeW;
         ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.42);
-        ctx.strokeStyle = "rgba(251,247,236,.92)"; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = "rgba(34,28,72,.92)"; ctx.lineWidth = 3; ctx.stroke();
         ctx.fillStyle = `rgb(${INK})`; ctx.fill();
         ctx.beginPath();
         ctx.moveTo(-face * bw * 0.18, bh * 0.42);
         ctx.lineTo(-face * bw * 0.42, bh * 0.78);
         ctx.lineTo(face * bw * 0.05, bh * 0.42);
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "rgba(255,255,246,.95)";
+        ctx.fillStyle = "rgba(220,242,255,.95)";
         for (const dx of [-0.26, 0, 0.26]) {
           ctx.beginPath(); ctx.arc(dx * bw, 0, Math.max(1.1, H * 0.045), 0, Math.PI * 2); ctx.fill();
         }
@@ -1719,7 +1719,7 @@ export default function MapPage() {
         /* head + cap */
         const head = P(face * 0.07, 0.88);
         ctx.beginPath(); ctx.arc(head[0], head[1], H * 0.16, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(251,247,236,${fadeW})`; ctx.fill();
+        ctx.fillStyle = `rgba(34,28,72,${fadeW})`; ctx.fill();
         ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
         ctx.lineWidth = Math.max(1.2, H * 0.045); ctx.stroke();
         const cap = P(face * 0.07, 0.94);
@@ -1732,7 +1732,7 @@ export default function MapPage() {
         ctx.arc(cap[0], cap[1], H * 0.17, upAng - Math.PI * 0.5, upAng + Math.PI * 0.5);
         ctx.closePath();
         ctx.fillStyle = `rgba(${LOUD},${fadeW})`; ctx.fill();
-        ctx.strokeStyle = `rgba(251,247,236,${0.85 * fadeW})`;
+        ctx.strokeStyle = `rgba(34,28,72,${0.85 * fadeW})`;
         ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
         const brimA = P(face * 0.16, 0.945), brimB = P(face * 0.3, 0.925);
         ctx.beginPath(); ctx.moveTo(brimA[0], brimA[1]); ctx.lineTo(brimB[0], brimB[1]);
@@ -2498,7 +2498,7 @@ export default function MapPage() {
         </div>
 
         <div className="hero-links">
-          <GlassButton asChild size="xl" material="tinted" className="bg-[#0b7a43] font-semibold text-white">
+          <GlassButton asChild size="xl" material="tinted" className="bg-[#6b1dc6] font-semibold text-white">
             <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
           </GlassButton>
           <GlassButton asChild size="md" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
@@ -2535,7 +2535,7 @@ export default function MapPage() {
                 disc was the one heavy black object in the chrome */}
             <GlassButton
               size="sm" tint={0.97}
-              className="menu-btn text-[#1a1712]"
+              className="menu-btn text-[#eef8ff]"
               aria-expanded={menuOpen}
               aria-controls="map-menu"
               aria-label="Toggle navigation menu"
@@ -2656,7 +2656,7 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="lg" material="tinted" className="bg-[#0b7a43] font-semibold text-white">
+                  <GlassButton asChild size="lg" material="tinted" className="bg-[#6b1dc6] font-semibold text-white">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>
