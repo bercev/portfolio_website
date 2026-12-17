@@ -910,8 +910,8 @@ export default function MapPage() {
          halftone. Ocean stays small and faint. */
       let a = (0.05 + 0.3 * d.land) + (0.15 + 0.52 * d.land) * p.z * p.z;
       a *= 0.8 + 0.42 * d.land * d.jitter + 0.2 * (1 - d.land) * d.jitter;
-      /* swell crests lift ocean dots (bigger, darker, faintly green)
-         and troughs sink them, so the empty hemisphere flows;
+      /* swell crests lift ocean dots (bigger, loud-hi) and
+         troughs sink them, so the empty hemisphere flows;
          coastline dots ink up so landmass edges read as shores */
       const oceanF = clamp((0.55 - d.land) / 0.35, 0, 1);
       a *= 1 + oceanF * (d.swell - 0.22) * 1.7;
@@ -926,6 +926,15 @@ export default function MapPage() {
       a += d.coast * 0.26 * p.z + d.contour * 0.34 * p.z;
       const hole = d.land > 0.7 && d.jitter < 0.18 && d.contour < 0.4 ? 0.45 : 1;
       a *= hole;
+      /* moonlit swell crests: the southern/western ocean quadrant
+         compounded ocean + night + limb dimming into a near-black
+         void inside the disc while the landmass hemisphere carried
+         all the texture. Crest dots (narrow swell bands, ocean
+         only) keep an alpha floor scaled by limb and facing, so
+         current lines read across the dark water like light on
+         swell — troughs still sink, the void keeps its depth. */
+      const crest = oceanF * clamp((d.swell - 0.58) / 0.42, 0, 1);
+      a = Math.max(a, crest * crest * 0.4 * (0.3 + 0.7 * limb) * p.z);
       const rad = (0.5 + 1.12 * d.land * (0.8 + 0.48 * d.jitter) + 0.2 * d.jitter)
         * (0.55 + 0.85 * p.z)
         * (1 + oceanF * d.swell * 0.95 + d.coast * 0.38 + d.contour * 0.3)
@@ -1013,7 +1022,7 @@ export default function MapPage() {
         ctx.fillStyle = d.land > 0.82
           ? `rgba(139,92,246,${Math.min(1, a)})`
           : d.swell > 0.72 && d.land < 0.42
-            ? `rgba(107,29,198,${Math.min(1, a)})`
+            ? `rgba(157,92,255,${Math.min(1, a)})`
             : `rgba(${INK},${a})`;
         ctx.fill();
         /* city lights on the night side: where the terminator shade
