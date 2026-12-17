@@ -867,13 +867,17 @@ export default function MapPage() {
         const dx = sx0 - fX, dy = sy0 - fY;
         const dist = Math.hypot(dx, dy);
         if (dist < fRadius) {
-          /* cubic falloff inside a tighter field: the old 0.46R
-             quadratic raised every dot in a third of the disc to
-             near-full ink, so hover read as a combed scratch field
-             (east ocean) or a radial burst (centre, panel open)
-             instead of a local cluster of cones at the magnet. */
+          /* quadratic falloff inside the tighter 0.3R field: the
+             old 0.46R quadratic raised every dot in a third of
+             the disc to near-full ink (combed scratch field /
+             radial burst), but the cubic that replaced it starved
+             the cluster — ocean dots sit ~18px apart, so at 50px
+             from the magnet spike was ~0.13 and hover read as a
+             few faint grey dashes, not liquid. Quadratic at 0.3R
+             keeps the field local and gives the inner ring real
+             lift + green crests. */
           const fall = 1 - dist / fRadius;
-          spike += fStr * fall * fall * fall * (0.55 + 0.45 * d.jitter)
+          spike += fStr * fall * fall * (0.55 + 0.45 * d.jitter)
             * (1 + dwellF * 0.14 * Math.sin(now * 0.021 + d.jitter * 22));
         }
       }
@@ -948,6 +952,30 @@ export default function MapPage() {
           ctx.fill();
         }
       }
+    }
+
+    /* ferrofluid pool at the magnet: spikes alone left the hover
+       reading as scattered dashes wherever the dot field is sparse
+       (ocean) — a shallow liquid pool gathering under the pointer
+       is what sells the surface tension, spikes rising out of it.
+       Translucent ink, well under the crest alpha, so tips and
+       city windows stay readable through it. */
+    if (fStr > 0.01) {
+      const poolR = R * 0.088 * (0.72 + 0.28 * Math.min(1, fStr));
+      const pool = ctx.createRadialGradient(fX, fY, poolR * 0.12, fX, fY, poolR);
+      pool.addColorStop(0, `rgba(${INK},${0.21 * Math.min(1, fStr)})`);
+      pool.addColorStop(0.62, `rgba(${INK},${0.12 * Math.min(1, fStr)})`);
+      pool.addColorStop(1, `rgba(${INK},0)`);
+      ctx.beginPath();
+      ctx.arc(fX, fY, poolR, 0, Math.PI * 2);
+      ctx.fillStyle = pool;
+      ctx.fill();
+      /* glossy crescent on the light side (upper-left, same light
+         as the cities) */
+      ctx.beginPath();
+      ctx.arc(fX - poolR * 0.3, fY - poolR * 0.34, poolR * 0.34, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,252,238,${0.16 * Math.min(1, fStr)})`;
+      ctx.fill();
     }
 
     /* magnetic pulse ring expanding across the surface */
