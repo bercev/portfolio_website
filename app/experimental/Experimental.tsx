@@ -20,7 +20,8 @@ import {
    so the ghost numeral sits over the place it numbers. Seeded by
    the city's own coordinates, so every entry's skyline is its own
    and stable across renders. */
-function Skyline({ seed: seedIn, className = "" }: { seed: number; className?: string }) {
+function Skyline({ seed: seedIn, className = "", ground = false }:
+  { seed: number; className?: string; ground?: boolean }) {
   let seed = seedIn;
   const rand = () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -35,7 +36,8 @@ function Skyline({ seed: seedIn, className = "" }: { seed: number; className?: s
   }
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
   return (
-    <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true">
+    <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true"
+      preserveAspectRatio={ground ? "xMidYMax meet" : undefined}>
       {/* cast shadow pooling under the cluster, thrown right of the
           upper-left light the globe cities use */}
       <ellipse className="sky-shadow" cx={130} cy={53.6} rx={118} ry={2.4} />
@@ -140,13 +142,43 @@ function Entry({ n }: { n: MapNode }) {
                     its own seeded skyline over ruled, numbered rows —
                     the plain three-column list was the one Index entry
                     with no city on it. */}
-                <Skyline className="skill-skyline"
+                <Skyline className="skill-skyline" ground
                   seed={[...s.head].reduce((a, c) => a + c.charCodeAt(0) * 31, 7) + ci * 977} />
                 <h3>{s.head}<span>{String(s.items.length).padStart(2, "0")}</span></h3>
                 <ul>
                   {s.items.map((i, j) => (
                     <li key={i}><span className="sk-num">{String(j + 1).padStart(2, "0")}</span>{i}</li>
                   ))}
+                  {/* A district one row short (AI / Research, 05 vs
+                      06/06) ended mid-air, its last dotted rule a row
+                      above its neighbours'. The missing row is the
+                      district plaza instead of an invented skill:
+                      trees, a bench, and the human/model pair mid-
+                      conversation — the table still rules across. */}
+                  {Array.from(
+                    { length: Math.max(...SKILLS.map((g) => g.items.length)) - s.items.length },
+                    (_, k) => (
+                      <li key={`plaza-${k}`} className="skill-plaza" aria-hidden="true">
+                        <svg viewBox="0 0 248 28" preserveAspectRatio="none">
+                          <line className="pl-ground" x1="0" y1="24.5" x2="248" y2="24.5" />
+                          {[26, 222].map((tx) => (
+                            <g key={tx}>
+                              <line className="pl-trunk" x1={tx} y1="24.5" x2={tx} y2="17" />
+                              <circle className="pl-tree" cx={tx - 4} cy="14.5" r="4.2" />
+                              <circle className="pl-tree" cx={tx + 4} cy="15" r="3.8" />
+                              <circle className="pl-tree" cx={tx} cy="10.5" r="4.8" />
+                            </g>
+                          ))}
+                          <path className="pl-path" d="M84 21 Q124 8 164 21" />
+                          <circle className="pl-human" cx="78" cy="20" r="3.4" />
+                          <circle className="pl-model" cx="170" cy="20" r="3.4" />
+                          <line className="pl-bench" x1="112" y1="22.5" x2="136" y2="22.5" />
+                          <line className="pl-bench" x1="116" y1="22.5" x2="116" y2="24.5" />
+                          <line className="pl-bench" x1="132" y1="22.5" x2="132" y2="24.5" />
+                        </svg>
+                      </li>
+                    ),
+                  )}
                 </ul>
               </div>
             ))}
