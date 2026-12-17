@@ -381,6 +381,10 @@ export default function MapPage() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const { w, h, cx, cy, R } = geom();
+    /* print hides the map section, so the view measures 0x0 and
+       radii derived from R go negative — arc() throws and the
+       frame loop dies with a page error on the printed Index */
+    if (w < 2 || h < 2) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
