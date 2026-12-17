@@ -1696,3 +1696,15 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
   .globe-name{top:72px;font-size:7.8vh;padding-left:2vw}
   .globe-name .cy{margin-left:3.6em}
 }
+
+/* Narrow-phone role line on one line: at 360 the 18px role wrapped
+   ("Software engineer & / LLM researcher"), growing the plate
+   23px taller than the one-line 390 plate — its top edge rose
+   into the southern pills, shearing Course Assistant and Toolbox
+   mid-pill at home view (pill bottoms 463 vs plate top 455; the
+   pill floor reserve assumes the one-line stack). A step smaller
+   type keeps the line whole at 360 and the plate top back below
+   the pill floor. */
+@media (max-width:400px){
+  .hero-roleblock .role{font-size:16px}
+}
