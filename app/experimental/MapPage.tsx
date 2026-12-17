@@ -721,12 +721,16 @@ export default function MapPage() {
     drawOrbit(false);
 
     /* sphere body: one directional gradient, light from upper-left
-       falling to warm shade lower-right */
+       falling to deep midnight lower-right. The ethereal remap
+       compressed all four stops into near-identical indigo, so the
+       disc read flat against the gradient field — the lit stop now
+       lifts toward periwinkle and the shade stop sinks below the
+       ground, giving the planet a lit hemisphere and a night side */
     const body = ctx.createLinearGradient(cx - R * 0.85, cy - R * 0.95, cx + R * 0.8, cy + R * 0.95);
-    body.addColorStop(0, "#332a6e");
-    body.addColorStop(0.42, "#241d54");
-    body.addColorStop(0.78, "#181340");
-    body.addColorStop(1, "#100f2e");
+    body.addColorStop(0, "#4a3d8f");
+    body.addColorStop(0.42, "#2c2264");
+    body.addColorStop(0.78, "#171238");
+    body.addColorStop(1, "#0b0924");
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fillStyle = body; ctx.fill();
 
@@ -1085,29 +1089,31 @@ export default function MapPage() {
       }
     }
 
-    /* terminator shading, lower-right */
+    /* terminator shading, lower-right — deepened for midnight: the
+       paper-era violet wash at .26 barely darkened an already-dark
+       disc, so the night side never separated from the lit one */
     const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
-    term.addColorStop(0, "rgba(40,16,84,0)");
-    term.addColorStop(0.62, "rgba(40,16,84,.07)");
-    term.addColorStop(1, "rgba(40,16,84,.26)");
+    term.addColorStop(0, "rgba(6,4,24,0)");
+    term.addColorStop(0.62, "rgba(6,4,24,.16)");
+    term.addColorStop(1, "rgba(6,4,24,.46)");
     ctx.fillStyle = term;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
 
-    /* limb shading: the surface turns away at the edge — a warm
+    /* limb shading: the surface turns away at the edge — a deep
        vignette ring inside the clip plus a soft specular pool
        upper-left where the light lands, so the disc reads as a
        sphere with volume instead of a flat plate of dots */
     const limbShade = ctx.createRadialGradient(
       cx - R * 0.18, cy - R * 0.22, R * 0.42, cx, cy, R);
-    limbShade.addColorStop(0, "rgba(40,16,84,0)");
-    limbShade.addColorStop(0.78, "rgba(40,16,84,.05)");
-    limbShade.addColorStop(0.94, "rgba(40,16,84,.17)");
-    limbShade.addColorStop(1, "rgba(10,8,32,.3)");
+    limbShade.addColorStop(0, "rgba(6,4,24,0)");
+    limbShade.addColorStop(0.78, "rgba(6,4,24,.12)");
+    limbShade.addColorStop(0.94, "rgba(6,4,24,.34)");
+    limbShade.addColorStop(1, "rgba(4,3,18,.55)");
     ctx.fillStyle = limbShade;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     const spec = ctx.createRadialGradient(
-      cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.72);
-    spec.addColorStop(0, "rgba(220,242,255,.34)");
+      cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.62);
+    spec.addColorStop(0, "rgba(220,242,255,.3)");
     spec.addColorStop(1, "rgba(220,242,255,0)");
     ctx.fillStyle = spec;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
