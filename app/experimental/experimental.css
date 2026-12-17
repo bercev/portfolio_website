@@ -116,7 +116,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   box-shadow:0 10px 26px rgba(4,3,16,.5),0 2px 6px rgba(4,3,16,.4),inset 0 1px 0 rgba(203,234,251,.28);
   opacity:0;will-change:transform,opacity;transition:border-color .2s,box-shadow .2s,filter .3s}
 .globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.7);
-  box-shadow:0 14px 34px rgba(8,6,26,.28),0 0 0 1px rgba(203,234,251,.16),inset 0 1px 0 rgba(238,248,255,.95)}
+  box-shadow:0 14px 34px rgba(8,6,26,.28),0 0 0 1px rgba(203,234,251,.16),inset 0 1px 0 rgba(203,234,251,.3)}
 .globe-node.sel{border-color:var(--loud-hi);
   box-shadow:0 14px 34px rgba(8,6,26,.28),0 0 0 1.5px rgba(157,92,255,.55),0 0 34px rgba(157,92,255,.18)}
 .globe-node .gn-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
@@ -1211,11 +1211,11 @@ footer{border-top:0}
    face as the city labels, ink text, hover lift; inactive progress
    dots step up so the 14-entry walk is countable at a glance. */
 .map-panel .pnav button{color:var(--body);font-weight:600;
-  background:linear-gradient(180deg,rgba(238,248,255,.97),rgba(26,22,56,.95));
-  box-shadow:0 6px 16px rgba(8,6,26,.14),inset 0 1px 0 rgba(238,248,255,.95);
+  background:linear-gradient(180deg,rgba(52,42,104,.96),rgba(30,25,64,.96));
+  box-shadow:0 6px 16px rgba(4,3,16,.45),inset 0 1px 0 rgba(203,234,251,.28);
   padding:10px 13px;transition:color .2s,box-shadow .2s,transform .2s}
 .map-panel .pnav button:hover{color:var(--ink);transform:translateY(-1px);
-  box-shadow:0 10px 22px rgba(8,6,26,.20),inset 0 1px 0 rgba(238,248,255,.95)}
+  box-shadow:0 10px 22px rgba(4,3,16,.5),inset 0 1px 0 rgba(203,234,251,.34)}
 .map-panel .pdots i{background:rgba(203,234,251,.38)}
 @media (prefers-reduced-motion: reduce){
   .map-panel .pnav button{transition:none}
