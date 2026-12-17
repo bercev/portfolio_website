@@ -1768,3 +1768,12 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
   .idx-close-links a{height:50px;width:100%;justify-content:center;text-align:center}
   .idx-close-links a:first-child{grid-column:1/-1}
 }
+
+/* Touch skylines at full strength: entry cities rest at .62 opacity
+   and brighten on hover/focus — on touch neither fires while
+   reading, so phone/tablet Index cities stayed permanently washed
+   out under their entries, windows and beacons half-lit. Where
+   hover doesn't exist, the resting state is the bright one. */
+@media (hover:none){
+  .idx-skyline{opacity:.92}
+}
