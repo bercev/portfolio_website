@@ -1793,3 +1793,16 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
   .m-menu .m-links{margin-top:auto}
   .m-menu .m-links a{padding:13px 8px}
 }
+
+/* Phone panel type compacts so bullets clear the scroll fade: the
+   desktop airy leading (1.74, 14px li gaps) pushed @GrokSet's
+   third bullet into the footer fade ramp at 390x844, its second
+   line halved and ghosted at rest. Sheet leading tightens a
+   step — still 16px type — so the bullet lands whole above the
+   ramp without growing the sheet over the backdrop name. */
+@media (max-width:760px) and (min-height:521px){
+  .map-panel .pauthors{line-height:1.55;margin-top:10px}
+  .map-panel .pb{line-height:1.58;margin-top:16px}
+  .map-panel .pb li{margin-bottom:10px}
+  .map-panel .ptags{margin-top:16px}
+}
