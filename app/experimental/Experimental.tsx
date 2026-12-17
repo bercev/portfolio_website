@@ -90,15 +90,23 @@ function Skyline({ seed: seedIn, className = "" }: { seed: number; className?: s
       <line className="sky-mast" x1={tallest.x + tallest.w / 2} y1={52 - tallest.h} x2={tallest.x + tallest.w / 2} y2={44 - tallest.h} />
       <circle className="sky-beacon" cx={tallest.x + tallest.w / 2} cy={42.5 - tallest.h} r={2.6} />
       <line className="sky-ground" x1={0} y1={52.6} x2={248} y2={52.6} />
-      {/* plaza trees: trunk + canopy, not green dots pasted on the
-          tower bases at ground level */}
-      {[28, 96, 168, 228].map((tx) => (
+      {/* plaza trees: clustered canopy, not one saturated
+          lollipop circle per trunk — three overlapping muted
+          blobs at seeded sizes read as foliage against the
+          sandstone, a single perfect disc read as a map pin */}
+      {[28, 96, 168, 228].map((tx, ti) => {
+        const cx = tx + ((seed >> (ti * 3)) % 5);
+        const s = 0.85 + ((seed >> (ti * 5 + 1)) % 4) * 0.14;
+        return (
         <g key={tx}>
-          <line className="sky-trunk" x1={tx + (seed % 5)} y1={52.6} x2={tx + (seed % 5)} y2={47.8} />
-          <circle className="sky-tree" cx={tx + (seed % 5)} cy={45.6} r={3.6} />
-          <circle className="sky-tree-hi" cx={tx + (seed % 5) - 1.2} cy={44.4} r={1.5} />
+          <line className="sky-trunk" x1={cx} y1={52.6} x2={cx} y2={48.6} />
+          <circle className="sky-tree" cx={cx - 2.4 * s} cy={47.4} r={2.5 * s} />
+          <circle className="sky-tree" cx={cx + 2.3 * s} cy={47.6} r={2.3 * s} />
+          <circle className="sky-tree" cx={cx} cy={45.4} r={2.9 * s} />
+          <circle className="sky-tree-hi" cx={cx - 1.1 * s} cy={44.5} r={1.3 * s} />
         </g>
-      ))}
+        );
+      })}
     </svg>
   );
 }

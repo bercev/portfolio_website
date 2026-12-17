@@ -1256,7 +1256,7 @@ footer{border-top:0}
 .idx-skyline .sky-win-g{fill:rgba(11,122,67,.85)}
 .idx-skyline .sky-mast{stroke:rgba(26,23,18,.7)}
 .idx-skyline .sky-ground{stroke:rgba(26,23,18,.55)}
-.idx-skyline .sky-tree{fill:rgba(11,122,67,.75)}
+.idx-skyline .sky-tree{fill:rgba(23,102,62,.58)}
 @media (hover:hover){.idx-entry:hover .idx-skyline{opacity:1}}
 .idx-entry:focus-within .idx-skyline{opacity:1}
 /* skyline modelling: shade face + lit edge + cast shadow + trees,
