@@ -1966,8 +1966,44 @@ export default function MapPage() {
       }
     };
     const yieldCards = (q: Placed) => { clampTabletChannel(q); yieldLinks(q); };
+    /* backdrop-name keep-out, fifth surface of mistake #13: the
+       limb geometry floors keep ERCEVIK's E clear of the planet,
+       but in the 921-1180 band the UC Santa Cruz pill itself
+       parked over the E's lower stem/bottom arm (pill 599-738 x
+       115-147 vs baseline ~142 at 1024; at 1100 the E vanished
+       whole) and the backdrop read "FRCEVIK"/"RCEVIK" again.
+       A pill crossing an inner letter (BERAT's T, ERCEVIK's E)
+       inside the name band shelves sideways into the planet-
+       occluded gap between the words, blended by overlap depth
+       so rotation slides it in instead of teleporting. Name
+       geometry mirrors the CSS bands (7.4vw type to 1100, 8.9vw
+       above; measured E stem .648w / T right .404w in the narrow
+       band, .598w / .403w above it). Focused/selected pills are
+       exempt — descent keeps them clear and they are being read. */
+    const nameKeepOut = (q: Placed) => {
+      if (w < 921 || w > 1180 || h <= 520) return;
+      if (q.id === focusId || q.id === selectedRef.current) return;
+      const font = w <= 1100 ? w * 0.074 : w * 0.089;
+      const baseline = Math.max(76, h * 0.09) + font * 0.87;
+      const capTop = baseline - font * 0.72;
+      const vOverlap = Math.min(q.ly + q.hh, baseline) -
+        Math.max(q.ly - q.hh, capTop);
+      if (vOverlap <= 0) return;
+      const eStem = w * (w <= 1100 ? 0.648 : 0.598);
+      const tRight = w * 0.404;
+      const slide = (zoneL: number, zoneR: number, target: number) => {
+        const depth = Math.min(q.lx + q.half - zoneL, zoneR - (q.lx - q.half), vOverlap);
+        if (depth <= 0) return false;
+        q.lx += (target - q.lx) * clamp(depth / 50, 0, 1);
+        return true;
+      };
+      /* E first: it is the letter that keeps disappearing */
+      if (!slide(eStem - 6, eStem + font * 0.62, eStem - 10 - q.half))
+        slide(tRight - font * 0.58, tRight + 6, tRight + 10 + q.half);
+    };
     placed.forEach(clampChannel);
     placed.forEach(yieldCards);
+    placed.forEach(nameKeepOut);
     /* panel keep-out: while landed, a pill sliding under the open
        panel kept its dimmed .4 and peeked from behind the panel
        edge — half a pill read as a rendering bug, not depth (the
@@ -1989,7 +2025,8 @@ export default function MapPage() {
        UC Santa Cruz in the @GrokSet descent). Fade pills out as
        they enter the nav/name band — but only once zoomed/landed:
        at hero zoom in the 921-1180 band the UC Santa Cruz pill
-       legitimately sits at ly~131 over ERCEVIK, and the fade left
+       rides at ly~131 by the name (nameKeepOut shelves it into
+       the gap, clear of the E), and the fade left
        it a 55% ghost smudged across the letters, while at 1440 the
        same pill rides opaque over the E and reads as a layered
        label. Strength ramps with zoom so crossing 1.03 never pops.
@@ -2066,6 +2103,7 @@ export default function MapPage() {
       clampChannel(q);
       yieldLinks(q);
       yieldCards(q);
+      nameKeepOut(q);
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))

@@ -162,6 +162,33 @@ describe("backdrop surname E clears the globe limb", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("921-1180 pills shelf clear of the inner letters", () => {
+    /* Same mistake, fifth surface (2026-12-17): limb clearance
+       was fine, but the UC Santa Cruz pill parked over the E's
+       bottom arm at 1024 and swallowed the E whole at 1100.
+       The pill keep-out in MapPage must keep its band and its
+       measured inner-letter geometry; narrowing the band or
+       moving the E stem re-buries the letter under a label. */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const bandM = src.match(/w < (\d+) \|\| w > (\d+) \|\| h <= 520\) return;\s*if \(q\.id === focusId/);
+    const stemM = src.match(/const eStem = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\)/);
+    const shelfM = src.match(/slide\(eStem - 6, eStem \+ font \* 0\.62, eStem - (\d+) - q\.half\)/);
+    if (!bandM || !stemM || !shelfM)
+      violation(
+        "backdrop name pill keep-out missing or reshaped",
+        "keep nameKeepOut in MapPage.tsx: 921-1180 band, eStem .648w/.598w, shelf target eStem-10-q.half",
+        "app/experimental/MapPage.tsx",
+      );
+    const [lo, hi] = [parseFloat(bandM![1]), parseFloat(bandM![2])];
+    const [stemNarrow, stemWide] = [parseFloat(stemM![1]), parseFloat(stemM![2])];
+    if (lo > 921 || hi < 1180 || stemNarrow < 0.64 || stemNarrow > 0.656 ||
+        stemWide < 0.59 || stemWide > 0.606 || parseFloat(shelfM![1]) < 8)
+      violation(
+        `backdrop name pill keep-out band=${lo}-${hi} eStem=${stemNarrow}/${stemWide} shelf=${shelfM![1]}px lets a pill bury ERCEVIK's E (reads FRCEVIK)`,
+        "band covering 921-1180, eStem .64-.656w narrow / .59-.606w wide, shelf clearance >=8px in nameKeepOut",
+        "app/experimental/MapPage.tsx",
+      );
+  });
 });
 
 describe("closing surname + dot clear the colophon plate", () => {
