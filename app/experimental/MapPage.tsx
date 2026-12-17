@@ -1051,51 +1051,50 @@ export default function MapPage() {
          deep-violet pools both vanished on the mid-violet wash.
          At 0.07R with a solid ice crescent it still read as a
          faint grey disc beside sparse ocean dashes, not liquid:
-         the pool now spans the cone cluster, carries a surface-
-         tension rim, and sheds satellite droplets at its edge
+         the pool now spans the cone cluster, lies foreshortened
+         on the surface, and sheds satellite droplets at its edge
          (deterministic golden-angle ring, trembling with dwell)
          so the magnet visibly gathers fluid even where the dot
          field is too sparse to spike. */
       const fCap = Math.min(1, fStr);
-      const poolR = R * 0.105 * (0.7 + 0.3 * fCap) * (1 + dwellF * 0.12);
-      const pool = ctx.createRadialGradient(fX, fY, poolR * 0.1, fX, fY, poolR);
-      pool.addColorStop(0, `rgba(${LOUD},${0.5 * fCap})`);
-      pool.addColorStop(0.58, `rgba(${LOUD},${0.3 * fCap})`);
-      pool.addColorStop(0.88, `rgba(${LOUD},${0.12 * fCap})`);
+      const poolR = R * 0.095 * (0.7 + 0.3 * fCap) * (1 + dwellF * 0.12);
+      /* the pool lies ON the surface: foreshorten it along the
+         radial direction by the local facing factor, like the
+         city plazas — a screen-space circle read as a bubble
+         lens floating over the disc, not liquid on it */
+      const mdx = fX - cx, mdy = fY - cy;
+      const mDist = Math.hypot(mdx, mdy);
+      const facing = Math.sqrt(Math.max(0.08, 1 - (mDist / R) ** 2));
+      ctx.save();
+      ctx.translate(fX, fY);
+      ctx.rotate(Math.atan2(mdy, mdx));
+      ctx.scale(Math.max(0.32, facing), 1);
+      const pool = ctx.createRadialGradient(0, 0, poolR * 0.1, 0, 0, poolR);
+      pool.addColorStop(0, `rgba(${LOUD},${0.46 * fCap})`);
+      pool.addColorStop(0.55, `rgba(${LOUD},${0.26 * fCap})`);
+      pool.addColorStop(0.85, `rgba(${LOUD},${0.08 * fCap})`);
       pool.addColorStop(1, `rgba(${LOUD},0)`);
       ctx.beginPath();
-      ctx.arc(fX, fY, poolR, 0, Math.PI * 2);
+      ctx.arc(0, 0, poolR, 0, Math.PI * 2);
       ctx.fillStyle = pool;
       ctx.fill();
-      /* surface-tension rim: the meniscus edge where pool meets
-         surface, brightest on the light side */
-      ctx.beginPath();
-      ctx.arc(fX, fY, poolR * 0.92, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${LOUD},${0.34 * fCap})`;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      /* glossy arc on the light side (upper-left, same light as
-         the cities) — an arc stroke, not a filled disc: the old
-         solid crescent read as a grey moon floating off-cluster */
-      ctx.beginPath();
-      ctx.arc(fX, fY, poolR * 0.66, Math.PI * 1.05, Math.PI * 1.62);
-      ctx.strokeStyle = `rgba(220,242,255,${0.42 * fCap})`;
-      ctx.lineWidth = Math.max(1.4, poolR * 0.07);
-      ctx.lineCap = "round";
-      ctx.stroke();
-      /* satellite droplets beading at the rim */
+      /* no rim, no gloss arc: both read as a bubble/clock at
+         hover scale — the gradient edge + beading droplets
+         carry the surface tension on their own */
+      ctx.restore();
+      /* satellite droplets beading around the gather */
       for (let i = 0; i < 14; i++) {
         const ang = i * 2.39996 + 0.7;
         const hash = ((Math.sin(i * 91.7) * 24634.63) % 1 + 1) % 1;
-        const rr = poolR * (0.96 + hash * 0.34)
+        const rr = poolR * (0.92 + hash * 0.36)
           * (1 + dwellF * 0.05 * Math.sin(now * 0.017 + i * 2.4));
-        const dr = (1.1 + hash * 2.1) * fCap * (0.75 + dwellF * 0.45);
+        const dr = (1.5 + hash * 2.6) * fCap * (0.75 + dwellF * 0.45);
         if (dr < 0.5) continue;
         ctx.beginPath();
         ctx.arc(fX + Math.cos(ang) * rr, fY + Math.sin(ang) * rr, dr, 0, Math.PI * 2);
         ctx.fillStyle = hash > 0.72
           ? `rgba(${INK},${0.65 * fCap})`
-          : `rgba(${LOUD},${0.8 * fCap})`;
+          : `rgba(${LOUD},${0.85 * fCap})`;
         ctx.fill();
       }
     }
