@@ -348,17 +348,27 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .idx-linkrows a b{color:var(--ink);font-size:16.5px;font-weight:600}
 .idx-linkrows a i{font-style:normal;color:var(--accent)}
 .idx-linkrows a:hover{background:rgba(203,234,251,.05)}
-/* Fig. 00 plate: printer's crop marks at the corners (green top-left,
-   ink elsewhere) so the ASCII portrait reads as a printed plate */
-.plate-fig{border:1px solid var(--line2);background-color:var(--bg2);padding:16px 16px 13px;margin:0;box-shadow:0 14px 36px rgba(8,6,26,.14);
+/* Fig. 00 plate: printer's crop marks at the corners (accent top-left,
+   ice elsewhere) so the ASCII portrait reads as a printed plate, over
+   the ethereal field in miniature — ice pooling behind the head,
+   violet washing up from the foot, midnight anchoring, grain over
+   it. The flat --bg2 rectangle read pasted-on against the gradient
+   Index, same flaw the @GrokSet plate entry had. */
+.plate-fig{border:1px solid var(--line2);background-color:var(--bg2);padding:16px 16px 13px;margin:0;
+  box-shadow:0 24px 54px rgba(8,6,26,.42),inset 0 1px 0 rgba(238,248,255,.14),inset 0 0 0 1px rgba(238,248,255,.05);
   background-image:
+    var(--grain),
     linear-gradient(var(--accent),var(--accent)),linear-gradient(var(--accent),var(--accent)),
     linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
     linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
-    linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55));
-  background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px;
-  background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px);
-  background-repeat:no-repeat}
+    linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
+    radial-gradient(340px 300px at 68% 30%,rgba(203,234,251,.17),rgba(203,234,251,.04) 58%,transparent 75%),
+    radial-gradient(420px 340px at 4% 106%,rgba(107,29,198,.42),transparent 68%),
+    linear-gradient(165deg,#26205c,#1c1844 55%,#12102f);
+  background-size:auto,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,auto,auto,auto;
+  background-position:0 0,5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),0 0,0 0,0 0;
+  background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat;
+  background-blend-mode:overlay,normal,normal,normal,normal,normal,normal,normal,normal,normal,normal,normal}
 .fig-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
 .fig-head b{color:var(--accent);font-weight:500}
 pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:0;white-space:pre;color:var(--body);overflow:hidden}
@@ -539,19 +549,27 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-colophon dt{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .idx-colophon dd{margin:0;font-size:16.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
 /* colophon as the closing plate: same printer's crop marks as Fig. 00
-   (green bottom-right, bookending the portrait's green top-left) over a
-   faint dot field, rows joined by contents-style leader dots — the flat
-   white card read stark against the textured ground */
+   (violet bottom-right, bookending the portrait's accent top-left) over
+   a faint dot field and the same ethereal miniature — ice pooling
+   behind the mini globe, violet at the foot corner, grain over it —
+   rows joined by contents-style leader dots. Flat --bg2 read as a
+   pasted rectangle against the gradient closing. */
 .idx-colophon{position:relative;
+  box-shadow:0 24px 54px rgba(8,6,26,.42),inset 0 1px 0 rgba(238,248,255,.14),inset 0 0 0 1px rgba(238,248,255,.05);
   background-image:
+    var(--grain),
     linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
     linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
     linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
-    linear-gradient(var(--loud),var(--loud)),linear-gradient(var(--loud),var(--loud)),
-    radial-gradient(rgba(203,234,251,.13) 1px,transparent 1.4px);
-  background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,15px 15px;
-  background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),7px 7px;
-  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,repeat}
+    linear-gradient(var(--loud-hi),var(--loud-hi)),linear-gradient(var(--loud-hi),var(--loud-hi)),
+    radial-gradient(rgba(203,234,251,.13) 1px,transparent 1.4px),
+    radial-gradient(320px 280px at 50% 24%,rgba(203,234,251,.16),rgba(203,234,251,.04) 58%,transparent 75%),
+    radial-gradient(400px 320px at 102% 104%,rgba(107,29,198,.44),transparent 68%),
+    linear-gradient(165deg,#26205c,#1c1844 55%,#12102f);
+  background-size:auto,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,15px 15px,auto,auto,auto;
+  background-position:0 0,5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),7px 7px,0 0,0 0,0 0;
+  background-repeat:repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,repeat,no-repeat,no-repeat,no-repeat;
+  background-blend-mode:overlay,normal,normal,normal,normal,normal,normal,normal,normal,normal,normal,normal,normal}
 .col-globe-fig{margin:10px 0 4px}
 .col-globe{width:100%;height:auto;display:block}
 .col-globe .cg-disc{fill:rgba(30,25,64,.55)}
@@ -712,6 +730,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .node.plate{background:Canvas;color:CanvasText}
   .node.plate .nt,.node.plate .nm,.node.plate .nk{color:CanvasText}
   .idx-entry.plate{background:Canvas;color:CanvasText;box-shadow:none}
+  .plate-fig,.idx-colophon{background:Canvas;color:CanvasText;box-shadow:none}
   .idx-entry.plate h3,.idx-entry.plate h3 a,.idx-entry.plate .idx-main p b{color:CanvasText}
   .zone-frame{border:1px solid CanvasText;background:none}
   .zone-tab{background:Canvas;color:CanvasText;border-color:CanvasText}
@@ -729,6 +748,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-name span{color:var(--ink);-webkit-text-stroke:0}
   .idx-ghost{display:none}
   .idx-entry.plate{background:#fff;color:var(--body);border:1px solid #999;box-shadow:none}
+  .plate-fig,.idx-colophon{background:#fff;box-shadow:none}
   .idx-entry.plate h3,.idx-entry.plate h3 a{color:var(--ink)}
   .idx-entry,.idx-stat,.plate-fig,.idx-colophon{break-inside:avoid}
   [data-glass-host]{background:#fff !important;color:var(--body) !important;border:1px solid #ccc !important;box-shadow:none !important}
