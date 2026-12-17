@@ -1546,16 +1546,16 @@ export default function MapPage() {
              saturated blue (92-196) sat far below the stone
              roofs' luminance, so on descent the signature city
              collapsed into flat blue squares while stone cities
-             modelled. Ice-lavender field in the stone luminance
+             modelled. Ice-blue field in the stone luminance
              band, blue kept in the parapet/shade ring and plant
              boxes — loud by hue, modelled by light. */
           /* stone roofs sit a step deeper than the old near-white
              field (226/234/250 washed to paper against the blue
-             plaza at descent, plant boxes floating on it); lavender
+             plaza at descent, plant boxes floating on it); blue-grey
              stone still clears the shade parapet by a full tone. */
           const roofField = n.plate
-            ? `rgba(${Math.round(216 - rt * 72)},${Math.round(198 - rt * 80)},${Math.round(255 - rt * 38)},${alpha})`
-            : `rgba(${Math.round(198 - rt * 52)},${Math.round(204 - rt * 48)},${Math.round(238 - rt * 34)},${alpha})`;
+            ? `rgba(${Math.round(168 - rt * 68)},${Math.round(206 - rt * 46)},${Math.round(255 - rt * 20)},${alpha})`
+            : `rgba(${Math.round(188 - rt * 48)},${Math.round(202 - rt * 46)},${Math.round(238 - rt * 32)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
