@@ -998,7 +998,7 @@ export default function MapPage() {
         ctx.moveTo(sx0, sy0);
         ctx.lineTo(mx, my);
         ctx.strokeStyle = `rgba(${LOUD},${ink})`;
-        ctx.lineWidth = Math.max(1.8, rad * (3 - spike * 0.7));
+        ctx.lineWidth = Math.max(2.2, rad * (3.4 - spike * 0.7));
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(mx, my);
@@ -1047,24 +1047,57 @@ export default function MapPage() {
        Translucent ink, well under the crest alpha, so tips and
        city windows stay readable through it. */
     if (fStr > 0.01) {
-      const poolR = R * 0.07 * (0.72 + 0.28 * Math.min(1, fStr));
       /* pool gathers in loud violet under the cones — ice and
-         deep-violet pools both vanished on the mid-violet wash,
-         so the magnet gathered nothing visible. */
-      const pool = ctx.createRadialGradient(fX, fY, poolR * 0.12, fX, fY, poolR);
-      pool.addColorStop(0, `rgba(${LOUD},${0.42 * Math.min(1, fStr)})`);
-      pool.addColorStop(0.62, `rgba(${LOUD},${0.22 * Math.min(1, fStr)})`);
+         deep-violet pools both vanished on the mid-violet wash.
+         At 0.07R with a solid ice crescent it still read as a
+         faint grey disc beside sparse ocean dashes, not liquid:
+         the pool now spans the cone cluster, carries a surface-
+         tension rim, and sheds satellite droplets at its edge
+         (deterministic golden-angle ring, trembling with dwell)
+         so the magnet visibly gathers fluid even where the dot
+         field is too sparse to spike. */
+      const fCap = Math.min(1, fStr);
+      const poolR = R * 0.105 * (0.7 + 0.3 * fCap) * (1 + dwellF * 0.12);
+      const pool = ctx.createRadialGradient(fX, fY, poolR * 0.1, fX, fY, poolR);
+      pool.addColorStop(0, `rgba(${LOUD},${0.5 * fCap})`);
+      pool.addColorStop(0.58, `rgba(${LOUD},${0.3 * fCap})`);
+      pool.addColorStop(0.88, `rgba(${LOUD},${0.12 * fCap})`);
       pool.addColorStop(1, `rgba(${LOUD},0)`);
       ctx.beginPath();
       ctx.arc(fX, fY, poolR, 0, Math.PI * 2);
       ctx.fillStyle = pool;
       ctx.fill();
-      /* glossy crescent on the light side (upper-left, same light
-         as the cities) */
+      /* surface-tension rim: the meniscus edge where pool meets
+         surface, brightest on the light side */
       ctx.beginPath();
-      ctx.arc(fX - poolR * 0.3, fY - poolR * 0.34, poolR * 0.34, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(220,242,255,${0.3 * Math.min(1, fStr)})`;
-      ctx.fill();
+      ctx.arc(fX, fY, poolR * 0.92, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${LOUD},${0.34 * fCap})`;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      /* glossy arc on the light side (upper-left, same light as
+         the cities) — an arc stroke, not a filled disc: the old
+         solid crescent read as a grey moon floating off-cluster */
+      ctx.beginPath();
+      ctx.arc(fX, fY, poolR * 0.66, Math.PI * 1.05, Math.PI * 1.62);
+      ctx.strokeStyle = `rgba(220,242,255,${0.42 * fCap})`;
+      ctx.lineWidth = Math.max(1.4, poolR * 0.07);
+      ctx.lineCap = "round";
+      ctx.stroke();
+      /* satellite droplets beading at the rim */
+      for (let i = 0; i < 14; i++) {
+        const ang = i * 2.39996 + 0.7;
+        const hash = ((Math.sin(i * 91.7) * 24634.63) % 1 + 1) % 1;
+        const rr = poolR * (0.96 + hash * 0.34)
+          * (1 + dwellF * 0.05 * Math.sin(now * 0.017 + i * 2.4));
+        const dr = (1.1 + hash * 2.1) * fCap * (0.75 + dwellF * 0.45);
+        if (dr < 0.5) continue;
+        ctx.beginPath();
+        ctx.arc(fX + Math.cos(ang) * rr, fY + Math.sin(ang) * rr, dr, 0, Math.PI * 2);
+        ctx.fillStyle = hash > 0.72
+          ? `rgba(${INK},${0.65 * fCap})`
+          : `rgba(${LOUD},${0.8 * fCap})`;
+        ctx.fill();
+      }
     }
 
     /* magnetic pulse ring expanding across the surface */
