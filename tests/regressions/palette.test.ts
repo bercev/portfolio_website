@@ -1,16 +1,19 @@
 /* Mistake #1 (Dec 12-13): banned palette colors kept creeping back into
-   /experimental — purple, pink, blueish bg, tangerine/lime, dark bg,
-   red, cyan identity, gold were each rejected in turn. Current palette:
-   textured warm off-white + ink + deep green as the one loud color.
+   /experimental. The rule itself changed by the owner's explicit order
+   2026-12-16 (reel 22, "Use the last lne"): the ethereal gradient
+   ice #CBEAFB / violet #6B1DC6 / midnight #10112B supersedes the
+   purple/blueish-bg/dark-bg bans and the green-on-paper palette.
    Deterministic form: any strongly saturated color on /experimental
-   must sit in the green hue band; the page ground must stay light. */
+   must sit in the ethereal hue band (ice ~199deg through midnight
+   ~238deg to violet ~266deg); red/pink/tangerine/lime/yellow/gold/
+   green/cyan stay banned. The page ground must stay midnight-dark. */
 import { describe, expect, it } from "vitest";
 import { EXPERIMENTAL_FILES, read, stripComments, violation } from "./helpers";
 
 const FIX =
-  "use the approved palette — warm off-white #f6f2e7 ground, ink #1a1712, " +
-  "deep green #0b7a43 as the only loud color (purple/pink/red/cyan/" +
-  "tangerine/lime/gold/dark backgrounds are banned by the owner)";
+  "use the ethereal palette the owner picked 2026-12-16 — midnight " +
+  "#10112b anchors, violet #6b1dc6 loud, ice #cbeafb fades out, grain " +
+  "on top (red/pink/tangerine/lime/yellow/gold/green/cyan are banned)";
 
 function hsl(r: number, g: number, b: number) {
   r /= 255; g /= 255; b /= 255;
@@ -49,13 +52,13 @@ function colorsIn(src: string): { raw: string; h: number; s: number; l: number; 
 }
 
 describe("palette bans on /experimental", () => {
-  it("every saturated color is in the green band (no purple/pink/red/cyan/tangerine/lime/gold)", () => {
+  it("every saturated color is in the ethereal band (no red/pink/tangerine/lime/yellow/gold/green/cyan)", () => {
     for (const file of EXPERIMENTAL_FILES) {
       const src = stripComments(read(file));
       for (const c of colorsIn(src)) {
-        // Warm neutrals, inks, and light paper tints have low chroma;
-        // every banned loud color the owner rejected has high chroma.
-        if (c.s > 0.38 && c.chroma > 0.25 && c.l > 0.05 && c.l < 0.95 && (c.h < 110 || c.h > 175)) {
+        // Lavender-grey structure and ice tints have low chroma;
+        // every banned loud color has high chroma outside 185-290deg.
+        if (c.s > 0.38 && c.chroma > 0.25 && c.l > 0.05 && c.l < 0.95 && (c.h < 185 || c.h > 290)) {
           violation(
             `banned saturated color ${c.raw} (hue ${Math.round(c.h)}°) on /experimental`,
             FIX,
@@ -64,18 +67,18 @@ describe("palette bans on /experimental", () => {
         }
       }
       const named = src.match(
-        /-(purple|violet|fuchsia|pink|rose|red|orange|amber|yellow|lime|cyan|sky|blue|indigo)-\d|:\s*(purple|violet|fuchsia|pink|magenta|crimson|scarlet|tangerine|gold|cyan)\b/,
+        /-(fuchsia|pink|rose|red|orange|amber|yellow|lime|green|emerald|teal|cyan)-\d|:\s*(fuchsia|pink|magenta|crimson|scarlet|tangerine|gold|cyan|green)\b/,
       );
       if (named) violation(`banned named color "${named[0]}"`, FIX, file);
     }
   });
 
-  it("page ground stays light (dark background rejected 2026-12-13)", () => {
+  it("page ground stays midnight-anchored (ethereal order 2026-12-16)", () => {
     const css = read("app/experimental/experimental.css");
     const bg = css.match(/--bg:\s*(#[0-9a-fA-F]{6})/);
     expect(bg, "--bg token missing from experimental.css").toBeTruthy();
     const [c] = colorsIn(bg![1]);
-    if (c.l < 0.85)
-      violation(`--bg ${bg![1]} is a dark ground`, FIX, "experimental.css");
+    if (c.l > 0.2 || c.h < 185 || c.h > 290)
+      violation(`--bg ${bg![1]} is not a midnight anchor`, FIX, "experimental.css");
   });
 });

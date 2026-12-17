@@ -18,7 +18,7 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | # | Mistake (when) | Layer | Check |
 |---|---|---|---|
-| 1 | Banned palette colors returning to /experimental — purple, pink, blueish bg, tangerine/lime, dark bg, red, cyan, gold each rejected (2026-12-12/13) | test (hue/chroma scan) | `tests/regressions/palette.test.ts` — saturated colors must be green-band; `--bg` must stay light |
+| 1 | Banned palette colors returning to /experimental — originally purple, pink, blueish bg, tangerine/lime, dark bg, red, cyan, gold each rejected (2026-12-12/13); **rule changed by owner's explicit order 2026-12-16** (reel 22 "Use the last lne": ice #CBEAFB / violet #6B1DC6 / midnight #10112B ethereal, overriding the purple/blueish/dark bans) | test (hue/chroma scan) | `tests/regressions/palette.test.ts` — saturated colors must sit in the ethereal band (185–290°: ice→midnight→violet); red/pink/tangerine/lime/yellow/gold/green/cyan still banned; `--bg` must stay a midnight anchor |
 | 2 | Pitch copy ("open to roles", proof framing, 2026-12-05), slop narration ("scroll to begin journey", 2026-12-06), hint text | test (phrase scan) | `tests/regressions/copy.test.ts` |
 | 3 | Dead/placeholder links; fabricated Google Scholar; CV PDF served; resume phone placeholder "fixed" | test (data + source + PDF scan) | `tests/regressions/links-content.test.ts` |
 | 4 | `overflow-x:hidden` breaking `position:sticky` (repeatedly) | test (CSS scan) | `tests/regressions/structure.test.ts` — hidden only as pre-clip fallback |

@@ -4,60 +4,65 @@
    like the red color, and make the white background a better white or
    have some texture in the background"). The globe is the interactive
    layer; the Index below it is the editorial, accessible reading of
-   the same content. One language: textured warm white, ink structure,
-   deep-green loud, hairlines, mono numbering, dither/ASCII figures,
-   Liquid Glass on real surfaces (nav, panel, buttons). */
+   the same content. One language: ethereal gradient field (reel 22,
+   his order 2026-12-16 "Use the last lne": ice #CBEAFB / violet
+   #6B1DC6 / midnight #10112B — darkest anchors, lightest fades out
+   softly, grain over the top so it never bands; this pick overrides
+   the Dec 12-13 purple/blueish/dark bans), hairlines, mono
+   numbering, dither/ASCII figures, Liquid Glass on real surfaces
+   (nav, panel, buttons). */
 
 :root{
-  color-scheme: light;
-  /* Palette "Textured white" (2026-12-13, reel rule: 2 soft + 1 loud.
-     Red is out by his order; the ground is a brighter, cleaner warm
-     white than the paper build, with visible grain + dot texture so
-     it never reads as flat stark white. Purple, pink, blueish
-     backgrounds, gold and cyan remain out.)
-     Soft 1: textured warm white ground. Soft 2: ink / warm-grey
-     structure. Loud 1: deep green #0b7a43 — surname, featured plate,
-     primary CTAs, NOW badge, selected point, model pulses ONLY. */
-  --ink:#1a1712;            /* ink — text, human voice */
-  --body:#38302a; --muted:#716552; --dim:#94876f;
-  --line:rgba(26,23,18,.16); --line2:rgba(26,23,18,.36);
-  --structure:#8a7a5f;      /* soft primary: structure, hairlines, figures */
-  --structure-deep:#5f5138; /* deepened structure: fills, large-scale structure */
-  --accent:#63553c;         /* structure at small-text contrast on white */
-  --loud:#0b7a43;           /* deep green — the one loud color */
-  --loud-deep:#075e33;
+  color-scheme: dark;
+  /* Palette "Ethereal" (reel 22, 2026-12-16): midnight #10112B
+     anchors the blend (edges, bottom, behind the planet), violet
+     #6B1DC6 is the loud mid-band (surname, featured plate, primary
+     CTAs, NOW badge, selected point, model voice), ice #CBEAFB is
+     the soft light that fades out (halo, human voice, highlights).
+     Grain over everything so the gradient never bands. Red, pink,
+     tangerine, lime, yellow, gold remain out. */
+  --ink:#eef8ff;            /* ink — text, human voice */
+  --body:#c9d4ee; --muted:#9aa7cf; --dim:#8492bd;
+  --line:rgba(203,234,251,.16); --line2:rgba(203,234,251,.36);
+  --structure:#8f9cc4;      /* soft primary: structure, hairlines, figures */
+  --structure-deep:#55469c; /* deepened structure: fills, large-scale structure */
+  --accent:#b7a6f2;         /* structure at small-text contrast on white */
+  --loud:#6b1dc6;           /* violet — the one loud color */
+  --loud-hi:#a06bff;        /* violet at text/outline contrast on midnight */
+  --loud-deep:#4c1296;
   --loud-ink:#ffffff;       /* text on loud fills */
-  --bg:#f6f2e7; --bg2:#fdfaf2;
-  --card:rgba(255,255,252,.94); --card-hi:#fffffc;
+  --bg:#10112b; --bg2:#1c1844;
+  --card:rgba(30,25,64,.94); --card-hi:#241e52;
   --sans:var(--font-grotesk),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 /* background on html too, so overscroll matches the ground. */
-html{scroll-behavior:smooth;scrollbar-color:#b8ab90 var(--bg);background:var(--bg)}
+html{scroll-behavior:smooth;scrollbar-color:#7e8ab5 var(--bg);background:var(--bg)}
 html:has(:focus-visible){scroll-behavior:auto}
 body{font-family:var(--sans);background:var(--bg);color:var(--body);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
 a:not([data-glass-host]){color:var(--accent);text-decoration:none}
-::selection{background:rgba(11,122,67,.9);color:var(--loud-ink)}
-a:focus-visible,button:focus-visible{outline:2px solid var(--loud);outline-offset:3px}
+::selection{background:rgba(157,92,255,.9);color:var(--loud-ink)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--loud-hi);outline-offset:3px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 a.skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--loud);color:var(--loud-ink);font-weight:700;padding:10px 18px;border-radius:10px;transition:top .2s}
 .skip:focus{top:12px}
 
-/* Glass CSS fallback is always the textured white on this page: the
-   library's fallback follows the visitor's OS theme, so a dark-mode
-   visitor (or no WebGL2 / no JS) would get dark surfaces with pale
-   text until the engine booted. */
+/* Glass CSS fallback is always the midnight-violet face on this
+   page: the library's fallback follows the visitor's OS theme, so a
+   light-mode visitor (or no WebGL2 / no JS) would get pale surfaces
+   with ice text until the engine booted. */
 [data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){
-  background-color:rgb(253 250 242/94%);
-  border-color:rgba(26,23,18,.14);
+  background-color:rgb(26 22 56/94%);
+  border-color:rgba(203,234,251,.14);
   color:var(--body);
 }
 a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
 button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
-[data-glass-host]{--glass-tint:#fdfaf2}
+[data-glass-host]{--glass-tint:#1c1844}
 
-/* Paper grain: fine fractal noise tiled over the dot grid — the
-   texture he asked for. Kept at low alpha so text stays crisp. */
+/* Grain: fine fractal noise over the whole gradient field — the
+   reel's anti-banding layer. Screen-blended at low alpha so the
+   midnight-to-violet-to-ice blend never steps, text stays crisp. */
 :root{
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
 }
@@ -65,17 +70,18 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* ================= GLOBE ================= */
 .mapsec{user-select:none;-webkit-user-select:none;position:relative;height:100vh;height:100dvh;overflow:hidden;background:
   var(--grain),
-  radial-gradient(circle,rgba(26,23,18,.055) 1.2px,transparent 1.35px) 0 0/26px 26px,
-  radial-gradient(1100px 720px at 68% 52%,rgba(255,255,252,.85),transparent 62%),
-  radial-gradient(760px 540px at 8% 6%,rgba(138,122,95,.13),transparent 60%),
-  radial-gradient(820px 620px at 94% 96%,rgba(11,122,67,.06),transparent 60%),
-  linear-gradient(180deg,var(--bg2),var(--bg) 58%);
-  background-blend-mode:multiply,normal,normal,normal,normal,normal}
+  radial-gradient(circle,rgba(203,234,251,.05) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  radial-gradient(58vmin 58vmin at 50% 52%,rgba(203,234,251,.20),rgba(203,234,251,.05) 55%,transparent 72%),
+  radial-gradient(95vmin 80vmin at 50% 58%,rgba(107,29,198,.55),rgba(107,29,198,.16) 58%,transparent 78%),
+  radial-gradient(760px 540px at 6% 0%,rgba(107,29,198,.28),transparent 62%),
+  radial-gradient(820px 620px at 98% 100%,rgba(16,17,43,.9),transparent 65%),
+  linear-gradient(180deg,#1a1642 0%,#141233 34%,var(--bg) 72%,#0b0c22 100%);
+  background-blend-mode:overlay,normal,normal,normal,normal,normal,normal}
 .map-view{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none;z-index:1}
 .map-view.dragging{cursor:grabbing}
 .globe-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .map-vignette{position:absolute;inset:0;pointer-events:none;z-index:5;
-  background:radial-gradient(120% 92% at 55% 46%,transparent 60%,rgba(95,81,56,.15))}
+  background:radial-gradient(120% 92% at 55% 46%,transparent 58%,rgba(6,5,20,.55))}
 
 /* hero text column, left of the globe; pointer-events pass through
    to the drag surface except on the link pills */
@@ -83,16 +89,16 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   z-index:6;pointer-events:none}
 .globe-hero .kick{font-family:var(--mono);font-size:13px;letter-spacing:.34em;color:var(--accent);text-transform:uppercase}
 .globe-hero h1{font-size:clamp(58px,6.2vw,96px);line-height:.92;font-weight:800;letter-spacing:-.015em;margin-top:14px;
-  background:linear-gradient(180deg,#2a241b 30%,#1a1712 78%,#40382b);-webkit-background-clip:text;background-clip:text;color:transparent}
-.globe-hero h1 .cy{background:none;color:var(--loud)}
+  background:linear-gradient(180deg,#d9ecfc 30%,#eef8ff 78%,#a9b4d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.globe-hero h1 .cy{background:none;color:var(--loud-hi)}
 .globe-hero .role{margin-top:16px;font-size:clamp(20px,1.9vw,27px);font-weight:600;color:var(--body)}
 .globe-hero .role b{color:var(--ink);font-weight:600;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--structure);text-decoration-thickness:3px;text-underline-offset:6px}
 .globe-hero .thesis{margin-top:12px;max-width:440px;font-size:16.5px;line-height:1.5;color:var(--body);text-wrap:balance}
 .globe-hero .legend{margin-top:16px;display:flex;gap:30px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
 .globe-hero .legend span{display:inline-flex;align-items:center;gap:9px}
 .globe-hero .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.globe-hero .legend .h i{background:var(--ink);box-shadow:0 0 0 3px rgba(26,23,18,.12)}
-.globe-hero .legend .m i{background:var(--loud);box-shadow:0 0 0 3px rgba(11,122,67,.16)}
+.globe-hero .legend .h i{background:var(--ink);box-shadow:0 0 0 3px rgba(203,234,251,.12)}
+.globe-hero .legend .m i{background:var(--loud-hi);box-shadow:0 0 0 3px rgba(157,92,255,.16)}
 .hero-stats{margin-top:22px;display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .hero-stats div{padding:12px 14px;flex:1}
 .hero-stats div+div{border-left:1px solid var(--line)}
@@ -105,25 +111,25 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    transform/opacity per frame; CSS owns the face. */
 .globe-node{position:absolute;left:0;top:0;z-index:10;display:inline-flex;align-items:center;gap:8px;
   white-space:nowrap;cursor:pointer;font-family:var(--sans);color:var(--ink);
-  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,255,252,.93) 40%,rgba(253,250,242,.95));
+  background:linear-gradient(180deg,rgba(44,36,92,.96),rgba(30,25,64,.94) 40%,rgba(24,20,54,.96));
   border:1px solid var(--line2);border-radius:999px;padding:7px 14px 7px 9px;
-  box-shadow:0 10px 26px rgba(95,81,56,.20),0 2px 6px rgba(95,81,56,.12),inset 0 1px 0 rgba(255,255,255,.95);
+  box-shadow:0 10px 26px rgba(4,3,16,.5),0 2px 6px rgba(4,3,16,.4),inset 0 1px 0 rgba(203,234,251,.28);
   opacity:0;will-change:transform,opacity;transition:border-color .2s,box-shadow .2s,filter .3s}
-.globe-node:hover,.globe-node:focus-visible{border-color:rgba(26,23,18,.7);
-  box-shadow:0 14px 34px rgba(95,81,56,.28),0 0 0 1px rgba(26,23,18,.16),inset 0 1px 0 rgba(255,255,255,.95)}
-.globe-node.sel{border-color:var(--loud);
-  box-shadow:0 14px 34px rgba(95,81,56,.28),0 0 0 1.5px rgba(11,122,67,.55),0 0 34px rgba(11,122,67,.18)}
+.globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.7);
+  box-shadow:0 14px 34px rgba(8,6,26,.28),0 0 0 1px rgba(203,234,251,.16),inset 0 1px 0 rgba(238,248,255,.95)}
+.globe-node.sel{border-color:var(--loud-hi);
+  box-shadow:0 14px 34px rgba(8,6,26,.28),0 0 0 1.5px rgba(157,92,255,.55),0 0 34px rgba(157,92,255,.18)}
 .globe-node .gn-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
-  background:rgba(26,23,18,.06);border:1px solid rgba(26,23,18,.24);border-radius:999px;padding:2px 7px}
+  background:rgba(203,234,251,.06);border:1px solid rgba(203,234,251,.24);border-radius:999px;padding:2px 7px}
 .globe-node .gn-title{font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1}
 .globe-node.tier1 .gn-title{font-size:17.5px}
 .globe-node .gn-meta{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .globe-node .gn-now{font-family:var(--mono);font-size:10px;letter-spacing:.14em;font-weight:700;
   color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:3px 8px}
-.globe-node.plate{background:linear-gradient(160deg,#0e8f4f,#0b7a43 55%,#075e33);border-color:rgba(7,94,51,.9);color:#fff;
-  box-shadow:0 12px 30px rgba(7,94,51,.34),0 2px 6px rgba(95,81,56,.18),inset 0 1px 0 rgba(255,255,255,.4)}
-.globe-node.plate .gn-idx{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.45)}
-.globe-node.plate .gn-meta{color:rgba(255,255,255,.85)}
+.globe-node.plate{background:linear-gradient(160deg,#8b3dff,#6b1dc6 55%,#4c1296);border-color:rgba(76,18,150,.9);color:#fff;
+  box-shadow:0 12px 30px rgba(76,18,150,.34),0 2px 6px rgba(8,6,26,.18),inset 0 1px 0 rgba(238,248,255,.4)}
+.globe-node.plate .gn-idx{color:#fff;background:rgba(238,248,255,.16);border-color:rgba(238,248,255,.45)}
+.globe-node.plate .gn-meta{color:rgba(238,248,255,.85)}
 .globe-node.plate.sel{border-color:var(--ink)}
 /* dim toward the ground, not toward black */
 .globe-node.dim{filter:saturate(.35)}
@@ -147,7 +153,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .menu-btn{display:none;min-width:44px;min-height:44px;font-size:18px;cursor:pointer;align-items:center;justify-content:center}
 .m-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;border-radius:16px;padding:10px;display:flex;flex-direction:column}
 .m-menu a,.m-menu button{color:var(--body);font-size:16.5px;font-weight:600;padding:12px 14px;border-radius:10px;background:none;border:0;text-align:left;cursor:pointer;font-family:var(--sans)}
-.m-menu a:hover,.m-menu button:hover{color:var(--ink);background:rgba(26,23,18,.06)}
+.m-menu a:hover,.m-menu button:hover{color:var(--ink);background:rgba(203,234,251,.06)}
 .m-menu .lnum{font-family:var(--mono);font-size:11.5px;color:var(--accent);margin-right:6px}
 @media (min-width:921px){.m-menu{display:none}}
 
@@ -157,27 +163,27 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    paper face stops text. */
 .map-rail{position:absolute;left:22px;top:50%;transform:translateY(-50%);z-index:20;
   display:flex;flex-direction:column;gap:4px;transition:opacity .3s ease,visibility 0s;
-  background:rgba(253,250,242,.94);border:1px solid var(--line2);border-radius:16px;padding:10px;box-shadow:0 14px 36px rgba(95,81,56,.18);
+  background:rgba(26,22,56,.94);border:1px solid var(--line2);border-radius:16px;padding:10px;box-shadow:0 14px 36px rgba(8,6,26,.18);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .map-rail button,.map-rail a.rail-index{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 14px;border-radius:10px;
   font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
   background:none;border:0;cursor:pointer;transition:.2s;white-space:nowrap}
 .map-rail i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--dim);flex:none;transition:.2s}
 .map-rail .rnum{color:var(--dim);font-size:11.5px}
-.map-rail button:hover,.map-rail a.rail-index:hover{color:var(--ink);background:rgba(26,23,18,.06)}
-.map-rail button.on{color:var(--ink);background:rgba(26,23,18,.09)}
+.map-rail button:hover,.map-rail a.rail-index:hover{color:var(--ink);background:rgba(203,234,251,.06)}
+.map-rail button.on{color:var(--ink);background:rgba(203,234,251,.09)}
 .map-rail button.on i{background:var(--ink);border-color:var(--ink)}
 .map-rail button.on .rnum{color:var(--accent)}
 .map-rail small{margin-left:auto;color:var(--dim);font-size:11px;padding-left:14px}
 
 .map-coords{position:absolute;left:24px;bottom:22px;z-index:20;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim);
-  background:rgba(253,250,242,.94);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;backdrop-filter:blur(8px)}
+  background:rgba(26,22,56,.94);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;backdrop-filter:blur(8px)}
 .map-coords b{color:var(--ink);font-weight:500}
 
 .map-dock{position:absolute;right:22px;bottom:22px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
   transition:opacity .3s ease,visibility 0s}
 .minimap{position:absolute;left:22px;bottom:72px;z-index:20;width:184px;height:128px;border:1px solid var(--line2);border-radius:14px;overflow:hidden;padding:0;cursor:pointer;
-  background:rgba(253,250,242,.95);backdrop-filter:blur(8px);transition:opacity .3s;box-shadow:0 14px 36px rgba(95,81,56,.18)}
+  background:rgba(26,22,56,.95);backdrop-filter:blur(8px);transition:opacity .3s;box-shadow:0 14px 36px rgba(8,6,26,.18)}
 .minimap svg{width:100%;height:100%;display:block}
 .mapsec.panel-open .minimap{opacity:0;pointer-events:none}
 /* Short desktop windows: the centred rail (~340px) and the minimap
@@ -203,7 +209,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 }
 .zoomctl{display:flex;gap:6px}
 .zoomctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);cursor:pointer;
-  background:rgba(253,250,242,.94);backdrop-filter:blur(8px);font-family:var(--mono);font-size:19px;color:var(--body);transition:.2s;box-shadow:0 8px 22px rgba(95,81,56,.16)}
+  background:rgba(26,22,56,.94);backdrop-filter:blur(8px);font-family:var(--mono);font-size:19px;color:var(--body);transition:.2s;box-shadow:0 8px 22px rgba(8,6,26,.16)}
 .zoomctl button:hover{border-color:var(--ink);color:var(--ink)}
 .zoomctl button.wide{width:auto;padding:0 16px;font-size:12px;letter-spacing:.14em}
 
@@ -212,7 +218,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   opacity:0;transform:translateX(26px);pointer-events:none;
   transition:opacity .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1)}
 .map-panel.open{opacity:1;transform:none;pointer-events:auto}
-.map-panel .panel-card[class]{background-color:rgba(255,255,252,.97) !important;box-shadow:0 24px 60px rgba(95,81,56,.28)}
+.map-panel .panel-card[class]{background-color:rgba(30,25,64,.97) !important;box-shadow:0 24px 60px rgba(8,6,26,.28)}
 /* max-height reserves the bottom chrome band (rail + zoom dock sit
    ~68px tall at the foot): at 1024x768 the old 100dvh-112 cap put
    the panel foot 36px over the rail, shearing "06 INDEX" under it */
@@ -235,7 +241,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pb b{color:var(--ink)}
 .map-panel .ptags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
 .map-panel .ptags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);
-  border-radius:999px;padding:6px 12px;background:rgba(26,23,18,.045)}
+  border-radius:999px;padding:6px 12px;background:rgba(203,234,251,.045)}
 /* actions pinned inside the sticky footer (see MapPage): no top
    margin — the footer's own padding sets the gap — and a bottom
    margin so the meta row reads as a separate register */
@@ -257,7 +263,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    above the footer edge and its text is BEHIND the footer face,
    not in the ramp (measured 1440x900, regression #15). */
 .map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px -24px;
-  padding:14px 30px 24px;border-top:1px solid var(--line);background:#faf6ec}
+  padding:14px 30px 24px;border-top:1px solid var(--line);background:#1e1a48}
 /* scroll cue: long entries overflow the sheet (phone especially —
    @GrokSet's third bullet sheared mid-sentence at the footer edge
    and the tags sat hidden below with nothing saying "more").
@@ -286,9 +292,9 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    14 dots + coords + zone ran 359px in a 350px desktop footer (and
    38–68px past the phone sheet), shearing the last dots off. */
 .map-panel .pdots{display:inline-flex;align-items:center;gap:3.5px;flex:none}
-.map-panel .pdots i{width:5px;height:5px;border-radius:50%;background:rgba(26,23,18,.22)}
+.map-panel .pdots i{width:5px;height:5px;border-radius:50%;background:rgba(203,234,251,.22)}
 .map-panel .pdots i.gap{margin-left:4px}
-.map-panel .pdots i.on{width:8px;height:8px;background:var(--loud)}
+.map-panel .pdots i.on{width:8px;height:8px;background:var(--loud-hi)}
 .map-panel .pnav{margin-top:14px;display:flex;justify-content:space-between;gap:6px}
 /* Prev/next sized to content, not capped at half each: the 48% cap
    ellipsized most titles by a character or two ("02.1 Orchestrade…")
@@ -300,7 +306,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .map-panel .pnav button:hover{color:var(--ink);border-color:var(--ink)}
 .pclose{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;cursor:pointer;z-index:2;
-  border:1px solid var(--line2);color:var(--muted);font-size:16px;transition:.2s;background:rgba(253,250,242,.75)}
+  border:1px solid var(--line2);color:var(--muted);font-size:16px;transition:.2s;background:rgba(26,22,56,.75)}
 .pclose:hover{color:var(--ink);border-color:var(--ink)}
 
 
@@ -312,10 +318,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 #index{position:relative;z-index:1;border-top:1px solid var(--line2);scroll-margin-top:0;
   background:
     var(--grain),
-    radial-gradient(1100px 520px at 50% 0,rgba(255,255,252,.8),transparent 65%) no-repeat,
-    radial-gradient(circle,rgba(26,23,18,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
-    var(--bg);
-  background-blend-mode:multiply,normal,normal,normal}
+    radial-gradient(1100px 620px at 50% 0,rgba(107,29,198,.34),transparent 68%) no-repeat,
+    radial-gradient(900px 700px at 92% 42%,rgba(107,29,198,.14),transparent 65%) no-repeat,
+    radial-gradient(circle,rgba(203,234,251,.05) 1.2px,transparent 1.35px) 0 0/26px 26px,
+    linear-gradient(180deg,#0d0e28,var(--bg) 22%,#0c0d24);
+  background-blend-mode:overlay,normal,normal,normal,normal}
 .idx-wrap{max-width:1180px;margin:0 auto;padding:0 28px 40px}
 .idx-cover{display:grid;grid-template-columns:1fr 384px;gap:52px;padding-top:34px;align-items:start}
 /* grid items default to min-content width: the ASCII figure's unbreakable
@@ -329,7 +336,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* surname carries the loud colour as an outline — the map's solid
    green ERCEVIK, drawn instead of filled; the cover was the one
    screen with no loud colour on it at all */
-.idx-name span{color:transparent;-webkit-text-stroke:2px var(--loud)}
+.idx-name span{color:transparent;-webkit-text-stroke:2px var(--loud-hi)}
 .idx-role{font-size:clamp(22px,3vw,30px);font-weight:700;color:var(--ink);margin-top:20px;letter-spacing:-.01em}
 .idx-role b{color:var(--ink);white-space:nowrap;text-decoration:underline;text-decoration-color:var(--structure);text-decoration-thickness:3px;text-underline-offset:5px}
 .idx-about{margin-top:16px;max-width:640px;font-size:17px;color:var(--body)}
@@ -340,31 +347,31 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .idx-linkrows a span{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
 .idx-linkrows a b{color:var(--ink);font-size:16.5px;font-weight:600}
 .idx-linkrows a i{font-style:normal;color:var(--accent)}
-.idx-linkrows a:hover{background:rgba(26,23,18,.05)}
+.idx-linkrows a:hover{background:rgba(203,234,251,.05)}
 /* Fig. 00 plate: printer's crop marks at the corners (green top-left,
    ink elsewhere) so the ASCII portrait reads as a printed plate */
-.plate-fig{border:1px solid var(--line2);background-color:var(--bg2);padding:16px 16px 13px;margin:0;box-shadow:0 14px 36px rgba(95,81,56,.14);
+.plate-fig{border:1px solid var(--line2);background-color:var(--bg2);padding:16px 16px 13px;margin:0;box-shadow:0 14px 36px rgba(8,6,26,.14);
   background-image:
     linear-gradient(var(--accent),var(--accent)),linear-gradient(var(--accent),var(--accent)),
-    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
-    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
-    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55));
+    linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
+    linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
+    linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55));
   background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px;
   background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px);
   background-repeat:no-repeat}
 .fig-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
 .fig-head b{color:var(--accent);font-weight:500}
 pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:0;white-space:pre;color:var(--body);overflow:hidden}
-pre.ascii .a0{color:rgba(26,23,18,.24)}
-pre.ascii .a1{color:rgba(26,23,18,.5)}
-pre.ascii .a2{color:rgba(26,23,18,.72);font-weight:700}
+pre.ascii .a0{color:rgba(203,234,251,.24)}
+pre.ascii .a1{color:rgba(203,234,251,.5)}
+pre.ascii .a2{color:rgba(203,234,251,.72);font-weight:700}
 pre.ascii .a3{color:rgba(20,38,27,.88);font-weight:700}
-pre.ascii .a4{color:#0d2b1a;font-weight:700}
+pre.ascii .a4{color:#1a0f3d;font-weight:700}
 .plate-fig figcaption,.idx-fig figcaption{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px;line-height:1.6}
 .idx-contents{margin-top:26px;border-top:1px solid var(--line2);padding-top:14px}
 .idx-contents a{display:grid;grid-template-columns:38px 1fr auto 16px;gap:12px;align-items:baseline;
   padding:12px 10px;border-bottom:1px solid var(--line);color:var(--muted);transition:background .2s,color .2s}
-.idx-contents a:hover{background:rgba(26,23,18,.05);color:var(--ink)}
+.idx-contents a:hover{background:rgba(203,234,251,.05);color:var(--ink)}
 .idx-contents .cnum{font-family:var(--mono);font-size:11.5px;color:var(--accent)}
 .idx-contents b{color:var(--ink);font-size:16.5px;font-weight:600;letter-spacing:-.01em}
 .idx-contents small{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
@@ -391,7 +398,7 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
   display:flex;flex-direction:column;align-items:flex-end;gap:10px;
   pointer-events:none;user-select:none}
 .idx-ghost-num{font-size:158px;font-weight:800;letter-spacing:-.045em;line-height:1;
-  color:transparent;-webkit-text-stroke:1.5px rgba(26,23,18,.19);
+  color:transparent;-webkit-text-stroke:1.5px rgba(203,234,251,.19);
   font-variant-numeric:tabular-nums;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%);
           mask-image:linear-gradient(90deg,transparent,#000 18%)}
@@ -399,29 +406,29 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
    panel footer; the green dot is the city point itself */
 .idx-coords{display:flex;align-items:center;gap:7px;font-family:var(--mono);
   font-size:11px;letter-spacing:.14em;color:var(--muted);font-variant-numeric:tabular-nums}
-.idx-coords i{width:6px;height:6px;border-radius:50%;background:var(--loud)}
+.idx-coords i{width:6px;height:6px;border-radius:50%;background:var(--loud-hi)}
 /* skyline strip under the numeral: sandstone tones echoing the globe
    cities, beacon in the loud green; wakes with the numeral on hover */
 .idx-skyline{width:248px;height:58px;opacity:.62;transition:opacity .35s ease}
-.idx-skyline .sky-t0{fill:#d8c9a8}
-.idx-skyline .sky-t1{fill:#c9b48c}
-.idx-skyline .sky-t2{fill:#e6dbc2}
-.idx-skyline .sky-roof{fill:rgba(26,23,18,.38)}
+.idx-skyline .sky-t0{fill:#aebadd}
+.idx-skyline .sky-t1{fill:#93a1cc}
+.idx-skyline .sky-t2{fill:#c3cdea}
+.idx-skyline .sky-roof{fill:rgba(203,234,251,.38)}
 .idx-skyline .sky-win{fill:rgba(255,244,214,.9)}
-.idx-skyline .sky-win-g{fill:rgba(11,122,67,.55)}
-.idx-entry.plate .idx-skyline .sky-win{fill:rgba(255,255,255,.85)}
-.idx-entry.plate .idx-skyline .sky-win-g{fill:rgba(255,255,255,.5)}
-.idx-skyline .sky-mast{stroke:rgba(26,23,18,.55);stroke-width:1.4}
-.idx-skyline .sky-beacon{fill:var(--loud)}
-.idx-skyline .sky-ground{stroke:rgba(26,23,18,.4);stroke-width:1.2}
-.idx-skyline .sky-tree{fill:rgba(11,122,67,.5)}
-.idx-entry.plate .idx-skyline .sky-t0{fill:rgba(255,255,255,.34)}
-.idx-entry.plate .idx-skyline .sky-t1{fill:rgba(255,255,255,.22)}
-.idx-entry.plate .idx-skyline .sky-t2{fill:rgba(255,255,255,.46)}
-.idx-entry.plate .idx-skyline .sky-roof{fill:rgba(255,255,255,.6)}
+.idx-skyline .sky-win-g{fill:rgba(157,92,255,.55)}
+.idx-entry.plate .idx-skyline .sky-win{fill:rgba(238,248,255,.85)}
+.idx-entry.plate .idx-skyline .sky-win-g{fill:rgba(238,248,255,.5)}
+.idx-skyline .sky-mast{stroke:rgba(203,234,251,.55);stroke-width:1.4}
+.idx-skyline .sky-beacon{fill:var(--loud-hi)}
+.idx-skyline .sky-ground{stroke:rgba(203,234,251,.4);stroke-width:1.2}
+.idx-skyline .sky-tree{fill:rgba(157,92,255,.5)}
+.idx-entry.plate .idx-skyline .sky-t0{fill:rgba(238,248,255,.34)}
+.idx-entry.plate .idx-skyline .sky-t1{fill:rgba(238,248,255,.22)}
+.idx-entry.plate .idx-skyline .sky-t2{fill:rgba(238,248,255,.46)}
+.idx-entry.plate .idx-skyline .sky-roof{fill:rgba(238,248,255,.6)}
 .idx-entry.plate .idx-skyline .sky-beacon{fill:#ffffff}
-.idx-entry.plate .idx-skyline .sky-ground{stroke:rgba(255,255,255,.55)}
-.idx-entry.plate .idx-skyline .sky-tree{fill:rgba(255,255,255,.5)}
+.idx-entry.plate .idx-skyline .sky-ground{stroke:rgba(238,248,255,.55)}
+.idx-entry.plate .idx-skyline .sky-tree{fill:rgba(238,248,255,.5)}
 @media (hover:hover){.idx-entry:hover .idx-skyline{opacity:.95}}
 .idx-entry:focus-within .idx-skyline{opacity:.95}
 @media (prefers-reduced-motion:reduce){.idx-skyline{transition:none}}
@@ -430,25 +437,25 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
    the hero legend's ink/green pairing, at reading scale */
 .idx-thread{width:248px;display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
 .idx-thread .th-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
-  text-transform:uppercase;color:rgba(255,255,255,.72);text-align:right;margin-bottom:3px}
+  text-transform:uppercase;color:rgba(238,248,255,.72);text-align:right;margin-bottom:3px}
 .idx-thread .th-b{display:flex;gap:9px;align-items:center;min-height:38px;padding:8px 14px;
   border-radius:16px;position:relative}
 .idx-thread .th-b i{width:7px;height:7px;border-radius:50%;flex:none}
 .idx-thread .th-lines{flex:1;display:flex;flex-direction:column;gap:5px}
 .idx-thread .th-lines b{display:block;height:4px;border-radius:2px}
-.idx-thread .th-b.h .th-lines b{background:rgba(255,255,255,.42)}
-.idx-thread .th-b.h .th-lines b+b{background:rgba(255,255,255,.26)}
+.idx-thread .th-b.h .th-lines b{background:rgba(238,248,255,.42)}
+.idx-thread .th-b.h .th-lines b+b{background:rgba(238,248,255,.26)}
 .idx-thread .th-b.m .th-lines{align-items:flex-end}
-.idx-thread .th-b.m .th-lines b{background:rgba(11,122,67,.34)}
-.idx-thread .th-b.m .th-lines b+b{background:rgba(11,122,67,.20)}
-.idx-thread .th-b.h{align-self:flex-start;background:rgba(20,26,20,.55);
-  border:1px solid rgba(255,255,255,.35);border-bottom-left-radius:5px}
-.idx-thread .th-b.h i{background:rgba(255,255,255,.85)}
-.idx-thread .th-b.m{align-self:flex-end;flex-direction:row-reverse;background:rgba(255,255,252,.94);
+.idx-thread .th-b.m .th-lines b{background:rgba(157,92,255,.34)}
+.idx-thread .th-b.m .th-lines b+b{background:rgba(157,92,255,.20)}
+.idx-thread .th-b.h{align-self:flex-start;background:rgba(203,234,251,.55);
+  border:1px solid rgba(238,248,255,.35);border-bottom-left-radius:5px}
+.idx-thread .th-b.h i{background:rgba(238,248,255,.85)}
+.idx-thread .th-b.m{align-self:flex-end;flex-direction:row-reverse;background:rgba(30,25,64,.94);
   border-bottom-right-radius:5px;box-shadow:0 6px 16px rgba(4,60,32,.28)}
-.idx-thread .th-b.m i{background:var(--loud)}
-.idx-entry.plate .idx-ghost-num{-webkit-text-stroke-color:rgba(255,255,255,.27)}
-.idx-entry.plate .idx-coords{color:rgba(255,255,255,.72)}
+.idx-thread .th-b.m i{background:var(--loud-hi)}
+.idx-entry.plate .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.27)}
+.idx-entry.plate .idx-coords{color:rgba(238,248,255,.72)}
 .idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
 .idx-num,.idx-main{position:relative;z-index:1}
 .idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
@@ -464,19 +471,19 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
 .idx-main p{margin-top:12px;max-width:692px;font-size:16.5px}
 .idx-main p b{color:var(--ink)}
 .idx-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
-.idx-tags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;background:rgba(255,255,252,.6)}
+.idx-tags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;background:rgba(30,25,64,.6)}
 .idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
 .idx-fig{margin-top:20px}
 .idx-fig pre{font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto}
 /* loud plate entry */
-.idx-entry.plate{background:linear-gradient(160deg,#0e8f4f,#075e33 78%);color:rgba(255,255,255,.92);margin:0 -14px;padding-left:28px;padding-right:28px;border-bottom:0}
-.idx-entry.plate .idx-num{color:rgba(255,255,255,.75)}
+.idx-entry.plate{background:linear-gradient(160deg,#8b3dff,#4c1296 78%);color:rgba(238,248,255,.92);margin:0 -14px;padding-left:28px;padding-right:28px;border-bottom:0}
+.idx-entry.plate .idx-num{color:rgba(238,248,255,.75)}
 .idx-entry.plate h3,.idx-entry.plate h3 a{color:#ffffff}
-.idx-entry.plate .idx-when{color:rgba(255,255,255,.8)}
-.idx-entry.plate .idx-authors{color:rgba(255,255,255,.88)}
+.idx-entry.plate .idx-when{color:rgba(238,248,255,.8)}
+.idx-entry.plate .idx-authors{color:rgba(238,248,255,.88)}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
-.idx-entry.plate .idx-tags span{color:#ffffff;border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.12)}
-.idx-entry.plate .idx-fig figcaption{color:rgba(255,255,255,.8)}
+.idx-entry.plate .idx-tags span{color:#ffffff;border-color:rgba(238,248,255,.45);background:rgba(238,248,255,.12)}
+.idx-entry.plate .idx-fig figcaption{color:rgba(238,248,255,.8)}
 /* entry response: the ghost numeral and entry number wake up under
    the pointer (and on keyboard focus within), so the long Index
    feels handled, not printed-and-dead. Colour only — no layout
@@ -484,14 +491,14 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
 .idx-ghost-num{transition:-webkit-text-stroke-color .35s ease}
 .idx-num{transition:color .35s ease}
 @media (hover:hover){
-  .idx-entry:hover .idx-ghost-num{-webkit-text-stroke-color:rgba(11,122,67,.42)}
+  .idx-entry:hover .idx-ghost-num{-webkit-text-stroke-color:rgba(157,92,255,.42)}
   .idx-entry:hover .idx-num{color:var(--accent)}
-  .idx-entry.plate:hover .idx-ghost-num{-webkit-text-stroke-color:rgba(255,255,255,.55)}
+  .idx-entry.plate:hover .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.55)}
   .idx-entry.plate:hover .idx-num{color:#ffffff}
 }
-.idx-entry:focus-within .idx-ghost-num{-webkit-text-stroke-color:rgba(11,122,67,.42)}
+.idx-entry:focus-within .idx-ghost-num{-webkit-text-stroke-color:rgba(157,92,255,.42)}
 .idx-entry:focus-within .idx-num{color:var(--accent)}
-.idx-entry.plate:focus-within .idx-ghost-num{-webkit-text-stroke-color:rgba(255,255,255,.55)}
+.idx-entry.plate:focus-within .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.55)}
 @media (prefers-reduced-motion:reduce){
   .idx-ghost-num,.idx-num{transition:none}
 }
@@ -507,11 +514,11 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
 .idx-skillcol h3 span{color:var(--dim);letter-spacing:.08em}
 .idx-skillcol ul{list-style:none}
 .idx-skillcol li{display:flex;align-items:baseline;gap:12px;font-size:18px;font-weight:600;color:var(--ink);
-  padding:8px 0;letter-spacing:-.01em;border-top:1px dotted rgba(26,23,18,.28)}
+  padding:8px 0;letter-spacing:-.01em;border-top:1px dotted rgba(203,234,251,.28)}
 .idx-skillcol .sk-num{font-family:var(--mono);font-size:10.5px;font-weight:400;letter-spacing:.08em;color:var(--dim);flex:none}
 .idx-close{padding:96px 0 30px;display:grid;grid-template-columns:1fr 384px;gap:52px;align-items:start}
 .idx-close>*{min-width:0}
-.idx-colophon{border:1px solid var(--line2);background:var(--bg2);padding:16px 16px 6px;margin-top:14px;box-shadow:0 14px 36px rgba(95,81,56,.14)}
+.idx-colophon{border:1px solid var(--line2);background:var(--bg2);padding:16px 16px 6px;margin-top:14px;box-shadow:0 14px 36px rgba(8,6,26,.14)}
 .idx-colophon dl{margin:0}
 .idx-colophon dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
   padding:11px 2px;border-top:1px solid var(--line)}
@@ -523,34 +530,34 @@ pre.ascii .a4{color:#0d2b1a;font-weight:700}
    white card read stark against the textured ground */
 .idx-colophon{position:relative;
   background-image:
-    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
-    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
-    linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),linear-gradient(rgba(26,23,18,.55),rgba(26,23,18,.55)),
+    linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
+    linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
+    linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),linear-gradient(rgba(203,234,251,.55),rgba(203,234,251,.55)),
     linear-gradient(var(--loud),var(--loud)),linear-gradient(var(--loud),var(--loud)),
-    radial-gradient(rgba(26,23,18,.13) 1px,transparent 1.4px);
+    radial-gradient(rgba(203,234,251,.13) 1px,transparent 1.4px);
   background-size:14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,14px 1.5px,1.5px 14px,15px 15px;
   background-position:5px 5px,5px 5px,calc(100% - 5px) 5px,calc(100% - 5px) 5px,5px calc(100% - 5px),5px calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),7px 7px;
   background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,repeat}
 .col-globe-fig{margin:10px 0 4px}
 .col-globe{width:100%;height:auto;display:block}
-.col-globe .cg-disc{fill:rgba(255,255,252,.55)}
-.col-globe .cg-limb{fill:none;stroke:rgba(26,23,18,.42);stroke-width:1.2}
-.col-globe .cg-grat{fill:none;stroke:rgba(26,23,18,.14);stroke-width:.8}
-.col-globe .cg-dot{fill:rgba(26,23,18,.78)}
-.col-globe .cg-orbit{fill:none;stroke:rgba(11,122,67,.5);stroke-width:1.2;stroke-dasharray:5 5}
-.col-globe .cg-city{fill:var(--ink);stroke:rgba(255,255,252,.9);stroke-width:1.1}
-.col-globe .cg-city-loud{fill:var(--loud)}
-.col-globe .cg-city-back{fill:none;stroke:rgba(26,23,18,.35);stroke-width:1}
-.col-globe .cg-halo{fill:rgba(255,255,252,.72);stroke:rgba(11,122,67,.35);stroke-width:.8}
+.col-globe .cg-disc{fill:rgba(30,25,64,.55)}
+.col-globe .cg-limb{fill:none;stroke:rgba(203,234,251,.42);stroke-width:1.2}
+.col-globe .cg-grat{fill:none;stroke:rgba(203,234,251,.14);stroke-width:.8}
+.col-globe .cg-dot{fill:rgba(203,234,251,.78)}
+.col-globe .cg-orbit{fill:none;stroke:rgba(157,92,255,.5);stroke-width:1.2;stroke-dasharray:5 5}
+.col-globe .cg-city{fill:var(--ink);stroke:rgba(30,25,64,.9);stroke-width:1.1}
+.col-globe .cg-city-loud{fill:var(--loud-hi)}
+.col-globe .cg-city-back{fill:none;stroke:rgba(203,234,251,.35);stroke-width:1}
+.col-globe .cg-halo{fill:rgba(30,25,64,.72);stroke:rgba(157,92,255,.35);stroke-width:.8}
 .col-globe .cg-packet-h{fill:var(--ink)}
-.col-globe .cg-packet-m{fill:var(--loud)}
-.col-globe .cg-packet-dot{fill:rgba(255,255,252,.92)}
+.col-globe .cg-packet-m{fill:var(--loud-hi)}
+.col-globe .cg-packet-dot{fill:rgba(30,25,64,.92)}
 .col-globe-fig figcaption{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
   color:var(--muted);text-align:center;margin-top:2px}
 .idx-colophon dt{flex:1;display:flex;align-items:baseline;gap:12px}
-.idx-colophon dt::after{content:"";flex:1;border-bottom:1px dotted rgba(26,23,18,.38);transform:translateY(-3px)}
+.idx-colophon dt::after{content:"";flex:1;border-bottom:1px dotted rgba(203,234,251,.38);transform:translateY(-3px)}
 .idx-close-name{font-size:clamp(56px,11vw,150px);font-weight:800;letter-spacing:-.035em;line-height:.98;color:var(--ink);white-space:nowrap}
-.idx-close-name .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--loud);margin-left:.06em}
+.idx-close-name .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--loud-hi);margin-left:.06em}
 .idx-close p{margin-top:20px;max-width:560px;font-size:17.5px}
 .idx-close-links{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
 .idx-close-links a{color:var(--ink)}
@@ -665,13 +672,13 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    hairlines; reduced transparency gives glass opaque faces and dims
    the decorative field behind text. */
 @media (prefers-contrast: more){
-  :root{--body:#1a1712;--muted:#4a3f30;--dim:#6b5c48;--line:rgba(26,23,18,.4);--line2:rgba(26,23,18,.62)}
+  :root{--body:#eef8ff;--muted:#38305e;--dim:#4c4478;--line:rgba(203,234,251,.4);--line2:rgba(203,234,251,.62)}
   a:focus-visible,button:focus-visible{outline-width:3px}
 }
 @media (prefers-reduced-transparency: reduce){
   [data-glass-host][class],[data-glass-host][data-glass-ready][class]{
-    background-color:#fdfaf2 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-  .node,.map-rail,.map-coords,.zoomctl button{background:#fffffc;backdrop-filter:none;-webkit-backdrop-filter:none}
+    background-color:#1c1844 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  .node,.map-rail,.map-coords,.zoomctl button{background:#241e52;backdrop-filter:none;-webkit-backdrop-filter:none}
   .map-bg{opacity:.35}
   .dither{opacity:.2}
 }
@@ -700,7 +707,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 /* Print: the map is an interactive surface; print the Index, dark on
    white (browsers drop backgrounds by default). */
 @media print{
-  :root{--ink:#111;--body:#333;--muted:#555;--dim:#666;--accent:#075e33;--bg:#fff;--bg2:#fff;
+  :root{--ink:#111;--body:#333;--muted:#555;--dim:#666;--accent:#4c1296;--bg:#fff;--bg2:#fff;
     --line:#ccc;--line2:#999;--card:#fff;--card-hi:#fff}
   body{background:#fff;color:var(--body)}
   .mapsec,.skip{display:none !important}
@@ -769,7 +776,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .globe-hero h1{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
 }
 @media (prefers-reduced-transparency: reduce){
-  .globe-node{background:#fffffc}
+  .globe-node{background:#241e52}
   .globe-canvas{opacity:.5}
 }
 
@@ -791,13 +798,13 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    the globe curved... much bigger". Globe dead centre (~84vmin
    across), BERAT ERCEVIK riding its limb, role/stats in the bottom
    corners, links floating over the lower limb above the rail. */
-.map-vignette{background:radial-gradient(120% 92% at 50% 53%,transparent 58%,rgba(95,81,56,.16))}
+.map-vignette{background:radial-gradient(120% 92% at 50% 53%,transparent 58%,rgba(8,6,26,.16))}
 .globe-name{position:absolute;left:50%;top:54.5%;transform:translate(-50%,-50%);
   width:min(84vmin,1080px);aspect-ratio:1;z-index:24;pointer-events:none;margin:0}
 .globe-name svg{width:100%;height:100%;overflow:visible;display:block;
   filter:drop-shadow(0 3px 10px rgba(246,242,231,.9))}
-.globe-name text{font-family:var(--sans);font-size:80px;font-weight:800;letter-spacing:4px;fill:var(--ink)}
-.globe-name text .cy{fill:var(--loud)}
+.globe-name text{font-family:var(--sans);font-size:80px;font-weight:800;letter-spacing:4px;fill:rgba(203,234,251,.82)}
+.globe-name text .cy{fill:var(--loud-hi)}
 .hero-corner{position:absolute;z-index:6;pointer-events:none}
 .hero-roleblock{left:4vw;bottom:104px;width:min(308px,26vw)}
 .hero-roleblock .role{font-size:clamp(20px,1.8vw,26px);font-weight:600;color:var(--body);line-height:1.25}
@@ -807,8 +814,8 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .hero-roleblock .legend{margin-top:14px;display:flex;gap:26px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
 .hero-roleblock .legend span{display:inline-flex;align-items:center;gap:9px}
 .hero-roleblock .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.hero-roleblock .legend .h i{background:var(--ink);box-shadow:0 0 0 3px rgba(26,23,18,.12)}
-.hero-roleblock .legend .m i{background:var(--loud);box-shadow:0 0 0 3px rgba(11,122,67,.16)}
+.hero-roleblock .legend .h i{background:var(--ink);box-shadow:0 0 0 3px rgba(203,234,251,.12)}
+.hero-roleblock .legend .m i{background:var(--loud-hi);box-shadow:0 0 0 3px rgba(157,92,255,.16)}
 .hero-stats{right:4vw;bottom:104px;width:min(300px,26vw);display:grid;grid-template-columns:1fr 1fr;
   border-top:1px solid var(--line2);margin:0}
 .hero-stats div{padding:10px 12px 8px;flex:none}
@@ -886,19 +893,19 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    grain/dot texture so the gradient never reads flat-digital. */
 .mapsec{background:
   var(--grain),
-  radial-gradient(circle,rgba(26,23,18,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
-  linear-gradient(155deg,rgba(255,255,252,.9),rgba(246,242,231,0) 46%,rgba(138,122,95,.12) 82%,rgba(11,122,67,.05)),
+  radial-gradient(circle,rgba(203,234,251,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  linear-gradient(155deg,rgba(30,25,64,.9),rgba(246,242,231,0) 46%,rgba(138,122,95,.12) 82%,rgba(157,92,255,.05)),
   linear-gradient(180deg,var(--bg2),var(--bg) 58%);
   background-blend-mode:multiply,normal,normal,normal}
-.map-vignette{background:linear-gradient(180deg,transparent 72%,rgba(95,81,56,.13))}
+.map-vignette{background:linear-gradient(180deg,transparent 72%,rgba(8,6,26,.13))}
 #index{background:
   var(--grain),
-  linear-gradient(180deg,rgba(255,255,252,.75),rgba(255,255,252,0) 420px) no-repeat,
-  radial-gradient(circle,rgba(26,23,18,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  linear-gradient(180deg,rgba(30,25,64,.75),rgba(30,25,64,0) 420px) no-repeat,
+  radial-gradient(circle,rgba(203,234,251,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
   var(--bg);
   background-blend-mode:multiply,normal,normal,normal}
-.globe-name svg{filter:drop-shadow(0 2px 6px rgba(246,242,231,.85))}
-.globe-node.sel{box-shadow:0 14px 34px rgba(95,81,56,.28),0 0 0 1.5px rgba(11,122,67,.55)}
+.globe-name svg{filter:drop-shadow(0 0 22px rgba(107,29,198,.55))}
+.globe-node.sel{box-shadow:0 14px 34px rgba(8,6,26,.28),0 0 0 1.5px rgba(157,92,255,.55)}
 /* Tip 3: legend dots are plain dots, no halo rings */
 .hero-roleblock .legend .h i,.hero-roleblock .legend .m i{box-shadow:none;width:8px;height:8px}
 
@@ -906,15 +913,15 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    structural rules (Index entry separators, zone heads, stats top
    rule) stay. */
 .globe-node{border-color:transparent;padding:9px 16px 9px 10px}
-.globe-node:hover,.globe-node:focus-visible{border-color:rgba(26,23,18,.45)}
-.globe-node.sel{border-color:var(--loud)}
+.globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.45)}
+.globe-node.sel{border-color:var(--loud-hi)}
 .globe-node .gn-idx{border:0}
 .hero-stats div:nth-child(even),.hero-stats div:nth-child(n+3){border:0}
 .map-rail,.map-coords{border:0}
 .zoomctl button{border:0}
-.map-panel .ptags span{border:0;background:rgba(26,23,18,.07)}
+.map-panel .ptags span{border:0;background:rgba(203,234,251,.07)}
 .map-panel .pnav{border-top:0}
-.map-panel .pnav button{border:0;background:rgba(26,23,18,.055)}
+.map-panel .pnav button{border:0;background:rgba(203,234,251,.055)}
 .pclose{border:0}
 .idx-linkrows{border-top:0;margin-top:34px}
 .idx-linkrows a{border-bottom:0;padding:14px 10px;border-radius:10px}
@@ -925,8 +932,8 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .plate-fig,.idx-colophon{border:0}
 .idx-colophon dl>div{border-top:0;padding:13px 2px}
 .idx-skillcol+.idx-skillcol{border-left:0}
-.idx-tags span{border:0;background:rgba(26,23,18,.06)}
-.idx-entry.plate .idx-tags span{background:rgba(255,255,255,.16)}
+.idx-tags span{border:0;background:rgba(203,234,251,.06)}
+.idx-entry.plate .idx-tags span{background:rgba(238,248,255,.16)}
 footer{border-top:0}
 @media (max-width:760px){
   .hero-stats{border-bottom:0}
@@ -1008,11 +1015,11 @@ footer{border-top:0}
    stacks below the globe. */
 @media (min-width:761px) and (max-width:1180px){
   .hero-roleblock,.hero-stats{
-    background:rgba(251,247,236,.8);
+    background:rgba(34,28,72,.8);
     -webkit-backdrop-filter:blur(10px) saturate(1.05);
     backdrop-filter:blur(10px) saturate(1.05);
     border-radius:18px;
-    box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55);
+    box-shadow:0 14px 36px rgba(8,6,26,.15),inset 0 0 0 1px rgba(30,25,64,.55);
     padding:16px 18px 14px}
   .hero-roleblock{left:18px}
   .hero-stats{right:18px;border-top:0;width:min(292px,38vw)}
@@ -1102,11 +1109,11 @@ footer{border-top:0}
   /* below 761px the intermediate-width frosted backing stops, but
      landscape side columns still sit over the dial/dots — keep it */
   .hero-roleblock,.hero-stats{
-    background:rgba(251,247,236,.8);
+    background:rgba(34,28,72,.8);
     -webkit-backdrop-filter:blur(10px) saturate(1.05);
     backdrop-filter:blur(10px) saturate(1.05);
     border-radius:18px;
-    box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55);
+    box-shadow:0 14px 36px rgba(8,6,26,.15),inset 0 0 0 1px rgba(30,25,64,.55);
     padding:14px 16px 12px}
 }
 
@@ -1153,7 +1160,7 @@ footer{border-top:0}
    planet swallowed ERCEVIK's E whole and the backdrop read
    "BERAT RCEVIK" at desktop widths. The extra gap puts the E
    clear of the limb curve; the middle still occludes. */
-.globe-name .cy{color:var(--loud);margin-left:.34em}
+.globe-name .cy{color:var(--loud-hi);margin-left:.34em}
 @media (min-width:1025px){
   /* The 1.35em gap still left the E stem behind the limb at 1440
      (only the top arm showed: "FRCEVIK", again). Widening alone
@@ -1200,12 +1207,12 @@ footer{border-top:0}
    face as the city labels, ink text, hover lift; inactive progress
    dots step up so the 14-entry walk is countable at a glance. */
 .map-panel .pnav button{color:var(--body);font-weight:600;
-  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(253,250,242,.95));
-  box-shadow:0 6px 16px rgba(95,81,56,.14),inset 0 1px 0 rgba(255,255,255,.95);
+  background:linear-gradient(180deg,rgba(238,248,255,.97),rgba(26,22,56,.95));
+  box-shadow:0 6px 16px rgba(8,6,26,.14),inset 0 1px 0 rgba(238,248,255,.95);
   padding:10px 13px;transition:color .2s,box-shadow .2s,transform .2s}
 .map-panel .pnav button:hover{color:var(--ink);transform:translateY(-1px);
-  box-shadow:0 10px 22px rgba(95,81,56,.20),inset 0 1px 0 rgba(255,255,255,.95)}
-.map-panel .pdots i{background:rgba(26,23,18,.38)}
+  box-shadow:0 10px 22px rgba(8,6,26,.20),inset 0 1px 0 rgba(238,248,255,.95)}
+.map-panel .pdots i{background:rgba(203,234,251,.38)}
 @media (prefers-reduced-motion: reduce){
   .map-panel .pnav button{transition:none}
   .map-panel .pnav button:hover{transform:none}
@@ -1221,23 +1228,23 @@ footer{border-top:0}
   padding:11px 12px;font-size:17px}
 .m-menu .lnum{margin-right:0;flex:none}
 .m-menu .m-label{flex:none}
-.m-menu .m-leader{flex:1;border-bottom:1px dotted rgba(26,23,18,.35);
+.m-menu .m-leader{flex:1;border-bottom:1px dotted rgba(203,234,251,.35);
   transform:translateY(-4px)}
 .m-menu .m-count{flex:none;font-family:var(--mono);font-size:10.5px;
   letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:400}
-.m-menu>button.on{color:var(--ink);background:rgba(11,122,67,.08)}
-.m-menu>button.on .lnum{color:var(--loud)}
+.m-menu>button.on{color:var(--ink);background:rgba(157,92,255,.08)}
+.m-menu>button.on .lnum{color:var(--loud-hi)}
 .m-menu .m-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;
   padding:14px 2px 2px;border-top:1px solid var(--line)}
 .m-menu .m-links a{flex:1 1 40%;text-align:center;font-size:14.5px;
-  padding:11px 8px;border-radius:999px;background:rgba(26,23,18,.055)}
-.m-menu .m-links a:hover{background:rgba(26,23,18,.10)}
+  padding:11px 8px;border-radius:999px;background:rgba(203,234,251,.055)}
+.m-menu .m-links a:hover{background:rgba(203,234,251,.10)}
 .m-menu .m-foot{display:flex;align-items:center;gap:18px;margin-top:14px;
   padding:2px 12px 4px;font-family:var(--mono);font-size:11px;color:var(--muted)}
 .m-menu .m-foot i{display:inline-block;width:7px;height:7px;border-radius:50%;
   margin-right:6px;vertical-align:1px}
 .m-menu .dot-human{background:var(--ink)}
-.m-menu .dot-model{background:var(--loud)}
+.m-menu .dot-model{background:var(--loud-hi)}
 .m-menu .m-foot-base{margin-left:auto;letter-spacing:.04em}
 
 /* Index skyline contrast: at .62 opacity over pale sandstone with
@@ -1248,29 +1255,29 @@ footer{border-top:0}
    resting opacity up; hover still wakes it the last step. The
    green plate keeps its white-on-green treatment. */
 .idx-skyline{opacity:.88}
-.idx-skyline .sky-t0{fill:#bfae8f}
-.idx-skyline .sky-t1{fill:#a08c68}
-.idx-skyline .sky-t2{fill:#d6c7a6}
-.idx-skyline .sky-roof{fill:rgba(26,23,18,.55)}
-.idx-skyline .sky-win{fill:rgba(26,23,18,.5)}
-.idx-skyline .sky-win-g{fill:rgba(11,122,67,.85)}
-.idx-skyline .sky-mast{stroke:rgba(26,23,18,.7)}
-.idx-skyline .sky-ground{stroke:rgba(26,23,18,.55)}
-.idx-skyline .sky-tree{fill:rgba(23,102,62,.58)}
+.idx-skyline .sky-t0{fill:#8794c2}
+.idx-skyline .sky-t1{fill:#6d7cae}
+.idx-skyline .sky-t2{fill:#a8b4d8}
+.idx-skyline .sky-roof{fill:rgba(203,234,251,.55)}
+.idx-skyline .sky-win{fill:rgba(203,234,251,.5)}
+.idx-skyline .sky-win-g{fill:rgba(157,92,255,.85)}
+.idx-skyline .sky-mast{stroke:rgba(203,234,251,.7)}
+.idx-skyline .sky-ground{stroke:rgba(203,234,251,.55)}
+.idx-skyline .sky-tree{fill:rgba(107,74,196,.58)}
 @media (hover:hover){.idx-entry:hover .idx-skyline{opacity:1}}
 .idx-entry:focus-within .idx-skyline{opacity:1}
 /* skyline modelling: shade face + lit edge + cast shadow + trees,
    same upper-left light as the globe towers; plate keeps white */
-.idx-skyline .sky-shade{fill:rgba(74,64,48,.30)}
-.idx-skyline .sky-lit{fill:rgba(255,252,238,.55)}
-.idx-skyline .sky-shadow{fill:rgba(80,66,44,.14)}
-.idx-skyline .sky-trunk{stroke:rgba(74,64,48,.65);stroke-width:1.3}
-.idx-skyline .sky-tree-hi{fill:rgba(46,160,96,.8)}
-.idx-entry.plate .idx-skyline .sky-shade{fill:rgba(255,255,255,.16)}
-.idx-entry.plate .idx-skyline .sky-lit{fill:rgba(255,255,255,.5)}
+.idx-skyline .sky-shade{fill:rgba(52,38,96,.30)}
+.idx-skyline .sky-lit{fill:rgba(220,242,255,.55)}
+.idx-skyline .sky-shadow{fill:rgba(6,5,20,.14)}
+.idx-skyline .sky-trunk{stroke:rgba(52,38,96,.65);stroke-width:1.3}
+.idx-skyline .sky-tree-hi{fill:rgba(157,92,255,.8)}
+.idx-entry.plate .idx-skyline .sky-shade{fill:rgba(238,248,255,.16)}
+.idx-entry.plate .idx-skyline .sky-lit{fill:rgba(238,248,255,.5)}
 .idx-entry.plate .idx-skyline .sky-shadow{fill:rgba(0,0,0,.18)}
-.idx-entry.plate .idx-skyline .sky-trunk{stroke:rgba(255,255,255,.55)}
-.idx-entry.plate .idx-skyline .sky-tree-hi{fill:rgba(255,255,255,.65)}
+.idx-entry.plate .idx-skyline .sky-trunk{stroke:rgba(238,248,255,.55)}
+.idx-entry.plate .idx-skyline .sky-tree-hi{fill:rgba(238,248,255,.65)}
 
 /* Phone hero corners: role line and stats stack over the globe's
    lower limb, and the orbit ring + dot field cross the bare text
@@ -1280,11 +1287,11 @@ footer{border-top:0}
    and only the card grows around it. */
 @media (max-width:760px){
   .hero-roleblock,.hero-stats{
-    background:rgba(251,247,236,.78);
+    background:rgba(34,28,72,.78);
     -webkit-backdrop-filter:blur(10px) saturate(1.05);
     backdrop-filter:blur(10px) saturate(1.05);
     border-radius:16px;
-    box-shadow:0 14px 36px rgba(95,81,56,.15),inset 0 0 0 1px rgba(255,255,252,.55)}
+    box-shadow:0 14px 36px rgba(8,6,26,.15),inset 0 0 0 1px rgba(30,25,64,.55)}
   .hero-roleblock{left:14px;right:14px;bottom:216px;padding:8px 12px}
   .hero-stats{bottom:128px;border-top:0;padding:4px 6px}
 }
@@ -1365,7 +1372,7 @@ footer{border-top:0}
    BERAT/ERCEVIK, closing signs off the same way), dot landing
    after it; column now ends level with the plate. */
 .idx-close-name{line-height:.92}
-.idx-close-name .surname{color:transparent;-webkit-text-stroke:2.5px var(--loud)}
+.idx-close-name .surname{color:transparent;-webkit-text-stroke:2.5px var(--loud-hi)}
 @media (forced-colors:active){
   .idx-close-name .surname{color:CanvasText;-webkit-text-stroke:0}
 }
@@ -1451,10 +1458,10 @@ footer{border-top:0}
    rules set `background:` at this specificity, which resets size/
    repeat/position — longhands in the plainer selector above lost
    to it and left one dot centred on a solid bar. */
-.idx-thread .th-b.h .th-lines b{background:radial-gradient(circle,rgba(255,255,255,.62) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
-.idx-thread .th-b.h .th-lines b+b{background:radial-gradient(circle,rgba(255,255,255,.40) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
-.idx-thread .th-b.m .th-lines b{background:radial-gradient(circle,rgba(11,122,67,.55) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
-.idx-thread .th-b.m .th-lines b+b{background:radial-gradient(circle,rgba(11,122,67,.34) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.h .th-lines b{background:radial-gradient(circle,rgba(238,248,255,.62) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.h .th-lines b+b{background:radial-gradient(circle,rgba(238,248,255,.40) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.m .th-lines b{background:radial-gradient(circle,rgba(157,92,255,.55) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.m .th-lines b+b{background:radial-gradient(circle,rgba(157,92,255,.34) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
 
 /* Coords chip, second clearance pass: the <=1280 slimming left the
    full-size chip at 1366-1600, where BERAT's B actually starts
@@ -1512,17 +1519,17 @@ footer{border-top:0}
    inspired them never got them. Same dotted rule, baseline-hung. */
 .idx-contents a b,.idx-linkrows a b{display:flex;align-items:baseline;gap:12px;min-width:0}
 .idx-contents a b::after,.idx-linkrows a b::after{content:"";flex:1;min-width:24px;
-  border-bottom:1px dotted rgba(26,23,18,.38);transform:translateY(-3px)}
-.idx-contents a:hover b::after,.idx-linkrows a:hover b::after{border-bottom-color:rgba(11,122,67,.55)}
+  border-bottom:1px dotted rgba(203,234,251,.38);transform:translateY(-3px)}
+.idx-contents a:hover b::after,.idx-linkrows a:hover b::after{border-bottom-color:rgba(157,92,255,.55)}
 
 /* ASCII portrait tonal separation: the background glyph band sat
    at .24 ink, close enough to the mid bands that the plate read
    as one dotted field with a blob in it instead of a profile on
    paper. Background falls back, face bands carry more weight so
    hair/face/shoulder model against the dot field. */
-pre.ascii .a0{color:rgba(26,23,18,.13)}
-pre.ascii .a1{color:rgba(26,23,18,.42)}
-pre.ascii .a2{color:rgba(26,23,18,.82)}
+pre.ascii .a0{color:rgba(203,234,251,.13)}
+pre.ascii .a1{color:rgba(203,234,251,.42)}
+pre.ascii .a2{color:rgba(203,234,251,.82)}
 pre.ascii .a3{color:rgba(16,52,34,.95)}
 
 /* Toolbox districts fill their columns: the seeded skylines capped
