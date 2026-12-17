@@ -191,6 +191,47 @@ describe("backdrop surname E clears the globe limb", () => {
   });
 });
 
+describe("coords chip clears BERAT's B at short tablet heights", () => {
+  /* Mistake #13, sixth surface (2026-12-17): at 921x700 the chip
+     sits top-left (the mid-margin move needs min-height:701px)
+     and its right edge measured x=149 against BERAT's B at
+     x=146 — already overlapping at rest, 17px under full name
+     parallax (-14px). The 921-1024 / max-height:700 band must
+     slim the chip so its modelled end (15 mono chars + padding
+     + border) stays <=124px: B at 146, minus 14 parallax,
+     minus 8 clearance. */
+  const css = stripComments(read("app/experimental/experimental.css"));
+  it("921-1024 short-height band slims the coords chip clear of the B", () => {
+    const m = css.match(
+      /@media \(min-width:921px\) and \(max-width:1024px\) and \(max-height:700px\)\{\s*\.map-coords\{([^}]*)\}/,
+    );
+    if (!m)
+      violation(
+        "coords chip short-tablet band missing — chip rides over BERAT's B at 921x700",
+        "add @media (min-width:921px) and (max-width:1024px) and (max-height:700px) slimming .map-coords (left/font-size/letter-spacing/padding) so it ends <=124px",
+        "app/experimental/experimental.css",
+      );
+    const decl = m![1];
+    const get = (re: RegExp, what: string) => {
+      const d = decl.match(re);
+      if (!d) violation(`coords chip band: no ${what}`, "keep left/font-size/letter-spacing/padding explicit in the band", "app/experimental/experimental.css");
+      return parseFloat(d![1]);
+    };
+    const left = get(/left:([\d.]+)px/, "left");
+    const font = get(/font-size:([\d.]+)px/, "font-size");
+    const ls = get(/letter-spacing:([\d.]+)em/, "letter-spacing");
+    const pad = decl.match(/padding:[\d.]+px ([\d.]+)px/);
+    if (!pad) violation("coords chip band: no padding", "keep padding explicit in the band", "app/experimental/experimental.css");
+    const end = left + 15 * (0.6 * font + ls * font) + 2 * parseFloat(pad![1]) + 2;
+    if (end > 124)
+      violation(
+        `coords chip modelled end ${Math.round(end)}px overlaps BERAT's B (146px, 132px under parallax) at 921x700`,
+        "slim .map-coords in the 921-1024/max-height:700 band so left + 15 chars + padding ends <=124px",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
 describe("closing surname + dot clear the colophon plate", () => {
   /* Mistake #14: the closing ERCEVIK tracking fix stepped the size
      down "so the dot clears the plate" but only checked below the
