@@ -1985,16 +1985,23 @@ export default function MapPage() {
       if (q.id === focusId || q.id === selectedRef.current) return;
       const font = w <= 1100 ? w * 0.074 : w * 0.089;
       const baseline = Math.max(76, h * 0.09) + font * 0.87;
-      const capTop = baseline - font * 0.72;
+      /* the identity-critical strip is the bottom arm: a pill
+         whose top edge reaches it has already eaten the letter,
+         even when most of the pill hangs below the baseline —
+         blending by full cap-height overlap capped the slide at
+         30% at 1100 and left the stem covered. Ramp over the
+         arm band instead, so covering the arm shelves fully
+         while rotation still slides in over ~13px of travel. */
+      const armTop = baseline - font * 0.2;
       const vOverlap = Math.min(q.ly + q.hh, baseline) -
-        Math.max(q.ly - q.hh, capTop);
+        Math.max(q.ly - q.hh, armTop);
       if (vOverlap <= 0) return;
       const eStem = w * (w <= 1100 ? 0.648 : 0.598);
       const tRight = w * 0.404;
       const slide = (zoneL: number, zoneR: number, target: number) => {
-        const depth = Math.min(q.lx + q.half - zoneL, zoneR - (q.lx - q.half), vOverlap);
+        const depth = Math.min(q.lx + q.half - zoneL, zoneR - (q.lx - q.half), vOverlap * 2.2);
         if (depth <= 0) return false;
-        q.lx += (target - q.lx) * clamp(depth / 50, 0, 1);
+        q.lx += (target - q.lx) * clamp(depth / 28, 0, 1);
         return true;
       };
       /* E first: it is the letter that keeps disappearing */
