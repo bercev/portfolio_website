@@ -419,11 +419,13 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
 /* right inset, not flush: at 2px the entry's overflow:hidden sheared
    the last digit's outline flat against the container edge.
-   Prose caps at 692px, leaving a real gutter before the ghost
-   numeral starts (~766px into the entry): full-width lines used to
-   run straight through the first digit's outline. With the gutter
-   the mask only softens the numeral's left edge, and the outline
-   can carry a touch more weight as a deliberate right column. */
+   Prose caps at 656px: at the 1180px wrap cap the entry is 1124px,
+   prose starts 96px in (14 pad + 64 num + 18 gap) and the ghost
+   numeral's left edge sits ~769px in, so 656 ends prose at 752 —
+   a 17px gutter. The old 692 cap ended at 788 and full lines ran
+   16px into the first digit (measured 1280/1440, regression #17).
+   With the gutter the mask only softens the numeral's left edge,
+   and the outline carries as a deliberate right column. */
 .idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:flex-end;gap:10px;
   pointer-events:none;user-select:none}
@@ -496,13 +498,13 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
   color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:4px 11px;font-weight:700}
 .idx-when{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:8px}
-.idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:692px}
+.idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
-.idx-main p{margin-top:12px;max-width:692px;font-size:16.5px}
+.idx-main p{margin-top:12px;max-width:656px;font-size:16.5px}
 .idx-main p b{color:var(--ink)}
-.idx-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.idx-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;max-width:656px} /* same column as prose: chips stay off the ghost numeral */
 .idx-tags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;background:rgba(30,25,64,.6)}
-.idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap;max-width:656px}
 .idx-fig{margin-top:20px}
 .idx-fig pre{font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto}
 /* loud plate entry: the ethereal field in miniature — ice light
