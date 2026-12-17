@@ -897,7 +897,7 @@ export default function MapPage() {
            pointer, keep the lift short and the base wide, and
            scale ink with height — fringe dots stay faint surface,
            only the crest inks up and takes the green tip. */
-        const lift = spike * R * 0.1;
+        const lift = spike * R * 0.14;
         const mdx = fX - sx0, mdy = fY - sy0;
         const ml = Math.hypot(mdx, mdy) || 1;
         const lean = fStr > 0.01 ? 0.45 : 0;
@@ -912,7 +912,7 @@ export default function MapPage() {
         ctx.moveTo(sx0, sy0);
         ctx.lineTo(mx, my);
         ctx.strokeStyle = `rgba(${INK},${ink})`;
-        ctx.lineWidth = Math.max(1, rad * (2 - spike * 0.6));
+        ctx.lineWidth = Math.max(1.6, rad * (2.7 - spike * 0.7));
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(mx, my);
@@ -924,7 +924,7 @@ export default function MapPage() {
            liquid metal; fringe tips stay ink at surface alpha */
         ctx.beginPath();
         ctx.arc(tx, ty, rad * (0.85 + spike * 0.9), 0, Math.PI * 2);
-        ctx.fillStyle = spike > 0.42
+        ctx.fillStyle = spike > 0.3
           ? `rgba(${LOUD},${0.5 + spike * 0.5})`
           : `rgba(${INK},${ink})`;
         ctx.fill();
@@ -961,10 +961,10 @@ export default function MapPage() {
        Translucent ink, well under the crest alpha, so tips and
        city windows stay readable through it. */
     if (fStr > 0.01) {
-      const poolR = R * 0.088 * (0.72 + 0.28 * Math.min(1, fStr));
+      const poolR = R * 0.07 * (0.72 + 0.28 * Math.min(1, fStr));
       const pool = ctx.createRadialGradient(fX, fY, poolR * 0.12, fX, fY, poolR);
-      pool.addColorStop(0, `rgba(${INK},${0.21 * Math.min(1, fStr)})`);
-      pool.addColorStop(0.62, `rgba(${INK},${0.12 * Math.min(1, fStr)})`);
+      pool.addColorStop(0, `rgba(${INK},${0.34 * Math.min(1, fStr)})`);
+      pool.addColorStop(0.62, `rgba(${INK},${0.18 * Math.min(1, fStr)})`);
       pool.addColorStop(1, `rgba(${INK},0)`);
       ctx.beginPath();
       ctx.arc(fX, fY, poolR, 0, Math.PI * 2);
