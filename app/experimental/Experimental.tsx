@@ -248,7 +248,9 @@ function ColophonGlobe() {
     return Math.min(1, Math.max(0, v));
   };
   const dots: { x: number; y: number; z: number; land: number }[] = [];
-  for (let lat = -72; lat <= 80; lat += 7.5)
+  /* dots stop at 72: sampling to 80 piled a dense cap on the pole
+     that read as a hat on the plate globe */
+  for (let lat = -72; lat <= 72; lat += 7.5)
     for (let lon = -180 + ((Math.round(lat / 7.5) % 2) ? 4 : 0); lon < 180; lon += 8) {
       const p = proj(lat, lon);
       if (p.z > -0.08) dots.push({ ...p, land: landAt(lat, lon) });
@@ -275,7 +277,9 @@ function ColophonGlobe() {
           {[-52, -26, 0, 26, 52].map((a) => (
             <ellipse key={a} className="cg-grat" cx={cx} cy={cy} rx={Math.abs(Math.sin((a * Math.PI) / 180)) * R + 0.1} ry={R} />
           ))}
-          {[-44, -22, 0, 22, 44, 66].map((lat) => (
+          {/* no 66 parallel: its tight ellipse capped the disc like a
+              lid against the converging meridians */}
+          {[-44, -22, 0, 22, 44].map((lat) => (
             <polyline key={lat} className="cg-grat" points={parallel(lat)} />
           ))}
           {dots.map((d, i) => {
