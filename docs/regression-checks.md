@@ -36,6 +36,7 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 15 | Panel scroll-fade ghost: cut tag chip half-visible above sticky footer (30px linear, then 46px .55@38%/.97@78% left ~.75 alpha where @GrokSet's Dataset chip cuts; third occurrence 2026-12-16) | test (CSS gradient shape) | `structure.test.ts` — interpolated ramp alpha at 60% >= .9 |
 | 16 | Human-voice bubbles blank: ice typing dots + keyline on ice fill, orbit packets and walker bubble (2026-12-17, two surfaces) | test (source scan) | `structure.test.ts` — packet dots/keyline flip with `loud`, walker dots midnight |
+| 17 | Index prose through ghost numeral: 692px cap claimed a gutter but ended 788px into the entry vs numeral at ~769px, full lines 16px into the first digit at 1280/1440 (2026-12-17) | test (CSS geometry) | `structure.test.ts` — prose/authors/tags/links caps end >=12px before modelled numeral left edge |
 
 ## Updating frozen code (deliberate only)
 

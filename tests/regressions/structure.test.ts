@@ -349,3 +349,38 @@ describe("human bubbles carry visible dots", () => {
       );
   });
 });
+
+describe("index prose clears the ghost numeral", () => {
+  /* Mistake #17 (2026-12-17): prose capped at 692px on the claim it
+     left a gutter before the ghost numeral, but at the 1180px wrap
+     cap prose ends 96+692=788px into the 1124px entry while the
+     numeral's left edge sits ~769px in — full lines ran 16px into
+     the first digit at 1280/1440 (measured). Model the geometry:
+     numeral "02.2" at tabular 800 weight measures ~2.16em wide. */
+  const css = stripComments(read("app/experimental/experimental.css"));
+  it("prose/authors/tags/links caps end >=12px before the numeral", () => {
+    const font = css.match(/\.idx-ghost-num\{font-size:(\d+)px/);
+    const caps = [".idx-authors", ".idx-main p", ".idx-tags", ".idx-links"].map(
+      (sel) => {
+        const m = css.match(
+          new RegExp(sel.replace(".", "\\.") + "\\{[^}]*max-width:(\\d+)px"),
+        );
+        return m ? parseInt(m[1]) : NaN;
+      },
+    );
+    if (!font || caps.some(Number.isNaN))
+      violation(
+        "ghost numeral size or index column caps unparsable",
+        "keep .idx-ghost-num font-size and 656px max-width caps explicit in experimental.css",
+        "app/experimental/experimental.css",
+      );
+    const ghostLeft = 1124 - 18 - 2.16 * parseInt(font![1]);
+    for (const cap of caps)
+      if (96 + cap > ghostLeft - 12)
+        violation(
+          `index column cap ${cap}px ends ${Math.round(96 + cap - ghostLeft)}px into the ghost numeral`,
+          "cap prose/authors/tags/links at 656px (ends 752, numeral starts ~769 at the wrap cap)",
+          "app/experimental/experimental.css",
+        );
+  });
+});
