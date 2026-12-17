@@ -404,6 +404,30 @@ export default function MapPage() {
       selectedRef.current && w >= 761
         ? clamp((w - 22 - Math.min(410, w - 44) - 6 - (x + half)) / 40, 0, 1)
         : 1;
+    /* corner keep-out for the orbit: above 1180px the role/stats
+       corners are bare text (no frosted card to slide behind), and
+       the ring struck through the thesis and stats like a
+       strikethrough while packets parked on the "LLM researcher"
+       underline. Same courtesy the star dust already pays the
+       corners, as a smooth fade sized by each figure's half-width
+       so packets dissolve before the copy and re-form past it.
+       Rects mirror .hero-roleblock/.hero-stats (4vw insets,
+       bottom 104, >=1680 stage anchoring). */
+    const cornerFade = (x: number, y: number, half: number) => {
+      if (w <= 1180 || h <= 520) return 1;
+      const inset = Math.max(w * 0.04, w >= 1680 ? w / 2 - 800 : 0);
+      const rects: [number, number, number, number][] = [
+        [inset - 14, h - 316, inset + Math.min(308, w * 0.26) + 18, h - 88],
+        [w - inset - Math.min(300, w * 0.26) - 18, h - 276, w - inset + 14, h - 88],
+      ];
+      let d = Infinity;
+      for (const [x0, y0, x1, y1] of rects) {
+        d = Math.min(d, Math.hypot(
+          Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)));
+      }
+      const f = clamp((d - half) / 44, 0, 1);
+      return f * f * (3 - 2 * f);
+    };
     /* dwell: hold the magnet still and the spikes grow + tremble */
     const dwellF = reduced.current ? 0
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
@@ -540,7 +564,8 @@ export default function MapPage() {
           const a = orbitPoint(t0, off), b = orbitPoint(t1, off);
           if ((a.depth >= 0) !== front) continue;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = `rgba(${col},${front ? 0.34 : 0.16})`;
+          ctx.strokeStyle = `rgba(${col},${(front ? 0.34 : 0.16) *
+            cornerFade((a.x + b.x) / 2, (a.y + b.y) / 2, 0)})`;
           ctx.lineWidth = front ? 1.5 : 1.1;
           ctx.stroke();
         }
@@ -577,7 +602,8 @@ export default function MapPage() {
         ctx.translate(px2, py2);
         ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
         ctx.scale(sc, sc);
-        ctx.globalAlpha = (front ? 0.96 : 0.4) * panelFade(px2, 17 * sc);
+        ctx.globalAlpha = (front ? 0.96 : 0.4) * panelFade(px2, 17 * sc) *
+          cornerFade(px2, py2, 17 * sc);
         /* speech-bubble packet: rounded body + tail, typing dots.
            One unified path with a cream keyline + soft shadow: the
            bare ink/green blobs merged into the dot field and read
@@ -629,21 +655,24 @@ export default function MapPage() {
       const sy = cy + ex * Math.sin(tilt) + ey * Math.cos(tilt);
       const depth = Math.sin(t);
       if ((depth >= 0) !== front) return;
-      /* faint orbit path */
-      ctx.beginPath();
-      for (let i = 0; i <= 72; i++) {
-        const tt = (i / 72) * Math.PI * 2;
-        if ((Math.sin(tt) >= 0) !== front) continue;
-        const px3 = Math.cos(tt) * rx, py3 = Math.sin(tt) * ry;
-        const qx = cx + px3 * Math.cos(tilt) - py3 * Math.sin(tilt);
-        const qy = cy + px3 * Math.sin(tilt) + py3 * Math.cos(tilt);
-        if (i === 0 || (Math.sin(tt - 0.09) >= 0) !== front) ctx.moveTo(qx, qy);
-        else ctx.lineTo(qx, qy);
-      }
-      ctx.strokeStyle = `rgba(${INK},${front ? 0.15 : 0.09})`;
+      /* faint orbit path, segmented so it can pay the same corner
+         keep-out as the conversation ring */
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 6]);
-      ctx.stroke();
+      for (let i = 0; i < 72; i++) {
+        const t0 = (i / 72) * Math.PI * 2, t1 = ((i + 1.15) / 72) * Math.PI * 2;
+        if ((Math.sin(t0) >= 0) !== front) continue;
+        const pt = (tt: number) => {
+          const ex2 = Math.cos(tt) * rx, ey2 = Math.sin(tt) * ry;
+          return [cx + ex2 * Math.cos(tilt) - ey2 * Math.sin(tilt),
+            cy + ex2 * Math.sin(tilt) + ey2 * Math.cos(tilt)] as const;
+        };
+        const [ax, ay] = pt(t0), [bx, by] = pt(t1);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+        ctx.strokeStyle = `rgba(${INK},${(front ? 0.15 : 0.09) *
+          cornerFade((ax + bx) / 2, (ay + by) / 2, 0)})`;
+        ctx.stroke();
+      }
       ctx.setLineDash([]);
       /* scaled to the cities it flies over: at full size the wingspan
          (~80px) dwarfed a skyline cluster and read as a cartoon
@@ -654,7 +683,8 @@ export default function MapPage() {
       ctx.translate(sx, sy);
       ctx.rotate(tilt + Math.sin(t) * 0.24);
       ctx.scale(sc, sc);
-      ctx.globalAlpha = (front ? 0.97 : 0.42) * panelFade(sx, 34 * sc);
+      ctx.globalAlpha = (front ? 0.97 : 0.42) * panelFade(sx, 34 * sc) *
+        cornerFade(sx, sy, 34 * sc);
       /* Solar wings as framed cell grids, not flat green bars: the
          old solid panels + white stripes read as a barcode at hero
          scale. Ink-sage gradient, not the loud green — full-loud
