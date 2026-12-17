@@ -1,19 +1,21 @@
 /* Mistake #1 (Dec 12-13): banned palette colors kept creeping back into
-   /experimental. The rule itself changed by the owner's explicit order
-   2026-12-16 (reel 22, "Use the last lne"): the ethereal gradient
-   ice #CBEAFB / violet #6B1DC6 / midnight #10112B supersedes the
-   purple/blueish-bg/dark-bg bans and the green-on-paper palette.
+   /experimental. The rule changed by the owner's explicit orders:
+   2026-12-16 (reel 22, "Use the last lne") ethereal ice/midnight with
+   violet loud, then 2026-12-17 "Less purple more blue" — azure blue
+   #1D6BC6 is the loud color now, violet demoted out.
    Deterministic form: any strongly saturated color on /experimental
-   must sit in the ethereal hue band (ice ~199deg through midnight
-   ~238deg to violet ~266deg); red/pink/tangerine/lime/yellow/gold/
-   green/cyan stay banned. The page ground must stay midnight-dark. */
+   must sit in the blue band (ice ~199deg through azure ~213deg to
+   midnight ~229deg, cap 248deg); violet/purple above the cap and
+   red/pink/tangerine/lime/yellow/gold/green/cyan stay banned. The
+   page ground must stay midnight-dark. */
 import { describe, expect, it } from "vitest";
 import { EXPERIMENTAL_FILES, read, stripComments, violation } from "./helpers";
 
 const FIX =
-  "use the ethereal palette the owner picked 2026-12-16 — midnight " +
-  "#10112b anchors, violet #6b1dc6 loud, ice #cbeafb fades out, grain " +
-  "on top (red/pink/tangerine/lime/yellow/gold/green/cyan are banned)";
+  "use the blue-dominant ethereal palette (owner 2026-12-17: 'Less " +
+  "purple more blue') — midnight #10152b anchors, azure #1d6bc6 loud, " +
+  "ice #cbeafb fades out, grain on top (violet/purple and red/pink/" +
+  "tangerine/lime/yellow/gold/green/cyan are banned)";
 
 function hsl(r: number, g: number, b: number) {
   r /= 255; g /= 255; b /= 255;
@@ -52,7 +54,7 @@ function colorsIn(src: string): { raw: string; h: number; s: number; l: number; 
 }
 
 describe("palette bans on /experimental", () => {
-  it("every saturated color is in the ethereal band (no red/pink/tangerine/lime/yellow/gold/green/cyan)", () => {
+  it("every saturated color is in the blue band (no violet/purple/red/pink/tangerine/lime/yellow/gold/green/cyan)", () => {
     for (const file of EXPERIMENTAL_FILES) {
       const src = stripComments(read(file));
       for (const c of colorsIn(src)) {
@@ -60,7 +62,7 @@ describe("palette bans on /experimental", () => {
         // or near-neutral; banned leftovers hide at low chroma too
         // (2026-12-16: dark-green portrait band chroma .14, cream
         // city windows .23, mint .14 all slipped a .25 floor).
-        if (c.s > 0.38 && c.chroma > 0.1 && c.l > 0.05 && c.l < 0.95 && (c.h < 185 || c.h > 290)) {
+        if (c.s > 0.38 && c.chroma > 0.1 && c.l > 0.05 && c.l < 0.95 && (c.h < 185 || c.h > 248)) {
           violation(
             `banned saturated color ${c.raw} (hue ${Math.round(c.h)}°) on /experimental`,
             FIX,
@@ -69,18 +71,18 @@ describe("palette bans on /experimental", () => {
         }
       }
       const named = src.match(
-        /-(fuchsia|pink|rose|red|orange|amber|yellow|lime|green|emerald|teal|cyan)-\d|:\s*(fuchsia|pink|magenta|crimson|scarlet|tangerine|gold|cyan|green)\b/,
+        /-(fuchsia|pink|rose|red|orange|amber|yellow|lime|green|emerald|teal|cyan|violet|purple)-\d|:\s*(fuchsia|pink|magenta|crimson|scarlet|tangerine|gold|cyan|green|violet|purple)\b/,
       );
       if (named) violation(`banned named color "${named[0]}"`, FIX, file);
     }
   });
 
-  it("page ground stays midnight-anchored (ethereal order 2026-12-16)", () => {
+  it("page ground stays midnight-anchored (ethereal, blue rebalance 2026-12-17)", () => {
     const css = read("app/experimental/experimental.css");
     const bg = css.match(/--bg:\s*(#[0-9a-fA-F]{6})/);
     expect(bg, "--bg token missing from experimental.css").toBeTruthy();
     const [c] = colorsIn(bg![1]);
-    if (c.l > 0.2 || c.h < 185 || c.h > 290)
+    if (c.l > 0.2 || c.h < 185 || c.h > 248)
       violation(`--bg ${bg![1]} is not a midnight anchor`, FIX, "experimental.css");
   });
 });

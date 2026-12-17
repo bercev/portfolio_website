@@ -8,7 +8,7 @@ import Experimental from "./Experimental";
 // The page is always on ethereal midnight; without this the mobile browser
 // chrome follows the visitor's OS theme and can flash light around it.
 export const viewport: Viewport = {
-  themeColor: "#10112b",
+  themeColor: "#10152b",
 };
 
 export const metadata: Metadata = {
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
         url: "/assets/og-experimental.png",
         width: 1200,
         height: 630,
-        alt: "Berat Ercevik — globe of papers, roles, and projects on an ethereal midnight-violet gradient",
+        alt: "Berat Ercevik — globe of papers, roles, and projects on an ethereal midnight-blue gradient",
       },
     ],
   },

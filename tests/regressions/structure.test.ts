@@ -283,14 +283,14 @@ describe("panel scroll fade dissolves cut chips", () => {
         "keep .map-panel .pfoot::before linear-gradient stops explicit",
         "app/experimental/experimental.css",
       );
-    const stops = [...m![1].matchAll(/rgba\(29,25,69,([\d.]+)\)(?:\s+([\d.]+)%)?/g)]
+    const stops = [...m![1].matchAll(/rgba\(25,36,69,([\d.]+)\)(?:\s+([\d.]+)%)?/g)]
       .map((s, i, arr) => ({
         a: parseFloat(s[1]),
         at: s[2] ? parseFloat(s[2]) : i === 0 ? 0 : 100,
         last: i === arr.length - 1,
       }));
     if (stops.length < 2 || !stops[stops.length - 1].last)
-      violation("panel fade stops unparsable", "declare rgba(29,25,69,a) stops with % positions", "app/experimental/experimental.css");
+      violation("panel fade stops unparsable", "declare rgba(25,36,69,a) stops with % positions", "app/experimental/experimental.css");
     const at60 = (() => {
       for (let i = 1; i < stops.length; i++) {
         if (60 <= stops[i].at) {
@@ -305,7 +305,7 @@ describe("panel scroll fade dissolves cut chips", () => {
        ramp no taller than the 28px row-centre offset */
     const foot = css.match(/\.map-panel \.pfoot\{([^}]*)\}/);
     const rampH = m![1].match(/height:(\d+)px/);
-    if (!foot || /background:rgba\(29,25,69,0?\.\d+\)/.test(foot[1]) ||
+    if (!foot || /background:rgba\(25,36,69,0?\.\d+\)/.test(foot[1]) ||
         !rampH || parseInt(rampH[1]) > 32)
       violation(
         "panel footer face translucent or fade ramp taller than 32px — cut chips ghost through / visible tags wash pale",
@@ -331,20 +331,20 @@ describe("human bubbles carry visible dots", () => {
   const src = stripComments(read("app/experimental/MapPage.tsx"));
   it("packet dots and keyline are conditional on the loud fill", () => {
     if (!/loud\s*\?\s*`rgba\(220,242,255/.test(src) ||
-        !/:\s*`rgba\(16,17,43/.test(src) ||
-        !/loud \? "rgba\(220,242,255,\.9\)" : "rgba\(34,28,72/.test(src))
+        !/:\s*`rgba\(16,21,43/.test(src) ||
+        !/loud \? "rgba\(220,242,255,\.9\)" : "rgba\(28,40,72/.test(src))
       violation(
         "human orbit packet dots/keyline ice-on-ice — bubble reads empty",
-        "flip dot + keyline color with `loud`: midnight rgba(16,17,43) dots on the ice human fill",
+        "flip dot + keyline color with `loud`: midnight rgba(16,21,43) dots on the ice human fill",
         "app/experimental/MapPage.tsx",
       );
   });
   it("walker bubble dots are midnight on its ice fill", () => {
     const walker = src.slice(src.indexOf("const bw = H * 0.52"));
-    if (!/fillStyle = "rgba\(16,17,43/.test(walker.slice(0, 1600)))
+    if (!/fillStyle = "rgba\(16,21,43/.test(walker.slice(0, 1600)))
       violation(
         "walker bubble dots not midnight — ice-on-ice, bubble reads empty",
-        "set walker dot fillStyle to rgba(16,17,43,.9) on the rgb(INK) bubble",
+        "set walker dot fillStyle to rgba(16,21,43,.9) on the rgb(INK) bubble",
         "app/experimental/MapPage.tsx",
       );
   });

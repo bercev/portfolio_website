@@ -233,7 +233,7 @@ function CountUp({ num }: { num: string }) {
   return <b>{shown}</b>;
 }
 const INK = "203,234,251"; /* ice — human voice, structure */
-const LOUD = "167,110,255"; /* violet hi — model voice (exact #6B1DC6 anchors fills/ground) */
+const LOUD = "110,171,255"; /* blue hi — model voice (exact #1d6bc6 anchors fills/ground) */
 
 export default function MapPage() {
   const secRef = useRef<HTMLElement>(null);
@@ -550,9 +550,9 @@ export default function MapPage() {
     ctx.translate(cx, cy + R * 1.04);
     ctx.scale(1, 0.16);
     const sh = ctx.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 1.02);
-    sh.addColorStop(0, "rgba(6,5,20,.30)");
-    sh.addColorStop(0.7, "rgba(6,5,20,.13)");
-    sh.addColorStop(1, "rgba(6,5,20,0)");
+    sh.addColorStop(0, "rgba(5,9,20,.30)");
+    sh.addColorStop(0.7, "rgba(5,9,20,.13)");
+    sh.addColorStop(1, "rgba(5,9,20,0)");
     ctx.fillStyle = sh;
     ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -631,7 +631,7 @@ export default function MapPage() {
            as ink spots, not messages. Dots type in sequence (the
            research subject, mid-sentence); reduced-motion holds
            them still and even. */
-        ctx.shadowColor = "rgba(8,6,26,.35)";
+        ctx.shadowColor = "rgba(6,11,26,.35)";
         ctx.shadowBlur = 5;
         ctx.shadowOffsetY = 2.5;
         ctx.beginPath();
@@ -641,11 +641,11 @@ export default function MapPage() {
         ctx.fillStyle = loud ? `rgb(${LOUD})` : `rgb(${INK})`;
         ctx.fill();
         ctx.shadowColor = "transparent";
-        /* keyline + dots flip with the fill: ice on the violet model
+        /* keyline + dots flip with the fill: ice on the blue model
            bubble, midnight on the ice human bubble — ice-on-ice left
            every human packet blank and keyline-less, reading as an
            empty blob next to the dotted model packets */
-        ctx.strokeStyle = loud ? "rgba(220,242,255,.9)" : "rgba(34,28,72,.85)";
+        ctx.strokeStyle = loud ? "rgba(220,242,255,.9)" : "rgba(28,40,72,.85)";
         ctx.lineWidth = 1.6;
         ctx.stroke();
         for (let d = 0; d < 3; d++) {
@@ -653,7 +653,7 @@ export default function MapPage() {
             : 0.5 + 0.5 * Math.sin(now / 340 - d * 1.15 + i * 2.1);
           ctx.fillStyle = loud
             ? `rgba(220,242,255,${0.45 + 0.55 * tp})`
-            : `rgba(16,17,43,${0.45 + 0.55 * tp})`;
+            : `rgba(16,21,43,${0.45 + 0.55 * tp})`;
           ctx.beginPath();
           ctx.arc(-7.5 + d * 7.5, -1.6 * tp, 2 + 0.7 * tp, 0, Math.PI * 2);
           ctx.fill();
@@ -724,9 +724,9 @@ export default function MapPage() {
         ctx.beginPath(); ctx.moveTo(sgn * 5, 0); ctx.lineTo(sgn * 10, 0);
         ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 2; ctx.stroke();
         const grad = ctx.createLinearGradient(px, -7, px + 22, 7);
-        grad.addColorStop(0, "#4a3f7a");
-        grad.addColorStop(0.55, "#352b5e");
-        grad.addColorStop(1, "#221c44");
+        grad.addColorStop(0, "#3f517a");
+        grad.addColorStop(0.55, "#2b3b5e");
+        grad.addColorStop(1, "#1c2844");
         ctx.beginPath(); ctx.roundRect(px, -7, 22, 14, 2);
         ctx.fillStyle = grad; ctx.fill();
         ctx.strokeStyle = `rgba(${INK},.75)`; ctx.lineWidth = 1.4; ctx.stroke();
@@ -784,10 +784,10 @@ export default function MapPage() {
        lifts toward periwinkle and the shade stop sinks below the
        ground, giving the planet a lit hemisphere and a night side */
     const body = ctx.createLinearGradient(cx - R * 0.85, cy - R * 0.95, cx + R * 0.8, cy + R * 0.95);
-    body.addColorStop(0, "#4a3d8f");
-    body.addColorStop(0.42, "#2c2264");
-    body.addColorStop(0.78, "#171238");
-    body.addColorStop(1, "#0b0924");
+    body.addColorStop(0, "#3d558f");
+    body.addColorStop(0.42, "#223564");
+    body.addColorStop(0.78, "#121d38");
+    body.addColorStop(1, "#091024");
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fillStyle = body; ctx.fill();
 
@@ -1002,10 +1002,10 @@ export default function MapPage() {
         const mx = sx0 + (tx - sx0) * 0.55, my = sy0 + (ty - sy0) * 0.55;
         const ink = Math.min(1, a + spike * 1.15);
         /* Ethereal contrast: ice cones on the periwinkle lit
-           hemisphere read as faint scratches, and deep-violet
+           hemisphere read as faint scratches, and deep-blue
            bodies (first fix, same day) blended into the wash —
-           both vanished at the magnet. The wash sits mid-violet,
-           so cones take the loud violet-hi body with an ice
+           both vanished at the magnet. The wash sits mid-blue,
+           so cones take the loud blue-hi body with an ice
            upper segment and droplet: saturated base, light
            catching the crest, readable on lit and night sides. */
         ctx.lineCap = "round";
@@ -1022,7 +1022,7 @@ export default function MapPage() {
         ctx.lineWidth = Math.max(0.7, rad * (1.1 - spike * 0.45));
         ctx.stroke();
         /* tip: droplet, ice only at the crest like light on
-           liquid metal; fringe tips stay violet-hi */
+           liquid metal; fringe tips stay blue-hi */
         ctx.beginPath();
         ctx.arc(tx, ty, rad * (0.85 + spike * 0.9), 0, Math.PI * 2);
         ctx.fillStyle = spike > 0.3
@@ -1035,9 +1035,9 @@ export default function MapPage() {
         /* deepest landmass takes a green-black tint, tying the
            surface to the loud colour without spending it */
         ctx.fillStyle = d.land > 0.82
-          ? `rgba(139,92,246,${Math.min(1, a)})`
+          ? `rgba(92,150,246,${Math.min(1, a)})`
           : d.swell > 0.72 && d.land < 0.42
-            ? `rgba(157,92,255,${Math.min(1, a)})`
+            ? `rgba(92,161,255,${Math.min(1, a)})`
             : `rgba(${INK},${a})`;
         ctx.fill();
         /* city lights on the night side: where the terminator shade
@@ -1062,8 +1062,8 @@ export default function MapPage() {
        Translucent ink, well under the crest alpha, so tips and
        city windows stay readable through it. */
     if (fStr > 0.01) {
-      /* pool gathers in loud violet under the cones — ice and
-         deep-violet pools both vanished on the mid-violet wash.
+      /* pool gathers in loud blue under the cones — ice and
+         deep-blue pools both vanished on the mid-blue wash.
          At 0.07R with a solid ice crescent it still read as a
          faint grey disc beside sparse ocean dashes, not liquid:
          the pool now spans the cone cluster, lies foreshortened
@@ -1222,12 +1222,12 @@ export default function MapPage() {
     }
 
     /* terminator shading, lower-right — deepened for midnight: the
-       paper-era violet wash at .26 barely darkened an already-dark
+       paper-era blue wash at .26 barely darkened an already-dark
        disc, so the night side never separated from the lit one */
     const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
-    term.addColorStop(0, "rgba(6,4,24,0)");
-    term.addColorStop(0.62, "rgba(6,4,24,.16)");
-    term.addColorStop(1, "rgba(6,4,24,.46)");
+    term.addColorStop(0, "rgba(4,9,24,0)");
+    term.addColorStop(0.62, "rgba(4,9,24,.16)");
+    term.addColorStop(1, "rgba(4,9,24,.46)");
     ctx.fillStyle = term;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
 
@@ -1237,10 +1237,10 @@ export default function MapPage() {
        sphere with volume instead of a flat plate of dots */
     const limbShade = ctx.createRadialGradient(
       cx - R * 0.18, cy - R * 0.22, R * 0.42, cx, cy, R);
-    limbShade.addColorStop(0, "rgba(6,4,24,0)");
-    limbShade.addColorStop(0.78, "rgba(6,4,24,.12)");
-    limbShade.addColorStop(0.94, "rgba(6,4,24,.34)");
-    limbShade.addColorStop(1, "rgba(4,3,18,.55)");
+    limbShade.addColorStop(0, "rgba(4,9,24,0)");
+    limbShade.addColorStop(0.78, "rgba(4,9,24,.12)");
+    limbShade.addColorStop(0.94, "rgba(4,9,24,.34)");
+    limbShade.addColorStop(1, "rgba(3,7,18,.55)");
     ctx.fillStyle = limbShade;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     const spec = ctx.createRadialGradient(
@@ -1389,17 +1389,17 @@ export default function MapPage() {
         /* cast shadow, offset in screen space, shaped by the plane */
         ground(pr * 0.3, pr * 0.26);
         const shg = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1.12);
-        shg.addColorStop(0, `rgba(6,5,20,${0.38 * fade})`);
-        shg.addColorStop(1, "rgba(6,5,20,0)");
+        shg.addColorStop(0, `rgba(5,9,20,${0.38 * fade})`);
+        shg.addColorStop(1, "rgba(5,9,20,0)");
         ctx.fillStyle = shg;
         ctx.beginPath(); ctx.arc(0, 0, 1.12, 0, Math.PI * 2); ctx.fill();
         ground(0, 0);
         const pg = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1);
         pg.addColorStop(0, n.plate
-          ? `rgba(157,92,255,${0.13 * fade})` : `rgba(140,120,210,${0.19 * fade})`);
+          ? `rgba(92,161,255,${0.13 * fade})` : `rgba(120,150,210,${0.19 * fade})`);
         pg.addColorStop(0.82, n.plate
-          ? `rgba(157,92,255,${0.08 * fade})` : `rgba(140,120,210,${0.12 * fade})`);
-        pg.addColorStop(1, n.plate ? "rgba(157,92,255,0)" : "rgba(140,120,210,0)");
+          ? `rgba(92,161,255,${0.08 * fade})` : `rgba(120,150,210,${0.12 * fade})`);
+        pg.addColorStop(1, n.plate ? "rgba(92,161,255,0)" : "rgba(120,150,210,0)");
         ctx.fillStyle = pg;
         ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = n.plate
@@ -1427,7 +1427,7 @@ export default function MapPage() {
           ctx.beginPath(); ctx.arc(tx2, ty2, 2.6 / pr, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${LOUD},${0.55 * fade})`; ctx.fill();
           ctx.beginPath(); ctx.arc(tx2 - 0.8 / pr, ty2 - 0.8 / pr, 1.1 / pr, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(157,92,255,${0.8 * fade})`; ctx.fill();
+          ctx.fillStyle = `rgba(92,161,255,${0.8 * fade})`; ctx.fill();
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
@@ -1480,9 +1480,9 @@ export default function MapPage() {
           ? `rgba(${92 + Math.round(t.shade * 24)},${44 + Math.round(t.shade * 20)},${176 + Math.round(t.shade * 26)},${alpha})`
           : `rgba(${104 + Math.round(t.shade * 22)},${102 + Math.round(t.shade * 20)},${168 + Math.round(t.shade * 24)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(${64 + Math.round(t.shade * 18)},${30 + Math.round(t.shade * 14)},${140 + Math.round(t.shade * 22)},${alpha})` : `rgba(52,38,96,${alpha * 0.95})`;
+          ? `rgba(${64 + Math.round(t.shade * 18)},${30 + Math.round(t.shade * 14)},${140 + Math.round(t.shade * 22)},${alpha})` : `rgba(38,58,96,${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(238,230,255,${alpha})` : `rgba(214,226,248,${alpha})`;
+          ? `rgba(230,240,255,${alpha})` : `rgba(214,226,248,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
         /* Plan view under foreshortening: a tower near the disc
            centre points its axis at the viewer, so base->top
@@ -1524,7 +1524,7 @@ export default function MapPage() {
              is legible from above again. */
           const tall = clamp(t.h / 0.22, 0, 1);
           quad(1, wpx * (0.07 + 0.24 * tall), wpx * (0.1 + 0.32 * tall));
-          ctx.fillStyle = `rgba(6,5,20,${(0.16 + 0.16 * tall) * alpha})`; ctx.fill();
+          ctx.fillStyle = `rgba(5,9,20,${(0.16 + 0.16 * tall) * alpha})`; ctx.fill();
           /* wall skirt: the roof quad repeated a step down-right in
              the side tone, so the plan tower has a visible SE wall
              thickness instead of lying on the plaza like a paper
@@ -1543,14 +1543,14 @@ export default function MapPage() {
              roofscape instead of tiling one glyph. */
           const rt = t.shade;
           /* ethereal plate roofs: the green-era field remapped to
-             saturated violet (92-196) sat far below the stone
+             saturated blue (92-196) sat far below the stone
              roofs' luminance, so on descent the signature city
-             collapsed into flat violet squares while stone cities
+             collapsed into flat blue squares while stone cities
              modelled. Ice-lavender field in the stone luminance
-             band, violet kept in the parapet/shade ring and plant
+             band, blue kept in the parapet/shade ring and plant
              boxes — loud by hue, modelled by light. */
           /* stone roofs sit a step deeper than the old near-white
-             field (226/234/250 washed to paper against the violet
+             field (226/234/250 washed to paper against the blue
              plaza at descent, plant boxes floating on it); lavender
              stone still clears the shade parapet by a full tone. */
           const roofField = n.plate
@@ -1571,7 +1571,7 @@ export default function MapPage() {
           ctx.lineTo(tx + (exx + nyx) * 0.88, ty + (exy + nyy) * 0.88);
           ctx.lineTo(tx + (-exx + nyx) * 0.88, ty + (-exy + nyy) * 0.88);
           ctx.closePath();
-          ctx.fillStyle = `rgba(38,24,92,${0.2 * alpha})`; ctx.fill();
+          ctx.fillStyle = `rgba(24,46,92,${0.2 * alpha})`; ctx.fill();
           ctx.beginPath();
           ctx.moveTo(tx + (exx - nyx) * 0.88, ty + (exy - nyy) * 0.88);
           ctx.lineTo(tx + (-exx - nyx) * 0.88, ty + (-exy - nyy) * 0.88);
@@ -1580,7 +1580,7 @@ export default function MapPage() {
           ctx.lineWidth = 1; ctx.stroke();
           if (t.kind === 3) {
             ctx.beginPath(); ctx.arc(tx, ty, wpx * 0.34, 0, Math.PI * 2);
-            ctx.fillStyle = n.plate ? `rgba(167,110,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
+            ctx.fillStyle = n.plate ? `rgba(110,171,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
             ctx.fill();
             ctx.strokeStyle = `rgba(${INK},${0.25 * alpha})`; ctx.stroke();
           } else if (wpx > 7) {
@@ -1684,7 +1684,7 @@ export default function MapPage() {
             if (t.kind === 3) {
               ctx.beginPath();
               ctx.arc(cxp + qx * 0.2, cyp + qy * 0.2 - dep * 0.3, wpx * 0.42, Math.PI, 0);
-              ctx.fillStyle = n.plate ? `rgba(167,110,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
+              ctx.fillStyle = n.plate ? `rgba(110,171,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
               ctx.fill();
             }
             /* antenna + beacon on the signature tower */
@@ -1730,7 +1730,7 @@ export default function MapPage() {
               const aux = ((tx - bx) / al) * wh * 0.5, auy = ((ty - by) / al) * wh * 0.5;
               const pux = (px / (wpx * 0.5 || 1)) * ww * 0.5, puy = (py / (wpx * 0.5 || 1)) * ww * 0.5;
               /* ethereal windows (reel 22): ice light is the lit
-                 glass, violet is the model accent — the cream/green
+                 glass, blue is the model accent — the cream/green
                  pair was a green-on-paper leftover that read teal
                  against the midnight field */
               ctx.fillStyle = n.plate
@@ -1738,7 +1738,7 @@ export default function MapPage() {
                   ? `rgba(203,234,251,${0.72 * alpha * flick})`
                   : `rgba(203,234,251,${0.78 * alpha * flick})`
                 : hsh > 0.78
-                  ? `rgba(190,140,255,${0.95 * alpha * flick})`
+                  ? `rgba(140,191,255,${0.95 * alpha * flick})`
                   : `rgba(${150 + Math.round(hsh * 53)},${205 + Math.round(hsh * 29)},251,${0.9 * alpha * flick * (1 + cityWave)})`;
               ctx.beginPath();
               ctx.moveTo(wx - pux - aux, wy - puy - auy);
@@ -1753,7 +1753,7 @@ export default function MapPage() {
                 const sy = by + (ty - by) * fr + py * segW * 1.36 - dep * 0.5;
                 ctx.fillStyle = n.plate
                   ? `rgba(203,234,251,${0.5 * alpha * flick})`
-                  : `rgba(167,110,255,${0.42 * alpha * flick})`;
+                  : `rgba(110,171,255,${0.42 * alpha * flick})`;
                 ctx.beginPath();
                 ctx.moveTo(sx - pux * 0.8 - aux, sy - puy * 0.8 - auy + dep * 0.06);
                 ctx.lineTo(sx + pux * 0.8 - aux, sy + puy * 0.8 - auy - dep * 0.06);
@@ -1835,7 +1835,7 @@ export default function MapPage() {
         ctx.rotate(Math.atan2(ry2, rx2));
         ctx.scale(1, 0.34);
         ctx.beginPath(); ctx.arc(0, 0, H * 0.34, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(6,5,20,${0.32 * fadeW})`; ctx.fill();
+        ctx.fillStyle = `rgba(5,9,20,${0.32 * fadeW})`; ctx.fill();
         ctx.restore();
         const swing = walking ? Math.sin(now * 0.011) : 0;
         ctx.lineCap = "round";
@@ -1849,7 +1849,7 @@ export default function MapPage() {
            dots the ink/green figure dissolved into the halftone;
            the paper halo (same treatment as the orbit packets)
            lifts him off the surface at hero scale */
-        ctx.strokeStyle = `rgba(34,28,72,${0.92 * fadeW})`;
+        ctx.strokeStyle = `rgba(28,40,72,${0.92 * fadeW})`;
         for (const { foot, knee } of legPts) {
           ctx.beginPath();
           ctx.moveTo(hip[0], hip[1]); ctx.lineTo(knee[0], knee[1]); ctx.lineTo(foot[0], foot[1]);
@@ -1894,8 +1894,8 @@ export default function MapPage() {
         ctx.lineTo(face * bw * 0.05, bh * 0.42);
         ctx.closePath();
         ctx.fillStyle = `rgb(${INK})`; ctx.fill();
-        ctx.strokeStyle = "rgba(34,28,72,.92)"; ctx.lineWidth = 2.2; ctx.stroke();
-        ctx.fillStyle = "rgba(16,17,43,.9)";
+        ctx.strokeStyle = "rgba(28,40,72,.92)"; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = "rgba(16,21,43,.9)";
         for (const dx of [-0.26, 0, 0.26]) {
           ctx.beginPath(); ctx.arc(dx * bw, 0, Math.max(1.1, H * 0.045), 0, Math.PI * 2); ctx.fill();
         }
@@ -1903,7 +1903,7 @@ export default function MapPage() {
         /* head + cap */
         const head = P(face * 0.07, 0.88);
         ctx.beginPath(); ctx.arc(head[0], head[1], H * 0.16, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(34,28,72,${fadeW})`; ctx.fill();
+        ctx.fillStyle = `rgba(28,40,72,${fadeW})`; ctx.fill();
         ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
         ctx.lineWidth = Math.max(1.2, H * 0.045); ctx.stroke();
         const cap = P(face * 0.07, 0.94);
@@ -1916,7 +1916,7 @@ export default function MapPage() {
         ctx.arc(cap[0], cap[1], H * 0.17, upAng - Math.PI * 0.5, upAng + Math.PI * 0.5);
         ctx.closePath();
         ctx.fillStyle = `rgba(${LOUD},${fadeW})`; ctx.fill();
-        ctx.strokeStyle = `rgba(34,28,72,${0.85 * fadeW})`;
+        ctx.strokeStyle = `rgba(28,40,72,${0.85 * fadeW})`;
         ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
         const brimA = P(face * 0.16, 0.945), brimB = P(face * 0.3, 0.925);
         ctx.beginPath(); ctx.moveTo(brimA[0], brimA[1]); ctx.lineTo(brimB[0], brimB[1]);
@@ -2766,7 +2766,7 @@ export default function MapPage() {
         </div>
 
         <div className="hero-links">
-          <GlassButton asChild size="xl" material="tinted" className="bg-[#6b1dc6] font-semibold text-white">
+          <GlassButton asChild size="xl" material="tinted" className="bg-[#1d6bc6] font-semibold text-white">
             <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
           </GlassButton>
           <GlassButton asChild size="md" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
@@ -2924,7 +2924,7 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="lg" material="tinted" className="bg-[#6b1dc6] font-semibold text-white">
+                  <GlassButton asChild size="lg" material="tinted" className="bg-[#1d6bc6] font-semibold text-white">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>
