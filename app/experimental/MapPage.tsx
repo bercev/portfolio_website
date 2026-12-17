@@ -1307,7 +1307,15 @@ export default function MapPage() {
         let px = -(ty - by), py = tx - bx;
         const pl = Math.hypot(px, py) || 1;
         px = (px / pl) * wpx * 0.5; py = (py / pl) * wpx * 0.5;
-        const alpha = (0.6 + 0.4 * p.z) * fade;
+        /* per-tower limb fade on top of the city fade: alpha keyed
+           to the city centre left the outer towers of a limb city
+           (own z ~0, projected past the silhouette) at ~40% ink —
+           the saturated fringe still sticking off the rim at
+           768/1920 after the city-level sink. Each tower now
+           dissolves over its own z band; front cities (z > .19)
+           are unchanged. */
+        const alpha = (0.6 + 0.4 * p.z) * fade *
+          clamp((p.z - 0.015) / 0.17, 0, 1);
         /* two-tone front: sunlit left half, shaded right half, dark
            side face, pale roof — the tower reads as a solid with
            light on it, not a flat bar */
