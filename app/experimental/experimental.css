@@ -320,14 +320,24 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    44px grid as the canvas, ink alpha halved so prose sits on it
    quietly — plus the map's centre glow spilling over the seam, so
    scrolling down stays on the same sheet of paper. */
+/* ethereal field continues down the Index: the hero's violet wash
+   only spilled over the seam and one pool at 42%, so Work/Projects/
+   Education/Contact sat on flat midnight while the hero glowed.
+   Alternating violet pools with a faint ice fade at the closing
+   keep darkest-anchors / lightest-fades the whole scroll; alphas
+   stay low so prose contrast is untouched, grain on top. */
 #index{position:relative;z-index:1;border-top:1px solid var(--line2);scroll-margin-top:0;
   background:
     var(--grain),
     radial-gradient(1100px 620px at 50% 0,rgba(107,29,198,.34),transparent 68%) no-repeat,
     radial-gradient(900px 700px at 92% 42%,rgba(107,29,198,.14),transparent 65%) no-repeat,
+    radial-gradient(820px 640px at 4% 20%,rgba(107,29,198,.13),transparent 65%) no-repeat,
+    radial-gradient(900px 700px at 6% 63%,rgba(107,29,198,.15),transparent 65%) no-repeat,
+    radial-gradient(860px 660px at 94% 82%,rgba(107,29,198,.13),transparent 65%) no-repeat,
+    radial-gradient(1000px 560px at 38% 99%,rgba(203,234,251,.07),transparent 68%) no-repeat,
     radial-gradient(circle,rgba(203,234,251,.05) 1.2px,transparent 1.35px) 0 0/26px 26px,
     linear-gradient(180deg,#0d0e28,var(--bg) 22%,#0c0d24);
-  background-blend-mode:overlay,normal,normal,normal,normal}
+  background-blend-mode:overlay,normal,normal,normal,normal,normal,normal,normal,normal}
 .idx-wrap{max-width:1180px;margin:0 auto;padding:0 28px 40px}
 .idx-cover{display:grid;grid-template-columns:1fr 384px;gap:52px;padding-top:34px;align-items:start}
 /* grid items default to min-content width: the ASCII figure's unbreakable
