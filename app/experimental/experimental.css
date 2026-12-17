@@ -1158,13 +1158,21 @@ footer{border-top:0}
 .globe-name{top:max(76px,9vh);width:auto;aspect-ratio:auto;z-index:0;
   font-family:var(--sans);font-weight:800;letter-spacing:-.015em;
   font-size:clamp(46px,8.9vw,160px);line-height:.95;white-space:nowrap;
-  color:var(--ink);text-align:center;
+  /* ethereal fade (reel 22): ice light at the cap dissolving
+     toward periwinkle at the baseline — flat ink read pasted-on
+     against the gradient field behind it */
+  background:linear-gradient(180deg,#eef8ff 8%,#cbeafb 52%,#93a9dd 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-align:center;
   transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(var(--par-y,0)*-9px))}
 /* Surname sits a wider word-gap right: at the natural space the
    planet swallowed ERCEVIK's E whole and the backdrop read
    "BERAT RCEVIK" at desktop widths. The extra gap puts the E
    clear of the limb curve; the middle still occludes. */
-.globe-name .cy{color:var(--loud-hi);margin-left:.34em}
+/* surname anchors downward: loud-hi at the cap into the loud
+   violet itself at the baseline (darkest anchors, reel 22) */
+.globe-name .cy{background:linear-gradient(180deg,#b98cff 4%,var(--loud-hi) 46%,#7c2fe0 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;margin-left:.34em}
 @media (min-width:1025px){
   /* The 1.35em gap still left the E stem behind the limb at 1440
      (only the top arm showed: "FRCEVIK", again). Widening alone
@@ -1202,7 +1210,7 @@ footer{border-top:0}
   .globe-name{top:64px;font-size:11.5vh}
 }
 @media (forced-colors: active){
-  .globe-name,.globe-name .cy{color:CanvasText}
+  .globe-name,.globe-name .cy{background:none;color:CanvasText}
 }
 
 /* Panel footer walk: prev/next read grey-on-grey (muted mono on a
