@@ -1778,11 +1778,11 @@ export default function MapPage() {
       if (w >= 761 && h > 520 &&
           q.lx + q.half > cx - 248 && q.lx - q.half < cx + 248)
         ceil = Math.min(ceil, h - 178);
-      if (w >= 761 && w <= 1180 && h > 520) {
-        const roleR = 18 + Math.min(w <= 920 && h >= 700 ? 252 : 270, w * 0.34) + 36;
+      if (w >= 761 && w <= 920 && h > 520) {
+        const roleR = 18 + Math.min(h >= 700 ? 252 : 270, w * 0.34) + 36;
         const statsL = w - 18 - Math.min(292, w * 0.38) - 36;
         if (q.lx - q.half < roleR)
-          ceil = Math.min(ceil, h - (w <= 920 && h >= 700 ? 376 : 388));
+          ceil = Math.min(ceil, h - (h >= 700 ? 376 : 388));
         if (q.lx + q.half > statsL)
           ceil = Math.min(ceil, h - 348);
       }
@@ -1801,9 +1801,40 @@ export default function MapPage() {
        Assistant pill centre 30px INSIDE the card, clipped
        mid-index; the 388 reserve in yieldCeil clears the top by
        pill half-height + gap */
-    const yieldCards = yieldLinks;
+    /* 921-1180: that vertical yield overshot — the southern pills
+       only graze the frosted cards' inner corners, so rising above
+       the card top yanked Course Assistant / Toolbox ~230px up
+       into mid-globe, detached from their cities with the leader
+       hidden behind the card (1024/980 home view). The channel
+       between the cards is wide in this band: a pill low enough to
+       overlap a card slides sideways into the channel instead and
+       shelves above the links row (yieldCeil), beside its city
+       like the 1180+ home view. Card geometry mirrors CSS:
+       role left:18 w:min(270,30vw) to 1100 then min(308,26vw),
+       stats right:18 w:min(292,38vw); bottoms 148 to 1100, 104
+       above; role ~206 tall, stats ~153. */
+    const clampTabletChannel = (q: Placed) => {
+      if (w < 921 || w > 1180 || h <= 520) return;
+      const roleR = 18 + (w <= 1100 ? Math.min(270, w * 0.3) : Math.min(308, w * 0.26));
+      const statsL = w - 18 - Math.min(292, w * 0.38);
+      const roleTop = h - (w <= 1100 ? 354 : 313);
+      const statsTop = h - (w <= 1100 ? 301 : 257);
+      const hitsRole = q.lx - q.half < roleR && q.ly + q.hh > roleTop;
+      const hitsStats = q.lx + q.half > statsL && q.ly + q.hh > statsTop;
+      if (hitsRole || hitsStats) {
+        /* blend over 70px of card overlap so a pill rotating south
+           slides into the channel instead of teleporting sideways
+           the frame it crosses the card top */
+        const depth = Math.max(
+          hitsRole ? q.ly + q.hh - roleTop : 0,
+          hitsStats ? q.ly + q.hh - statsTop : 0);
+        const k = clamp(depth / 70, 0, 1);
+        const target = clamp(q.lx, roleR + q.half + 6, statsL - q.half - 6);
+        q.lx += (target - q.lx) * k;
+      }
+    };
+    const yieldCards = (q: Placed) => { clampTabletChannel(q); yieldLinks(q); };
     placed.forEach(clampChannel);
-    placed.forEach(yieldLinks);
     placed.forEach(yieldCards);
     /* panel keep-out: while landed, a pill sliding under the open
        panel kept its dimmed .4 and peeked from behind the panel
