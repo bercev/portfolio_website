@@ -1442,13 +1442,20 @@ export default function MapPage() {
              seeded furniture — the mosaic varies like a real
              roofscape instead of tiling one glyph. */
           const rt = t.shade;
+          /* ethereal plate roofs: the green-era field remapped to
+             saturated violet (92-196) sat far below the stone
+             roofs' luminance, so on descent the signature city
+             collapsed into flat violet squares while stone cities
+             modelled. Ice-lavender field in the stone luminance
+             band, violet kept in the parapet/shade ring and plant
+             boxes — loud by hue, modelled by light. */
           const roofField = n.plate
-            ? `rgba(${Math.round(196 - rt * 104)},${Math.round(168 - rt * 96)},${Math.round(252 - rt * 62)},${alpha})`
+            ? `rgba(${Math.round(216 - rt * 72)},${Math.round(198 - rt * 80)},${Math.round(255 - rt * 38)},${alpha})`
             : `rgba(${Math.round(226 - rt * 58)},${Math.round(234 - rt * 52)},${Math.round(250 - rt * 30)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
-          quad(0.84, 0, 0); ctx.fillStyle = roofField; ctx.fill();
+          quad(0.88, 0, 0); ctx.fillStyle = roofField; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.16 * alpha})`; ctx.stroke();
           if (t.kind === 3) {
             ctx.beginPath(); ctx.arc(tx, ty, wpx * 0.34, 0, Math.PI * 2);
