@@ -933,8 +933,8 @@ export default function MapPage() {
          only) keep an alpha floor scaled by limb and facing, so
          current lines read across the dark water like light on
          swell — troughs still sink, the void keeps its depth. */
-      const crest = oceanF * clamp((d.swell - 0.58) / 0.42, 0, 1);
-      a = Math.max(a, crest * crest * 0.4 * (0.3 + 0.7 * limb) * p.z);
+      const crest = oceanF * clamp((d.swell - 0.62) / 0.38, 0, 1);
+      a = Math.max(a, crest * crest * 0.6 * (0.3 + 0.7 * limb) * p.z);
       const rad = (0.5 + 1.12 * d.land * (0.8 + 0.48 * d.jitter) + 0.2 * d.jitter)
         * (0.55 + 0.85 * p.z)
         * (1 + oceanF * d.swell * 0.95 + d.coast * 0.38 + d.contour * 0.3)
