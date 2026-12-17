@@ -438,6 +438,17 @@ export default function MapPage() {
       const f = clamp((d - half) / 44, 0, 1);
       return f * f * (3 - 2 * f);
     };
+    /* bezel keep-out for canvas figures: on phone widths the
+       satellite parked sheared at the left edge and the walker
+       clipped his bubble at the right — figures cut by the screen
+       read as rendering bugs, same as the panel shear panelFade
+       fixed. Dissolve over the last stretch before the edge,
+       sized by half-width; lines (ring, routes) clip naturally. */
+    const edgeFade = (x: number, half: number) => {
+      const d = Math.min(x - half - 10, w - 10 - (x + half));
+      const f = clamp((d + 24) / 36, 0, 1);
+      return f * f * (3 - 2 * f);
+    };
     /* dwell: hold the magnet still and the spikes grow + tremble */
     const dwellF = reduced.current ? 0
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
@@ -613,7 +624,7 @@ export default function MapPage() {
         ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
         ctx.scale(sc, sc);
         ctx.globalAlpha = (front ? 0.96 : 0.4) * panelFade(px2, 17 * sc) *
-          cornerFade(px2, py2, 17 * sc);
+          cornerFade(px2, py2, 17 * sc) * edgeFade(px2, 17 * sc);
         /* speech-bubble packet: rounded body + tail, typing dots.
            One unified path with a cream keyline + soft shadow: the
            bare ink/green blobs merged into the dot field and read
@@ -694,7 +705,7 @@ export default function MapPage() {
       ctx.rotate(tilt + Math.sin(t) * 0.24);
       ctx.scale(sc, sc);
       ctx.globalAlpha = (front ? 0.97 : 0.42) * panelFade(sx, 34 * sc) *
-        cornerFade(sx, sy, 34 * sc);
+        cornerFade(sx, sy, 34 * sc) * edgeFade(sx, 34 * sc);
       /* Solar wings as framed cell grids, not flat green bars: the
          old solid panels + white stripes read as a barcode at hero
          scale. Ink-sage gradient, not the loud green — full-loud
@@ -1760,7 +1771,8 @@ export default function MapPage() {
           fx + rx2 * r * H + ux * (u * H + bob),
           fy + ry2 * r * H + uy * (u * H + bob),
         ] as const;
-        const fadeW = clamp((wp.z - 0.04) / 0.18, 0, 1) * panelFade(fx, H * 0.55);
+        const fadeW = clamp((wp.z - 0.04) / 0.18, 0, 1) * panelFade(fx, H * 0.55) *
+          edgeFade(fx, H * 0.55);
         /* shadow */
         ctx.save();
         ctx.translate(fx + H * 0.14, fy + H * 0.05);
