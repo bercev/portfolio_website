@@ -1631,3 +1631,20 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
 .skill-plaza .pl-human{fill:var(--ink)}
 .skill-plaza .pl-model{fill:var(--loud-hi)}
 .skill-plaza .pl-bench{stroke:rgba(203,234,251,.55);stroke-width:1.6}
+
+/* Short-landscape backdrop name, inner letters clear of the limb:
+   the landscape globe grew to ~70vmin after the channel fit, and
+   the limb re-ate both inner letters — BERAT's T and ERCEVIK's E
+   buried at mid-arm (measured 667x375: T right 306 vs limb 288,
+   E stem 353 vs limb 379; 740x360: -27/-30; 844x390: -13/-14),
+   so the backdrop read "BERA ERCEVIK" between the side cards.
+   Same geometry as desktop (mistake #13): type a step smaller,
+   the hidden surname gap opens to 3.6em, padding pulls in so K
+   keeps clear of the stats card, top drops 4px (cap tops still
+   clear the 70px nav). Measured after: both inner letters clear
+   the limb at mid-arm at 667/740/844/932, K margin >=2px at the
+   binding 740 width. Floors are regression-checked (#13). */
+@media (max-height:520px){
+  .globe-name{top:72px;font-size:7.8vh;padding-left:2vw}
+  .globe-name .cy{margin-left:3.6em}
+}
