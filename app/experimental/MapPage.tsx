@@ -1469,7 +1469,7 @@ export default function MapPage() {
            cities; the pale lit face is what carries the modelling,
            the shade/side keep it the loud city. */
         const litCol = n.plate
-          ? `rgba(${150 + Math.round(t.shade * 30)},${104 + Math.round(t.shade * 26)},${238 + Math.round(t.shade * 14)},${alpha})`
+          ? `rgba(${104 + Math.round(t.shade * 26)},${150 + Math.round(t.shade * 30)},${238 + Math.round(t.shade * 14)},${alpha})`
           : `rgba(${172 + Math.round(t.shade * 24)},${184 + Math.round(t.shade * 20)},${226 + Math.round(t.shade * 18)},${alpha})`;
         /* plate shade/side sit in the sandstone luminance band
            (shade ~116-140, side ~74) shifted green — the earlier
@@ -1477,10 +1477,10 @@ export default function MapPage() {
            so at descent the plate towers collapsed into saturated
            slabs with invisible windows while stone cities modelled */
         const shadeCol = n.plate
-          ? `rgba(${92 + Math.round(t.shade * 24)},${44 + Math.round(t.shade * 20)},${176 + Math.round(t.shade * 26)},${alpha})`
-          : `rgba(${104 + Math.round(t.shade * 22)},${102 + Math.round(t.shade * 20)},${168 + Math.round(t.shade * 24)},${alpha})`;
+          ? `rgba(${44 + Math.round(t.shade * 20)},${92 + Math.round(t.shade * 24)},${176 + Math.round(t.shade * 26)},${alpha})`
+          : `rgba(${92 + Math.round(t.shade * 20)},${108 + Math.round(t.shade * 22)},${168 + Math.round(t.shade * 24)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(${64 + Math.round(t.shade * 18)},${30 + Math.round(t.shade * 14)},${140 + Math.round(t.shade * 22)},${alpha})` : `rgba(38,58,96,${alpha * 0.95})`;
+          ? `rgba(${30 + Math.round(t.shade * 14)},${64 + Math.round(t.shade * 18)},${140 + Math.round(t.shade * 22)},${alpha})` : `rgba(38,58,96,${alpha * 0.95})`;
         const roofCol = n.plate
           ? `rgba(230,240,255,${alpha})` : `rgba(214,226,248,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
