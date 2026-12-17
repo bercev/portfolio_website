@@ -1807,3 +1807,64 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-panel .pb li{margin-bottom:10px}
   .map-panel .ptags{margin-top:16px}
 }
+
+/* Print, second pass: the mid-file print block predates the ethereal
+   field layers, and those later rules outrank it — the Index printed
+   its midnight gradient under black type, the @GrokSet plate went
+   white with its ice authors/kicker/tags still on it, and the glass
+   link pills printed as dark lozenges with dark text. This block sits
+   after every field layer so paper wins: white ground, ink type,
+   azure accents, the plate as an outlined card, portrait glyphs on
+   an ink ramp, colophon globe in ink strokes. */
+@media print{
+  html,body,#index{background:#ffffff !important;background-image:none !important}
+  #index{color:#333333}
+  .plate-fig,.idx-colophon{background:#ffffff !important;background-image:none !important;
+    border:1px solid #999999 !important;box-shadow:none !important}
+  .fig-head,.fig-head b,.plate-fig figcaption,.col-globe-fig figcaption{color:#555555}
+  pre.ascii{color:#333333}
+  pre.ascii .a0{color:#c9d4e8}
+  pre.ascii .a1{color:#8fa3c8}
+  pre.ascii .a2{color:#4a6396}
+  pre.ascii .a3{color:#1d6bc6}
+  pre.ascii .a4{color:#10152b}
+  .idx-contents a b::after,.idx-linkrows a b::after{border-bottom-color:#bbbbbb}
+  .idx-entry.plate{background:#ffffff !important;background-image:none !important;
+    color:#333333;border:1.5px solid #124d96;box-shadow:none}
+  .idx-entry.plate .idx-num{color:#124d96}
+  .idx-entry.plate h3,.idx-entry.plate h3 a{color:#124d96}
+  .idx-entry.plate .idx-when{color:#124d96}
+  .idx-entry.plate .idx-authors{color:#444444}
+  .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#111111}
+  .idx-entry.plate .idx-tags span{color:#333333;border:1px solid #bbbbbb;background:#f2f5fa}
+  .idx-entry.plate .idx-fig figcaption{color:#555555}
+  .idx-tags span{border:1px solid #cccccc;background:#f2f5fa;color:#333333}
+  [data-glass-host]{background:#ffffff !important;background-image:none !important;
+    color:#111111 !important;box-shadow:none !important}
+  [data-glass-host] canvas{display:none !important}
+  .idx-links a,.idx-close-links a,footer a{background:#ffffff !important;background-image:none !important;
+    color:#111111 !important;border:1.5px solid #124d96 !important;box-shadow:none !important}
+  .idx-close-links a.close-primary{background:#124d96 !important;color:#ffffff !important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .now-chip{background:#ffffff !important;color:#124d96 !important;border:1.5px solid #124d96}
+  .idx-skyline .sky-t0{fill:#aebadd}
+  .idx-skyline .sky-t1{fill:#93a1cc}
+  .idx-skyline .sky-t2{fill:#c3cdea}
+  .idx-skyline .sky-win{fill:#124d96}
+  .idx-skyline .sky-win-g{fill:#1d6bc6}
+  .idx-skyline .sky-beacon{fill:#1d6bc6}
+  .idx-skyline .sky-ground{stroke:#999999}
+  .col-globe .cg-disc{fill:#f2f5fa;stroke:#4a6396}
+  .col-globe .cg-grat{stroke:#b9c6de}
+  .col-globe .cg-dot{fill:#4a6396}
+  .col-globe .cg-orbit{stroke:#1d6bc6}
+  .col-globe .cg-city{fill:#10152b;stroke:#ffffff}
+  .col-globe .cg-city-loud{fill:#1d6bc6}
+  .col-globe .cg-city-back{stroke:#8fa3c8}
+  .col-globe .cg-halo{fill:#ffffff;stroke:#8fa3c8}
+  .col-globe .cg-packet-h{fill:#ffffff;stroke:#4a6396}
+  .col-globe .cg-packet-m{fill:#1d6bc6}
+  .col-globe .cg-packet-dot{fill:#10152b}
+  .idx-colophon dt::after{border-bottom-color:#bbbbbb}
+  .idx-close-name .dot{background:#1d6bc6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
