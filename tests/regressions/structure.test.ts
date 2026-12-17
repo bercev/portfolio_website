@@ -320,3 +320,32 @@ describe("panel scroll fade dissolves cut chips", () => {
       );
   });
 });
+
+describe("human bubbles carry visible dots", () => {
+  /* Mistake #16 (2026-12-17, two surfaces): human-voice bubbles are
+     ice-filled, but their typing dots (orbit packets + walker) were
+     also ice rgba(220,242,255) — invisible, so human packets read
+     as empty blobs beside the dotted violet model packets, and the
+     packet keyline vanished the same way. Dots/keyline must flip
+     with the fill: midnight on ice, ice on violet. */
+  const src = stripComments(read("app/experimental/MapPage.tsx"));
+  it("packet dots and keyline are conditional on the loud fill", () => {
+    if (!/loud\s*\?\s*`rgba\(220,242,255/.test(src) ||
+        !/:\s*`rgba\(16,17,43/.test(src) ||
+        !/loud \? "rgba\(220,242,255,\.9\)" : "rgba\(34,28,72/.test(src))
+      violation(
+        "human orbit packet dots/keyline ice-on-ice — bubble reads empty",
+        "flip dot + keyline color with `loud`: midnight rgba(16,17,43) dots on the ice human fill",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("walker bubble dots are midnight on its ice fill", () => {
+    const walker = src.slice(src.indexOf("const bw = H * 0.52"));
+    if (!/fillStyle = "rgba\(16,17,43/.test(walker.slice(0, 1600)))
+      violation(
+        "walker bubble dots not midnight — ice-on-ice, bubble reads empty",
+        "set walker dot fillStyle to rgba(16,17,43,.9) on the rgb(INK) bubble",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

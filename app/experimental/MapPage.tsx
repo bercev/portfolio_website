@@ -641,13 +641,19 @@ export default function MapPage() {
         ctx.fillStyle = loud ? `rgb(${LOUD})` : `rgb(${INK})`;
         ctx.fill();
         ctx.shadowColor = "transparent";
-        ctx.strokeStyle = "rgba(220,242,255,.9)";
+        /* keyline + dots flip with the fill: ice on the violet model
+           bubble, midnight on the ice human bubble — ice-on-ice left
+           every human packet blank and keyline-less, reading as an
+           empty blob next to the dotted model packets */
+        ctx.strokeStyle = loud ? "rgba(220,242,255,.9)" : "rgba(34,28,72,.85)";
         ctx.lineWidth = 1.6;
         ctx.stroke();
         for (let d = 0; d < 3; d++) {
           const tp = reduced.current ? 0.75
             : 0.5 + 0.5 * Math.sin(now / 340 - d * 1.15 + i * 2.1);
-          ctx.fillStyle = `rgba(220,242,255,${0.45 + 0.55 * tp})`;
+          ctx.fillStyle = loud
+            ? `rgba(220,242,255,${0.45 + 0.55 * tp})`
+            : `rgba(16,17,43,${0.45 + 0.55 * tp})`;
           ctx.beginPath();
           ctx.arc(-7.5 + d * 7.5, -1.6 * tp, 2 + 0.7 * tp, 0, Math.PI * 2);
           ctx.fill();
@@ -1878,15 +1884,18 @@ export default function MapPage() {
           hand[0] + rx2 * bw * 0.6 + ux * bh * 0.98,
           hand[1] + ry2 * bw * 0.6 + uy * bh * 0.98);
         ctx.globalAlpha = fadeW;
-        ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.42);
-        ctx.strokeStyle = "rgba(34,28,72,.92)"; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = `rgb(${INK})`; ctx.fill();
+        /* one unified path, fill then keyline (stroke-first halved
+           the outline and left the tail bare); dots midnight on the
+           ice fill — ice dots were invisible, bubble read empty */
         ctx.beginPath();
+        ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.42);
         ctx.moveTo(-face * bw * 0.18, bh * 0.42);
         ctx.lineTo(-face * bw * 0.42, bh * 0.78);
         ctx.lineTo(face * bw * 0.05, bh * 0.42);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "rgba(220,242,255,.95)";
+        ctx.closePath();
+        ctx.fillStyle = `rgb(${INK})`; ctx.fill();
+        ctx.strokeStyle = "rgba(34,28,72,.92)"; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = "rgba(16,17,43,.9)";
         for (const dx of [-0.26, 0, 0.26]) {
           ctx.beginPath(); ctx.arc(dx * bw, 0, Math.max(1.1, H * 0.045), 0, Math.PI * 2); ctx.fill();
         }
