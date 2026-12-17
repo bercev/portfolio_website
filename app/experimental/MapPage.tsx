@@ -966,26 +966,33 @@ export default function MapPage() {
         const ty = sy0 + diry * lift + ferro.current.vy * spike * 0.35;
         const mx = sx0 + (tx - sx0) * 0.55, my = sy0 + (ty - sy0) * 0.55;
         const ink = Math.min(1, a + spike * 1.15);
+        /* Ethereal inversion: INK is ice now, so ice cones on the
+           periwinkle lit hemisphere read as faint scratches and the
+           hover vanished where the wash is brightest (measured
+           2026-12-17, cursor over the lit landmass). Ferrofluid is
+           dark liquid metal: deep-violet cone bodies against the
+           wash, violet-hi upper segment, ice droplet only at the
+           crest where light catches it. */
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(sx0, sy0);
         ctx.lineTo(mx, my);
-        ctx.strokeStyle = `rgba(${INK},${ink})`;
-        ctx.lineWidth = Math.max(1.6, rad * (2.7 - spike * 0.7));
+        ctx.strokeStyle = `rgba(38,14,86,${ink})`;
+        ctx.lineWidth = Math.max(1.8, rad * (3 - spike * 0.7));
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(tx, ty);
-        ctx.strokeStyle = `rgba(${INK},${ink * 0.92})`;
+        ctx.strokeStyle = `rgba(${LOUD},${ink * 0.95})`;
         ctx.lineWidth = Math.max(0.7, rad * (1.1 - spike * 0.45));
         ctx.stroke();
-        /* tip: droplet, green only at the crest like light on
-           liquid metal; fringe tips stay ink at surface alpha */
+        /* tip: droplet, ice only at the crest like light on
+           liquid metal; fringe tips stay deep violet */
         ctx.beginPath();
         ctx.arc(tx, ty, rad * (0.85 + spike * 0.9), 0, Math.PI * 2);
         ctx.fillStyle = spike > 0.3
-          ? `rgba(${LOUD},${0.5 + spike * 0.5})`
-          : `rgba(${INK},${ink})`;
+          ? `rgba(${INK},${0.55 + spike * 0.45})`
+          : `rgba(38,14,86,${ink})`;
         ctx.fill();
       } else {
         ctx.beginPath();
@@ -1021,10 +1028,13 @@ export default function MapPage() {
        city windows stay readable through it. */
     if (fStr > 0.01) {
       const poolR = R * 0.07 * (0.72 + 0.28 * Math.min(1, fStr));
+      /* pool is the same dark liquid as the cones — an ice pool
+         on the lit wash was invisible, so the magnet gathered
+         nothing. Deep violet gathers, ice crescent glosses it. */
       const pool = ctx.createRadialGradient(fX, fY, poolR * 0.12, fX, fY, poolR);
-      pool.addColorStop(0, `rgba(${INK},${0.34 * Math.min(1, fStr)})`);
-      pool.addColorStop(0.62, `rgba(${INK},${0.18 * Math.min(1, fStr)})`);
-      pool.addColorStop(1, `rgba(${INK},0)`);
+      pool.addColorStop(0, `rgba(38,14,86,${0.52 * Math.min(1, fStr)})`);
+      pool.addColorStop(0.62, `rgba(38,14,86,${0.3 * Math.min(1, fStr)})`);
+      pool.addColorStop(1, "rgba(38,14,86,0)");
       ctx.beginPath();
       ctx.arc(fX, fY, poolR, 0, Math.PI * 2);
       ctx.fillStyle = pool;
@@ -1033,7 +1043,7 @@ export default function MapPage() {
          as the cities) */
       ctx.beginPath();
       ctx.arc(fX - poolR * 0.3, fY - poolR * 0.34, poolR * 0.34, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(220,242,255,${0.16 * Math.min(1, fStr)})`;
+      ctx.fillStyle = `rgba(220,242,255,${0.3 * Math.min(1, fStr)})`;
       ctx.fill();
     }
 
