@@ -1723,3 +1723,13 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
 @media (min-width:761px) and (max-width:920px){
   .map-rail{max-width:calc(100vw - 184px)}
 }
+
+/* Coords chip vs BERAT's B, short tablet heights: the mid-margin
+   move needs min-height:701px, so at 921x700 the chip sits
+   top-left ending x=149 against the B at x=146 — overlapping at
+   rest, 17px under full name parallax. Slim it in the band so
+   it ends ~123px, clear even at full parallax (B 132px).
+   Regression-checked (#13, sixth surface). */
+@media (min-width:921px) and (max-width:1024px) and (max-height:700px){
+  .map-coords{left:14px;font-size:9.5px;letter-spacing:.04em;padding:6px 8px}
+}
