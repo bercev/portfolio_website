@@ -1743,3 +1743,17 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
 @media (min-width:921px) and (max-width:1024px) and (max-height:700px){
   .map-coords{left:14px;font-size:9.5px;letter-spacing:.04em;padding:6px 8px}
 }
+
+/* Index skyline windows, un-inverted: ice windows sat at .5 alpha on
+   pale lavender towers (invisible) while the 1-in-4 violet accent
+   windows burned at .85 — every skyline read as pale slabs with
+   violet specks, no lit grid. Towers deepen a step into the
+   midnight field, ice windows carry the grid at .88, violet drops
+   to a true accent. Plate skyline keeps its white treatment. */
+.idx-skyline .sky-t0{fill:#7c8abb}
+.idx-skyline .sky-t1{fill:#626fa8}
+.idx-skyline .sky-t2{fill:#9aa8d4}
+.idx-skyline .sky-win{fill:rgba(220,242,255,.88)}
+.idx-skyline .sky-win-g{fill:rgba(157,92,255,.45)}
+.idx-entry.plate .idx-skyline .sky-win{fill:rgba(238,248,255,.85)}
+.idx-entry.plate .idx-skyline .sky-win-g{fill:rgba(238,248,255,.5)}
