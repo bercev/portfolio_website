@@ -475,8 +475,22 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
 .idx-fig{margin-top:20px}
 .idx-fig pre{font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto}
-/* loud plate entry */
-.idx-entry.plate{background:linear-gradient(160deg,#8b3dff,#4c1296 78%);color:rgba(238,248,255,.92);margin:0 -14px;padding-left:28px;padding-right:28px;border-bottom:0}
+/* loud plate entry: the ethereal field in miniature — ice light
+   pooling top-right behind the thread, violet loud through the
+   middle, midnight anchoring the foot, grain + dither dots over
+   it so the big violet plane never reads flat-digital or bands.
+   It floats as a card in the list (radius + block margin) the
+   way the glass panels float over the globe. */
+.idx-entry.plate{background:
+  var(--grain),
+  radial-gradient(circle,rgba(203,234,251,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  radial-gradient(560px 380px at 92% -6%,rgba(203,234,251,.34),rgba(203,234,251,.06) 55%,transparent 72%),
+  radial-gradient(720px 520px at 8% 108%,rgba(16,17,43,.55),transparent 65%),
+  linear-gradient(160deg,#8b3dff,#6b1dc6 46%,#4c1296 82%);
+  background-blend-mode:overlay,normal,normal,normal,normal;
+  color:rgba(238,248,255,.92);margin:14px -14px;padding-left:28px;padding-right:28px;
+  border-bottom:0;border-radius:20px;
+  box-shadow:0 24px 54px rgba(8,6,26,.42),inset 0 1px 0 rgba(238,248,255,.28),inset 0 0 0 1px rgba(238,248,255,.10)}
 .idx-entry.plate .idx-num{color:rgba(238,248,255,.75)}
 .idx-entry.plate h3,.idx-entry.plate h3 a{color:#ffffff}
 .idx-entry.plate .idx-when{color:rgba(238,248,255,.8)}
@@ -635,7 +649,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-stat:nth-child(3){border-left:0}
   .idx-stat:nth-child(n+3){border-top:1px solid var(--line)}
   .idx-entry{grid-template-columns:44px 1fr;padding:24px 6px}
-  .idx-entry.plate{margin:0 -6px;padding-left:18px;padding-right:18px}
+  .idx-entry.plate{margin:12px -6px;padding-left:18px;padding-right:18px;border-radius:16px}
   .idx-skills{grid-template-columns:1fr}
   .idx-skillcol+.idx-skillcol{border-left:0;border-top:1px solid var(--line)}
   .idx-entry .idx-skillcol{padding-left:0;padding-top:16px;padding-bottom:16px}
@@ -697,7 +711,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .node .nt,.map-hero h1,.map-hero .role,.hero-stats b{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
   .node.plate{background:Canvas;color:CanvasText}
   .node.plate .nt,.node.plate .nm,.node.plate .nk{color:CanvasText}
-  .idx-entry.plate{background:Canvas;color:CanvasText}
+  .idx-entry.plate{background:Canvas;color:CanvasText;box-shadow:none}
   .idx-entry.plate h3,.idx-entry.plate h3 a,.idx-entry.plate .idx-main p b{color:CanvasText}
   .zone-frame{border:1px solid CanvasText;background:none}
   .zone-tab{background:Canvas;color:CanvasText;border-color:CanvasText}
@@ -714,7 +728,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   #index{border-top:0;background:#fff}
   .idx-name span{color:var(--ink);-webkit-text-stroke:0}
   .idx-ghost{display:none}
-  .idx-entry.plate{background:#fff;color:var(--body);border:1px solid #999}
+  .idx-entry.plate{background:#fff;color:var(--body);border:1px solid #999;box-shadow:none}
   .idx-entry.plate h3,.idx-entry.plate h3 a{color:var(--ink)}
   .idx-entry,.idx-stat,.plate-fig,.idx-colophon{break-inside:avoid}
   [data-glass-host]{background:#fff !important;color:var(--body) !important;border:1px solid #ccc !important;box-shadow:none !important}
