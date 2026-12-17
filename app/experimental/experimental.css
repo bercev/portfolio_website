@@ -1513,6 +1513,12 @@ footer{border-top:0}
 @media (min-width:1101px){
   .idx-ghost .idx-skyline{width:304px;height:71px}
   .idx-thread{width:304px}
+  /* measured 2026-12-16: the numeral is 279px wide at 158px, not
+     ~304 — right edges shared, left edge sat 25px inside the
+     skyline/thread column. Scale the type so the numeral itself
+     fills the column (304/279 x 158) and all three share both
+     edges; stroke steps up so the outline keeps its weight. */
+  .idx-ghost-num{font-size:172px;-webkit-text-stroke-width:1.7px}
 }
 
 /* Bottom chrome at phone/tablet/landscape widths: the 44px zoom
