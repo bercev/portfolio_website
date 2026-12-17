@@ -1379,21 +1379,49 @@ export default function MapPage() {
             ctx.lineTo(tx + ox - exx * s + nyx * s, ty + oy - exy * s + nyy * s);
             ctx.closePath();
           };
-          quad(1, wpx * 0.2, wpx * 0.26);
-          ctx.fillStyle = `rgba(80,66,44,${0.3 * alpha})`; ctx.fill();
+          quad(1, wpx * 0.16, wpx * 0.22);
+          ctx.fillStyle = `rgba(80,66,44,${0.26 * alpha})`; ctx.fill();
+          /* roof field, not a hollow stamp: the old outer-shade /
+             0.64-pale-centre / same-offset plant box repeated on
+             every tower, so the centred city read as a QR/circuit
+             pattern of identical green squares. Each roof now
+             carries its own tone from the tower's shade (pale
+             mint-stone through mid green on the plate, sandstone
+             range on stone cities), a thin parapet ring, and
+             seeded furniture — the mosaic varies like a real
+             roofscape instead of tiling one glyph. */
+          const rt = t.shade;
+          const roofField = n.plate
+            ? `rgba(${Math.round(196 - rt * 118)},${Math.round(238 - rt * 76)},${Math.round(210 - rt * 96)},${alpha})`
+            : `rgba(${Math.round(232 - rt * 52)},${Math.round(218 - rt * 50)},${Math.round(188 - rt * 44)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
-          quad(0.64, 0, 0); ctx.fillStyle = litCol; ctx.fill();
-          ctx.strokeStyle = `rgba(${INK},${0.2 * alpha})`; ctx.stroke();
+          quad(0.84, 0, 0); ctx.fillStyle = roofField; ctx.fill();
+          ctx.strokeStyle = `rgba(${INK},${0.16 * alpha})`; ctx.stroke();
           if (t.kind === 3) {
             ctx.beginPath(); ctx.arc(tx, ty, wpx * 0.34, 0, Math.PI * 2);
             ctx.fillStyle = n.plate ? `rgba(52,186,110,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
             ctx.fill();
             ctx.strokeStyle = `rgba(${INK},${0.25 * alpha})`; ctx.stroke();
           } else if (wpx > 7) {
-            quad(0.3, exx * 0.42 - nyx * 0.3, exy * 0.42 - nyy * 0.3);
-            ctx.fillStyle = sideCol; ctx.fill();
+            /* plant box + skylight at seeded corners, sized off
+               the tower — furniture placement is what breaks the
+               stamp repetition at hero scale */
+            const fx = ((t.seed * 0.37) % 1) - 0.5;
+            const fy = ((t.seed * 0.73) % 1) - 0.5;
+            quad(0.26, exx * fx * 0.9 - nyx * fy * 0.9,
+              exy * fx * 0.9 - nyy * fy * 0.9);
+            ctx.fillStyle = shadeCol; ctx.fill();
+            ctx.strokeStyle = `rgba(${INK},${0.22 * alpha})`; ctx.stroke();
+            if (wpx > 11) {
+              quad(0.16, exx * -fx * 0.95 - nyx * -fy * 0.95,
+                exy * -fx * 0.95 - nyy * -fy * 0.95);
+              ctx.fillStyle = n.plate
+                ? `rgba(255,252,238,${0.75 * alpha})`
+                : `rgba(255,246,214,${0.8 * alpha})`;
+              ctx.fill();
+            }
           }
           if (t.kind === 2) {
             const blink = reduced.current ? 1
