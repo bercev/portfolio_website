@@ -1442,6 +1442,13 @@ export default function MapPage() {
           };
           quad(1, wpx * 0.16, wpx * 0.22);
           ctx.fillStyle = `rgba(6,5,20,${0.26 * alpha})`; ctx.fill();
+          /* wall skirt: the roof quad repeated a step down-right in
+             the side tone, so the plan tower has a visible SE wall
+             thickness instead of lying on the plaza like a paper
+             card — descended stone cities read as scattered white
+             scraps without it (Say hello / Toolbox descent). */
+          quad(1, wpx * 0.09, wpx * 0.13);
+          ctx.fillStyle = sideCol; ctx.fill();
           /* roof field, not a hollow stamp: the old outer-shade /
              0.64-pale-centre / same-offset plant box repeated on
              every tower, so the centred city read as a QR/circuit
@@ -1459,9 +1466,13 @@ export default function MapPage() {
              modelled. Ice-lavender field in the stone luminance
              band, violet kept in the parapet/shade ring and plant
              boxes — loud by hue, modelled by light. */
+          /* stone roofs sit a step deeper than the old near-white
+             field (226/234/250 washed to paper against the violet
+             plaza at descent, plant boxes floating on it); lavender
+             stone still clears the shade parapet by a full tone. */
           const roofField = n.plate
             ? `rgba(${Math.round(216 - rt * 72)},${Math.round(198 - rt * 80)},${Math.round(255 - rt * 38)},${alpha})`
-            : `rgba(${Math.round(226 - rt * 58)},${Math.round(234 - rt * 52)},${Math.round(250 - rt * 30)},${alpha})`;
+            : `rgba(${Math.round(198 - rt * 52)},${Math.round(204 - rt * 48)},${Math.round(238 - rt * 34)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
