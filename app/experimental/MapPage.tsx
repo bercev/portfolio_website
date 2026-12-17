@@ -613,7 +613,16 @@ export default function MapPage() {
        panels, blinking beacon; back pass before the sphere, front
        pass after the cities, same depth trick as the packets */
     const drawSat = (front: boolean) => {
-      const t = -orbit.current.ang * 0.62 + 2.1;
+      /* phase per width band so the load / reduced-motion frame
+         parks the satellite in clear sky, not on a city: the old
+         single phase sat dead over the Course Assistant skyline
+         in the home view at every width (and forever under
+         reduced motion). >=921 it starts on the empty paper west
+         of the limb, above the coords chip; below that the orbit
+         extremes leave the screen, so it starts at the west limb
+         instead. In motion it still crosses cities — that is the
+         life — it just does not open there. */
+      const t = -orbit.current.ang * 0.62 + (w >= 921 ? 3.42 : 2.57);
       const rx = R * 1.42, ry = R * 0.52, tilt = 0.2;
       const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry;
       const sx = cx + ex * Math.cos(tilt) - ey * Math.sin(tilt);
