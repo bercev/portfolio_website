@@ -452,7 +452,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   border:1px solid rgba(238,248,255,.35);border-bottom-left-radius:5px}
 .idx-thread .th-b.h i{background:rgba(238,248,255,.85)}
 .idx-thread .th-b.m{align-self:flex-end;flex-direction:row-reverse;background:rgba(30,25,64,.94);
-  border-bottom-right-radius:5px;box-shadow:0 6px 16px rgba(4,60,32,.28)}
+  border-bottom-right-radius:5px;box-shadow:0 6px 16px rgba(8,6,26,.45)}
 .idx-thread .th-b.m i{background:var(--loud-hi)}
 .idx-entry.plate .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.27)}
 .idx-entry.plate .idx-coords{color:rgba(238,248,255,.72)}
@@ -1534,7 +1534,7 @@ footer{border-top:0}
 pre.ascii .a0{color:rgba(203,234,251,.13)}
 pre.ascii .a1{color:rgba(203,234,251,.42)}
 pre.ascii .a2{color:rgba(203,234,251,.82)}
-pre.ascii .a3{color:rgba(16,52,34,.95)}
+pre.ascii .a3{color:rgba(167,110,255,.95)}
 
 /* Toolbox districts fill their columns: the seeded skylines capped
    at 248px inside ~300px columns, ending short of the header count

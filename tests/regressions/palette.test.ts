@@ -56,9 +56,11 @@ describe("palette bans on /experimental", () => {
     for (const file of EXPERIMENTAL_FILES) {
       const src = stripComments(read(file));
       for (const c of colorsIn(src)) {
-        // Lavender-grey structure and ice tints have low chroma;
-        // every banned loud color has high chroma outside 185-290deg.
-        if (c.s > 0.38 && c.chroma > 0.25 && c.l > 0.05 && c.l < 0.95 && (c.h < 185 || c.h > 290)) {
+        // Lavender-grey structure and ice tints sit inside the band
+        // or near-neutral; banned leftovers hide at low chroma too
+        // (2026-12-16: dark-green portrait band chroma .14, cream
+        // city windows .23, mint .14 all slipped a .25 floor).
+        if (c.s > 0.38 && c.chroma > 0.1 && c.l > 0.05 && c.l < 0.95 && (c.h < 185 || c.h > 290)) {
           violation(
             `banned saturated color ${c.raw} (hue ${Math.round(c.h)}°) on /experimental`,
             FIX,
