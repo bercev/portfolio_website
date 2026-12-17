@@ -1708,3 +1708,13 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
 @media (max-width:400px){
   .hero-roleblock .role{font-size:16px}
 }
+
+/* Tablet rail peek reads as a word: max-width calc(100vw-212px)
+   ended the 768 rail at 568, 19px into CONTACT — its dot alone
+   in the edge fade beside EDUCATION, a lone circle. The dock
+   leaves room to widen (dock left 616 at 768, 762 at 920): the
+   rail now ends ~47px into the next zone, dot + number + word
+   entering the fade as the scroll hint it is. */
+@media (min-width:761px) and (max-width:920px){
+  .map-rail{max-width:calc(100vw - 184px)}
+}
