@@ -333,10 +333,15 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line2)}
 .idx-meta-row b{color:var(--accent);font-weight:500}
 .idx-name{font-size:clamp(64px,9vw,124px);line-height:.92;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin-top:26px}
-/* surname carries the loud colour as an outline — the map's solid
-   green ERCEVIK, drawn instead of filled; the cover was the one
-   screen with no loud colour on it at all */
-.idx-name span{color:transparent;-webkit-text-stroke:2px var(--loud-hi)}
+/* surname carries the loud colour as an outline — drawn instead of
+   filled; the cover was the one screen with no loud colour on it.
+   Bricolage's E is built from overlapping contours (arms over stem),
+   so a transparent fill lets text-stroke draw the seams: both E's
+   showed inner ladder bars. An opaque violet-tinted fill painted
+   over the stroke (paint-order) hides the seams and leaves a clean
+   hollow letter; stroke width doubles since the fill covers its
+   inner half. Same treatment on the closing surname below. */
+.idx-name span{color:#221a52;-webkit-text-stroke:3.5px var(--loud-hi);paint-order:stroke fill}
 .idx-role{font-size:clamp(22px,3vw,30px);font-weight:700;color:var(--ink);margin-top:20px;letter-spacing:-.01em}
 .idx-role b{color:var(--ink);white-space:nowrap;text-decoration:underline;text-decoration-color:var(--structure);text-decoration-thickness:3px;text-underline-offset:5px}
 .idx-about{margin-top:16px;max-width:640px;font-size:17px;color:var(--body)}
@@ -1418,9 +1423,12 @@ footer{border-top:0}
    BERAT/ERCEVIK, closing signs off the same way), dot landing
    after it; column now ends level with the plate. */
 .idx-close-name{line-height:.92}
-.idx-close-name .surname{color:transparent;-webkit-text-stroke:2.5px var(--loud-hi)}
+.idx-close-name .surname{color:#221a52;-webkit-text-stroke:4.5px var(--loud-hi);paint-order:stroke fill}
 @media (forced-colors:active){
-  .idx-close-name .surname{color:CanvasText;-webkit-text-stroke:0}
+  .idx-close-name .surname,.idx-name span{color:CanvasText;-webkit-text-stroke:0}
+}
+@media print{
+  .idx-close-name .surname{color:var(--ink);-webkit-text-stroke:0}
 }
 
 /* Phone hero links: Resume's xl glass height (64px) made the row
