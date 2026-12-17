@@ -241,6 +241,15 @@ export default function MapPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const coordsRef = useRef<HTMLSpanElement>(null);
   const labelRefs = useRef(new Map<string, HTMLButtonElement>());
+  /* Frame-cost caches: draw() runs every animation frame while
+     dragging/idle-rotating, and it used to read the view rect
+     plus offsetWidth/Height for all 14 pills each time — after
+     the previous frame's transform writes, so every read forced
+     a synchronous layout. Sizes only change on resize/font swap,
+     so a ResizeObserver (below, beside kick) keeps these current
+     and draw() reads plain numbers. */
+  const labelSize = useRef(new Map<string, { w: number; h: number }>());
+  const viewSize = useRef<{ width: number; height: number } | null>(null);
 
   const rot = useRef({ ...HOME });
   const vel = useRef({ yaw: 0, pitch: 0 });
@@ -336,7 +345,8 @@ export default function MapPage() {
   /* ---------- geometry ---------- */
   const geom = useCallback(() => {
     const view = viewRef.current;
-    const r = view ? view.getBoundingClientRect() : { width: 1280, height: 800 };
+    const r = viewSize.current ??
+      (view ? view.getBoundingClientRect() : { width: 1280, height: 800 });
     const w = r.width, h = r.height;
     /* The globe IS the page: dead centre, ~84% of the smaller
        viewport dimension across. Name arcs over its limb; role,
@@ -1849,7 +1859,12 @@ export default function MapPage() {
       const fadeT = clamp((p.z - 0.25) / 0.12, 0, 1);
       const op = fadeT * fadeT * (3 - 2 * fadeT) *
         (!focusKeep || focusKeep.has(n.id) ? 1 : dimF);
-      const half = (el.offsetWidth * scale) / 2;
+      let size = labelSize.current.get(n.id);
+      if (!size) {
+        size = { w: el.offsetWidth, h: el.offsetHeight };
+        labelSize.current.set(n.id, size);
+      }
+      const half = (size.w * scale) / 2;
       const lx = clamp(sx + dirx * off, half + 6, w - half - 6);
       /* phone floor clears the role/stats/links stack with the pill's
          own half-height to spare (role top sits 262px off the bottom
@@ -1862,7 +1877,7 @@ export default function MapPage() {
          clamp pinned every pill to one row at ly=92. */
       const ly = clamp(sy + diry * off, h < 520 ? 104 : 84,
         h - (h < 520 ? 150 : w < 760 ? 292 : 150));
-      placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh: (el.offsetHeight * scale) / 2, scale, op, z: p.z, plate: !!n.plate });
+      placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh: (size.h * scale) / 2, scale, op, z: p.z, plate: !!n.plate });
     }
     /* short landscape: the north cluster projects into the ~280px
        channel between the side cards — seven pills crushed into one
@@ -2236,6 +2251,32 @@ export default function MapPage() {
   }, [draw, project]);
 
   useEffect(() => { kickRef.current = kick; }, [kick]);
+
+  /* Keep the frame-cost caches current: RO fires on resize,
+     orientation change, breakpoint band changes and webfont swap
+     (pill widths move when Bricolage lands) — everything that
+     used to be re-measured per frame. */
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const byEl = new Map<Element, string>();
+    const ro = new ResizeObserver((entries) => {
+      for (const e of entries) {
+        const box = e.borderBoxSize?.[0];
+        const w = box ? box.inlineSize : e.contentRect.width;
+        const h = box ? box.blockSize : e.contentRect.height;
+        const id = byEl.get(e.target);
+        if (id) labelSize.current.set(id, { w, h });
+        else viewSize.current = { width: w, height: h };
+      }
+      kickRef.current();
+    });
+    if (viewRef.current) ro.observe(viewRef.current);
+    for (const [id, el] of labelRefs.current) {
+      byEl.set(el, id);
+      ro.observe(el);
+    }
+    return () => ro.disconnect();
+  }, []);
 
   const spawnPulse = useCallback((arc?: Arc, loud?: boolean) => {
     if (reduced.current) return;
