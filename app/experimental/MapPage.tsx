@@ -345,13 +345,13 @@ export default function MapPage() {
     /* centre fractions mirror .globe-name top in CSS exactly, so the
        name arc always rides the limb: phone 46%, tablet 50.5%,
        desktop 54.5% (tablet used to sit 4% of height below its name) */
-    const cy = h < 520 ? h * 0.585 : w < 760 ? h * 0.46 : w < 920 ? h * 0.505 : h * 0.545;
+    const cy = h < 520 ? h * 0.572 : w < 760 ? h * 0.46 : w < 920 ? h * 0.505 : h * 0.545;
     /* phone: diameter 91vw, up from 73vw — the globe was a small disc
        floating inside its own 94vmin name arc instead of dominating
        the screen the way it does on desktop (81vmin). Short landscape
        shrinks instead: at 81vmin the limb and curved name ran under
        the nav and the north pills collided with the letters. */
-    const R = Math.min(w, h) * (h < 520 ? 0.325 : w < 760 ? 0.455 : 0.405);
+    const R = Math.min(w, h) * (h < 520 ? 0.352 : w < 760 ? 0.455 : 0.405);
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -1795,14 +1795,14 @@ export default function MapPage() {
         }
       }
     }
-    /* short landscape side cards (CSS: role left:20 w:min(252,28vw),
-       stats right:20 w:min(236,27vw), both from y~92): a pill in
+    /* short landscape side cards (CSS: role left:20 w:min(214,25vw),
+       stats right:20 w:min(202,24vw), both from y~92): a pill in
        their band stays in the channel between them instead of
        sliding under a card — @GrokSet lost its index and
        Orchestrade its NOW badge that way. Below the cards the
        full width is fair game again. */
     const channel = h < 520 && w >= 700
-      ? { l: 26 + Math.min(252, w * 0.28), r: w - 26 - Math.min(236, w * 0.27) }
+      ? { l: 26 + Math.min(214, w * 0.25), r: w - 26 - Math.min(202, w * 0.24) }
       : null;
     const clampChannel = (q: Placed) => {
       if (channel && q.ly < 228)

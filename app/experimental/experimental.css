@@ -1049,7 +1049,9 @@ footer{border-top:0}
 .mapsec.panel-open .hero-links{opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .6s ease,visibility 0s .6s}
 
-/* Short landscape composition: the globe is height-bound (~65vmin),
+/* Short landscape composition: the globe is height-bound (~70vmin;
+   raised from 65 with slimmer side cards — at 844x390 the planet
+   read as a small disc squeezed between two big cards),
    leaving wide empty paper on both sides while role/stats were
    hidden outright and the links row sat on the lower-left limb
    under the @GrokSet pill. Use the side space the way desktop uses
@@ -1059,12 +1061,12 @@ footer{border-top:0}
    compact chrome: no side room to spend. */
 @media (max-height:520px) and (min-width:700px){
   .hero-roleblock{display:block;left:20px;right:auto;top:100px;bottom:auto;
-    width:min(232px,27vw);text-align:left}
+    width:min(214px,25vw);text-align:left}
   .hero-roleblock .role{font-size:21px}
   .hero-roleblock .thesis{display:block;font-size:13.5px;margin-top:8px}
   .hero-roleblock .legend{display:flex;margin-top:12px}
   .hero-stats{display:grid;right:20px;left:auto;top:100px;bottom:auto;
-    width:min(218px,26vw);grid-template-columns:1fr 1fr}
+    width:min(202px,24vw);grid-template-columns:1fr 1fr}
   .hero-stats div{padding:8px 10px 6px}
   .hero-stats b{font-size:21px}
   .hero-stats small{font-size:8.5px;margin-top:3px;white-space:nowrap;letter-spacing:0}
