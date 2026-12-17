@@ -1527,15 +1527,56 @@ export default function MapPage() {
              Tall towers throw a longer, darker SE shadow — height
              is legible from above again. */
           const tall = clamp(t.h / 0.22, 0, 1);
-          quad(1, wpx * (0.07 + 0.24 * tall), wpx * (0.1 + 0.32 * tall));
+          /* extruded walls, not a skirt: the offset-copy skirt sat
+             almost entirely under the roof quad, so plan towers —
+             the centred @GrokSet city above all — still read as
+             flat blue tiles/sticky notes at hero and descent scale.
+             The footprint now drops SE by a height-scaled step and
+             the two SE-facing edges become real walls (shade tone
+             east, side tone south) with lit windows, so height is
+             modelled geometry in plan, matching the faces the same
+             tower shows near the limb. The cast shadow lands past
+             the wall base. */
+          const wallX = wpx * (0.1 + 0.3 * tall);
+          const wallY = wpx * (0.14 + 0.42 * tall);
+          quad(1, wallX * 1.55, wallY * 1.55);
           ctx.fillStyle = `rgba(5,9,20,${(0.16 + 0.16 * tall) * alpha})`; ctx.fill();
-          /* wall skirt: the roof quad repeated a step down-right in
-             the side tone, so the plan tower has a visible SE wall
-             thickness instead of lying on the plaza like a paper
-             card — descended stone cities read as scattered white
-             scraps without it (Say hello / Toolbox descent). */
-          quad(1, wpx * (0.05 + 0.09 * tall), wpx * (0.07 + 0.12 * tall));
-          ctx.fillStyle = sideCol; ctx.fill();
+          const corner = (se: number, sn: number, ox: number, oy: number) =>
+            [tx + ox + exx * se + nyx * sn, ty + oy + exy * se + nyy * sn] as const;
+          const roofC = [corner(-1, -1, 0, 0), corner(1, -1, 0, 0),
+            corner(1, 1, 0, 0), corner(-1, 1, 0, 0)];
+          for (let e = 0; e < 4; e++) {
+            const a = roofC[e], b = roofC[(e + 1) % 4];
+            const mx = (a[0] + b[0]) / 2 - tx, my = (a[1] + b[1]) / 2 - ty;
+            if (mx + my <= 0) continue; /* NW edges face the sun, no wall */
+            ctx.beginPath();
+            ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+            ctx.lineTo(b[0] + wallX, b[1] + wallY);
+            ctx.lineTo(a[0] + wallX, a[1] + wallY);
+            ctx.closePath();
+            ctx.fillStyle = mx > my ? shadeCol : sideCol; ctx.fill();
+            ctx.strokeStyle = `rgba(${INK},${0.18 * alpha})`;
+            ctx.lineWidth = 1; ctx.stroke();
+            /* lit windows down the wall: rows follow height, so a
+               tall tower shows floors in plan the way it does in
+               elevation — without them the wall is a blank band */
+            if (wpx > 9) {
+              const rows = 1 + Math.round(tall * 2);
+              const cols = 3;
+              for (let r2 = 0; r2 < rows; r2++) {
+                for (let c2 = 0; c2 < cols; c2++) {
+                  const hsh = t.windows[(r2 * 2 + c2 + e) % 6];
+                  if (hsh < 0.42) continue;
+                  const fe = 0.2 + (c2 / (cols - 1)) * 0.6;
+                  const fd = 0.3 + (r2 / Math.max(1, rows)) * 0.5;
+                  const wx = a[0] + (b[0] - a[0]) * fe + wallX * fd;
+                  const wy = a[1] + (b[1] - a[1]) * fe + wallY * fd;
+                  ctx.fillStyle = `rgba(203,234,251,${0.66 * alpha})`;
+                  ctx.fillRect(wx - 1.1, wy - 1.4, 2.2, 2.8);
+                }
+              }
+            }
+          }
           /* roof field, not a hollow stamp: the old outer-shade /
              0.64-pale-centre / same-offset plant box repeated on
              every tower, so the centred city read as a QR/circuit
@@ -1575,7 +1616,7 @@ export default function MapPage() {
           ctx.lineTo(tx + (exx + nyx) * 0.88, ty + (exy + nyy) * 0.88);
           ctx.lineTo(tx + (-exx + nyx) * 0.88, ty + (-exy + nyy) * 0.88);
           ctx.closePath();
-          ctx.fillStyle = `rgba(24,46,92,${0.2 * alpha})`; ctx.fill();
+          ctx.fillStyle = `rgba(24,46,92,${0.28 * alpha})`; ctx.fill();
           ctx.beginPath();
           ctx.moveTo(tx + (exx - nyx) * 0.88, ty + (exy - nyy) * 0.88);
           ctx.lineTo(tx + (-exx - nyx) * 0.88, ty + (-exy - nyy) * 0.88);
