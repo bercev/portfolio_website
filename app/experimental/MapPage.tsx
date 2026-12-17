@@ -909,7 +909,7 @@ export default function MapPage() {
          punches breathing holes in the deep interior — terrain, not
          halftone. Ocean stays small and faint. */
       let a = (0.05 + 0.3 * d.land) + (0.15 + 0.52 * d.land) * p.z * p.z;
-      a *= 0.8 + 0.42 * d.land * d.jitter + 0.2 * (1 - d.land) * d.jitter;
+      a *= 0.7 + 0.6 * d.land * d.jitter + 0.3 * (1 - d.land) * d.jitter;
       /* swell crests lift ocean dots (bigger, loud-hi) and
          troughs sink them, so the empty hemisphere flows;
          coastline dots ink up so landmass edges read as shores */
@@ -926,6 +926,15 @@ export default function MapPage() {
       a += d.coast * 0.26 * p.z + d.contour * 0.34 * p.z;
       const hole = d.land > 0.7 && d.jitter < 0.18 && d.contour < 0.4 ? 0.45 : 1;
       a *= hole;
+      /* soft knee on the top end: facing landmass alpha ran past
+         1.0 and saturated, so the lit hemisphere (and the whole
+         disc on descent zoom) read as a uniform halftone screen
+         of identical ice dots — the fibonacci rows showing
+         through. Compressing the top keeps coast/contour ink
+         relative order while per-dot jitter modelling survives;
+         ocean alphas sit low on the curve and barely move, and
+         the crest floor below still lifts moonlit swell. */
+      a = a / (1 + 0.38 * a);
       /* moonlit swell crests: the southern/western ocean quadrant
          compounded ocean + night + limb dimming into a near-black
          void inside the disc while the landmass hemisphere carried
