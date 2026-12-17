@@ -1757,3 +1757,14 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
 .idx-skyline .sky-win-g{fill:rgba(157,92,255,.45)}
 .idx-entry.plate .idx-skyline .sky-win{fill:rgba(238,248,255,.85)}
 .idx-entry.plate .idx-skyline .sky-win-g{fill:rgba(238,248,255,.5)}
+
+/* Phone closing links as a grid: the flex wrap left the xl
+   "Send a message" pill huge beside a small Resume, GitHub and
+   LinkedIn ragged on a second row — four different sizes at the
+   page's last word. Primary takes the full row at hero-link
+   height, the other three share one equal row under it. */
+@media (max-width:760px){
+  .idx-close-links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .idx-close-links a{height:50px;width:100%;justify-content:center;text-align:center}
+  .idx-close-links a:first-child{grid-column:1/-1}
+}
