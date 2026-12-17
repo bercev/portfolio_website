@@ -1839,9 +1839,13 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .idx-entry.plate .idx-tags span{color:#333333;border:1px solid #bbbbbb;background:#f2f5fa}
   .idx-entry.plate .idx-fig figcaption{color:#555555}
   .idx-tags span{border:1px solid #cccccc;background:#f2f5fa;color:#333333}
+  /* outline, not border: the glass runtime eats the host's border
+     and background when it takes over the surface, and that trick
+     survives into print — computed border azure, painted nothing.
+     An inset outline is outside its reach. */
   [data-glass-host]{background:#ffffff !important;background-image:none !important;
     color:#111111 !important;box-shadow:none !important;
-    border:1.5px solid #124d96 !important;border-radius:999px}
+    outline:1.5px solid #124d96 !important;outline-offset:-1.5px;border-radius:999px}
   [data-glass-host] canvas{display:none !important}
   .idx-links a,.idx-close-links a,footer a{background:#ffffff !important;background-image:none !important;
     color:#111111 !important;border:1.5px solid #124d96 !important;box-shadow:none !important}
