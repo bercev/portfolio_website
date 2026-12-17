@@ -1779,3 +1779,17 @@ pre.ascii .a3{color:rgba(167,110,255,.95)}
 @media (hover:none){
   .idx-skyline{opacity:.92}
 }
+
+/* Phone menu sheet fills the viewport: the contents plate ended
+   at ~62% of an 844px phone, leaving the lower third as dead
+   starfield under a floating card while the hero controls it
+   replaced stayed hidden. Portrait sheet now runs to the bottom
+   margin, rows breathe a step, and the links + legend anchor to
+   the sheet's base like the colophon foot. Landscape keeps the
+   compact sheet (height is the scarce axis there). */
+@media (max-width:920px) and (min-height:521px){
+  .m-menu{min-height:calc(100dvh - 104px)}
+  .m-menu>button,.m-menu>a{padding:14px 12px}
+  .m-menu .m-links{margin-top:auto}
+  .m-menu .m-links a{padding:13px 8px}
+}
