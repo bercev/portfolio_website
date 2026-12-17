@@ -1450,14 +1450,20 @@ export default function MapPage() {
             ctx.lineTo(tx + ox - exx * s + nyx * s, ty + oy - exy * s + nyy * s);
             ctx.closePath();
           };
-          quad(1, wpx * 0.16, wpx * 0.22);
-          ctx.fillStyle = `rgba(6,5,20,${0.26 * alpha})`; ctx.fill();
+          /* cast shadow length follows tower height: a fixed offset
+             gave the signature tower and a low-rise the same shadow,
+             so plan cities read as flat tiles of one thickness.
+             Tall towers throw a longer, darker SE shadow — height
+             is legible from above again. */
+          const tall = clamp(t.h / 0.22, 0, 1);
+          quad(1, wpx * (0.07 + 0.24 * tall), wpx * (0.1 + 0.32 * tall));
+          ctx.fillStyle = `rgba(6,5,20,${(0.16 + 0.16 * tall) * alpha})`; ctx.fill();
           /* wall skirt: the roof quad repeated a step down-right in
              the side tone, so the plan tower has a visible SE wall
              thickness instead of lying on the plaza like a paper
              card — descended stone cities read as scattered white
              scraps without it (Say hello / Toolbox descent). */
-          quad(1, wpx * 0.09, wpx * 0.13);
+          quad(1, wpx * (0.05 + 0.09 * tall), wpx * (0.07 + 0.12 * tall));
           ctx.fillStyle = sideCol; ctx.fill();
           /* roof field, not a hollow stamp: the old outer-shade /
              0.64-pale-centre / same-offset plant box repeated on
@@ -1488,6 +1494,23 @@ export default function MapPage() {
           ctx.lineWidth = 1; ctx.stroke();
           quad(0.88, 0, 0); ctx.fillStyle = roofField; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.16 * alpha})`; ctx.stroke();
+          /* directional light across the roof field: the flat fill
+             read as a paper tile next to the modelled faces. SE
+             half (away from the NW sun the sphere uses) drops a
+             tone along the diagonal, NW parapet edges catch ice —
+             same light as the lit/shade faces, in plan. */
+          ctx.beginPath();
+          ctx.moveTo(tx + (exx - nyx) * 0.88, ty + (exy - nyy) * 0.88);
+          ctx.lineTo(tx + (exx + nyx) * 0.88, ty + (exy + nyy) * 0.88);
+          ctx.lineTo(tx + (-exx + nyx) * 0.88, ty + (-exy + nyy) * 0.88);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(38,24,92,${0.2 * alpha})`; ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(tx + (exx - nyx) * 0.88, ty + (exy - nyy) * 0.88);
+          ctx.lineTo(tx + (-exx - nyx) * 0.88, ty + (-exy - nyy) * 0.88);
+          ctx.lineTo(tx + (-exx + nyx) * 0.88, ty + (-exy + nyy) * 0.88);
+          ctx.strokeStyle = `rgba(220,242,255,${0.45 * alpha})`;
+          ctx.lineWidth = 1; ctx.stroke();
           if (t.kind === 3) {
             ctx.beginPath(); ctx.arc(tx, ty, wpx * 0.34, 0, Math.PI * 2);
             ctx.fillStyle = n.plate ? `rgba(167,110,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
