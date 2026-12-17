@@ -1550,16 +1550,17 @@ export default function MapPage() {
               const al = Math.hypot(tx - bx, ty - by) || 1;
               const aux = ((tx - bx) / al) * wh * 0.5, auy = ((ty - by) / al) * wh * 0.5;
               const pux = (px / (wpx * 0.5 || 1)) * ww * 0.5, puy = (py / (wpx * 0.5 || 1)) * ww * 0.5;
-              /* plate windows: deep-green glass on the pale mint
-                 lit face, cream-lit on the green shade half —
-                 deep glass there was invisible at descent */
+              /* ethereal windows (reel 22): ice light is the lit
+                 glass, violet is the model accent — the cream/green
+                 pair was a green-on-paper leftover that read teal
+                 against the midnight field */
               ctx.fillStyle = n.plate
                 ? off > 0 || hsh > 0.85
                   ? `rgba(203,234,251,${0.72 * alpha * flick})`
                   : `rgba(203,234,251,${0.78 * alpha * flick})`
                 : hsh > 0.78
-                  ? `rgba(255,238,196,${0.95 * alpha * flick})`
-                  : `rgba(30,${176 + Math.round(hsh * 44)},98,${0.95 * alpha * flick * (1 + cityWave)})`;
+                  ? `rgba(190,140,255,${0.95 * alpha * flick})`
+                  : `rgba(${150 + Math.round(hsh * 53)},${205 + Math.round(hsh * 29)},251,${0.9 * alpha * flick * (1 + cityWave)})`;
               ctx.beginPath();
               ctx.moveTo(wx - pux - aux, wy - puy - auy);
               ctx.lineTo(wx + pux - aux, wy + puy - auy);
@@ -1572,8 +1573,8 @@ export default function MapPage() {
                 const sx = bx + (tx - bx) * fr + px * segW * 1.36;
                 const sy = by + (ty - by) * fr + py * segW * 1.36 - dep * 0.5;
                 ctx.fillStyle = n.plate
-                  ? `rgba(220,255,232,${0.5 * alpha * flick})`
-                  : `rgba(255,238,196,${0.42 * alpha * flick})`;
+                  ? `rgba(203,234,251,${0.5 * alpha * flick})`
+                  : `rgba(167,110,255,${0.42 * alpha * flick})`;
                 ctx.beginPath();
                 ctx.moveTo(sx - pux * 0.8 - aux, sy - puy * 0.8 - auy + dep * 0.06);
                 ctx.lineTo(sx + pux * 0.8 - aux, sy + puy * 0.8 - auy - dep * 0.06);
