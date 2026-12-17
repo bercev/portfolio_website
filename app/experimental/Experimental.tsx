@@ -163,18 +163,18 @@ function Entry({ n }: { n: MapNode }) {
                           <line className="pl-ground" x1="0" y1="24.5" x2="248" y2="24.5" />
                           {[26, 222].map((tx) => (
                             <g key={tx}>
-                              <line className="pl-trunk" x1={tx} y1="24.5" x2={tx} y2="17" />
-                              <circle className="pl-tree" cx={tx - 4} cy="14.5" r="4.2" />
-                              <circle className="pl-tree" cx={tx + 4} cy="15" r="3.8" />
-                              <circle className="pl-tree" cx={tx} cy="10.5" r="4.8" />
+                              <line className="pl-trunk" x1={tx} y1="24.5" x2={tx} y2="15" />
+                              <circle className="pl-tree" cx={tx - 5.5} cy="13" r="5.6" />
+                              <circle className="pl-tree" cx={tx + 5.5} cy="13.5" r="5" />
+                              <circle className="pl-tree" cx={tx} cy="8" r="6.4" />
                             </g>
                           ))}
-                          <path className="pl-path" d="M84 21 Q124 8 164 21" />
-                          <circle className="pl-human" cx="78" cy="20" r="3.4" />
-                          <circle className="pl-model" cx="170" cy="20" r="3.4" />
-                          <line className="pl-bench" x1="112" y1="22.5" x2="136" y2="22.5" />
-                          <line className="pl-bench" x1="116" y1="22.5" x2="116" y2="24.5" />
-                          <line className="pl-bench" x1="132" y1="22.5" x2="132" y2="24.5" />
+                          <path className="pl-path" d="M84 19.5 Q124 4 164 19.5" />
+                          <circle className="pl-human" cx="76" cy="19.5" r="4.4" />
+                          <circle className="pl-model" cx="172" cy="19.5" r="4.4" />
+                          <line className="pl-bench" x1="108" y1="21.5" x2="140" y2="21.5" />
+                          <line className="pl-bench" x1="113" y1="21.5" x2="113" y2="24.5" />
+                          <line className="pl-bench" x1="135" y1="21.5" x2="135" y2="24.5" />
                         </svg>
                       </li>
                     ),
