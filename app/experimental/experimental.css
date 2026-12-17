@@ -1077,6 +1077,11 @@ footer{border-top:0}
   .hero-links a{height:42px;padding:0 20px;font-size:14.5px}
   .hero-links a:first-child{padding:0 27px}
 }
+/* narrow landscape: the slimmed role card (25vw) is ~185px at
+   740 wide — the 21px role line ran past its frosted backing */
+@media (max-height:520px) and (min-width:700px) and (max-width:820px){
+  .hero-roleblock .role{font-size:18.5px}
+}
 @media (max-height:400px) and (min-width:700px){
   /* very short landscape: thesis yields so role/legend clear the links */
   .hero-roleblock{top:92px}
