@@ -138,6 +138,30 @@ describe("backdrop surname E clears the globe limb", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("short-landscape band keeps both inner letters clear of the limb", () => {
+    /* Same mistake, fourth surface (2026-12-16): the landscape
+       globe grew to ~70vmin after the name channel fit and the
+       limb re-ate BERAT's T and ERCEVIK's E at mid-arm at
+       667/740/844. The band is a stack of max-height:520px
+       overrides, so read the cascade-winning (last) values. */
+    const blocks = [...css.matchAll(/@media \(max-height:520px\)\{((?:[^{}]|\{[^{}]*\})*)\}/g)]
+      .map((m) => m[1]).join("\n");
+    const last = (re: RegExp, what: string) => {
+      const ms = [...blocks.matchAll(new RegExp(re.source, "g"))];
+      if (!ms.length) violation(`backdrop name landscape: no ${what}`, "keep top/font-size/padding-left/margin-left explicit in a max-height:520px band", "app/experimental/experimental.css");
+      return parseFloat(ms[ms.length - 1][1]);
+    };
+    const top = last(/\.globe-name\{top:([\d.]+)px/, "top");
+    const font = last(/font-size:([\d.]+)vh/, "font-size");
+    const pad = last(/padding-left:([\d.]+)vw/, "padding-left");
+    const gap = last(/\.globe-name \.cy\{margin-left:([\d.]+)em/, "surname margin-left");
+    if (top < 72 || top > 76 || font > 7.9 || pad > 2.5 || gap < 3.5)
+      violation(
+        `backdrop name landscape geometry top=${top}px font=${font}vh pad=${pad}vw gap=${gap}em buries BERAT's T / ERCEVIK's E behind the limb`,
+        "top 72-76px, font-size <=7.9vh, padding-left <=2.5vw, surname margin-left >=3.5em in the max-height:520px band",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("closing surname + dot clear the colophon plate", () => {
