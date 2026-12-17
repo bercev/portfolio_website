@@ -758,29 +758,44 @@ export default function MapPage() {
     };
     const drawArc = (arc: Arc, rgb: string, alpha: number, width: number, off: number) => {
       const A = NODE_VEC[arc.a], B = NODE_VEC[arc.b];
-      ctx.beginPath();
-      let pen = false;
+      /* third-party city plazas: a strand bound elsewhere used to
+         slash straight through the centred @GrokSet city at home
+         view. Per-segment alpha now dips to near-nothing inside a
+         plaza's radius and recovers past it, so routes pass behind
+         cities they don't serve instead of ruling lines over them */
+      const plazas: { x: number; y: number }[] = [];
+      for (const n of NODES) {
+        if (n.id === arc.a || n.id === arc.b) continue;
+        const p = project(NODE_VEC[n.id]);
+        if (p.z > 0.05) plazas.push({ x: cx + p.x * R, y: cy - p.y * R });
+      }
+      ctx.lineCap = "round";
+      let prev: { x: number; y: number } | null = null;
       for (let i = 0; i <= 42; i++) {
-        const p = project(arcPoint(A, B, i / 42));
+        const t = i / 42;
+        const p = project(arcPoint(A, B, t));
         const liftR = R * (off ? 1 + off : 1);
         const sx = cx + p.x * liftR, sy = cy - p.y * liftR;
-        if (p.z > -0.02) {
-          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
-        } else pen = false;
+        if (p.z <= -0.02) { prev = null; continue; }
+        if (prev) {
+          const mx = (sx + prev.x) / 2, my = (sy + prev.y) / 2;
+          let clear = 1;
+          for (const q of plazas) {
+            const d = Math.hypot(mx - q.x, my - q.y) / R;
+            clear = Math.min(clear, clamp((d - 0.085) / 0.09, 0.08, 1));
+          }
+          /* taper both ends into the landing rings: a uniform-alpha
+             strand reads as a straight laser rule across the sphere,
+             strongest exactly where it should hand off to the city */
+          const taper = 0.12 + 0.88 * clamp(Math.min(t, 1 - t) / 0.16, 0, 1);
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y); ctx.lineTo(sx, sy);
+          ctx.strokeStyle = `rgba(${rgb},${alpha * taper * clear})`;
+          ctx.lineWidth = width;
+          ctx.stroke();
+        }
+        prev = { x: sx, y: sy };
       }
-      /* taper both ends into the landing rings: a uniform-alpha
-         strand reads as a straight laser rule across the sphere,
-         strongest exactly where it should hand off to the city */
-      const pa = project(A), pb = project(B);
-      const grad = ctx.createLinearGradient(
-        cx + pa.x * R, cy - pa.y * R, cx + pb.x * R, cy - pb.y * R);
-      grad.addColorStop(0, `rgba(${rgb},${alpha * 0.12})`);
-      grad.addColorStop(0.16, `rgba(${rgb},${alpha})`);
-      grad.addColorStop(0.84, `rgba(${rgb},${alpha})`);
-      grad.addColorStop(1, `rgba(${rgb},${alpha * 0.12})`);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = width;
-      ctx.stroke();
     };
 
     /* backside ghost markers — history on the far side, hinted through
