@@ -899,6 +899,70 @@ export default function MapPage() {
       ctx.stroke();
     }
 
+    /* ferrofluid pool at the magnet: spikes alone left the hover
+       reading as scattered dashes wherever the dot field is sparse
+       (ocean) — a shallow liquid pool gathering under the pointer
+       is what sells the surface tension, spikes rising out of it.
+       Translucent ink, well under the crest alpha, so tips and
+       city windows stay readable through it. Drawn BEFORE the dot
+       pass: painted after it, the translucent pool washed over
+       the spike bases and the whole gather read as a faint glow
+       with pale dashes; under the dots the cones stand out of
+       the pool with their ink intact. */
+    if (fStr > 0.01) {
+      /* pool gathers in loud blue under the cones — ice and
+         deep-blue pools both vanished on the mid-blue wash.
+         At 0.07R with a solid ice crescent it still read as a
+         faint grey disc beside sparse ocean dashes, not liquid:
+         the pool now spans the cone cluster, lies foreshortened
+         on the surface, and sheds satellite droplets at its edge
+         (deterministic golden-angle ring, trembling with dwell)
+         so the magnet visibly gathers fluid even where the dot
+         field is too sparse to spike. */
+      const fCap = Math.min(1, fStr);
+      const poolR = R * 0.11 * (0.7 + 0.3 * fCap) * (1 + dwellF * 0.12);
+      /* the pool lies ON the surface: foreshorten it along the
+         radial direction by the local facing factor, like the
+         city plazas — a screen-space circle read as a bubble
+         lens floating over the disc, not liquid on it */
+      const mdx = fX - cx, mdy = fY - cy;
+      const mDist = Math.hypot(mdx, mdy);
+      const facing = Math.sqrt(Math.max(0.08, 1 - (mDist / R) ** 2));
+      ctx.save();
+      ctx.translate(fX, fY);
+      ctx.rotate(Math.atan2(mdy, mdx));
+      ctx.scale(Math.max(0.32, facing), 1);
+      const pool = ctx.createRadialGradient(0, 0, poolR * 0.1, 0, 0, poolR);
+      pool.addColorStop(0, `rgba(${LOUD},${0.58 * fCap})`);
+      pool.addColorStop(0.55, `rgba(${LOUD},${0.36 * fCap})`);
+      pool.addColorStop(0.85, `rgba(${LOUD},${0.12 * fCap})`);
+      pool.addColorStop(1, `rgba(${LOUD},0)`);
+      ctx.beginPath();
+      ctx.arc(0, 0, poolR, 0, Math.PI * 2);
+      ctx.fillStyle = pool;
+      ctx.fill();
+      /* no rim, no gloss arc: both read as a bubble/clock at
+         hover scale — the gradient edge + beading droplets
+         carry the surface tension on their own */
+      ctx.restore();
+      /* satellite droplets beading around the gather */
+      for (let i = 0; i < 14; i++) {
+        const ang = i * 2.39996 + 0.7;
+        const hash = ((Math.sin(i * 91.7) * 24634.63) % 1 + 1) % 1;
+        const rr = poolR * (0.92 + hash * 0.36)
+          * (1 + dwellF * 0.05 * Math.sin(now * 0.017 + i * 2.4));
+        const dr = (1.9 + hash * 3.2) * fCap * (0.75 + dwellF * 0.45);
+        if (dr < 0.5) continue;
+        ctx.beginPath();
+        ctx.arc(fX + Math.cos(ang) * rr, fY + Math.sin(ang) * rr, dr, 0, Math.PI * 2);
+        ctx.fillStyle = hash > 0.72
+          ? `rgba(${INK},${0.65 * fCap})`
+          : `rgba(${LOUD},${0.85 * fCap})`;
+        ctx.fill();
+      }
+    }
+
+
     /* dither dots — the sphere's surface, landmass-dense. Near the
        pointer they rise into ferrofluid spikes: displaced along the
        local surface normal (screen-outward from centre), pulled a
@@ -1017,7 +1081,7 @@ export default function MapPage() {
         ctx.moveTo(sx0, sy0);
         ctx.lineTo(mx, my);
         ctx.strokeStyle = `rgba(${LOUD},${ink})`;
-        ctx.lineWidth = Math.max(2.2, rad * (3.4 - spike * 0.7));
+        ctx.lineWidth = Math.max(2.8, rad * (4.1 - spike * 0.7));
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(mx, my);
@@ -1056,65 +1120,6 @@ export default function MapPage() {
           ctx.fillStyle = `rgba(203,234,251,${night * (0.5 + 0.6 * d.jitter) * limb})`;
           ctx.fill();
         }
-      }
-    }
-
-    /* ferrofluid pool at the magnet: spikes alone left the hover
-       reading as scattered dashes wherever the dot field is sparse
-       (ocean) — a shallow liquid pool gathering under the pointer
-       is what sells the surface tension, spikes rising out of it.
-       Translucent ink, well under the crest alpha, so tips and
-       city windows stay readable through it. */
-    if (fStr > 0.01) {
-      /* pool gathers in loud blue under the cones — ice and
-         deep-blue pools both vanished on the mid-blue wash.
-         At 0.07R with a solid ice crescent it still read as a
-         faint grey disc beside sparse ocean dashes, not liquid:
-         the pool now spans the cone cluster, lies foreshortened
-         on the surface, and sheds satellite droplets at its edge
-         (deterministic golden-angle ring, trembling with dwell)
-         so the magnet visibly gathers fluid even where the dot
-         field is too sparse to spike. */
-      const fCap = Math.min(1, fStr);
-      const poolR = R * 0.095 * (0.7 + 0.3 * fCap) * (1 + dwellF * 0.12);
-      /* the pool lies ON the surface: foreshorten it along the
-         radial direction by the local facing factor, like the
-         city plazas — a screen-space circle read as a bubble
-         lens floating over the disc, not liquid on it */
-      const mdx = fX - cx, mdy = fY - cy;
-      const mDist = Math.hypot(mdx, mdy);
-      const facing = Math.sqrt(Math.max(0.08, 1 - (mDist / R) ** 2));
-      ctx.save();
-      ctx.translate(fX, fY);
-      ctx.rotate(Math.atan2(mdy, mdx));
-      ctx.scale(Math.max(0.32, facing), 1);
-      const pool = ctx.createRadialGradient(0, 0, poolR * 0.1, 0, 0, poolR);
-      pool.addColorStop(0, `rgba(${LOUD},${0.46 * fCap})`);
-      pool.addColorStop(0.55, `rgba(${LOUD},${0.26 * fCap})`);
-      pool.addColorStop(0.85, `rgba(${LOUD},${0.08 * fCap})`);
-      pool.addColorStop(1, `rgba(${LOUD},0)`);
-      ctx.beginPath();
-      ctx.arc(0, 0, poolR, 0, Math.PI * 2);
-      ctx.fillStyle = pool;
-      ctx.fill();
-      /* no rim, no gloss arc: both read as a bubble/clock at
-         hover scale — the gradient edge + beading droplets
-         carry the surface tension on their own */
-      ctx.restore();
-      /* satellite droplets beading around the gather */
-      for (let i = 0; i < 14; i++) {
-        const ang = i * 2.39996 + 0.7;
-        const hash = ((Math.sin(i * 91.7) * 24634.63) % 1 + 1) % 1;
-        const rr = poolR * (0.92 + hash * 0.36)
-          * (1 + dwellF * 0.05 * Math.sin(now * 0.017 + i * 2.4));
-        const dr = (1.5 + hash * 2.6) * fCap * (0.75 + dwellF * 0.45);
-        if (dr < 0.5) continue;
-        ctx.beginPath();
-        ctx.arc(fX + Math.cos(ang) * rr, fY + Math.sin(ang) * rr, dr, 0, Math.PI * 2);
-        ctx.fillStyle = hash > 0.72
-          ? `rgba(${INK},${0.65 * fCap})`
-          : `rgba(${LOUD},${0.85 * fCap})`;
-        ctx.fill();
       }
     }
 
