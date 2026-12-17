@@ -281,7 +281,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    .97-alpha footer above (regression #15, third occurrence). */
 .map-panel .pfoot::before{content:"";position:absolute;left:0;right:0;top:-28px;height:28px;
   pointer-events:none;opacity:0;transition:opacity .25s ease;
-  background:linear-gradient(to bottom,rgba(250,246,236,0),rgba(250,246,236,.8) 45%,rgba(250,246,236,.97) 70%)}
+  background:linear-gradient(to bottom,rgba(30,26,72,0),rgba(30,26,72,.8) 45%,rgba(30,26,72,.97) 70%)}
 /* only while more content actually sits below the fold — on a
    short entry the ramp would wash the tags row for nothing */
 .map-panel.has-more .pfoot::before{opacity:1}
@@ -365,8 +365,8 @@ pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:
 pre.ascii .a0{color:rgba(203,234,251,.24)}
 pre.ascii .a1{color:rgba(203,234,251,.5)}
 pre.ascii .a2{color:rgba(203,234,251,.72);font-weight:700}
-pre.ascii .a3{color:rgba(20,38,27,.88);font-weight:700}
-pre.ascii .a4{color:#1a0f3d;font-weight:700}
+pre.ascii .a3{color:rgba(167,110,255,.95);font-weight:700}
+pre.ascii .a4{color:#eef8ff;font-weight:700}
 .plate-fig figcaption,.idx-fig figcaption{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px;line-height:1.6}
 .idx-contents{margin-top:26px;border-top:1px solid var(--line2);padding-top:14px}
 .idx-contents a{display:grid;grid-template-columns:38px 1fr auto 16px;gap:12px;align-items:baseline;
@@ -414,7 +414,7 @@ pre.ascii .a4{color:#1a0f3d;font-weight:700}
 .idx-skyline .sky-t1{fill:#93a1cc}
 .idx-skyline .sky-t2{fill:#c3cdea}
 .idx-skyline .sky-roof{fill:rgba(203,234,251,.38)}
-.idx-skyline .sky-win{fill:rgba(255,244,214,.9)}
+.idx-skyline .sky-win{fill:rgba(203,234,251,.9)}
 .idx-skyline .sky-win-g{fill:rgba(157,92,255,.55)}
 .idx-entry.plate .idx-skyline .sky-win{fill:rgba(238,248,255,.85)}
 .idx-entry.plate .idx-skyline .sky-win-g{fill:rgba(238,248,255,.5)}
@@ -802,7 +802,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .globe-name{position:absolute;left:50%;top:54.5%;transform:translate(-50%,-50%);
   width:min(84vmin,1080px);aspect-ratio:1;z-index:24;pointer-events:none;margin:0}
 .globe-name svg{width:100%;height:100%;overflow:visible;display:block;
-  filter:drop-shadow(0 3px 10px rgba(246,242,231,.9))}
+  filter:drop-shadow(0 0 22px rgba(107,29,198,.55))}
 .globe-name text{font-family:var(--sans);font-size:80px;font-weight:800;letter-spacing:4px;fill:rgba(203,234,251,.82)}
 .globe-name text .cy{fill:var(--loud-hi)}
 .hero-corner{position:absolute;z-index:6;pointer-events:none}
@@ -893,17 +893,21 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    grain/dot texture so the gradient never reads flat-digital. */
 .mapsec{background:
   var(--grain),
-  radial-gradient(circle,rgba(203,234,251,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
-  linear-gradient(155deg,rgba(30,25,64,.9),rgba(246,242,231,0) 46%,rgba(138,122,95,.12) 82%,rgba(157,92,255,.05)),
-  linear-gradient(180deg,var(--bg2),var(--bg) 58%);
-  background-blend-mode:multiply,normal,normal,normal}
+  radial-gradient(circle,rgba(203,234,251,.05) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  radial-gradient(58vmin 58vmin at 50% 52%,rgba(203,234,251,.20),rgba(203,234,251,.05) 55%,transparent 72%),
+  radial-gradient(95vmin 80vmin at 50% 58%,rgba(107,29,198,.55),rgba(107,29,198,.16) 58%,transparent 78%),
+  radial-gradient(760px 540px at 6% 0%,rgba(107,29,198,.28),transparent 62%),
+  radial-gradient(820px 620px at 98% 100%,rgba(16,17,43,.9),transparent 65%),
+  linear-gradient(180deg,#1a1642 0%,#141233 34%,var(--bg) 72%,#0b0c22 100%);
+  background-blend-mode:overlay,normal,normal,normal,normal,normal,normal}
 .map-vignette{background:linear-gradient(180deg,transparent 72%,rgba(8,6,26,.13))}
 #index{background:
   var(--grain),
-  linear-gradient(180deg,rgba(30,25,64,.75),rgba(30,25,64,0) 420px) no-repeat,
-  radial-gradient(circle,rgba(203,234,251,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
-  var(--bg);
-  background-blend-mode:multiply,normal,normal,normal}
+  radial-gradient(1100px 620px at 50% 0,rgba(107,29,198,.34),transparent 68%) no-repeat,
+  radial-gradient(900px 700px at 92% 42%,rgba(107,29,198,.14),transparent 65%) no-repeat,
+  radial-gradient(circle,rgba(203,234,251,.05) 1.2px,transparent 1.35px) 0 0/26px 26px,
+  linear-gradient(180deg,#0d0e28,var(--bg) 22%,#0c0d24);
+  background-blend-mode:overlay,normal,normal,normal,normal}
 .globe-name svg{filter:drop-shadow(0 0 22px rgba(107,29,198,.55))}
 .globe-node.sel{box-shadow:0 14px 34px rgba(8,6,26,.28),0 0 0 1.5px rgba(157,92,255,.55)}
 /* Tip 3: legend dots are plain dots, no halo rings */
@@ -921,7 +925,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .zoomctl button{border:0}
 .map-panel .ptags span{border:0;background:rgba(203,234,251,.07)}
 .map-panel .pnav{border-top:0}
-.map-panel .pnav button{border:0;background:rgba(203,234,251,.055)}
+.map-panel .pnav button{border:1px solid var(--line);background:rgba(44,36,92,.85);color:var(--body)}
 .pclose{border:0}
 .idx-linkrows{border-top:0;margin-top:34px}
 .idx-linkrows a{border-bottom:0;padding:14px 10px;border-radius:10px}
