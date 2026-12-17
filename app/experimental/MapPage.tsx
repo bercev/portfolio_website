@@ -1886,7 +1886,11 @@ export default function MapPage() {
         labelSize.current.set(n.id, size);
       }
       const half = (size.w * scale) / 2;
-      const lx = clamp(sx + dirx * off, half + 6, w - half - 6);
+      /* phone edge inset: at 390 the SkillOptimizer pill clamped to
+         6px off the screen edge and read clipped against the bezel,
+         out of step with the 12px nav/rail margins; 12px on phone */
+      const edge = w < 760 ? 12 : 6;
+      const lx = clamp(sx + dirx * off, half + edge, w - half - edge);
       /* phone floor clears the role/stats/links stack with the pill's
          own half-height to spare (role top sits 262px off the bottom
          at 390x844; a 268 reserve centred pills on its top edge), not
@@ -2096,8 +2100,8 @@ export default function MapPage() {
              sideways is the shallower escape, take it */
           if (w < 760 && overlapX < overlapY) {
             const dir = A.lx <= B.lx ? -1 : 1;
-            A.lx = clamp(A.lx + dir * (overlapX / 2 + 1), A.half + 6, w - A.half - 6);
-            B.lx = clamp(B.lx - dir * (overlapX / 2 + 1), B.half + 6, w - B.half - 6);
+            A.lx = clamp(A.lx + dir * (overlapX / 2 + 1), A.half + 12, w - A.half - 12);
+            B.lx = clamp(B.lx - dir * (overlapX / 2 + 1), B.half + 12, w - B.half - 12);
             continue;
           }
           const [up, down] = A.ly <= B.ly ? [A, B] : [B, A];
@@ -2147,6 +2151,10 @@ export default function MapPage() {
       yieldLinks(q);
       yieldCards(q);
       nameKeepOut(q);
+      /* final edge clamp: declutter/keep-out slides could leave a
+         phone pill back at the bezel after the initial inset */
+      const edge = w < 760 ? 12 : 6;
+      q.lx = clamp(q.lx, q.half + edge, w - q.half - edge);
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
