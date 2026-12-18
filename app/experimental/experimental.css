@@ -2079,6 +2079,10 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    calm chrome unchanged. Screen-only so print keeps paper. */
 @media screen and (min-width:1181px) and (min-height:521px){
   .hero-roleblock::before,.hero-stats::before{content:"";position:absolute;
-    inset:-36px -56px;z-index:-1;pointer-events:none;
-    background:radial-gradient(62% 80% at 50% 50%,rgba(7,12,28,.88),rgba(7,12,28,.66) 62%,rgba(7,12,28,0) 100%)}
+    inset:-48px -72px;z-index:-1;pointer-events:none;
+    background:radial-gradient(56% 54% at 50% 50%,rgba(7,12,28,.84),rgba(7,12,28,.52) 55%,rgba(7,12,28,0) 80%)}
+  /* glyph halo carries the last of it: a clearing strong enough
+     alone clipped at its box edge as a hard-edged slab */
+  .hero-roleblock .role,.hero-roleblock .thesis,.hero-roleblock .legend,
+  .hero-stats b,.hero-stats small{text-shadow:0 0 16px rgba(7,12,28,.92),0 2px 7px rgba(7,12,28,.85)}
 }
