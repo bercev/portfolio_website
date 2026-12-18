@@ -113,6 +113,41 @@ function Skyline({ seed: seedIn, className = "", ground = false }:
   );
 }
 
+/* The ghost numeral as a coordinate plate: a flattened graticule
+   behind the outline digits with the entry's city plotted at its
+   real lat/lon (crosshairs to the plate edges, like a chart fix).
+   The numeral's interior was dead paper; now every entry's right
+   column shows where on the planet above it lives, and no two
+   plates plot the same point. */
+function MeridianPlate({ lat, lon }: { lat: number; lon: number }) {
+  const W = 304, H = 172;
+  const x = ((lon + 180) / 360) * W;
+  const y = ((78 - Math.max(-72, Math.min(78, lat))) / 156) * H;
+  return (
+    <svg className="idx-meridian" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"
+      preserveAspectRatio="none">
+      {/* parallels, equator a step stronger */}
+      {[-60, -30, 0, 30, 60].map((la) => {
+        const py = ((78 - la) / 156) * H;
+        return <line key={la} className={la === 0 ? "mer-eq" : "mer-line"}
+          x1={0} y1={py} x2={W} y2={py} />;
+      })}
+      {/* meridians bowed like the globe's, straight only at centre */}
+      {[-150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150].map((lo) => {
+        const mx = ((lo + 180) / 360) * W;
+        const bow = ((mx - W / 2) / (W / 2)) * 26;
+        return <path key={lo} className="mer-line" fill="none"
+          d={`M${mx} 0 Q${mx + bow} ${H / 2} ${mx} ${H}`} />;
+      })}
+      {/* chart-fix crosshairs through the city */}
+      <line className="mer-cross" x1={x} y1={0} x2={x} y2={H} />
+      <line className="mer-cross" x1={0} y1={y} x2={W} y2={y} />
+      <circle className="mer-halo" cx={x} cy={y} r={9} />
+      <circle className="mer-dot" cx={x} cy={y} r={3.6} />
+    </svg>
+  );
+}
+
 function Entry({ n }: { n: MapNode }) {
   return (
     <article className={`idx-entry${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
@@ -236,7 +271,10 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
             <span className="th-b m" style={{ width: "66%" }}><i /><span className="th-lines"><b style={{ width: "84%" }} /><b style={{ width: "44%" }} /></span></span>
           </div>
         )}
-        <span className="idx-ghost-num">{n.idx}</span>
+        <span className="idx-numwrap">
+          <MeridianPlate lat={n.lat} lon={n.lon} />
+          <span className="idx-ghost-num">{n.idx}</span>
+        </span>
         <Skyline seed={Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7} />
         {/* The entry's city coordinates on the globe above — the
             Index's right column stops being pure decoration and
