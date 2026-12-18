@@ -43,6 +43,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 20 | Keyboard focus order vs visual order: header sat after the globe view in the DOM, so tabbing walked all 14 globe nodes + social row before the top nav (Resume 18th stop, found 2026-12-17) | test (source order) | `structure.test.ts` — `header.map-nav` precedes globe nodes in MapPage source; nav is absolute + z-indexed so DOM-first changes nothing visually; mutation-proven (check red on pre-fix order) |
 
+| 21 | Near-side pill fragmenting across bare-text corners: above 1180 only far-side labels faded at the corners, so dragging south at 1440 ghosted "…ese Researcher" through the stats copy (2026-12-17); a rect fade instead killed home-view labels at 1181 | test (source scan) | `structure.test.ts` — clampTabletChannel slides pills into the channel at every width ≥921 (no 1180 ceiling), desktop geometry role 4vw+min(308,26vw)/206, stats 4vw+min(300,26vw)/153, bottom:104, no z gate, focus/selected exempt; mutation-proven (restored ceiling fails) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
