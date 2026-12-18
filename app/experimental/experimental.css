@@ -1107,11 +1107,11 @@ footer{border-top:0}
    stacks below the globe. */
 @media (min-width:761px) and (max-width:1180px){
   .hero-roleblock,.hero-stats{
-    background:rgba(28,40,72,.8);
-    -webkit-backdrop-filter:blur(10px) saturate(1.05);
-    backdrop-filter:blur(10px) saturate(1.05);
+    background:rgba(28,40,72,.46);
+    -webkit-backdrop-filter:blur(18px) saturate(1.12);
+    backdrop-filter:blur(18px) saturate(1.12);
     border-radius:18px;
-    box-shadow:0 14px 36px rgba(6,11,26,.15),inset 0 0 0 1px rgba(25,36,64,.55);
+    box-shadow:0 14px 36px rgba(6,11,26,.18),inset 0 1px 0 rgba(203,234,251,.09),inset 0 0 0 1px rgba(203,234,251,.1);
     padding:16px 18px 14px}
   .hero-roleblock{left:18px}
   .hero-stats{right:18px;border-top:0;width:min(292px,38vw)}
@@ -1201,11 +1201,11 @@ footer{border-top:0}
   /* below 761px the intermediate-width frosted backing stops, but
      landscape side columns still sit over the dial/dots — keep it */
   .hero-roleblock,.hero-stats{
-    background:rgba(28,40,72,.8);
-    -webkit-backdrop-filter:blur(10px) saturate(1.05);
-    backdrop-filter:blur(10px) saturate(1.05);
+    background:rgba(28,40,72,.46);
+    -webkit-backdrop-filter:blur(18px) saturate(1.12);
+    backdrop-filter:blur(18px) saturate(1.12);
     border-radius:18px;
-    box-shadow:0 14px 36px rgba(6,11,26,.15),inset 0 0 0 1px rgba(25,36,64,.55);
+    box-shadow:0 14px 36px rgba(6,11,26,.18),inset 0 1px 0 rgba(203,234,251,.09),inset 0 0 0 1px rgba(203,234,251,.1);
     padding:14px 16px 12px}
 }
 
@@ -1393,11 +1393,11 @@ footer{border-top:0}
    and only the card grows around it. */
 @media (max-width:760px){
   .hero-roleblock,.hero-stats{
-    background:rgba(28,40,72,.78);
-    -webkit-backdrop-filter:blur(10px) saturate(1.05);
-    backdrop-filter:blur(10px) saturate(1.05);
+    background:rgba(28,40,72,.46);
+    -webkit-backdrop-filter:blur(18px) saturate(1.12);
+    backdrop-filter:blur(18px) saturate(1.12);
     border-radius:16px;
-    box-shadow:0 14px 36px rgba(6,11,26,.15),inset 0 0 0 1px rgba(25,36,64,.55)}
+    box-shadow:0 14px 36px rgba(6,11,26,.18),inset 0 1px 0 rgba(203,234,251,.09),inset 0 0 0 1px rgba(203,234,251,.1)}
   .hero-roleblock{left:14px;right:14px;bottom:216px;padding:8px 12px}
   .hero-stats{bottom:128px;border-top:0;padding:4px 6px}
 }
