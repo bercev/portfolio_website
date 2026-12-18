@@ -1355,6 +1355,10 @@ footer{border-top:0}
 .m-menu .m-links a:hover{background:rgba(203,234,251,.10)}
 .m-menu .m-foot{display:flex;align-items:center;gap:18px;margin-top:14px;
   padding:2px 12px 4px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+/* Foot items never shrink-wrap: at 360 the flex row squeezed each
+   span until "human"/"model" dropped under their dots and the base
+   wrapped to two lines, leaving the sheet foot ragged. */
+.m-menu .m-foot>span{flex:none;white-space:nowrap}
 .m-menu .m-foot i{display:inline-block;width:7px;height:7px;border-radius:50%;
   margin-right:6px;vertical-align:1px}
 .m-menu .dot-human{background:var(--ink)}
