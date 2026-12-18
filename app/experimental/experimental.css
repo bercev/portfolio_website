@@ -1494,7 +1494,11 @@ footer{border-top:0}
   .idx-entry.skills .idx-ghost{display:none}
 }
 @media (min-width:761px) and (max-width:1100px){
-  .idx-ghost{position:relative}
+  /* relative only to anchor the axis pseudos — top/right must
+     reset, or the base absolute placement (top:50%) reactivates
+     and shoves the footer past the entry's clipped bottom edge,
+     coords first (measured: ghost bottom 20px past the entry) */
+  .idx-ghost{position:relative;top:auto;right:auto}
   .idx-ghost::before{content:"";position:absolute;left:0;right:324px;
     bottom:30px;border-top:1px dotted rgba(160,200,245,.38)}
   .idx-ghost::after{content:"";position:absolute;left:0;bottom:26px;
