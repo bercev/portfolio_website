@@ -497,6 +497,28 @@ describe("index prose clears the ghost numeral", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("meridian fix stays inside its plate", () => {
+    /* 2026-12-18, third surface of the plate-shear class: the
+       meridian chart plotted lon/lat edge-to-edge, so extreme
+       cities (Algoverse 172W, Say hello 68N/168W) put the r=9
+       halo past the plate edge and overflow sheared it. The plot
+       area insets by PAD >= halo radius + stroke on both axes. */
+    const src = read("app/experimental/Experimental.tsx");
+    const plate = src.match(/function MeridianPlate[\s\S]*?\n}/);
+    const pad = plate?.[0].match(/const PAD = (\d+)/);
+    if (!plate || !pad || !/x = PAD \+/.test(plate[0]) || !/y = PAD \+/.test(plate[0]))
+      violation(
+        "meridian plot has no inset \u2014 extreme-coordinate halos shear on the plate edge",
+        "plot inside PAD >= 10 on both axes in MeridianPlate (x = PAD + ..., y = PAD + ...)",
+        "app/experimental/Experimental.tsx",
+      );
+    if (parseInt(pad![1]) < 10)
+      violation(
+        `meridian PAD ${pad![1]}px is inside the r=9 halo \u2014 extreme fixes shear again`,
+        "keep PAD >= 10 so the halo clears every plate edge",
+        "app/experimental/Experimental.tsx",
+      );
+  });
 });
 
 describe("calm chrome: no duplicate controls, one button family", () => {
