@@ -1939,6 +1939,51 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   outline-offset:2px;box-shadow:0 0 0 5px rgba(107,167,255,.16)}
 @media (prefers-reduced-motion:reduce){.hero-social{transition:none}}
 
+/* Short-height panel: the sticky footer (actions + meta + prev/next
+   stacked) is 173px — at 844x390 that was 59% of the 294px card, so
+   the sheet showed kicker + title + footer with the authors and
+   bullets entirely under the footer face (11px of authors visible,
+   measured 2026-12-17); at 740x360 and 1280x600 the body window
+   was 0–48px. In short windows the footer folds to two rows —
+   actions left, prev/next right, meta slim underneath — and the
+   head compacts, returning ~90px to the reading window. The
+   footer face stays opaque and the fade ramp keeps its shape
+   (regression #15); only the row geometry changes. */
+@media (max-height:640px){
+  .panel-card{padding:18px 22px 0}
+  .map-panel h2{font-size:26px;margin-top:6px}
+  .map-panel .pauthors{font-size:13px;line-height:1.5;margin-top:8px}
+  .map-panel .pb{font-size:15px;line-height:1.52;margin-top:12px}
+  .map-panel .pb li{margin-bottom:8px}
+  .map-panel .ptags{margin-top:12px}
+  .map-panel .pfoot{display:grid;grid-template-columns:1fr auto;
+    align-items:center;column-gap:14px;margin:14px -22px 0;padding:10px 22px 14px}
+  .map-panel .plinks{grid-column:1;grid-row:1;margin:0;flex-wrap:nowrap}
+  .map-panel .pmeta{grid-column:2;grid-row:1;margin:0;justify-self:end}
+  .map-panel .pnav{grid-column:1/-1;grid-row:2;margin-top:8px}
+  .map-panel .pfoot:not(:has(.plinks)) .pnav{grid-row:1;margin:0}
+  .map-panel .pfoot:not(:has(.plinks)) .pmeta{grid-column:1/-1;grid-row:2;margin-top:8px;justify-self:stretch}
+  .map-panel .pmeta-zone{display:none}
+  .map-panel .pdots{display:none}
+}
+/* Landscape phones also spend their width: the 410px column left
+   half the screen to the descended globe while the entry scrolled
+   in a slit. The sheet widens (city stays visible left), rises to
+   just under the nav, and takes the full remaining height. */
+@media (max-height:560px){
+  .map-panel{top:72px;right:14px;left:auto;bottom:auto;
+    width:min(600px,calc(100vw - 28px))}
+  .panel-card{max-height:calc(100dvh - 86px)}
+  /* the wide sheet fits actions + prev/next on one row (554px
+     inner: plinks ~196 + pnav ~285, titles whole); meta + dots
+     return below. At 540 the prev/next titles ellipsized. */
+  .map-panel .pfoot{grid-template-columns:auto minmax(0,1fr)}
+  .map-panel .pnav{grid-column:2;grid-row:1;margin:0;justify-content:flex-end}
+  .map-panel .pmeta{grid-column:1/-1;grid-row:2;margin-top:8px;justify-self:stretch}
+  .map-panel .pdots{display:inline-flex}
+}
+
+
 /* Print, second pass: the mid-file print block predates the ethereal
    field layers, and those later rules outrank it — the Index printed
    its midnight gradient under black type, the @GrokSet plate went

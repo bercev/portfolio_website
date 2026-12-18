@@ -565,3 +565,32 @@ describe("corner keep-out covers near-side pills", () => {
       );
   });
 });
+
+describe("short-height panel keeps a reading window", () => {
+  /* Found 2026-12-17 at 844x390: the panel's stacked sticky footer
+     (173px) took 59% of the 294px card — kicker + title + footer,
+     authors/bullets entirely under the footer face (11px of
+     authors visible; 0px body at 740x360, 48px at 1280x600).
+     Short windows must fold the footer to two rows (actions +
+     prev/next, meta slim below) and landscape sheets must widen
+     and take the full height under the nav. */
+  const css = stripComments(read("app/experimental/experimental.css"));
+  it("max-height:640 folds the footer, max-height:560 widens the sheet", () => {
+    const fold = css.match(/@media \(max-height:640px\)\{([\s\S]*?)\n\}/);
+    const wide = css.match(/@media \(max-height:560px\)\{([\s\S]*?)\n\}/);
+    const foldOk = !!fold &&
+      /\.map-panel \.pfoot\{display:grid/.test(fold[1]) &&
+      /\.map-panel \.pmeta\{grid-column:2;grid-row:1/.test(fold[1]) &&
+      /\.map-panel \.pnav\{grid-column:1\/-1;grid-row:2/.test(fold[1]);
+    const wideOk = !!wide &&
+      /\.map-panel \.pnav\{grid-column:2;grid-row:1/.test(wide[1]) &&
+      /width:min\(600px,calc\(100vw - 28px\)\)/.test(wide[1]) &&
+      /max-height:calc\(100dvh - 86px\)/.test(wide[1]);
+    if (!foldOk || !wideOk)
+      violation(
+        `short-height panel fold=${foldOk} widen=${wideOk} — the 173px stacked footer eats the reading window in landscape/short windows`,
+        "keep @media (max-height:640px) two-row pfoot grid (plinks/pnav row 1, pmeta row 2) and @media (max-height:560px) width:min(600px,100vw-28px) + card max-height:calc(100dvh - 86px) in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
