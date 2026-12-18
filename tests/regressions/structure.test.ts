@@ -523,6 +523,22 @@ describe("calm chrome: no duplicate controls, one button family", () => {
         );
     }
   });
+  it("Index finale carries one Send button, not two in one viewport", () => {
+    /* Same critique, fourth surface (found 2026-12-18): the Say
+       hello entry's "Send a message" button and the closing
+       plate's identical primary sat ~500px apart, both visible
+       in one 1440x900 viewport at the foot of the Index, with
+       dead GitHub/LinkedIn tag chips duplicating the closing
+       row's live buttons. The finale's one link row lives in
+       the entry; the closing plate is name/line/signature. */
+    const sends = (exp.match(/>Send a message</g) ?? []).length;
+    if (sends !== 1)
+      violation(
+        `"Send a message" button appears ${sends}x in the Index — duplicate finale chrome`,
+        "one finale link row, in the Say hello entry; closing plate carries no buttons",
+        "app/experimental/Experimental.tsx",
+      );
+  });
 });
 
 describe("keyboard focus order follows the visual order", () => {

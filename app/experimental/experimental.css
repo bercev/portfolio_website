@@ -1819,10 +1819,14 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    "Send a message" pill huge beside a small Resume, GitHub and
    LinkedIn ragged on a second row — four different sizes at the
    page's last word. Primary takes the full row at hero-link
-   height, the other three share one equal row under it. */
+   height, the other three share one equal row under it. The row
+   now lives in the Say hello entry's narrower main column
+   (~316px at 390), so grid items must shrink below the glass
+   buttons' nowrap min-content or LinkedIn clips off the edge. */
 @media (max-width:760px){
   .idx-close-links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .idx-close-links a{height:50px;width:100%;justify-content:center;text-align:center}
+  .idx-close-links a{height:50px;width:100%;min-width:0;padding-inline:4px;
+    justify-content:center;text-align:center}
   .idx-close-links a:first-child{grid-column:1/-1}
 }
 
