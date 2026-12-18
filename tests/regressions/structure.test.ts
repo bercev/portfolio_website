@@ -180,6 +180,26 @@ describe("backdrop surname E clears the globe limb", () => {
         "top 72-76px, font-size <=7.9vh, padding-left <=2.5vw, surname margin-left >=3.5em in the max-height:520px band",
         "app/experimental/experimental.css",
       );
+    /* Eighth surface (2026-12-18): limb clearance held, but the
+       landscape pill floor (ly>=104) put the AI Discord Chatbot
+       pill's top at y=90 against a name baseline of ~95 at
+       667/740 — the opaque pill sheared BERAT's T foot. Desktop
+       shelves pills sideways; the landscape channel is too
+       narrow (shelving east lands on ERCEVIK's E), so the floor
+       itself must sit under the baseline: ly >= 76 + .8*font +
+       hh, in the initial clamp, declutter, and final clamp. */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const floorOk =
+      /const landFloor = \(hh: number\) => Math\.max\(104, 76 \+ h \* 0\.078 \* 0\.8 \+ hh\);/.test(src) &&
+      /h < 520 \? landFloor\(\(size\.h \* scale\) \/ 2\) : 84/.test(src) &&
+      /up\.ly - \(h < 520 \? landFloor\(up\.hh\) : 80\)/.test(src) &&
+      /q\.ly = clamp\(q\.ly, h < 520 \? landFloor\(q\.hh\) : 80,/.test(src);
+    if (!floorOk)
+      violation(
+        "landscape pill floor sits in the backdrop name band — AI Discord pill top y=90 shears BERAT's T foot at 667/740 (baseline ~95)",
+        "keep landFloor(hh)=max(104,76+h*.078*.8+hh) in MapPage.tsx and use it for the initial ly clamp, declutter up-floor, and final ly clamp at h<520",
+        "app/experimental/MapPage.tsx",
+      );
   });
   it("desktop pills shelf clear of the inner letters at every width", () => {
     /* Same mistake, fifth surface (2026-12-17): limb clearance
