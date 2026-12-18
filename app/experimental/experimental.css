@@ -1878,6 +1878,18 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 .hero-social a{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
   color:var(--body);padding:10px 2px;transition:color .18s ease;text-shadow:0 1px 10px rgba(6,11,26,.8)}
 .hero-social a:hover{color:var(--ink)}
+/* Social row clearing: centred under the planet, the row's ends sit
+   exactly where the dial ring's ticks rise through the text line —
+   at 1024/1280/1440/1920 the tick marks struck through GITHUB and
+   EMAIL while LINKEDIN sat clear. A soft elliptical clearing of
+   deep space behind the row fades ring, ticks and dot field out
+   locally so the letters read on quiet ground; no border, no pill,
+   the row stays bare text. Phone row sits below the disc already. */
+@media (min-width:761px){
+  .hero-social::before{content:"";position:absolute;inset:-16px -44px;z-index:-1;
+    background:radial-gradient(closest-side,rgba(7,12,28,.78),rgba(7,12,28,.45) 62%,rgba(7,12,28,0) 100%);
+    pointer-events:none}
+}
 .mapsec.panel-open .hero-social,.mapsec.menu-open .hero-social{opacity:0;visibility:hidden;pointer-events:none}
 .hero-social{transition:opacity .5s ease,visibility 0s}
 @media (max-width:1100px){.hero-roleblock,.hero-stats{bottom:104px}}
