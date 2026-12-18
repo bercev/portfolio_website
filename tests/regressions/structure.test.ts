@@ -863,3 +863,26 @@ describe("short-height panel keeps a reading window", () => {
       );
   });
 });
+
+describe("forced colors grounds the whole page", () => {
+  /* Found 2026-12-18 at 1440x900: canvas globe yielded, but the
+     .mapsec/#index gradient fields are background-images, which
+     forced-colors does not repaint — midnight field stayed, every
+     text run got a Canvas backing slab, and the gradient-clipped
+     backdrop name rendered as one huge white slab. Grounds must go
+     plain Canvas and gradient text must take CanvasText fill. */
+  it("section grounds are Canvas and name fill is CanvasText", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const blocks = [...css.matchAll(/@media \(forced-colors: ?active\)\{([\s\S]*?)\n\}/g)]
+      .map((m) => m[1]).join("\n");
+    const ok =
+      /\.mapsec,#index\{background:Canvas !important;background-image:none !important\}/.test(blocks) &&
+      /\.globe-name,\.globe-name \.cy\{[^}]*-webkit-text-fill-color:CanvasText !important/.test(blocks);
+    if (!ok)
+      violation(
+        "forced-colors leaves gradient grounds + transparent-fill name — midnight field with Canvas text slabs and a white name slab",
+        "add @media (forced-colors: active) .mapsec,#index{background:Canvas !important;background-image:none !important} and .globe-name{-webkit-text-fill-color:CanvasText !important} in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

@@ -2212,3 +2212,28 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 .idx-meridian .mer-line{stroke:rgba(92,161,255,.24)}
 .idx-meridian .mer-eq{stroke:rgba(92,161,255,.40)}
 .idx-ghost-num{-webkit-text-stroke-color:rgba(160,200,245,.27)}
+
+/* Forced colors, whole page: the canvas globe already yields, but
+   the gradient fields on .mapsec/#index are background-images, which
+   forced-colors does not repaint — so the midnight field stayed
+   while every text run got a Canvas backing slab, and the backdrop
+   name (gradient-clipped text, transparent fill) rendered as one
+   huge white slab across the hero (measured 1440x900 + Index).
+   Grounds go plain Canvas, gradient text takes CanvasText fill,
+   and the remaining coloured figures (skyline/meridian/colophon/
+   strand SVGs, ASCII tones) either ink in CanvasText or yield —
+   the Index text carries everything. */
+@media (forced-colors: active){
+  html,body,.mapsec,#index{background:Canvas !important;background-image:none !important}
+  .globe-name,.globe-name .cy{background:none !important;color:CanvasText !important;
+    -webkit-text-fill-color:CanvasText !important;text-shadow:none}
+  .hero-roleblock,.hero-stats,.hero-social a,.map-coords{color:CanvasText;text-shadow:none}
+  .hero-roleblock::before,.hero-stats::before,.hero-social::before{display:none}
+  .hero-roleblock .role,.hero-roleblock .thesis,.hero-roleblock .legend,
+  .hero-stats b,.hero-stats small{text-shadow:none;color:CanvasText}
+  .idx-skyline,.idx-meridian,.close-strand,.col-globe{display:none !important}
+  pre.ascii,pre.ascii span{color:CanvasText !important}
+  .idx-name,.idx-name span,.idx-close-name,.idx-close-name .surname{
+    color:CanvasText !important;-webkit-text-stroke:0 !important;background:none !important;
+    -webkit-text-fill-color:CanvasText !important}
+}
