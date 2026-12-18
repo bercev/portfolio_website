@@ -685,6 +685,20 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-close{grid-template-columns:1fr;gap:40px}
   .idx-colophon{max-width:420px;margin-top:0}
 }
+/* Stacked closing at tablet widths: the 420px colophon cap left
+   the right ~270px of the column dead at 768–920. The plate
+   takes the full column there and splits inside — globe figure
+   left, counts right — so it reads as a wide chart plate, the
+   stacked counterpart of the desktop right column. Phone keeps
+   the single column (420 cap already spans it); desktop keeps
+   the 384px side plate. */
+@media (min-width:761px) and (max-width:920px){
+  .idx-colophon{max-width:none;display:grid;
+    grid-template-columns:1.05fr .95fr;column-gap:36px;align-items:center}
+  .idx-colophon .fig-head{grid-column:1/-1}
+  .idx-colophon .col-globe-fig{margin:6px 0 0}
+  .idx-colophon dl{margin:0}
+}
 @media (max-width:760px){
   /* meta row: middle label duplicates the role line below; dropping it
      keeps "06 Index" and the years on one line instead of three ragged wraps */

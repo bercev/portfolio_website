@@ -319,6 +319,22 @@ describe("closing surname + dot clear the colophon plate", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("stacked colophon fills the tablet column, no dead right field", () => {
+    /* 2026-12-18: stacked closing capped the colophon at 420px,
+       stranding ~270px of dead field right of it at 768-920.
+       In that band the plate spans the column and splits
+       globe/counts side by side. */
+    if (
+      !/@media \(min-width:761px\) and \(max-width:920px\)\{\s*\.idx-colophon\{max-width:none;display:grid;/.test(
+        css,
+      )
+    )
+      violation(
+        "tablet colophon back to the 420px cap — dead field right of the plate at 768-920",
+        "keep the 761-920px .idx-colophon grid (max-width:none, globe left, counts right)",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("panel scroll fade dissolves cut chips", () => {
