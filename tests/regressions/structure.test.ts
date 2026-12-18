@@ -467,3 +467,23 @@ describe("calm chrome: no duplicate controls, one button family", () => {
     }
   });
 });
+
+describe("keyboard focus order follows the visual order", () => {
+  /* Found 2026-12-17 tabbing the hero: the header sat after the
+     globe view in the DOM, so focus walked all 14 globe nodes and
+     the social row before reaching the nav that sits at the top
+     of the screen — Resume was the 18th stop. DOM order is tab
+     order; the nav is absolute-positioned, so moving it first in
+     the section changes nothing visually. */
+  it("header.map-nav precedes the globe nodes in MapPage source", () => {
+    const map = stripComments(read("app/experimental/MapPage.tsx"));
+    const nav = map.indexOf('className="map-nav"');
+    const nodes = map.indexOf("globe-node tier");
+    if (nav < 0 || nodes < 0 || nav > nodes)
+      violation(
+        "nav after globe nodes in DOM — tab order walks 14 nodes before the top nav",
+        "keep <header className=\"map-nav\"> before the map-view div; it is absolute + z-indexed, so visual stacking is unchanged",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
