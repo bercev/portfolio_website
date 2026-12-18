@@ -309,14 +309,30 @@ export default function MapPage() {
   useEffect(() => {
     const card = panelRef.current?.querySelector<HTMLElement>(".panel-card");
     if (!card) { setPanelMore(false); return; }
+    /* Near-fit entries grow into the chrome reserve instead of
+       halving a chip in the fade: @GrokSet overflowed its cap by
+       22px at 1440x900, so the Dataset tag sat cut in the ramp
+       for a 22px scroll (fourth surface of mistake #15). If the
+       overflow is small and the grown card still clears the
+       bottom chrome band, raise the cap to fit whole; long
+       entries keep the cap, the scroll, and the fade cue. */
+    const fit = () => {
+      card.style.maxHeight = "";
+      const over = card.scrollHeight - card.clientHeight;
+      const bottom = card.getBoundingClientRect().bottom;
+      if (over > 0 && over <= 32 && bottom + over <= window.innerHeight - 64)
+        card.style.maxHeight = `${card.clientHeight + over}px`;
+    };
+    fit();
     const sync = () =>
       setPanelMore(card.scrollTop < card.scrollHeight - card.clientHeight - 4);
     sync();
+    const onResize = () => { fit(); sync(); };
     card.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
+    window.addEventListener("resize", onResize);
     return () => {
       card.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
+      window.removeEventListener("resize", onResize);
     };
   }, [selected]);
 

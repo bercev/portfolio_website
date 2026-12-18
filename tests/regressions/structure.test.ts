@@ -319,6 +319,21 @@ describe("panel scroll fade dissolves cut chips", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("near-fit entries grow into the chrome reserve", () => {
+    /* Fourth surface of #15 (2026-12-17): @GrokSet overflowed
+       its cap by 22px at 1440x900, halving the Dataset chip in
+       the ramp for a 22px scroll. The panel effect must grow a
+       near-fit card (small overflow, still clearing the bottom
+       chrome) instead of relying on the fade. */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    if (!/over > 0 && over <= 32 && bottom \+ over <= window\.innerHeight - 64/.test(src) ||
+        !/card\.style\.maxHeight = `\$\{card\.clientHeight \+ over\}px`/.test(src))
+      violation(
+        "panel near-fit grow missing — a chip halves in the fade for a few px of scroll",
+        "in the panelMore effect, raise card maxHeight by the overflow when 0 < over <= 32 and the grown bottom clears innerHeight - 64",
+        "app/experimental/MapPage.tsx",
+      );
+  });
 });
 
 describe("human bubbles carry visible dots", () => {
