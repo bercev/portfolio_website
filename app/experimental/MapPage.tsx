@@ -1484,9 +1484,15 @@ export default function MapPage() {
            towers read as flat slabs next to the modelled stone
            cities; the pale lit face is what carries the modelling,
            the shade/side keep it the loud city. */
+        /* non-plate lit face a full step deeper and bluer than the
+           old pale stone (172/184/226): on the midnight field the
+           pale faces blew out to near-white, so limb cities read
+           as ice shards/fallen dominoes next to the modelled blue
+           plate city. Blue stone keeps the modelling (lit > shade
+           > side) and the plate stays the loudest city. */
         const litCol = n.plate
           ? `rgba(${104 + Math.round(t.shade * 26)},${150 + Math.round(t.shade * 30)},${238 + Math.round(t.shade * 14)},${alpha})`
-          : `rgba(${172 + Math.round(t.shade * 24)},${184 + Math.round(t.shade * 20)},${226 + Math.round(t.shade * 18)},${alpha})`;
+          : `rgba(${126 + Math.round(t.shade * 22)},${150 + Math.round(t.shade * 20)},${212 + Math.round(t.shade * 18)},${alpha})`;
         /* plate shade/side sit in the sandstone luminance band
            (shade ~116-140, side ~74) shifted green — the earlier
            16/124 and 7/78 were far darker than every stone face,
@@ -1494,11 +1500,11 @@ export default function MapPage() {
            slabs with invisible windows while stone cities modelled */
         const shadeCol = n.plate
           ? `rgba(${44 + Math.round(t.shade * 20)},${92 + Math.round(t.shade * 24)},${176 + Math.round(t.shade * 26)},${alpha})`
-          : `rgba(${92 + Math.round(t.shade * 20)},${108 + Math.round(t.shade * 22)},${168 + Math.round(t.shade * 24)},${alpha})`;
+          : `rgba(${72 + Math.round(t.shade * 18)},${94 + Math.round(t.shade * 20)},${158 + Math.round(t.shade * 22)},${alpha})`;
         const sideCol = n.plate
           ? `rgba(${30 + Math.round(t.shade * 14)},${64 + Math.round(t.shade * 18)},${140 + Math.round(t.shade * 22)},${alpha})` : `rgba(38,58,96,${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(230,240,255,${alpha})` : `rgba(214,226,248,${alpha})`;
+          ? `rgba(230,240,255,${alpha})` : `rgba(166,194,240,${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
         /* Plan view under foreshortening: a tower near the disc
            centre points its axis at the viewer, so base->top
@@ -1618,7 +1624,7 @@ export default function MapPage() {
              and cast shadow carry the height again. */
           const roofField = n.plate
             ? `rgba(${Math.round(140 - rt * 56)},${Math.round(180 - rt * 42)},${Math.round(242 - rt * 24)},${alpha})`
-            : `rgba(${Math.round(188 - rt * 48)},${Math.round(202 - rt * 46)},${Math.round(238 - rt * 32)},${alpha})`;
+            : `rgba(${Math.round(150 - rt * 46)},${Math.round(174 - rt * 42)},${Math.round(230 - rt * 30)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
