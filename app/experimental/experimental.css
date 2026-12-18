@@ -1887,6 +1887,13 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .hero-roleblock{bottom:164px}
 }
 @media (max-height:520px){.hero-social{display:none}}
+/* Landscape side cards hug their content: the <=1100px bottom:104px
+   above outranks the landscape band's bottom:auto (later, equal
+   specificity), stretching both cards top:92 -> bottom:104 with
+   ~67px of empty frosted slab under the legend/stats at 844x390. */
+@media (max-height:520px) and (min-width:700px){
+  .hero-roleblock,.hero-stats{bottom:auto}
+}
 @media (prefers-reduced-motion:reduce){.hero-social{transition:none}}
 
 /* Print, second pass: the mid-file print block predates the ethereal
