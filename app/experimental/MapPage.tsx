@@ -1610,8 +1610,14 @@ export default function MapPage() {
              field (226/234/250 washed to paper against the blue
              plaza at descent, plant boxes floating on it); blue-grey
              stone still clears the shade parapet by a full tone. */
+          /* plate roofs a step deeper still: at descent zoom the
+             ice field (168/206/255) outshone the parapet and walls
+             it sits between, so the signature city read as glowing
+             tiles with the modelling washed out. Deeper field keeps
+             a full tone over the shade parapet while the SE walls
+             and cast shadow carry the height again. */
           const roofField = n.plate
-            ? `rgba(${Math.round(168 - rt * 68)},${Math.round(206 - rt * 46)},${Math.round(255 - rt * 20)},${alpha})`
+            ? `rgba(${Math.round(140 - rt * 56)},${Math.round(180 - rt * 42)},${Math.round(242 - rt * 24)},${alpha})`
             : `rgba(${Math.round(188 - rt * 48)},${Math.round(202 - rt * 46)},${Math.round(238 - rt * 32)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
