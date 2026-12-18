@@ -2141,13 +2141,28 @@ export default function MapPage() {
        like the 1180+ home view. Card geometry mirrors CSS:
        role left:18 w:min(270,30vw) to 1100 then min(308,26vw),
        stats right:18 w:min(292,38vw); bottoms 148 to 1100, 104
-       above; role ~206 tall, stats ~153. */
+       above; role ~206 tall, stats ~153. Above 1180 the corners
+       are bare text (4vw insets, role min(308,26vw), stats
+       min(300,26vw), bottom:104) and the limb reaches into them:
+       a near-side pill rotating south-east fragmented across the
+       stats copy at 1440 ("…ese Researcher" ghosting through
+       TWEETS STUDIED) because only far-side labels faded there.
+       Same channel slide — fading instead killed home-view
+       labels at 1181 (Course Assistant vanished, Toolbox
+       ghosted), while the channel is wide and the leader line
+       keeps the association. Focused/selected pills are exempt
+       in the desktop band: descent keeps them clear and they
+       are being read. */
     const clampTabletChannel = (q: Placed) => {
-      if (w < 921 || w > 1180 || h <= 520) return;
-      const roleR = 18 + (w <= 1100 ? Math.min(270, w * 0.3) : Math.min(308, w * 0.26));
-      const statsL = w - 18 - Math.min(292, w * 0.38);
-      const roleTop = h - (w <= 1100 ? 354 : 313);
-      const statsTop = h - (w <= 1100 ? 301 : 257);
+      if (w < 921 || h <= 520) return;
+      const desk = w > 1180;
+      if (desk && (q.id === focusId || q.id === selectedRef.current)) return;
+      const roleR = desk ? w * 0.04 + Math.min(308, w * 0.26)
+        : 18 + (w <= 1100 ? Math.min(270, w * 0.3) : Math.min(308, w * 0.26));
+      const statsL = desk ? w * 0.96 - Math.min(300, w * 0.26)
+        : w - 18 - Math.min(292, w * 0.38);
+      const roleTop = desk ? h - 104 - 206 : h - (w <= 1100 ? 354 : 313);
+      const statsTop = desk ? h - 104 - 153 : h - (w <= 1100 ? 301 : 257);
       const hitsRole = q.lx - q.half < roleR && q.ly + q.hh > roleTop;
       const hitsStats = q.lx + q.half > statsL && q.ly + q.hh > statsTop;
       if (hitsRole || hitsStats) {
@@ -2313,7 +2328,8 @@ export default function MapPage() {
       const edge = w < 760 ? 12 : 6;
       q.lx = clamp(q.lx, q.half + edge, w - q.half - edge);
       /* a far-side label drifting behind the stats/role corners read
-         as clutter under the pills — fade it out there */
+         as clutter under the pills — fade it out there (near-side
+         pills slide into the channel instead, clampTabletChannel) */
       if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
         q.op *= 0.18;
       /* declutter may have pushed a pill up into the nav band after

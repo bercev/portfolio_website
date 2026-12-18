@@ -528,3 +528,40 @@ describe("keyboard focus order follows the visual order", () => {
       );
   });
 });
+
+describe("corner keep-out covers near-side pills", () => {
+  /* Found 2026-12-17 dragging south at 1440: the UCSC Researcher
+     pill fragmented across the stats corner ("…ese Researcher"
+     ghosting through TWEETS STUDIED) because above 1180 only
+     far-side labels faded at the corners — a near-side city at
+     the south-east limb sailed into the bare-text stats block.
+     The tablet channel slide must extend past 1180 with the
+     desktop corner geometry (4vw insets, role 308/206, stats
+     300/153, bottom:104); a fade instead killed home-view
+     labels at 1181 (Course Assistant gone, Toolbox ghosted). */
+  it("channel slide has no 1180 ceiling and mirrors desktop corners", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const fn = src.match(/const clampTabletChannel = \(q: Placed\) => \{([\s\S]*?)\n    \};/);
+    if (!fn)
+      violation(
+        "corner channel slide missing or reshaped",
+        "keep clampTabletChannel in MapPage.tsx sliding pills into the channel between role/stats corners at every width >=921",
+        "app/experimental/MapPage.tsx",
+      );
+    const body = fn![1];
+    const band = body.match(/if \(w < (\d+)(?: \|\| w > (\d+))? \|\| h <= 520\) return;/);
+    const deskOk =
+      /w \* 0\.04 \+ Math\.min\(308, w \* 0\.26\)/.test(body) &&
+      /w \* 0\.96 - Math\.min\(300, w \* 0\.26\)/.test(body) &&
+      /h - 104 - 206/.test(body) && /h - 104 - 153/.test(body);
+    const exempt = /q\.id === focusId/.test(body) &&
+      /q\.id === selectedRef\.current/.test(body);
+    if (!band || parseFloat(band![1]) > 921 || band![2] !== undefined ||
+        !deskOk || !exempt || /q\.z/.test(body))
+      violation(
+        `corner channel slide band=${band?.[1]}..${band?.[2] ?? "open"} deskGeometry=${deskOk} exempt=${exempt} zGated=${/q\.z/.test(body)} lets a near-side pill fragment across the stats/role corners above 1180`,
+        "clampTabletChannel: no upper width bound, desktop rects role 4vw+min(308,26vw)/206 stats 4vw+min(300,26vw)/153 bottom:104, no z gate, focus/selected exempt on desktop",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
