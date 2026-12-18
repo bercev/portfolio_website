@@ -2128,3 +2128,22 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .close-strand .cs-label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;fill:var(--muted)}
 }
 @media print{.close-strand{display:none}}
+
+/* Index plate cities in the globe's azure: the skyline tones were
+   desaturated lavender-grey (#7c8abb/#626fa8/#9aa8d4, hue ~228 with
+   r close to g), so at resting .88 opacity every entry city read
+   washed grey against the vivid azure cities on the globe above.
+   Tones shift blue-leaning (g well above r, hue ~215) at the same
+   lightness steps; ice windows to .95 so the lit grid carries.
+   Meridian graticule and numeral stroke lift a step with them —
+   at .16/.19 the chart plate behind the digits was near-invisible
+   at rest and the plate read as empty outline. Plate (@GrokSet)
+   keeps its white treatment. */
+.idx-skyline .sky-t0{fill:#7496d4}
+.idx-skyline .sky-t1{fill:#5278bd}
+.idx-skyline .sky-t2{fill:#9dbde9}
+.idx-skyline .sky-win{fill:rgba(220,242,255,.95)}
+.idx-meridian{opacity:.92}
+.idx-meridian .mer-line{stroke:rgba(92,161,255,.24)}
+.idx-meridian .mer-eq{stroke:rgba(92,161,255,.40)}
+.idx-ghost-num{-webkit-text-stroke-color:rgba(160,200,245,.27)}
