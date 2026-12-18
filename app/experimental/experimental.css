@@ -1260,23 +1260,29 @@ footer{border-top:0}
 @media (min-width:1025px){
   /* The 1.35em gap still left the E stem behind the limb at 1440
      (only the top arm showed: "FRCEVIK", again). Widening alone
-     pushes K off the right edge, so the type steps down to
-     8.9vw and the gap — mostly hidden behind the planet anyway —
-     opens to ~2em; padding grows with it so BERAT's B stays put
-     clear of the coords pill. Measured at 1440: E stem clear
-     through the cap's top two-thirds and mid arm, K margin ~34px.
-     Floors are regression-checked (mistake #13). */
-  .globe-name{padding-left:9.4vw}
-  .globe-name .cy{margin-left:1.98em}
+     pushes K off the right edge, so the type steps down and the
+     gap — mostly hidden behind the planet anyway — opens up;
+     padding keeps BERAT's B put clear of the coords pill.
+     2026-12-17 re-measure: at 8.9vw/9.4vw/1.98em the K margin
+     was only 19px at 1440 (17px at 1280) against B's 155px —
+     the surname read clipped at the viewport edge, 5px under
+     full parallax. Type steps to 8.3vw, gap to 2.5em, pad
+     7.5vw: B and E stem stay where they were (152px / .608w at
+     1440), K margin grows to ~45px. Geometry modelled in
+     regression #13 (B, E stem, and K margin at four widths). */
+  .globe-name{font-size:8.3vw;padding-left:7.5vw}
+  .globe-name .cy{margin-left:2.5em}
 }
 @media (min-width:921px) and (max-width:1100px){
   /* same E clearance in the narrow band: 7.9vw/2.5em still left
      the E stem behind the limb at 1024 (measured stem x=638 vs
      limb x~661 at cap height — "FRCEVIK" a third time). Type
      steps down again and the hidden gap opens further; padding
-     carries B right, clear of the coords pill (ends x=149). */
-  .globe-name{font-size:7.4vw;padding-left:13vw}
-  .globe-name .cy{margin-left:3.1em}
+     carries B right, clear of the coords pill (ends x=149).
+     2026-12-17: 7.0vw/13.5vw/3.4em keeps B/E put and lifts the
+     K margin at 1024 from 29px to ~38px. */
+  .globe-name{font-size:7vw;padding-left:13.5vw}
+  .globe-name .cy{margin-left:3.4em}
 }
 @keyframes globe3-name{
   0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(10px + var(--par-y,0)*-9px))}
