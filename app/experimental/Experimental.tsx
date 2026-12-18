@@ -121,8 +121,13 @@ function Skyline({ seed: seedIn, className = "", ground = false }:
    plates plot the same point. */
 function MeridianPlate({ lat, lon }: { lat: number; lon: number }) {
   const W = 304, H = 172;
-  const x = ((lon + 180) / 360) * W;
-  const y = ((78 - Math.max(-72, Math.min(78, lat))) / 156) * H;
+  /* Plot inside a PAD margin: edge-to-edge plotting put extreme
+     cities' r=9 halo past the plate edge (Algoverse 172W sheared
+     2px, Say hello 68N/168W sat in the corner) and the column's
+     overflow clipped it. PAD clears halo + stroke on both axes. */
+  const PAD = 12;
+  const x = PAD + ((lon + 180) / 360) * (W - 2 * PAD);
+  const y = PAD + ((78 - Math.max(-72, Math.min(78, lat))) / 156) * (H - 2 * PAD);
   return (
     <svg className="idx-meridian" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"
       preserveAspectRatio="none">
