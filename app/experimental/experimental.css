@@ -264,18 +264,22 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    Negative margins bleed the
    face over the card padding so text doesn't show beside the row;
    bg matches the panel face. */
-/* Face matches the sampled card body (25,36,69), not the card's
-   declared rgba(25,36,64,.97): the glass layer lifts the body to
-   that tone, and the old #1a2648 footer read as a lighter band
-   with a straight seam under the tags on every short entry
-   (measured 1440x900). Ramp stops carry the same triple. */
+/* Face matches the sampled card body, not the card's declared
+   background: the glass layer lifts the body above it. Sampled
+   (25,36,69) pre-calm-glass; the .70 face (2026-12-17) lifted
+   the body to ~(34,42,73) at 1440x900 while the footer stayed
+   #192445, so the panel read as two stacked slabs with a hard
+   seam under the tags. Footer re-matched to #222a49 with a
+   hairline top highlight so the shelf edge reads deliberate.
+   Ramp stops carry the same triple. */
 /* Face fully opaque: at .97 the cut tag row behind the footer
    still showed through at 3% — "Dataset" ghosted above the Paper
    button even with a steep ramp, because the chip's top sits 2px
    above the footer edge and its text is BEHIND the footer face,
    not in the ramp (measured 1440x900, regression #15). */
 .map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px 0;
-  padding:14px 30px 24px;border-top:1px solid var(--line);background:#192445}
+  padding:14px 30px 24px;border-top:1px solid var(--line);background:#222a49;
+  box-shadow:inset 0 1px 0 rgba(203,234,251,.13)}
 /* scroll cue: long entries overflow the sheet (phone especially —
    @GrokSet's third bullet sheared mid-sentence at the footer edge
    and the tags sat hidden below with nothing saying "more").
@@ -293,7 +297,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    .97-alpha footer above (regression #15, third occurrence). */
 .map-panel .pfoot::before{content:"";position:absolute;left:0;right:0;top:-28px;height:28px;
   pointer-events:none;opacity:0;transition:opacity .25s ease;
-  background:linear-gradient(to bottom,rgba(25,36,69,0),rgba(25,36,69,.8) 45%,rgba(25,36,69,.97) 70%)}
+  background:linear-gradient(to bottom,rgba(34,42,73,0),rgba(34,42,73,.8) 45%,rgba(34,42,73,.97) 70%)}
 /* only while more content actually sits below the fold — on a
    short entry the ramp would wash the tags row for nothing */
 .map-panel.has-more .pfoot::before{opacity:1}

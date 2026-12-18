@@ -302,14 +302,14 @@ describe("panel scroll fade dissolves cut chips", () => {
         "keep .map-panel .pfoot::before linear-gradient stops explicit",
         "app/experimental/experimental.css",
       );
-    const stops = [...m![1].matchAll(/rgba\(25,36,69,([\d.]+)\)(?:\s+([\d.]+)%)?/g)]
+    const stops = [...m![1].matchAll(/rgba\(34,42,73,([\d.]+)\)(?:\s+([\d.]+)%)?/g)]
       .map((s, i, arr) => ({
         a: parseFloat(s[1]),
         at: s[2] ? parseFloat(s[2]) : i === 0 ? 0 : 100,
         last: i === arr.length - 1,
       }));
     if (stops.length < 2 || !stops[stops.length - 1].last)
-      violation("panel fade stops unparsable", "declare rgba(25,36,69,a) stops with % positions", "app/experimental/experimental.css");
+      violation("panel fade stops unparsable", "declare rgba(34,42,73,a) stops with % positions", "app/experimental/experimental.css");
     const at60 = (() => {
       for (let i = 1; i < stops.length; i++) {
         if (60 <= stops[i].at) {
@@ -324,7 +324,7 @@ describe("panel scroll fade dissolves cut chips", () => {
        ramp no taller than the 28px row-centre offset */
     const foot = css.match(/\.map-panel \.pfoot\{([^}]*)\}/);
     const rampH = m![1].match(/height:(\d+)px/);
-    if (!foot || /background:rgba\(25,36,69,0?\.\d+\)/.test(foot[1]) ||
+    if (!foot || /background:rgba\(34,42,73,0?\.\d+\)/.test(foot[1]) ||
         !rampH || parseInt(rampH[1]) > 32)
       violation(
         "panel footer face translucent or fade ramp taller than 32px — cut chips ghost through / visible tags wash pale",
