@@ -1890,7 +1890,10 @@ export default function MapPage() {
           rx2 = -rx2; ry2 = -ry2;
         }
         const face = 1;
-        const H = clamp(R * 0.124, 30, 64) * (0.55 + 0.45 * wp.z);
+        /* a step smaller: at 0.124R he stood as tall as a whole
+           city cluster and, with ice-white limbs, read as a
+           floating astronaut rather than a courier on the surface */
+        const H = clamp(R * 0.108, 27, 56) * (0.55 + 0.45 * wp.z);
         const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
         const P = (r: number, u: number) => [
           fx + rx2 * r * H + ux * (u * H + bob),
@@ -1928,11 +1931,14 @@ export default function MapPage() {
         ctx.lineWidth = Math.max(3.8, H * 0.27) + 3.4; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
         ctx.lineWidth = Math.max(2, H * 0.09) + 3.4; ctx.stroke();
-        /* legs */
+        /* legs — deep blue trousers, not ice: white limbs were
+           the brightest thing on the disc after the name and
+           pulled the eye off the cities; azure torso, cap and
+           ice bubble still carry him */
         for (const { foot, knee } of legPts) {
           ctx.beginPath();
           ctx.moveTo(hip[0], hip[1]); ctx.lineTo(knee[0], knee[1]); ctx.lineTo(foot[0], foot[1]);
-          ctx.strokeStyle = `rgba(${INK},${0.92 * fadeW})`;
+          ctx.strokeStyle = `rgba(92,132,196,${0.95 * fadeW})`;
           ctx.lineWidth = Math.max(2, H * 0.1); ctx.stroke();
         }
         /* torso — green jacket */
@@ -1941,7 +1947,7 @@ export default function MapPage() {
         ctx.lineWidth = Math.max(3.8, H * 0.27); ctx.stroke();
         /* arm swinging opposite, carrying the message ahead */
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
-        ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
+        ctx.strokeStyle = `rgba(140,178,226,${0.92 * fadeW})`;
         ctx.lineWidth = Math.max(2, H * 0.09); ctx.stroke();
         /* message bubble in hand */
         const bw = H * 0.52, bh = H * 0.36;
