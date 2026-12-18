@@ -1921,6 +1921,22 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 @media (max-height:520px) and (min-width:700px){
   .hero-roleblock,.hero-stats{bottom:auto}
 }
+/* Focus ring geometry: every chrome surface is a pill or rounded
+   card, but the nav/social text links had no radius or inline
+   padding, so keyboard focus drew a sharp-cornered rectangle
+   tight against the glyphs — the one square object on the hero.
+   Links take pill geometry (padding traded against gap, text
+   positions hold) and the ring gains a soft halo in the loud-hi
+   family instead of a bare hard outline. */
+.map-nav nav{padding-left:12px}
+.map-nav .brand{padding-inline:10px;border-radius:999px}
+.map-nav .links{gap:6px}
+.map-nav .links button,.map-nav .links a.nav-index{padding-inline:10px;border-radius:999px}
+.hero-social{gap:6px}
+.hero-social a{padding-inline:12px;border-radius:999px}
+.map-nav :focus-visible,.hero-social a:focus-visible,
+.idx-contents a:focus-visible,.idx-linkrows a:focus-visible{
+  outline-offset:2px;box-shadow:0 0 0 5px rgba(107,167,255,.16)}
 @media (prefers-reduced-motion:reduce){.hero-social{transition:none}}
 
 /* Print, second pass: the mid-file print block predates the ethereal
