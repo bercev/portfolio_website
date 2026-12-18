@@ -2733,6 +2733,87 @@ export default function MapPage() {
       onFocus={() => { focusWithin.current = true; }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) focusWithin.current = false; }}
     >
+      {/* Chrome first in the DOM: tab order is DOM order, and the
+          nav sits at the top of the screen — after the globe view
+          it was the 18th tab stop, behind all 14 nodes. Absolute
+          + z-indexed, so stacking is unchanged (regression #20). */}
+      {/* ---------- chrome ---------- */}
+      <header className="map-nav">
+        <GlassCard live tint={0.4} blur={18} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="navshell">
+          <nav aria-label="Globe">
+            <button type="button" className="brand" onClick={() => goZone("overview")}>
+              Berat Ercevik
+            </button>
+            <div className="links">
+              {ZONES.map((z) => (
+                <button
+                  key={z.id}
+                  type="button"
+                  className={railOn === z.id ? "active" : ""}
+                  onClick={() => goZone(z.id)}
+                >
+                  <span className="lnum">{z.num}</span> {z.label}
+                </button>
+              ))}
+              <a href="#index" className="nav-index">Index ↓</a>
+              <GlassButton asChild size="md" tint={0.42} className="nav-resume">
+                <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+              </GlassButton>
+            </div>
+            {/* pale glass like the Resume beside it — the solid ink
+                disc was the one heavy black object in the chrome */}
+            <GlassButton
+              size="sm" tint={0.42}
+              className="menu-btn text-[#eef8ff]"
+              aria-expanded={menuOpen}
+              aria-controls="map-menu"
+              aria-label="Toggle navigation menu"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              {menuOpen ? "✕" : "☰"}
+            </GlassButton>
+          </nav>
+        </GlassCard>
+        {menuOpen && (
+          <GlassCard live tint={0.5} blur={20} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="m-menu" id="map-menu">
+            {/* the phone menu is the Index contents in miniature: same
+                numbered rows, dotted leaders and entry counts as the
+                cover plate below, active zone marked — not a plain
+                list floating in a tall empty sheet */}
+            {railItems.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className={railOn === r.id ? "on" : ""}
+                aria-current={railOn === r.id ? "true" : undefined}
+                onClick={() => goZone(r.id)}
+              >
+                <span className="lnum">{r.num}</span>
+                <span className="m-label">{r.label}</span>
+                <span className="m-leader" aria-hidden="true" />
+                <span className="m-count">{r.count ? `${r.count} ${r.count === "1" ? "entry" : "entries"}` : "14 entries"}</span>
+              </button>
+            ))}
+            <a href="#index" onClick={() => setMenuOpen(false)}>
+              <span className="lnum">06</span>
+              <span className="m-label">Index</span>
+              <span className="m-leader" aria-hidden="true" />
+              <span className="m-count">↓</span>
+            </a>
+            <div className="m-links">
+              <a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub ↗</a>
+              <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn ↗</a>
+              <a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email ↗</a>
+            </div>
+            <div className="m-foot" aria-hidden="true">
+              <span><i className="dot-human" /> human</span>
+              <span><i className="dot-model" /> model</span>
+              <span className="m-foot-base">Santa Cruz, California</span>
+            </div>
+          </GlassCard>
+        )}
+      </header>
+
       <div
         ref={viewRef}
         className={`map-view${dragging ? " dragging" : ""}`}
@@ -2820,82 +2901,6 @@ export default function MapPage() {
       </div>
       <div className="map-vignette" aria-hidden="true" />
 
-      {/* ---------- chrome ---------- */}
-      <header className="map-nav">
-        <GlassCard live tint={0.4} blur={18} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="navshell">
-          <nav aria-label="Globe">
-            <button type="button" className="brand" onClick={() => goZone("overview")}>
-              Berat Ercevik
-            </button>
-            <div className="links">
-              {ZONES.map((z) => (
-                <button
-                  key={z.id}
-                  type="button"
-                  className={railOn === z.id ? "active" : ""}
-                  onClick={() => goZone(z.id)}
-                >
-                  <span className="lnum">{z.num}</span> {z.label}
-                </button>
-              ))}
-              <a href="#index" className="nav-index">Index ↓</a>
-              <GlassButton asChild size="md" tint={0.42} className="nav-resume">
-                <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
-              </GlassButton>
-            </div>
-            {/* pale glass like the Resume beside it — the solid ink
-                disc was the one heavy black object in the chrome */}
-            <GlassButton
-              size="sm" tint={0.42}
-              className="menu-btn text-[#eef8ff]"
-              aria-expanded={menuOpen}
-              aria-controls="map-menu"
-              aria-label="Toggle navigation menu"
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              {menuOpen ? "✕" : "☰"}
-            </GlassButton>
-          </nav>
-        </GlassCard>
-        {menuOpen && (
-          <GlassCard live tint={0.5} blur={20} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="m-menu" id="map-menu">
-            {/* the phone menu is the Index contents in miniature: same
-                numbered rows, dotted leaders and entry counts as the
-                cover plate below, active zone marked — not a plain
-                list floating in a tall empty sheet */}
-            {railItems.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className={railOn === r.id ? "on" : ""}
-                aria-current={railOn === r.id ? "true" : undefined}
-                onClick={() => goZone(r.id)}
-              >
-                <span className="lnum">{r.num}</span>
-                <span className="m-label">{r.label}</span>
-                <span className="m-leader" aria-hidden="true" />
-                <span className="m-count">{r.count ? `${r.count} ${r.count === "1" ? "entry" : "entries"}` : "14 entries"}</span>
-              </button>
-            ))}
-            <a href="#index" onClick={() => setMenuOpen(false)}>
-              <span className="lnum">06</span>
-              <span className="m-label">Index</span>
-              <span className="m-leader" aria-hidden="true" />
-              <span className="m-count">↓</span>
-            </a>
-            <div className="m-links">
-              <a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub ↗</a>
-              <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn ↗</a>
-              <a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email ↗</a>
-            </div>
-            <div className="m-foot" aria-hidden="true">
-              <span><i className="dot-human" /> human</span>
-              <span><i className="dot-model" /> model</span>
-              <span className="m-foot-base">Santa Cruz, California</span>
-            </div>
-          </GlassCard>
-        )}
-      </header>
 
 
       <div className="map-coords" aria-hidden="true">

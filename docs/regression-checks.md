@@ -41,6 +41,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 | 18 | Tablet rail dots (2026-12-17) — superseded same day by #19: the rail itself was removed, so the dot check encoded a dead surface | — | replaced by #19 |
 | 19 | Overwhelming duplicate chrome + foreign-colour Resume + milky glass (owner critique 2026-12-17: bottom rail duplicated top nav, zoom/FIT dock duplicated wheel/pinch/home, hero pill row duplicated Resume in solid azure, glass tint 0.97 with white rim; same evening the @GrokSet node label was found still wearing its solid azure gradient — second surface of the foreign-colour button) | test (source scan) | `structure.test.ts` — no `map-rail`/`zoomctl`/`map-dock`/`hero-links`/FIT in MapPage, `RESUME_HREF` once in hero chrome, no `material="tinted"` buttons, glass tint ≤0.68, no solid loud fill on `.globe-node` labels |
 
+| 20 | Keyboard focus order vs visual order: header sat after the globe view in the DOM, so tabbing walked all 14 globe nodes + social row before the top nav (Resume 18th stop, found 2026-12-17) | test (source order) | `structure.test.ts` — `header.map-nav` precedes globe nodes in MapPage source; nav is absolute + z-indexed so DOM-first changes nothing visually; mutation-proven (check red on pre-fix order) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
