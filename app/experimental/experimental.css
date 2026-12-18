@@ -127,10 +127,12 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-node .gn-meta{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .globe-node .gn-now{font-family:var(--mono);font-size:10px;letter-spacing:.14em;font-weight:700;
   color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:3px 8px}
-.globe-node.plate{background:linear-gradient(160deg,#3d90ff,#1d6bc6 55%,#124d96);border-color:rgba(18,77,150,.9);color:#ffffff;
-  box-shadow:0 12px 30px rgba(18,77,150,.34),0 2px 6px rgba(6,11,26,.18),inset 0 1px 0 rgba(238,248,255,.4)}
-.globe-node.plate .gn-idx{color:#ffffff;background:rgba(238,248,255,.16);border-color:rgba(238,248,255,.45)}
-.globe-node.plate .gn-meta{color:rgba(238,248,255,.85)}
+/* plate label: same glass face as every label (calm chrome order —
+   no solid tinted buttons); emphasis is tier size, azure rim, glow */
+.globe-node.plate{border-color:rgba(107,167,255,.75);
+  box-shadow:0 12px 30px rgba(3,6,16,.5),0 0 0 1px rgba(107,167,255,.28),0 0 26px rgba(29,107,198,.35),inset 0 1px 0 rgba(203,234,251,.35)}
+.globe-node.plate .gn-idx{color:var(--loud-hi);background:rgba(29,107,198,.22);border-color:rgba(107,167,255,.5)}
+.globe-node.plate .gn-meta{color:var(--loud-hi)}
 .globe-node.plate.sel{border-color:var(--ink)}
 /* dim toward the ground, not toward black */
 .globe-node.dim{filter:saturate(.35)}

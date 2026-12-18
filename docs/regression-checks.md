@@ -39,7 +39,7 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 | 17 | Index prose through ghost numeral: 692px cap claimed a gutter but ended 788px into the entry vs numeral at ~769px, full lines 16px into the first digit at 1280/1440 (2026-12-17) | test (CSS geometry) | `structure.test.ts` — prose/authors/tags/links caps end >=12px before modelled numeral left edge |
 
 | 18 | Tablet rail dots (2026-12-17) — superseded same day by #19: the rail itself was removed, so the dot check encoded a dead surface | — | replaced by #19 |
-| 19 | Overwhelming duplicate chrome + foreign-colour Resume + milky glass (owner critique 2026-12-17: bottom rail duplicated top nav, zoom/FIT dock duplicated wheel/pinch/home, hero pill row duplicated Resume in solid azure, glass tint 0.97 with white rim) | test (source scan) | `structure.test.ts` — no `map-rail`/`zoomctl`/`map-dock`/`hero-links`/FIT in MapPage, `RESUME_HREF` once in hero chrome, no `material="tinted"` buttons, glass tint ≤0.68 |
+| 19 | Overwhelming duplicate chrome + foreign-colour Resume + milky glass (owner critique 2026-12-17: bottom rail duplicated top nav, zoom/FIT dock duplicated wheel/pinch/home, hero pill row duplicated Resume in solid azure, glass tint 0.97 with white rim; same evening the @GrokSet node label was found still wearing its solid azure gradient — second surface of the foreign-colour button) | test (source scan) | `structure.test.ts` — no `map-rail`/`zoomctl`/`map-dock`/`hero-links`/FIT in MapPage, `RESUME_HREF` once in hero chrome, no `material="tinted"` buttons, glass tint ≤0.68, no solid loud fill on `.globe-node` labels |
 
 ## Updating frozen code (deliberate only)
 
