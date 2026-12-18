@@ -113,30 +113,49 @@ describe("backdrop surname E clears the globe limb", () => {
     if (!m) violation(`backdrop name: no ${what}`, "keep font-size/padding-left/margin-left explicit in the band", "app/experimental/experimental.css");
     return parseFloat(m![1]);
   };
-  it("desktop band keeps the E stem clear of the limb", () => {
+  /* Modelled glyph positions (measured em widths: BERAT 3.55em,
+     ERCEVIK 4.35em). The element centres with padding-left, so
+     B = (w - pad - text)/2 + pad. 2026-12-17: the old proxy
+     floors (pad>=9, gap>=1.9) passed while K sat 19px from the
+     right edge at 1440 against B's 155px — surname read clipped.
+     Model B, E stem, and K margin directly. */
+  const model = (fontVw: number, padVw: number, gapEm: number, w: number) => {
+    const fontPx = Math.min(160, (fontVw * w) / 100);
+    const text = (3.55 + gapEm + 4.35) * fontPx;
+    const padPx = (padVw * w) / 100;
+    const bX = (w - padPx - text) / 2 + padPx;
+    const eX = bX + (3.55 + gapEm) * fontPx;
+    return { bX, eX, kMargin: w - (eX + 4.35 * fontPx) };
+  };
+  it("desktop band keeps the E stem clear of the limb and K off the edge", () => {
     const b = band("@media (min-width:1025px)");
-    const base = css.match(/\.globe-name\{[^}]*font-size:clamp\(46px,([\d.]+)vw/);
-    const font = base ? parseFloat(base[1]) : 99;
-    const pad = num(b, /\.globe-name\{padding-left:([\d.]+)vw/, "padding-left");
+    const font = num(b, /\.globe-name\{font-size:([\d.]+)vw/, "font-size");
+    const pad = num(b, /padding-left:([\d.]+)vw/, "padding-left");
     const gap = num(b, /\.globe-name \.cy\{margin-left:([\d.]+)em/, "surname margin-left");
-    if (font > 8.9 || pad < 9 || gap < 1.9)
-      violation(
-        `backdrop name geometry font=${font}vw pad=${pad}vw gap=${gap}em buries ERCEVIK's E stem (reads FRCEVIK)`,
-        "font-size <=8.9vw, padding-left >=9vw, surname margin-left >=1.9em in the min-width:1025px band",
-        "app/experimental/experimental.css",
-      );
+    for (const w of [1101, 1280, 1440, 1920]) {
+      const { bX, eX, kMargin } = model(font, pad, gap, w);
+      if (eX / w < 0.59 || kMargin < 32 || bX < 100)
+        violation(
+          `backdrop name at ${w}px: B=${Math.round(bX)} E=${(eX / w).toFixed(3)}w K-margin=${Math.round(kMargin)}px (font=${font}vw pad=${pad}vw gap=${gap}em) buries the E stem or clips the K`,
+          "modelled E stem >=.59w, K margin >=32px, B >=100px at 1101/1280/1440/1920 in the min-width:1025px band",
+          "app/experimental/experimental.css",
+        );
+    }
   });
-  it("921-1100 band keeps the E stem clear of the limb", () => {
+  it("921-1100 band keeps the E stem clear of the limb and K off the edge", () => {
     const b = band("@media (min-width:921px) and (max-width:1100px)");
     const font = num(b, /\.globe-name\{font-size:([\d.]+)vw/, "font-size");
     const pad = num(b, /padding-left:([\d.]+)vw/, "padding-left");
     const gap = num(b, /\.globe-name \.cy\{margin-left:([\d.]+)em/, "surname margin-left");
-    if (font > 7.4 || pad < 12.5 || gap < 3.0)
-      violation(
-        `backdrop name geometry font=${font}vw pad=${pad}vw gap=${gap}em buries ERCEVIK's E stem (reads FRCEVIK)`,
-        "font-size <=7.4vw, padding-left >=12.5vw, surname margin-left >=3.0em in the 921-1100px band",
-        "app/experimental/experimental.css",
-      );
+    for (const w of [921, 1024, 1100]) {
+      const { bX, eX, kMargin } = model(font, pad, gap, w);
+      if (eX / w < 0.64 || kMargin < 32 || bX < 140)
+        violation(
+          `backdrop name at ${w}px: B=${Math.round(bX)} E=${(eX / w).toFixed(3)}w K-margin=${Math.round(kMargin)}px (font=${font}vw pad=${pad}vw gap=${gap}em) buries the E stem or clips the K`,
+          "modelled E stem >=.64w, K margin >=32px, B >=140px at 921/1024/1100 in the 921-1100px band",
+          "app/experimental/experimental.css",
+        );
+    }
   });
   it("short-landscape band keeps both inner letters clear of the limb", () => {
     /* Same mistake, fourth surface (2026-12-16): the landscape
