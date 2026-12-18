@@ -139,7 +139,14 @@ const CITIES: Record<string, Tower[]> = (() => {
       const along = i === 0 ? 0 : (0.028 + rnd() * 0.068) * (rnd() > 0.5 ? 1 : -1);
       const across = i === 0 ? 0 : (rnd() - 0.5) * 0.044;
       const ang = Math.atan2(avenue ? across : along, avenue ? along : across);
-      const dist = Math.hypot(along, across) * 1.22 * (n.tier === 1 ? 1.14 : 1);
+      /* contained by the plaza: at 1.22x spread the outermost
+         tower's base sat past the plaza ring (0.137 vs ring
+         0.146 tier-1, footprint+wall reaching ~0.17), so on
+         descent one building stood stray outside its own city.
+         1.08x keeps base+footprint inside the ring; the
+         narrower plan footprints keep the streets open at the
+         tighter spread. */
+      const dist = Math.hypot(along, across) * 1.08 * (n.tier === 1 ? 1.08 : 1);
       const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
@@ -1395,7 +1402,7 @@ export default function MapPage() {
       const pn = project(NODE_BASIS[n.id].north);
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
-        const pr = R * (n.tier === 1 ? 0.146 : 0.124);
+        const pr = R * (n.tier === 1 ? 0.15 : 0.132);
         const ground = (ox: number, oy: number) => {
           ctx.setTransform(
             dpr * pe.x * pr, dpr * -pe.y * pr,
