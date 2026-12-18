@@ -2237,3 +2237,14 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
     color:CanvasText !important;-webkit-text-stroke:0 !important;background:none !important;
     -webkit-text-fill-color:CanvasText !important}
 }
+
+/* Plate thread human bubbles carry midnight marks (mistake #16,
+   third surface): the human bubble is ice at .55 over the azure
+   plate, but its message lines and speaker dot were ice-white
+   (.42/.26/.85) — white on pale blue, so the human half of the
+   specimen read as empty pills beside the inked model bubbles,
+   the same ice-on-ice the orbit packets and walker already fixed.
+   Lines and dot flip to midnight, trailing line dimmer. */
+.idx-thread .th-b.h .th-lines b{background:rgba(16,21,43,.52)}
+.idx-thread .th-b.h .th-lines b+b{background:rgba(16,21,43,.34)}
+.idx-thread .th-b.h i{background:rgba(16,21,43,.78)}
