@@ -457,6 +457,17 @@ describe("human bubbles carry visible dots", () => {
         "app/experimental/MapPage.tsx",
       );
   });
+  it("plate thread human lines/dot are midnight on the ice bubble", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const tail = css.slice(css.lastIndexOf(".idx-thread .th-b.h .th-lines b{"));
+    if (!/\.idx-thread \.th-b\.h \.th-lines b\{background:rgba\(16,21,43/.test(tail) ||
+        !/\.idx-thread \.th-b\.h i\{background:rgba\(16,21,43/.test(tail))
+      violation(
+        "plate human bubble lines/dot ice-on-ice — human half of the thread specimen reads empty",
+        "set .idx-thread .th-b.h lines + speaker dot to rgba(16,21,43,...) on the ice human fill",
+        "app/experimental/experimental.css",
+      );
+  });
   it("walker bubble dots are midnight on its ice fill", () => {
     const walker = src.slice(src.indexOf("const bw = H * 0.52"));
     if (!/fillStyle = "rgba\(16,21,43/.test(walker.slice(0, 1600)))
