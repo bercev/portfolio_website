@@ -631,12 +631,12 @@ describe("corner keep-out covers near-side pills", () => {
     );
     const ok = !!band &&
       /\.hero-roleblock::before,\.hero-stats::before\{/.test(band[1]) &&
-      /radial-gradient\(62% 80% at 50% 50%,rgba\(7,12,28,\.8[0-9]\),rgba\(7,12,28,\.6[0-9]\) 62%,rgba\(7,12,28,0\) 100%\)/.test(band[1]) &&
+      /radial-gradient\(56% 54% at 50% 50%,rgba\(7,12,28,\.8[0-9]\),rgba\(7,12,28,\.5[0-9]\) 55%,rgba\(7,12,28,0\) 80%\)/.test(band[1]) &&
       /z-index:-1/.test(band[1]);
     if (!ok)
       violation(
         "bare desktop role/stats corners have no deep-space clearing — a flown-to city cluster prints through TWEETS STUDIED / +40%",
-        "add @media screen and (min-width:1181px) and (min-height:521px) .hero-roleblock::before,.hero-stats::before radial-gradient(62% 80% at 50% 50%,rgba(7,12,28,.88),rgba(7,12,28,.66) 62%,transparent) — closest-side shrinks to the short axis and leaves the stats edges uncovered z-index:-1 in experimental.css, like .hero-social::before",
+        "add @media screen and (min-width:1181px) and (min-height:521px) .hero-roleblock::before,.hero-stats::before radial-gradient(56% 54% at 50% 50%,rgba(7,12,28,.84),rgba(7,12,28,.52) 55%,transparent 80%) + glyph text-shadow halo — closest-side shrinks to the short axis, and a clearing reaching its box edge reads as a hard-edged slab z-index:-1 in experimental.css, like .hero-social::before",
         "app/experimental/experimental.css",
       );
   });
