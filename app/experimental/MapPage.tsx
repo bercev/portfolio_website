@@ -2007,6 +2007,16 @@ export default function MapPage() {
        pills that would overlap push apart vertically (the mobile
        top cluster used to stack UCSC/Toolbox/Orchestrade). */
     interface Placed { el: HTMLButtonElement; id: string; lx: number; ly: number; sx: number; sy: number; half: number; hh: number; scale: number; op: number; z: number; plate: boolean }
+    /* short-landscape pill floor under the backdrop name (mistake
+       #13, eighth surface): the flat ly>=104 floor put the AI
+       Discord pill's top at y=90 against a name baseline of ~95
+       at 667/740, shearing BERAT's T foot. Desktop shelves pills
+       sideways clear of the inner letters; the landscape channel
+       is too narrow for that (east lands on ERCEVIK's E), so the
+       floor drops below the baseline instead: name top 72 +
+       .8*7.8vh font to the baseline, +4 clearance, + pill
+       half-height. */
+    const landFloor = (hh: number) => Math.max(104, 76 + h * 0.078 * 0.8 + hh);
     const placed: Placed[] = [];
     for (const n of NODES) {
       const el = labelRefs.current.get(n.id);
@@ -2064,12 +2074,14 @@ export default function MapPage() {
          own half-height to spare (role top sits 262px off the bottom
          at 390x844; a 268 reserve centred pills on its top edge), not
          just the rail */
-      /* short landscape: floor below the nav — a pill rotating to the
-         north limb passed behind the nav bar at 740x360. Its bottom
+      /* short landscape: floor below the nav and the backdrop-name
+         baseline (landFloor) — a pill rotating to the north limb
+         passed behind the nav bar at 740x360, then sheared
+         BERAT's T foot at the flat 104 floor. Its bottom
          reserve is the desktop one, not the phone stack's: at
          740 wide the phone reserve sat above the 104 floor, so
          clamp pinned every pill to one row at ly=92. */
-      const ly = clamp(sy + diry * off, h < 520 ? 104 : 84,
+      const ly = clamp(sy + diry * off, h < 520 ? landFloor((size.h * scale) / 2) : 84,
         h - (h < 520 ? 150 : w < 760 ? 292 : 150));
       placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh: (size.h * scale) / 2, scale, op, z: p.z, plate: !!n.plate });
     }
@@ -2317,7 +2329,7 @@ export default function MapPage() {
           const downMove = down.id === selId ? 0
             : Math.min(need / 2, Math.max(0, yieldCeil(down) - down.ly));
           const upMove = up.id === selId ? 0
-            : Math.min(need - downMove, Math.max(0, up.ly - 80));
+            : Math.min(need - downMove, Math.max(0, up.ly - (h < 520 ? landFloor(up.hh) : 80)));
           up.ly -= upMove;
           if (down.id !== selId)
             down.ly += Math.min(need - upMove, Math.max(0, yieldCeil(down) - down.ly));
@@ -2347,7 +2359,7 @@ export default function MapPage() {
       ctx.fill();
     }
     for (const q of placed) {
-      q.ly = clamp(q.ly, h < 520 ? 104 : 80,
+      q.ly = clamp(q.ly, h < 520 ? landFloor(q.hh) : 80,
         h - (h < 520 ? 148 : w < 760 ? 292 : 148));
       clampChannel(q);
       yieldLinks(q);
