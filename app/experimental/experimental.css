@@ -1441,10 +1441,15 @@ footer{border-top:0}
    space-between floated the skyline mid-entry with dead field on
    both sides at tablet widths, and on phones the nowrap
    coordinates shrank the city to ~140px of barcode. The Toolbox
-   keeps its district skylines and no footer. */
+   keeps its district skylines and no footer. Right-aligned like
+   the wide ghost column it replaces: left-aligned, the 400px city
+   stranded half the entry width as dead field at 768–1100 and the
+   coordinates floated mid-entry; at the right edge they land on
+   the entry margin the desktop column uses (phone unchanged —
+   the column is narrower than the city there). */
 @media (max-width:1100px){
   .idx-ghost{position:static;grid-column:2;transform:none;
-    flex-direction:column;align-items:flex-start;
+    flex-direction:column;align-items:flex-end;
     gap:8px;margin-top:20px}
   .idx-ghost-num,.idx-thread,.idx-meridian,.idx-numwrap{display:none}
   .idx-ghost .idx-skyline{width:min(400px,100%);height:auto;flex:none;min-width:0}
