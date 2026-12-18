@@ -447,4 +447,23 @@ describe("calm chrome: no duplicate controls, one button family", () => {
           );
     }
   });
+  it("globe node labels wear the glass face, never a solid loud fill", () => {
+    /* Same critique, second surface (found 2026-12-17 evening):
+       the @GrokSet node label kept its solid azure gradient after
+       every other button went clear glass — one foreign-colour
+       button floating on the calm hero. Node labels are buttons;
+       the plate's emphasis is size/weight/rim, not a solid fill.
+       (The Index plate card and the NOW badge keep the loud
+       budget — content, not chrome.) */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    for (const m of css.matchAll(/\.globe-node(?:\.[\w-]+)?(?::[\w-]+)?\s*\{([^}]*)\}/g)) {
+      const body = m[1];
+      if (/background[^;]*(#1d6bc6|#3d90ff|#124d96|var\(--loud\))/.test(body))
+        violation(
+          `solid loud fill on a globe node label: ${m[0].slice(0, 60)}...`,
+          "glass face like every label; plate emphasis by tier size, azure rim and glow",
+          "app/experimental/experimental.css",
+        );
+    }
+  });
 });
