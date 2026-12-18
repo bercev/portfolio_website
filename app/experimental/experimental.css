@@ -402,7 +402,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   background-blend-mode:overlay,normal,normal,normal,normal,normal,normal,normal,normal,normal,normal,normal}
 .fig-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
 .fig-head b{color:var(--accent);font-weight:500}
-pre.ascii{font-family:var(--mono);font-size:8px;line-height:1.04;letter-spacing:0;white-space:pre;color:var(--body);overflow:hidden}
+pre.ascii{font-family:var(--mono);font-size:9px;line-height:1.04;letter-spacing:0;white-space:pre;color:var(--body);overflow:hidden}
 pre.ascii .a0{color:rgba(203,234,251,.24)}
 pre.ascii .a1{color:rgba(203,234,251,.5)}
 pre.ascii .a2{color:rgba(203,234,251,.72);font-weight:700}
@@ -728,7 +728,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-entry .idx-skillcol:first-child{padding-top:6px}
   .idx-close-name{white-space:normal}
   footer{flex-direction:column;gap:6px;text-align:center}
-  pre.ascii{font-size:min(8px,1.84vw)}
+  pre.ascii{font-size:min(9px,1.95vw)}
 }
 @media (max-width:400px){
   .map-nav nav{padding:0 6px 0 16px}
