@@ -2196,41 +2196,60 @@ export default function MapPage() {
        parked over the E's lower stem/bottom arm (pill 599-738 x
        115-147 vs baseline ~142 at 1024; at 1100 the E vanished
        whole) and the backdrop read "FRCEVIK"/"RCEVIK" again.
-       A pill crossing an inner letter (BERAT's T, ERCEVIK's E)
-       inside the name band shelves sideways into the planet-
-       occluded gap between the words, blended by overlap depth
+       Seventh surface (2026-12-18): the 1180 ceiling left the
+       same pill riding opaque over the E stem/middle arm at
+       1280/1440/1920 (pill 831-970 vs E 873-947 at 1440) and
+       SkillOptimizer grazing BERAT's T bottom at 1280 — no
+       ceiling now, every width >=921. A pill crossing an inner
+       letter (BERAT's T, ERCEVIK's E) inside the name band
+       shelves sideways clear of it, blended by overlap depth
        so rotation slides it in instead of teleporting. Name
-       geometry mirrors the CSS bands (7.4vw type to 1100, 8.9vw
-       above; measured E stem .648w / T right .404w in the narrow
-       band, .598w / .403w above it). Focused/selected pills are
-       exempt — descent keeps them clear and they are being read. */
+       geometry mirrors the CSS bands (7vw type to 1100, 8.3vw
+       above; measured E stem .657w / T .365-.404w in the narrow
+       band, .606w / .334-.381w above it). Focused/selected
+       pills are exempt — descent keeps them clear and they are
+       being read. */
     const nameKeepOut = (q: Placed) => {
-      if (w < 921 || w > 1180 || h <= 520) return;
+      if (w < 921 || h <= 520) return;
       if (q.id === focusId || q.id === selectedRef.current) return;
-      const font = w <= 1100 ? w * 0.074 : w * 0.089;
+      const font = w <= 1100 ? w * 0.07 : w * 0.083;
       const baseline = Math.max(76, h * 0.09) + font * 0.87;
-      /* the identity-critical strip is the bottom arm: a pill
-         whose top edge reaches it has already eaten the letter,
-         even when most of the pill hangs below the baseline —
-         blending by full cap-height overlap capped the slide at
-         30% at 1100 and left the stem covered. Ramp over the
-         arm band instead, so covering the arm shelves fully
-         while rotation still slides in over ~13px of travel. */
-      const armTop = baseline - font * 0.2;
+      /* measure overlap against the full cap band, ramped by
+         2.2x in slide() so ~13px of vertical travel shelves
+         fully. The old bottom-arm strip (baseline-.2em) missed
+         a pill riding high in the band: at 1280 the UC Santa
+         Cruz pill (y122-153, baseline ~168) covered the E's
+         stem and middle arm while only 6px of it reached the
+         bottom-arm strip, so the slide stalled at ~70% and the
+         pill still overlapped the stem by 17px. A pill grazing
+         from below still ramps on its top edge entering the
+         band, same as before. */
+      const capTop = baseline - font * 0.72;
       const vOverlap = Math.min(q.ly + q.hh, baseline) -
-        Math.max(q.ly - q.hh, armTop);
+        Math.max(q.ly - q.hh, capTop);
       if (vOverlap <= 0) return;
-      const eStem = w * (w <= 1100 ? 0.648 : 0.598);
-      const tRight = w * 0.404;
+      const eStem = w * (w <= 1100 ? 0.648 : 0.606);
+      const tLeft = w * (w <= 1100 ? 0.365 : 0.334);
+      const tRight = w * (w <= 1100 ? 0.404 : 0.381);
       const slide = (zoneL: number, zoneR: number, target: number) => {
         const depth = Math.min(q.lx + q.half - zoneL, zoneR - (q.lx - q.half), vOverlap * 2.2);
         if (depth <= 0) return false;
         q.lx += (target - q.lx) * clamp(depth / 28, 0, 1);
         return true;
       };
-      /* E first: it is the letter that keeps disappearing */
-      if (!slide(eStem - 6, eStem + font * 0.62, eStem - 10 - q.half))
-        slide(tRight - font * 0.58, tRight + 6, tRight + 10 + q.half);
+      /* E first: it is the letter that keeps disappearing. Its
+         pill approaches from the planet-occluded gap, so it
+         always shelves back into the gap. The T pill can arrive
+         from either side — SkillOptimizer from the left at
+         1280, a centre city from the gap — so it shelves to the
+         side it approached from instead of being yanked across
+         the letter into mid-globe. */
+      if (!slide(eStem - 6, eStem + font * 0.62, eStem - 10 - q.half)) {
+        if (q.lx < (tLeft + tRight) / 2)
+          slide(tLeft - 6, tRight + 6, tLeft - 10 - q.half);
+        else
+          slide(tLeft - 6, tRight + 6, tRight + 10 + q.half);
+      }
     };
     placed.forEach(clampChannel);
     placed.forEach(yieldCards);
@@ -2255,12 +2274,11 @@ export default function MapPage() {
        nav bar and across the backdrop name (AI Discord Chatbot /
        UC Santa Cruz in the @GrokSet descent). Fade pills out as
        they enter the nav/name band — but only once zoomed/landed:
-       at hero zoom in the 921-1180 band the UC Santa Cruz pill
-       rides at ly~131 by the name (nameKeepOut shelves it into
-       the gap, clear of the E), and the fade left
-       it a 55% ghost smudged across the letters, while at 1440 the
-       same pill rides opaque over the E and reads as a layered
-       label. Strength ramps with zoom so crossing 1.03 never pops.
+       at hero zoom the UC Santa Cruz pill rides by the name
+       (nameKeepOut shelves it into the gap, clear of the E at
+       every desktop width since 2026-12-18), and the fade left
+       it a 55% ghost smudged across the letters. Strength
+       ramps with zoom so crossing 1.03 never pops.
        Short landscape is exempt — its channel pills live under the
        nav by design and are already rank-limited. The focused pill
        is exempt: it is the one being read. */
