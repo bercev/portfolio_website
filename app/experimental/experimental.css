@@ -1854,8 +1854,8 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    zoom/FIT dock duplicated wheel/pinch/brand-home, and the hero
    pill row duplicated Resume — all three removed from the DOM.
    What remains: one nav, city pills, one quiet text-link row.
-   Glass tint drops 0.97 -> 0.52-0.68 with heavier frost (blur
-   16-20) and a soft rim (optics borderAlpha 0.1 in MapPage), so
+   Glass tint drops 0.97 -> 0.4-0.56 with heavier frost (blur
+   18-22) and a soft rim (optics borderAlpha 0.1 in MapPage), so
    surfaces read as liquid over the globe instead of milky slabs
    with a white edge; every button is the same clear-glass family. */
 [data-glass-host]:not([data-glass-ready]){
@@ -1863,7 +1863,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   border-color:rgba(203,234,251,.07);
 }
 [data-glass-host][class]{border-color:rgba(203,234,251,.08)}
-.map-panel .panel-card[class]{background-color:rgba(25,36,64,.80) !important}
+.map-panel .panel-card[class]{background-color:rgba(25,36,64,.70) !important}
 .globe-node{
   background:linear-gradient(180deg,rgba(36,52,92,.78),rgba(25,36,64,.72) 40%,rgba(20,29,54,.78));
   border-color:rgba(203,234,251,.16);
@@ -1871,10 +1871,10 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.42)}
 .map-coords{background:rgba(22,31,56,.5);border-color:rgba(203,234,251,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.hero-social{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:7;
+.hero-social{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);z-index:7;
   display:flex;gap:28px;pointer-events:auto}
 .hero-social a{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--muted);padding:10px 2px;transition:color .18s ease}
+  color:var(--body);padding:10px 2px;transition:color .18s ease;text-shadow:0 1px 10px rgba(6,11,26,.8)}
 .hero-social a:hover{color:var(--ink)}
 .mapsec.panel-open .hero-social,.mapsec.menu-open .hero-social{opacity:0;visibility:hidden;pointer-events:none}
 .hero-social{transition:opacity .5s ease,visibility 0s}
