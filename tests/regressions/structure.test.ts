@@ -485,6 +485,28 @@ describe("calm chrome: no duplicate controls, one button family", () => {
         );
     }
   });
+  it("hero corner cards wear calm glass, not the pre-calm milky slab", () => {
+    /* Same critique, third surface (found 2026-12-17 night): the
+       role/stats corner cards get their backing from CSS, not a
+       GlassCard tint prop, so the tint scan above never saw their
+       rgba(28,40,72,.8) + blur(10px) — at 761–1180px, phone and
+       short landscape they sat as opaque slabs beside the liquid
+       nav. CSS glass obeys the same budget: alpha <= 0.56 (the
+       panel's tint), frost blur >= 16px carrying readability. */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    for (const m of css.matchAll(/\.hero-roleblock,\.hero-stats\s*\{([^}]*)\}/g)) {
+      const body = m[1];
+      const bg = body.match(/background:rgba\(\d+,\d+,\d+,([\d.]+)\)/);
+      if (!bg) continue;
+      const blur = body.match(/backdrop-filter:blur\((\d+)px\)/);
+      if (parseFloat(bg[1]) > 0.56 || !blur || parseInt(blur[1]) < 16)
+        violation(
+          `hero corner card backing alpha ${bg[1]} blur ${blur?.[1] ?? "none"}px — milky slab beside the liquid nav`,
+          "alpha <= 0.56 with frost blur >= 16px, like every calm-glass surface",
+          "app/experimental/experimental.css",
+        );
+    }
+  });
 });
 
 describe("keyboard focus order follows the visual order", () => {
