@@ -194,22 +194,27 @@ function Entry({ n }: { n: MapNode }) {
                     { length: Math.max(...SKILLS.map((g) => g.items.length)) - s.items.length },
                     (_, k) => (
                       <li key={`plaza-${k}`} className="skill-plaza" aria-hidden="true">
-                        <svg viewBox="0 0 248 28" preserveAspectRatio="none">
-                          <line className="pl-ground" x1="0" y1="24.5" x2="248" y2="24.5" />
-                          {[26, 222].map((tx) => (
+                        {/* viewBox tracks the real column width
+                            (~290-350px): at 248 wide with
+                            preserveAspectRatio="none" every circle
+                            stretched ~1.4x into an ellipse — oval
+                            trees, oval pair — at desktop widths. */}
+                        <svg viewBox="0 0 320 30" preserveAspectRatio="none">
+                          <line className="pl-ground" x1="0" y1="26" x2="320" y2="26" />
+                          {[30, 290].map((tx) => (
                             <g key={tx}>
-                              <line className="pl-trunk" x1={tx} y1="24.5" x2={tx} y2="15" />
-                              <circle className="pl-tree" cx={tx - 5.5} cy="13" r="5.6" />
-                              <circle className="pl-tree" cx={tx + 5.5} cy="13.5" r="5" />
-                              <circle className="pl-tree" cx={tx} cy="8" r="6.4" />
+                              <line className="pl-trunk" x1={tx} y1="26" x2={tx} y2="15" />
+                              <circle className="pl-tree" cx={tx - 6} cy="13" r="6" />
+                              <circle className="pl-tree" cx={tx + 6} cy="13.5" r="5.4" />
+                              <circle className="pl-tree" cx={tx} cy="7.5" r="6.8" />
                             </g>
                           ))}
-                          <path className="pl-path" d="M84 19.5 Q124 4 164 19.5" />
-                          <circle className="pl-human" cx="76" cy="19.5" r="4.4" />
-                          <circle className="pl-model" cx="172" cy="19.5" r="4.4" />
-                          <line className="pl-bench" x1="108" y1="21.5" x2="140" y2="21.5" />
-                          <line className="pl-bench" x1="113" y1="21.5" x2="113" y2="24.5" />
-                          <line className="pl-bench" x1="135" y1="21.5" x2="135" y2="24.5" />
+                          <path className="pl-path" d="M112 20 Q160 3 208 20" />
+                          <circle className="pl-human" cx="104" cy="20" r="4.8" />
+                          <circle className="pl-model" cx="216" cy="20" r="4.8" />
+                          <line className="pl-bench" x1="142" y1="22.5" x2="178" y2="22.5" />
+                          <line className="pl-bench" x1="148" y1="22.5" x2="148" y2="26" />
+                          <line className="pl-bench" x1="172" y1="22.5" x2="172" y2="26" />
                         </svg>
                       </li>
                     ),
@@ -517,6 +522,35 @@ function IndexSection() {
             <p>The fastest way to reach me is email — I read everything that comes through it.</p>
             {/* No link row here: Say hello, directly above, carries
                 the finale's one set of buttons (see Entry). */}
+            {/* The strand, at rest: on desktop the colophon plate ran
+                ~250px past the email line, leaving the left column a
+                dead void above the signature. The human/model pair
+                that orbits the hero globe closes the Index here —
+                two bubbles on one dotted arc, anchored with the
+                signature to the plate's base line. Desktop only:
+                stacked, the column has no void to fill. */}
+            <svg className="close-strand" viewBox="0 0 640 150" aria-hidden="true">
+              <line className="cs-ground" x1="0" y1="118" x2="640" y2="118" />
+              <path className="cs-arc" d="M92 92 Q320 -6 548 92" />
+              <path className="cs-arc cs-arc-back" d="M92 104 Q320 146 548 104" />
+              <g>
+                <rect className="cs-bubble cs-bubble-h" x="54" y="58" width="76" height="34" rx="17" />
+                <circle className="cs-dot-h" cx="78" cy="75" r="4.4" />
+                <circle className="cs-dot-h" cx="92" cy="75" r="4.4" />
+                <circle className="cs-dot-h" cx="106" cy="75" r="4.4" />
+                <circle className="cs-human" cx="92" cy="118" r="6" />
+              </g>
+              <g>
+                <rect className="cs-bubble cs-bubble-m" x="510" y="58" width="76" height="34" rx="17" />
+                <circle className="cs-dot-m" cx="534" cy="75" r="4.4" />
+                <circle className="cs-dot-m" cx="548" cy="75" r="4.4" />
+                <circle className="cs-dot-m" cx="562" cy="75" r="4.4" />
+                <circle className="cs-model" cx="548" cy="118" r="6" />
+              </g>
+              <circle className="cs-packet" cx="320" cy="43" r="5" />
+              <text className="cs-label" x="92" y="142" textAnchor="middle">HUMAN</text>
+              <text className="cs-label" x="548" y="142" textAnchor="middle">MODEL</text>
+            </svg>
             <div className="sig">— berat ercevik, santa cruz</div>
           </div>
           {/* Colophon plate, mirroring the cover's Fig. 00 plate: the

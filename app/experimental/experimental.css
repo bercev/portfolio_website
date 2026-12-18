@@ -2095,3 +2095,25 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .hero-roleblock .role,.hero-roleblock .thesis,.hero-roleblock .legend,
   .hero-stats b,.hero-stats small{text-shadow:0 0 16px rgba(7,12,28,.92),0 2px 7px rgba(7,12,28,.85)}
 }
+
+/* Closing strand (desktop): fills the left column's dead void above
+   the signature with the human/model pair; anchored to the colophon
+   plate's base line with the signature. Hidden stacked, where the
+   column has no void. */
+.close-strand{display:none}
+@media (min-width:921px){
+  .close-strand{display:block;width:min(640px,100%);height:auto;margin-top:auto;padding-top:44px}
+  .idx-close .sig{margin-top:0;padding-top:18px}
+  .close-strand .cs-ground{stroke:rgba(203,234,251,.32);stroke-width:1.2}
+  .close-strand .cs-arc{fill:none;stroke:rgba(203,234,251,.5);stroke-width:1.4;stroke-dasharray:2.5 5}
+  .close-strand .cs-arc-back{stroke:rgba(107,167,255,.34)}
+  .close-strand .cs-bubble-h{fill:rgba(238,248,255,.1);stroke:rgba(238,248,255,.75);stroke-width:1.4}
+  .close-strand .cs-bubble-m{fill:rgba(29,107,198,.28);stroke:rgba(107,167,255,.85);stroke-width:1.4}
+  .close-strand .cs-dot-h{fill:#eef8ff}
+  .close-strand .cs-dot-m{fill:#eef8ff}
+  .close-strand .cs-human{fill:var(--ink)}
+  .close-strand .cs-model{fill:var(--loud-hi)}
+  .close-strand .cs-packet{fill:var(--loud-hi)}
+  .close-strand .cs-label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;fill:var(--muted)}
+}
+@media print{.close-strand{display:none}}
