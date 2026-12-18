@@ -1984,6 +1984,16 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 }
 
 
+/* Collapsed nav grouping: below 920 the zone links hide, leaving
+   brand | Resume | menu spread by space-between — at 768 and in
+   landscape Resume floated stranded mid-bar with a void either
+   side (measured 2026-12-17). Resume and the menu button group
+   at the right edge like every other nav state; brand holds left. */
+@media (max-width:920px){
+  .map-nav nav{gap:10px}
+  .map-nav .links{margin-left:auto}
+}
+
 /* Print, second pass: the mid-file print block predates the ethereal
    field layers, and those later rules outrank it — the Index printed
    its midnight gradient under black type, the @GrokSet plate went
