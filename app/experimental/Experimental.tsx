@@ -9,7 +9,7 @@ import { BibButton } from "./islands";
 // Direct file imports, not the barrel: across the server/client boundary
 // the barrel's re-exports defeat tree-shaking and pulled every glass
 // component into the page chunk (136KB -> 260KB raw).
-import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { CalmButton } from "./CalmButton";
 import {
   EMAIL, EMAIL_HREF, GITHUB_HREF, LINKEDIN_HREF, NODES, PORTRAIT,
   RESUME_HREF, SKILLS, STATS, ZONES, type MapNode,
@@ -254,19 +254,19 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
         )}
         {n.id === "contact" ? (
           <div className="idx-links idx-close-links">
-            <GlassButton asChild size="lg" tint={0.42} className="font-semibold"><a className="close-primary" href={EMAIL_HREF}>Send a message</a></GlassButton>
-            <GlassButton asChild size="md" tint={0.42}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
-            <GlassButton asChild size="md" tint={0.42}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-            <GlassButton asChild size="md" tint={0.42}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+            <CalmButton asChild size="lg" tint={0.42} className="font-semibold"><a className="close-primary" href={EMAIL_HREF}>Send a message</a></CalmButton>
+            <CalmButton asChild size="md" tint={0.42}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></CalmButton>
+            <CalmButton asChild size="md" tint={0.42}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></CalmButton>
+            <CalmButton asChild size="md" tint={0.42}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></CalmButton>
           </div>
         ) : (n.link || n.bib) && (
           <div className="idx-links">
             {n.link && (
-              <GlassButton asChild size="md" tint={0.42}>
+              <CalmButton asChild size="md" tint={0.42}>
                 <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                   {n.link.label}
                 </a>
-              </GlassButton>
+              </CalmButton>
             )}
             {n.bib && <BibButton bib={n.bib} />}
           </div>
@@ -589,7 +589,7 @@ export default function Experimental() {
       <footer>
         <span>© 2026 Berat Ercevik</span>
         <span>Santa Cruz, California</span>
-        <GlassButton asChild size="md" tint={0.42}><a href="#map">Back to globe</a></GlassButton>
+        <CalmButton asChild size="md" tint={0.42}><a href="#map">Back to globe</a></CalmButton>
       </footer>
     </>
   );

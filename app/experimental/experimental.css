@@ -61,6 +61,18 @@ a[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]),
 button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var(--ink)}
 [data-glass-host]{--glass-tint:#182344}
 
+/* Calm button feedback (CalmButton.tsx): the glass holds still —
+   no swell, no press flash filling the pill solid periwinkle —
+   so hover/press answer with a small scale and the surface light
+   the engine already gives still glass. */
+.calm-btn{transition:scale .28s cubic-bezier(.2,.8,.2,1)}
+.calm-btn:hover{scale:1.03}
+.calm-btn:active{scale:.97;transition-duration:.12s}
+@media (prefers-reduced-motion:reduce){
+  .calm-btn{transition:none}
+  .calm-btn:hover,.calm-btn:active{scale:1}
+}
+
 /* Grain: fine fractal noise over the whole gradient field — the
    reel's anti-banding layer. Screen-blended at low alpha so the
    midnight-to-blue-to-ice blend never steps, text stays crisp. */

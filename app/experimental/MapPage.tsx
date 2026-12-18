@@ -14,7 +14,7 @@
    path. The static Index below stays the accessible / no-JS / print
    reading of the same content. */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { CalmButton } from "./CalmButton";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { BibButton } from "./islands";
 import {
@@ -2829,13 +2829,13 @@ export default function MapPage() {
                 </button>
               ))}
               <a href="#index" className="nav-index">Index ↓</a>
-              <GlassButton asChild size="md" tint={0.42} className="nav-resume">
+              <CalmButton asChild size="md" tint={0.42} className="nav-resume">
                 <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
-              </GlassButton>
+              </CalmButton>
             </div>
             {/* pale glass like the Resume beside it — the solid ink
                 disc was the one heavy black object in the chrome */}
-            <GlassButton
+            <CalmButton
               size="sm" tint={0.42}
               className="menu-btn text-[#eef8ff]"
               aria-expanded={menuOpen}
@@ -2844,7 +2844,7 @@ export default function MapPage() {
               onClick={() => setMenuOpen(!menuOpen)}
             >
               {menuOpen ? "✕" : "☰"}
-            </GlassButton>
+            </CalmButton>
           </nav>
         </GlassCard>
         {menuOpen && (
@@ -3020,11 +3020,11 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="lg" tint={0.42} className="font-semibold">
+                  <CalmButton asChild size="lg" tint={0.42} className="font-semibold">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>
-                  </GlassButton>
+                  </CalmButton>
                 )}
                 {sel.bib && <BibButton bib={sel.bib} />}
               </div>

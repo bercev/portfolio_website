@@ -3,7 +3,7 @@
 /* Small client islands shared by the map panel and the static Index:
    the BibTeX copy button. Everything else interactive lives in MapPage. */
 import { useState } from "react";
-import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { CalmButton } from "./CalmButton";
 
 export function BibButton({ bib }: { bib: string }) {
   const [label, setLabel] = useState("BibTeX");
@@ -11,7 +11,7 @@ export function BibButton({ bib }: { bib: string }) {
     <>
       {/* Same clear-glass family as every other button; the panel's
           frosted face behind it keeps the label readable. */}
-      <GlassButton
+      <CalmButton
         size="md"
         tint={0.42}
         onClick={async () => {
@@ -36,7 +36,7 @@ export function BibButton({ bib }: { bib: string }) {
         }}
       >
         {label}
-      </GlassButton>
+      </CalmButton>
       {/* The label swap is visual only; announce the result too. */}
       <span className="sr" role="status">
         {label === "BibTeX" ? "" : label === "Copied" ? "BibTeX copied to clipboard" : "Copy failed"}

@@ -708,6 +708,34 @@ describe("calm chrome: no duplicate controls, one button family", () => {
         );
     }
   });
+  it("buttons press calm — no vendored GlassButton press flash", () => {
+    /* Same critique, fifth surface (found 2026-12-18 pressing the
+       buttons, not just looking at them): the vendored GlassButton
+       always swells, and a swelling glass host takes the engine's
+       press flash (GLOW 3.55) — on the midnight ground every press
+       filled the pill solid periwinkle (145,183,255), still azure
+       seconds after release: the solid tinted button he banned,
+       off-palette, on the most-touched state. GlassButton exposes
+       no swell/optics prop and the vendored files stay untouched,
+       so buttons are CalmButton on GlassLayer with swell off
+       (soft surface light + CSS scale). Re-importing GlassButton
+       anywhere in /experimental brings the flash back. */
+    for (const [name, src] of [["MapPage", map], ["Experimental", exp], ["islands", isl]] as const) {
+      if (/glass-button|GlassButton/.test(src))
+        violation(
+          `vendored GlassButton back in ${name} — its press flash fills the pill solid periwinkle on the midnight ground`,
+          "CalmButton (GlassLayer swell={false}) for every button; emphasis by size/weight only",
+          `app/experimental/${name}.tsx`,
+        );
+    }
+    const calm = stripComments(read("app/experimental/CalmButton.tsx"));
+    if (!/swell=\{false\}/.test(calm))
+      violation(
+        "CalmButton glass swells again — swelling hosts take the engine press flash",
+        "swell={false} pull={false} on the GlassLayer; feedback is the .calm-btn CSS scale",
+        "app/experimental/CalmButton.tsx",
+      );
+  });
   it("Index finale carries one Send button, not two in one viewport", () => {
     /* Same critique, fourth surface (found 2026-12-18): the Say
        hello entry's "Send a message" button and the closing
