@@ -13,7 +13,7 @@ export function BibButton({ bib }: { bib: string }) {
           frosted face behind it keeps the label readable. */}
       <GlassButton
         size="md"
-        tint={0.52}
+        tint={0.42}
         onClick={async () => {
           // Clipboard API needs a secure context; fall back to a temporary
           // textarea so the button never silently does nothing.

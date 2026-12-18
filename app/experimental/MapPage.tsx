@@ -2816,7 +2816,7 @@ export default function MapPage() {
 
       {/* ---------- chrome ---------- */}
       <header className="map-nav">
-        <GlassCard live tint={0.52} blur={16} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="navshell">
+        <GlassCard live tint={0.4} blur={18} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="navshell">
           <nav aria-label="Globe">
             <button type="button" className="brand" onClick={() => goZone("overview")}>
               Berat Ercevik
@@ -2833,14 +2833,14 @@ export default function MapPage() {
                 </button>
               ))}
               <a href="#index" className="nav-index">Index ↓</a>
-              <GlassButton asChild size="md" tint={0.52} className="nav-resume">
+              <GlassButton asChild size="md" tint={0.42} className="nav-resume">
                 <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
               </GlassButton>
             </div>
             {/* pale glass like the Resume beside it — the solid ink
                 disc was the one heavy black object in the chrome */}
             <GlassButton
-              size="sm" tint={0.52}
+              size="sm" tint={0.42}
               className="menu-btn text-[#eef8ff]"
               aria-expanded={menuOpen}
               aria-controls="map-menu"
@@ -2852,7 +2852,7 @@ export default function MapPage() {
           </nav>
         </GlassCard>
         {menuOpen && (
-          <GlassCard live tint={0.62} blur={18} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="m-menu" id="map-menu">
+          <GlassCard live tint={0.5} blur={20} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="m-menu" id="map-menu">
             {/* the phone menu is the Index contents in miniature: same
                 numbered rows, dotted leaders and entry counts as the
                 cover plate below, active zone marked — not a plain
@@ -2899,7 +2899,7 @@ export default function MapPage() {
       {/* ---------- detail panel ---------- */}
       <aside ref={panelRef} className={`map-panel${sel ? " open" : ""}${panelMore ? " has-more" : ""}`} aria-live="polite" aria-hidden={!sel}>
         {sel && (
-          <GlassCard live tint={0.68} blur={20} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
+          <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
             <button type="button" className="pclose" aria-label="Close panel" onClick={() => select(null)}>✕</button>
             <div key={sel.id}
               className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}`}>
@@ -2930,7 +2930,7 @@ export default function MapPage() {
             {(sel.link || sel.bib) && (
               <div className="plinks">
                 {sel.link && (
-                  <GlassButton asChild size="lg" tint={0.52} className="font-semibold">
+                  <GlassButton asChild size="lg" tint={0.42} className="font-semibold">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                       {sel.link.label}
                     </a>
