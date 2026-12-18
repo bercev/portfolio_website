@@ -384,3 +384,21 @@ describe("index prose clears the ghost numeral", () => {
         );
   });
 });
+
+describe("tablet rail dots yield", () => {
+  /* Mistake #18 (2026-12-17): the 761-920 band was the only one
+     still carrying the rail's 8px state dots (hidden <=760 and
+     921-1100); their 91px kept CONTACT/INDEX past the edge fade
+     at every tablet width (content 747px vs 584px rail at 768).
+     The dot-hide must cover the whole band, not a sub-range. */
+  const css = stripComments(read("app/experimental/experimental.css"));
+  it("a 761-920 media block hides .map-rail i", () => {
+    const blocks = [...css.matchAll(/@media \(min-width:761px\) and \(max-width:920px\)\{([\s\S]*?)\n\}/g)];
+    if (!blocks.some((b) => /\.map-rail i\{display:none\}/.test(b[1])))
+      violation(
+        "tablet rail dots back — CONTACT/INDEX pushed past the fade at 761-920",
+        "hide .map-rail i in the 761-920 band (number + active fill carry state, as <=760 and 921-1100)",
+        "app/experimental/experimental.css",
+      );
+  });
+});

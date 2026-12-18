@@ -1762,6 +1762,18 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-rail{max-width:calc(100vw - 184px)}
 }
 
+/* Tablet rail dots yield like phone and small-desktop: this was
+   the one band still carrying the 8px state dots (hidden <=760
+   and 921-1100, where number + active fill already carry state),
+   and their 91px kept CONTACT/INDEX past the edge fade at every
+   tablet width — content 747px against a 584px rail at 768.
+   Without them content is 656px: CONTACT reads whole at 768
+   with INDEX peeking as the scroll hint, and the whole rail
+   fits unfaded from ~840 up. Regression-checked (#18). */
+@media (min-width:761px) and (max-width:920px){
+  .map-rail i{display:none}
+}
+
 /* Coords chip vs BERAT's B, short tablet heights: the mid-margin
    move needs min-height:701px, so at 921x700 the chip sits
    top-left ending x=149 against the B at x=146 — overlapping at
