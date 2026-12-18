@@ -466,7 +466,7 @@ function IndexSection() {
                 : /^#+$/.test(run) ? <span key={i} className="a3">{run}</span>
                 : /^@+$/.test(run) ? <span key={i} className="a4">{run}</span>
                 : run)}</pre>
-              <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 72 columns.</figcaption>
+              <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 64 columns.</figcaption>
             </figure>
             {/* Contents under the plate: the cover's right column ended
                 at the portrait while the left ran on for another
