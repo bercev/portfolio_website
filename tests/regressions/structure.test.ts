@@ -400,20 +400,51 @@ describe("index prose clears the ghost numeral", () => {
   });
 });
 
-describe("tablet rail dots yield", () => {
-  /* Mistake #18 (2026-12-17): the 761-920 band was the only one
-     still carrying the rail's 8px state dots (hidden <=760 and
-     921-1100); their 91px kept CONTACT/INDEX past the edge fade
-     at every tablet width (content 747px vs 584px rail at 768).
-     The dot-hide must cover the whole band, not a sub-range. */
-  const css = stripComments(read("app/experimental/experimental.css"));
-  it("a 761-920 media block hides .map-rail i", () => {
-    const blocks = [...css.matchAll(/@media \(min-width:761px\) and \(max-width:920px\)\{([\s\S]*?)\n\}/g)];
-    if (!blocks.some((b) => /\.map-rail i\{display:none\}/.test(b[1])))
+describe("calm chrome: no duplicate controls, one button family", () => {
+  /* Owner critique 2026-12-17: "really overwhelming... a billion
+     buttons that do the same thing" — the bottom rail duplicated
+     the top nav zone-for-zone, the zoom/FIT dock duplicated
+     wheel/pinch/brand-home, the hero pill row duplicated Resume
+     (in a solid azure no other button wore), and glass tint 0.97
+     read milky with a white rim instead of liquid. The rail-dots
+     check (#18) encoded the rail itself; it is replaced by the
+     stronger rule: those duplicate surfaces stay gone, Resume
+     appears once in the hero chrome, no solid-tinted button
+     material, and glass tint stays translucent. */
+  const map = stripComments(read("app/experimental/MapPage.tsx"));
+  const exp = stripComments(read("app/experimental/Experimental.tsx"));
+  const isl = stripComments(read("app/experimental/islands.tsx"));
+  it("no rail, zoom dock, or hero pill row in the hero chrome", () => {
+    for (const banned of ["map-rail", "zoomctl", "map-dock", "hero-links", ">FIT<"])
+      if (map.includes(banned))
+        violation(
+          `duplicate chrome back: ${banned} in MapPage — nav zones, wheel/pinch zoom and brand-home already do these jobs`,
+          "one nav only; GitHub/LinkedIn/Email as quiet text links (.hero-social)",
+          "app/experimental/MapPage.tsx",
+        );
+  });
+  it("Resume once in hero chrome; buttons one clear-glass family, tint translucent", () => {
+    const resumes = (map.match(/RESUME_HREF/g) ?? []).length;
+    if (resumes !== 2) // import + the single nav button
       violation(
-        "tablet rail dots back — CONTACT/INDEX pushed past the fade at 761-920",
-        "hide .map-rail i in the 761-920 band (number + active fill carry state, as <=760 and 921-1100)",
-        "app/experimental/experimental.css",
+        `RESUME_HREF appears ${resumes}x in MapPage — Resume duplicated in hero chrome`,
+        "Resume lives once, in the nav, same clear glass as every button",
+        "app/experimental/MapPage.tsx",
       );
+    for (const [name, src] of [["MapPage", map], ["Experimental", exp], ["islands", isl]] as const) {
+      if (/material="tinted"/.test(src))
+        violation(
+          `solid tinted button material in ${name} — one button reads as a foreign colour again`,
+          "clear glass for every button; emphasis by size/weight only",
+          `app/experimental/${name}.tsx`,
+        );
+      for (const m of src.matchAll(/tint=\{([\d.]+)\}/g))
+        if (parseFloat(m[1]) > 0.68)
+          violation(
+            `glass tint ${m[1]} in ${name} — milky slab, not liquid glass`,
+            "tint <= 0.68 with heavier frost blur; rim via optics borderAlpha <= 0.1",
+            `app/experimental/${name}.tsx`,
+          );
+    }
   });
 });

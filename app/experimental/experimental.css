@@ -1845,6 +1845,48 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-panel .ptags{margin-top:16px}
 }
 
+
+/* Calm chrome + liquid glass (2026-12-17 owner critique: "really
+   overwhelming... a billion buttons that do the same thing... why
+   is the resume button a different color... liquid glass not
+   really liquidy, more transparent, less border whiteness").
+   The bottom rail duplicated the top nav zone-for-zone, the
+   zoom/FIT dock duplicated wheel/pinch/brand-home, and the hero
+   pill row duplicated Resume — all three removed from the DOM.
+   What remains: one nav, city pills, one quiet text-link row.
+   Glass tint drops 0.97 -> 0.52-0.68 with heavier frost (blur
+   16-20) and a soft rim (optics borderAlpha 0.1 in MapPage), so
+   surfaces read as liquid over the globe instead of milky slabs
+   with a white edge; every button is the same clear-glass family. */
+[data-glass-host]:not([data-glass-ready]){
+  background-color:rgb(22 31 56/55%);
+  border-color:rgba(203,234,251,.07);
+}
+[data-glass-host][class]{border-color:rgba(203,234,251,.08)}
+.map-panel .panel-card[class]{background-color:rgba(25,36,64,.80) !important}
+.globe-node{
+  background:linear-gradient(180deg,rgba(36,52,92,.78),rgba(25,36,64,.72) 40%,rgba(20,29,54,.78));
+  border-color:rgba(203,234,251,.16);
+  box-shadow:0 10px 26px rgba(3,6,16,.42),0 2px 6px rgba(3,6,16,.32),inset 0 1px 0 rgba(203,234,251,.12);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.42)}
+.map-coords{background:rgba(22,31,56,.5);border-color:rgba(203,234,251,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.hero-social{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:7;
+  display:flex;gap:28px;pointer-events:auto}
+.hero-social a{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);padding:10px 2px;transition:color .18s ease}
+.hero-social a:hover{color:var(--ink)}
+.mapsec.panel-open .hero-social,.mapsec.menu-open .hero-social{opacity:0;visibility:hidden;pointer-events:none}
+.hero-social{transition:opacity .5s ease,visibility 0s}
+@media (max-width:1100px){.hero-roleblock,.hero-stats{bottom:104px}}
+@media (max-width:760px){
+  .hero-social{bottom:24px;gap:24px}
+  .hero-stats{bottom:76px}
+  .hero-roleblock{bottom:164px}
+}
+@media (max-height:520px){.hero-social{display:none}}
+@media (prefers-reduced-motion:reduce){.hero-social{transition:none}}
+
 /* Print, second pass: the mid-file print block predates the ethereal
    field layers, and those later rules outrank it — the Index printed
    its midnight gradient under black type, the @GrokSet plate went
@@ -1886,8 +1928,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   [data-glass-host] canvas{display:none !important}
   .idx-links a,.idx-close-links a,footer a{background:#ffffff !important;background-image:none !important;
     color:#111111 !important;border:1.5px solid #124d96 !important;box-shadow:none !important}
-  .idx-close-links a.close-primary{background:#124d96 !important;color:#ffffff !important;
-    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .idx-close-links a.close-primary{font-weight:700}
   .now-chip{background:#ffffff !important;color:#124d96 !important;border:1.5px solid #124d96}
   .idx-skyline .sky-t0{fill:#aebadd}
   .idx-skyline .sky-t1{fill:#93a1cc}

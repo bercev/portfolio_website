@@ -238,7 +238,7 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
         {(n.link || n.bib) && (
           <div className="idx-links">
             {n.link && (
-              <GlassButton asChild size="md" tint={0.97}>
+              <GlassButton asChild size="md" tint={0.52}>
                 <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                   {n.link.label}
                 </a>
@@ -502,10 +502,10 @@ function IndexSection() {
             <div className="idx-close-name">BERAT<br /><span className="surname">ERCEVIK</span><span className="dot" /></div>
             <p>The fastest way to reach me is email — I read everything that comes through it.</p>
             <div className="idx-close-links">
-              <GlassButton asChild size="xl" material="tinted" className="bg-[#1d6bc6] font-semibold text-white"><a className="close-primary" href={EMAIL_HREF}>Send a message</a></GlassButton>
-              <GlassButton asChild size="md" tint={0.97}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
-              <GlassButton asChild size="md" tint={0.97}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-              <GlassButton asChild size="md" tint={0.97}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+              <GlassButton asChild size="lg" tint={0.52} className="font-semibold"><a className="close-primary" href={EMAIL_HREF}>Send a message</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.52}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.52}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+              <GlassButton asChild size="md" tint={0.52}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
             </div>
             <div className="sig">— berat ercevik, santa cruz</div>
           </div>
@@ -540,7 +540,7 @@ export default function Experimental() {
       <footer>
         <span>© 2026 Berat Ercevik</span>
         <span>Santa Cruz, California</span>
-        <GlassButton asChild size="md" tint={0.97}><a href="#map">Back to globe</a></GlassButton>
+        <GlassButton asChild size="md" tint={0.52}><a href="#map">Back to globe</a></GlassButton>
       </footer>
     </>
   );
