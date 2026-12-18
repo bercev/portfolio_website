@@ -570,6 +570,38 @@ describe("index prose clears the ghost numeral", () => {
         "app/experimental/Experimental.tsx",
       );
   });
+  it("tablet city footer stays at plate scale with its chart axis", () => {
+    /* 2026-12-18: the <=1100px footer city at 400px was 45%
+       larger than the desktop plate city (276px) — chunky towers
+       and a dead field left of them at 768-1100. Cap it near
+       plate scale and keep the dotted axis that carries the
+       ground line across the entry column. */
+    const footer = css.match(
+      /@media \(max-width:1100px\)\{\s*\.idx-ghost\{[^}]*\}[\s\S]*?\.idx-ghost \.idx-skyline\{width:min\((\d+)px/,
+    );
+    if (!footer)
+      violation(
+        "tablet city footer width unparsable",
+        "keep .idx-ghost .idx-skyline width:min(<px>,100%) explicit in the <=1100px block",
+        "app/experimental/experimental.css",
+      );
+    if (parseInt(footer![1]) > 320)
+      violation(
+        `tablet footer city ${footer![1]}px outscales the 276px desktop plate city`,
+        "cap the footer skyline at 312px so towers keep plate scale at 768-1100",
+        "app/experimental/experimental.css",
+      );
+    if (
+      !/@media \(min-width:761px\) and \(max-width:1100px\)\{\s*\.idx-ghost\{position:relative\}\s*\.idx-ghost::before/.test(
+        css,
+      )
+    )
+      violation(
+        "tablet city footer lost its chart axis — dead field left of the city",
+        "keep the .idx-ghost::before dotted axis in the 761-1100px band",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("calm chrome: no duplicate controls, one button family", () => {
