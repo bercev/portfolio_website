@@ -230,12 +230,26 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
             <figcaption>Fig. 01.2 — Grok posts vs. comparison, engagement difference</figcaption>
           </figure>
         )}
-        {n.id !== "skills" && (
+        {/* Contact's tags named the same GitHub/LinkedIn the buttons
+            below open — dead chips duplicating live controls. The
+            finale's one link row lives here, in the entry, instead
+            of repeating under the closing name ~500px later: two
+            identical "Send a message" buttons shared one viewport
+            at the foot of the Index (calm-chrome, fourth surface).
+            The closing plate keeps name, line, signature, colophon. */}
+        {n.id !== "skills" && n.id !== "contact" && (
           <div className="idx-tags">
             {n.tags.map((t) => <span key={t}>{t}</span>)}
           </div>
         )}
-        {(n.link || n.bib) && (
+        {n.id === "contact" ? (
+          <div className="idx-links idx-close-links">
+            <GlassButton asChild size="lg" tint={0.42} className="font-semibold"><a className="close-primary" href={EMAIL_HREF}>Send a message</a></GlassButton>
+            <GlassButton asChild size="md" tint={0.42}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
+            <GlassButton asChild size="md" tint={0.42}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
+            <GlassButton asChild size="md" tint={0.42}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
+          </div>
+        ) : (n.link || n.bib) && (
           <div className="idx-links">
             {n.link && (
               <GlassButton asChild size="md" tint={0.42}>
@@ -501,12 +515,8 @@ function IndexSection() {
           <div>
             <div className="idx-close-name">BERAT<br /><span className="surname">ERCEVIK</span><span className="dot" /></div>
             <p>The fastest way to reach me is email — I read everything that comes through it.</p>
-            <div className="idx-close-links">
-              <GlassButton asChild size="lg" tint={0.42} className="font-semibold"><a className="close-primary" href={EMAIL_HREF}>Send a message</a></GlassButton>
-              <GlassButton asChild size="md" tint={0.42}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></GlassButton>
-              <GlassButton asChild size="md" tint={0.42}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></GlassButton>
-              <GlassButton asChild size="md" tint={0.42}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></GlassButton>
-            </div>
+            {/* No link row here: Say hello, directly above, carries
+                the finale's one set of buttons (see Entry). */}
             <div className="sig">— berat ercevik, santa cruz</div>
           </div>
           {/* Colophon plate, mirroring the cover's Fig. 00 plate: the
