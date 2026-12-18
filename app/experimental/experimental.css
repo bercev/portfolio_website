@@ -105,6 +105,10 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .hero-stats div+div{border-left:1px solid var(--line)}
 .hero-stats b{display:block;font-size:29px;font-weight:800;color:var(--ink);line-height:1.1}
 .hero-stats small{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);text-transform:uppercase;line-height:1.45;display:block;margin-top:4px}
+/* The mono @ glyph sits at x-height, so RECALL@3 read as RECALL
+   with a subscript blob between the caps and the 3 at every width.
+   Scale the @ to cap height and drop it onto the baseline. */
+.hero-stats small .at{font-size:1.3em;line-height:0;vertical-align:-.12em}
 .hero-links{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:auto}
 .hero-links a{font-size:15px;padding:11px 24px}
 
