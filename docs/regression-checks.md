@@ -38,7 +38,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 | 16 | Human-voice bubbles blank: ice typing dots + keyline on ice fill, orbit packets and walker bubble (2026-12-17, two surfaces) | test (source scan) | `structure.test.ts` — packet dots/keyline flip with `loud`, walker dots midnight |
 | 17 | Index prose through ghost numeral: 692px cap claimed a gutter but ended 788px into the entry vs numeral at ~769px, full lines 16px into the first digit at 1280/1440 (2026-12-17) | test (CSS geometry) | `structure.test.ts` — prose/authors/tags/links caps end >=12px before modelled numeral left edge |
 
-| 18 | Tablet rail dots: 761-920 was the only band still carrying the 8px state dots (hidden <=760, 921-1100); 91px kept CONTACT/INDEX past the edge fade at every tablet width (747px content vs 584px rail at 768, 2026-12-17) | test (CSS band scan) | `structure.test.ts` — a 761-920 media block hides `.map-rail i` |
+| 18 | Tablet rail dots (2026-12-17) — superseded same day by #19: the rail itself was removed, so the dot check encoded a dead surface | — | replaced by #19 |
+| 19 | Overwhelming duplicate chrome + foreign-colour Resume + milky glass (owner critique 2026-12-17: bottom rail duplicated top nav, zoom/FIT dock duplicated wheel/pinch/home, hero pill row duplicated Resume in solid azure, glass tint 0.97 with white rim) | test (source scan) | `structure.test.ts` — no `map-rail`/`zoomctl`/`map-dock`/`hero-links`/FIT in MapPage, `RESUME_HREF` once in hero chrome, no `material="tinted"` buttons, glass tint ≤0.68 |
 
 ## Updating frozen code (deliberate only)
 
