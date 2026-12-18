@@ -181,30 +181,46 @@ describe("backdrop surname E clears the globe limb", () => {
         "app/experimental/experimental.css",
       );
   });
-  it("921-1180 pills shelf clear of the inner letters", () => {
+  it("desktop pills shelf clear of the inner letters at every width", () => {
     /* Same mistake, fifth surface (2026-12-17): limb clearance
        was fine, but the UC Santa Cruz pill parked over the E's
        bottom arm at 1024 and swallowed the E whole at 1100.
-       The pill keep-out in MapPage must keep its band and its
-       measured inner-letter geometry; narrowing the band or
-       moving the E stem re-buries the letter under a label. */
+       Seventh surface (2026-12-18): the keep-out stopped at
+       1180, so at 1280/1440/1920 the same pill rode opaque over
+       the E stem/middle arm and SkillOptimizer grazed BERAT's
+       T bottom at 1280 — the ceiling, not the geometry, was
+       the bug (same shape as #21). The keep-out must run at
+       every width >=921 with measured geometry (font 7vw
+       narrow / 8.3vw wide, E stem .648w/.606w, T .365-.404w
+       narrow / .334-.381w wide) and shelf a T pill to the side
+       it approached from. */
     const src = stripComments(read("app/experimental/MapPage.tsx"));
-    const bandM = src.match(/w < (\d+) \|\| w > (\d+) \|\| h <= 520\) return;\s*if \(q\.id === focusId/);
+    const bandM = src.match(/if \(w < (\d+) \|\| h <= 520\) return;\s*if \(q\.id === focusId/);
+    const fontM = src.match(/const font = w <= 1100 \? w \* ([\d.]+) : w \* ([\d.]+);/);
     const stemM = src.match(/const eStem = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\)/);
+    const tM = src.match(/const tLeft = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\);\s*const tRight = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\);/);
     const shelfM = src.match(/slide\(eStem - 6, eStem \+ font \* 0\.62, eStem - (\d+) - q\.half\)/);
-    if (!bandM || !stemM || !shelfM)
+    const tShelfM = src.match(/tLeft - (\d+) - q\.half/);
+    if (!bandM || !fontM || !stemM || !tM || !shelfM || !tShelfM)
       violation(
-        "backdrop name pill keep-out missing or reshaped",
-        "keep nameKeepOut in MapPage.tsx: 921-1180 band, eStem .648w/.598w, shelf target eStem-10-q.half",
+        "backdrop name pill keep-out missing, reshaped, or capped at a width ceiling",
+        "keep nameKeepOut in MapPage.tsx: no width ceiling above 921, font 7/8.3vw, eStem .648w/.606w, T .365-.404w/.334-.381w, shelf targets eStem-10-q.half and tLeft-10-q.half",
         "app/experimental/MapPage.tsx",
       );
-    const [lo, hi] = [parseFloat(bandM![1]), parseFloat(bandM![2])];
+    const lo = parseFloat(bandM![1]);
+    const [fontNarrow, fontWide] = [parseFloat(fontM![1]), parseFloat(fontM![2])];
     const [stemNarrow, stemWide] = [parseFloat(stemM![1]), parseFloat(stemM![2])];
-    if (lo > 921 || hi < 1180 || stemNarrow < 0.64 || stemNarrow > 0.656 ||
-        stemWide < 0.59 || stemWide > 0.606 || parseFloat(shelfM![1]) < 8)
+    const [tLeftN, tLeftW, tRightN, tRightW] =
+      [tM![1], tM![2], tM![3], tM![4]].map(parseFloat);
+    if (lo > 921 || fontNarrow !== 0.07 || fontWide !== 0.083 ||
+        stemNarrow < 0.64 || stemNarrow > 0.656 ||
+        stemWide < 0.6 || stemWide > 0.612 ||
+        tLeftN < 0.36 || tLeftN > 0.37 || tLeftW < 0.33 || tLeftW > 0.34 ||
+        tRightN < 0.4 || tRightN > 0.41 || tRightW < 0.376 || tRightW > 0.386 ||
+        parseFloat(shelfM![1]) < 8 || parseFloat(tShelfM![1]) < 8)
       violation(
-        `backdrop name pill keep-out band=${lo}-${hi} eStem=${stemNarrow}/${stemWide} shelf=${shelfM![1]}px lets a pill bury ERCEVIK's E (reads FRCEVIK)`,
-        "band covering 921-1180, eStem .64-.656w narrow / .59-.606w wide, shelf clearance >=8px in nameKeepOut",
+        `backdrop name pill keep-out from=${lo} font=${fontNarrow}/${fontWide} eStem=${stemNarrow}/${stemWide} T=${tLeftN}-${tRightN}/${tLeftW}-${tRightW} shelf=${shelfM![1]}/${tShelfM![1]}px lets a pill bury an inner letter (reads FRCEVIK)`,
+        "keep-out at every width >=921, font .07/.083, eStem .64-.656w narrow / .60-.612w wide, T .36-.37-.40-.41w narrow / .33-.34-.376-.386w wide, shelf clearance >=8px in nameKeepOut",
         "app/experimental/MapPage.tsx",
       );
   });
