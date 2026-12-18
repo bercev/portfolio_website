@@ -45,6 +45,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 21 | Near-side pill fragmenting across bare-text corners: above 1180 only far-side labels faded at the corners, so dragging south at 1440 ghosted "…ese Researcher" through the stats copy (2026-12-17); a rect fade instead killed home-view labels at 1181 | test (source scan) | `structure.test.ts` — clampTabletChannel slides pills into the channel at every width ≥921 (no 1180 ceiling), desktop geometry role 4vw+min(308,26vw)/206, stats 4vw+min(300,26vw)/153, bottom:104, no z gate, focus/selected exempt; mutation-proven (restored ceiling fails) |
 
+| 22 | Short-height panel with no reading window: stacked 173px sticky footer took 59% of the 294px card at 844x390 — kicker + title + footer, authors/bullets under the footer face (11px authors visible; 0px body at 740x360, 48px at 1280x600, found 2026-12-17) | test (CSS geometry) | `structure.test.ts` — max-height:640 two-row pfoot grid (plinks/pnav row 1, pmeta row 2), max-height:560 sheet widens to min(600px,100vw-28px) with card max-height calc(100dvh-86px); mutation-proven (display:block fold fails) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
