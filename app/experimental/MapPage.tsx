@@ -1032,11 +1032,20 @@ export default function MapPage() {
          swell — troughs still sink, the void keeps its depth. */
       const crest = oceanF * clamp((d.swell - 0.62) / 0.38, 0, 1);
       a = Math.max(a, crest * crest * 0.6 * (0.3 + 0.7 * limb) * p.z);
-      const rad = (0.5 + 1.12 * d.land * (0.8 + 0.48 * d.jitter) + 0.2 * d.jitter)
+      /* soft cap on radius, same knee as alpha: land + facing +
+         swell/coast/contour stack multiplicatively, so the fattest
+         dots reached ~7.8px radius — texture at hero scale, but at
+         descent zoom (spacing widens, radius is fixed px) they sat
+         as isolated soft blobs beside the crisp city, bokeh not
+         chart. The knee barely moves ordinary dots (1.5 -> 1.42)
+         and pulls the tail in (7.8 -> 4.2); spike cone widths ride
+         rad too, so hover cones on fat dots stop ballooning. */
+      const radRaw = (0.5 + 1.12 * d.land * (0.8 + 0.48 * d.jitter) + 0.2 * d.jitter)
         * (0.55 + 0.85 * p.z)
         * (1 + oceanF * d.swell * 0.95 + d.coast * 0.38 + d.contour * 0.3)
         * (1 - interior * 0.3)
         * hole;
+      const rad = radRaw / Math.sqrt(1 + (radRaw / 4.6) ** 2);
       a *= 0.3 + 0.7 * limb;
       let spike = waveAmpAt(sx0, sy0) * 0.95;
       if (fStr > 0.01) {
