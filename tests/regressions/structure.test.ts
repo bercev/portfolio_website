@@ -374,6 +374,25 @@ describe("panel scroll fade dissolves cut chips", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("the glass host is not the panel scroller", () => {
+    /* Fifth surface of #15 (2026-12-18): the liquid-glass canvas
+       bleeds ~11px past the card on every side; with overflow on
+       the host itself that bleed counted as scrollable content —
+       every fit entry measured 11px over (9px sideways), scrolled
+       for nothing, and the near-fit grow chased the phantom.
+       Scrolling lives on the inner .panel-scroll wrapper. */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const host = css.match(/\.panel-card\{([^}]*)\}/);
+    if (!/className="panel-scroll"/.test(src) ||
+        !/querySelector<HTMLElement>\("\.panel-scroll"\)/.test(src) ||
+        !/\.panel-scroll\{[^}]*overflow-y:auto/.test(css) ||
+        !host || /overflow|max-height|padding/.test(host[1]))
+      violation(
+        "panel scrolling back on the glass host — canvas bleed becomes phantom scroll on every fit entry",
+        "keep padding/max-height/overflow on .panel-scroll inside the GlassCard; .panel-card carries radius only",
+        "app/experimental/MapPage.tsx",
+      );
+  });
   it("near-fit entries grow into the chrome reserve", () => {
     /* Fourth surface of #15 (2026-12-17): @GrokSet overflowed
        its cap by 22px at 1440x900, halving the Dataset chip in

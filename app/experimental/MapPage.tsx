@@ -296,7 +296,7 @@ export default function MapPage() {
      scrolled long entry landed mid-body with the title above
      the fold and only the sticky footer to orient by. */
   useEffect(() => {
-    const card = panelRef.current?.querySelector<HTMLElement>(".panel-card");
+    const card = panelRef.current?.querySelector<HTMLElement>(".panel-scroll");
     if (card) card.scrollTop = 0;
   }, [selected]);
   /* Panel scroll cue: fade ramp above the sticky footer only
@@ -305,7 +305,7 @@ export default function MapPage() {
      footer edge with the tags hidden and no "more" signal. */
   const [panelMore, setPanelMore] = useState(false);
   useEffect(() => {
-    const card = panelRef.current?.querySelector<HTMLElement>(".panel-card");
+    const card = panelRef.current?.querySelector<HTMLElement>(".panel-scroll");
     if (!card) { setPanelMore(false); return; }
     /* Near-fit entries grow into the chrome reserve instead of
        halving a chip in the fade: @GrokSet overflowed its cap by
@@ -2985,6 +2985,12 @@ export default function MapPage() {
         {sel && (
           <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
             <button type="button" className="pclose" aria-label="Close panel" onClick={() => select(null)}>✕</button>
+            {/* inner scroller, not the glass host: the liquid-glass
+                canvas bleeds ~11px past the card on every side, and
+                as a scroll container the host counted that bleed as
+                content — every fit entry scrolled 11px down and 9px
+                sideways, and the near-fit grow chased the phantom */}
+            <div className="panel-scroll">
             <div key={sel.id}
               className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}`}>
             <div className="pk">
@@ -3047,6 +3053,7 @@ export default function MapPage() {
               </button>
             </div>
             </div>
+          </div>
           </GlassCard>
         )}
       </aside>

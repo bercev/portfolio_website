@@ -229,7 +229,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    must sit flush on the card's bottom edge — with card padding
    under it, a measured 25px dead band of empty glass hung below
    the prev/next pills on every entry (1440x900, short and long) */
-.panel-card{border-radius:22px;padding:30px 30px 0;max-height:calc(100dvh - 178px);overflow:auto}
+/* the glass host never scrolls (see MapPage): its canvas bleed
+   counted as scrollable content. Padding, cap and overflow live
+   on the inner .panel-scroll; the host is just the glass face */
+.panel-card{border-radius:22px}
+.panel-scroll{border-radius:22px;padding:30px 30px 0;max-height:calc(100dvh - 178px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
 /* Kicker sized for the longest line, not the average: at 12px/.1em
    6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 10.5px/.05em
    fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */
@@ -706,7 +710,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-coords{display:none}
   .map-panel{top:auto;right:12px;left:12px;bottom:14px;width:auto;transform:translateY(24px)}
   .map-panel.open{transform:none}
-  .panel-card{max-height:calc(100dvh - 158px);padding:24px 22px 0}
+  .panel-scroll{max-height:calc(100dvh - 158px);padding:24px 22px 0}
   .map-panel h2{font-size:29px}
   /* phone sheet is too narrow for the longest kickers on one line —
      wrap balanced instead of ellipsizing the date away */
@@ -745,7 +749,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-rail small{display:none}
   .minimap,.map-coords{display:none}
   .map-panel{top:76px;bottom:auto}
-  .panel-card{max-height:calc(100dvh - 96px)}
+  .panel-scroll{max-height:calc(100dvh - 96px)}
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -1959,7 +1963,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    footer face stays opaque and the fade ramp keeps its shape
    (regression #15); only the row geometry changes. */
 @media (max-height:640px){
-  .panel-card{padding:18px 22px 0}
+  .panel-scroll{padding:18px 22px 0}
   .map-panel h2{font-size:26px;margin-top:6px}
   .map-panel .pauthors{font-size:13px;line-height:1.5;margin-top:8px}
   .map-panel .pb{font-size:15px;line-height:1.52;margin-top:12px}
@@ -1982,7 +1986,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 @media (max-height:560px){
   .map-panel{top:72px;right:14px;left:auto;bottom:auto;
     width:min(600px,calc(100vw - 28px))}
-  .panel-card{max-height:calc(100dvh - 86px)}
+  .panel-scroll{max-height:calc(100dvh - 86px)}
   /* the wide sheet fits actions + prev/next on one row (554px
      inner: plinks ~196 + pnav ~285, titles whole); meta + dots
      return below. At 540 the prev/next titles ellipsized. */
