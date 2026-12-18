@@ -223,7 +223,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* max-height reserves the bottom chrome band (rail + zoom dock sit
    ~68px tall at the foot): at 1024x768 the old 100dvh-112 cap put
    the panel foot 36px over the rail, shearing "06 INDEX" under it */
-.panel-card{border-radius:22px;padding:30px 30px 24px;max-height:calc(100dvh - 178px);overflow:auto}
+/* no bottom padding: the sticky footer carries its own 24px and
+   must sit flush on the card's bottom edge — with card padding
+   under it, a measured 25px dead band of empty glass hung below
+   the prev/next pills on every entry (1440x900, short and long) */
+.panel-card{border-radius:22px;padding:30px 30px 0;max-height:calc(100dvh - 178px);overflow:auto}
 /* Kicker sized for the longest line, not the average: at 12px/.1em
    6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 10.5px/.05em
    fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */
@@ -268,7 +272,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    button even with a steep ramp, because the chip's top sits 2px
    above the footer edge and its text is BEHIND the footer face,
    not in the ramp (measured 1440x900, regression #15). */
-.map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px -24px;
+.map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px 0;
   padding:14px 30px 24px;border-top:1px solid var(--line);background:#192445}
 /* scroll cue: long entries overflow the sheet (phone especially —
    @GrokSet's third bullet sheared mid-sentence at the footer edge
@@ -696,12 +700,12 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-coords{display:none}
   .map-panel{top:auto;right:12px;left:12px;bottom:14px;width:auto;transform:translateY(24px)}
   .map-panel.open{transform:none}
-  .panel-card{max-height:calc(100dvh - 158px);padding:24px 22px 20px}
+  .panel-card{max-height:calc(100dvh - 158px);padding:24px 22px 0}
   .map-panel h2{font-size:29px}
   /* phone sheet is too narrow for the longest kickers on one line —
      wrap balanced instead of ellipsizing the date away */
   .map-panel .pk{white-space:normal;text-wrap:balance}
-  .map-panel .pfoot{margin:18px -22px -20px;padding:12px 22px 20px}
+  .map-panel .pfoot{margin:18px -22px 0;padding:12px 22px 20px}
   /* phone sheet: coords + 14 dots is the row; the zone words yield
      (the kicker's 01.2 and the dot grouping already carry it) */
   .map-panel .pmeta-zone{display:none}
