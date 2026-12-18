@@ -2960,7 +2960,7 @@ export default function MapPage() {
 
         <div className="hero-corner hero-stats" aria-label="Selected numbers">
           {STATS.map((s) => (
-            <div key={s.num}><CountUp num={s.num} /><small>{s.short}</small></div>
+            <div key={s.num}><CountUp num={s.num} /><small>{s.short.split("@").map((part, i) => i === 0 ? part : <span key={i}><span className="at">@</span>{part}</span>)}</small></div>
           ))}
         </div>
 
