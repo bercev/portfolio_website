@@ -47,6 +47,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 22 | Short-height panel with no reading window: stacked 173px sticky footer took 59% of the 294px card at 844x390 — kicker + title + footer, authors/bullets under the footer face (11px authors visible; 0px body at 740x360, 48px at 1280x600, found 2026-12-17) | test (CSS geometry) | `structure.test.ts` — max-height:640 two-row pfoot grid (plinks/pnav row 1, pmeta row 2), max-height:560 sheet widens to min(600px,100vw-28px) with card max-height calc(100dvh-86px); mutation-proven (display:block fold fails) |
 
+| 23 | Loud plate text washed out: @GrokSet plate top stop #3d90ff put .92-ice body text at 2.7:1, authors/prose illegible on the loudest plane at every width (2026-12-18) | test (contrast calc) | `structure.test.ts` — every `.idx-entry.plate` gradient stop holds plate text >= 4.5:1 (top stop capped #2568bd, text .95), mutation-proven red on #3d90ff (43 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

@@ -552,21 +552,25 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    middle, midnight anchoring the foot, grain + dither dots over
    it so the big blue plane never reads flat-digital or bands.
    It floats as a card in the list (radius + block margin) the
-   way the glass panels float over the globe. */
+   way the glass panels float over the globe. The top stop is
+   capped at #2568bd: the old #3d90ff put the .92-ice body text
+   at 2.7:1 and the authors washed out at every width — the plate
+   stays the loudest plane on the page, its text now clears 4.5:1
+   at the brightest stop (regression #23). */
 .idx-entry.plate{background:
   var(--grain),
   radial-gradient(circle,rgba(203,234,251,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
-  radial-gradient(560px 380px at 92% -6%,rgba(203,234,251,.34),rgba(203,234,251,.06) 55%,transparent 72%),
+  radial-gradient(560px 380px at 92% -6%,rgba(203,234,251,.20),rgba(203,234,251,.04) 55%,transparent 72%),
   radial-gradient(720px 520px at 8% 108%,rgba(16,21,43,.55),transparent 65%),
-  linear-gradient(160deg,#3d90ff,#1d6bc6 46%,#124d96 82%);
+  linear-gradient(160deg,#2568bd,#1a5daa 46%,#124d96 82%);
   background-blend-mode:overlay,normal,normal,normal,normal;
-  color:rgba(238,248,255,.92);margin:14px -14px;padding-left:28px;padding-right:28px;
+  color:rgba(238,248,255,.95);margin:14px -14px;padding-left:28px;padding-right:28px;
   border-bottom:0;border-radius:20px;
   box-shadow:0 24px 54px rgba(6,11,26,.42),inset 0 1px 0 rgba(238,248,255,.28),inset 0 0 0 1px rgba(238,248,255,.10)}
-.idx-entry.plate .idx-num{color:rgba(238,248,255,.75)}
+.idx-entry.plate .idx-num{color:rgba(238,248,255,.85)}
 .idx-entry.plate h3,.idx-entry.plate h3 a{color:#ffffff}
-.idx-entry.plate .idx-when{color:rgba(238,248,255,.8)}
-.idx-entry.plate .idx-authors{color:rgba(238,248,255,.88)}
+.idx-entry.plate .idx-when{color:rgba(238,248,255,.88)}
+.idx-entry.plate .idx-authors{color:rgba(238,248,255,.93)}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
 .idx-entry.plate .idx-tags span{color:#ffffff;border-color:rgba(238,248,255,.45);background:rgba(238,248,255,.12)}
 .idx-entry.plate .idx-fig figcaption{color:rgba(238,248,255,.8)}

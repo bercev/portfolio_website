@@ -452,6 +452,44 @@ describe("human bubbles carry visible dots", () => {
   });
 });
 
+describe("loud plate text clears contrast at its brightest stop", () => {
+  /* Mistake #23 (2026-12-18): the @GrokSet plate's top gradient
+     stop #3d90ff put its .92-ice body text at 2.7:1 — authors and
+     prose washed out on the loudest plane of the page at every
+     width, phone worst. The plate may stay loud, but every stop
+     must hold the plate text at >= 4.5:1. */
+  const css = stripComments(read("app/experimental/experimental.css"));
+  it("every plate gradient stop holds >= 4.5:1 against plate text", () => {
+    const m = css.match(/\.idx-entry\.plate\{background:[\s\S]*?linear-gradient\(160deg,([^)]*)\)/);
+    const text = css.match(/\.idx-entry\.plate\{[\s\S]*?color:rgba\(238,248,255,([\d.]+)\)/);
+    if (!m || !text)
+      violation(
+        "plate gradient or text alpha unparsable",
+        "keep .idx-entry.plate background linear-gradient(160deg,#hex,...) and color:rgba(238,248,255,a) explicit",
+        "app/experimental/experimental.css",
+      );
+    const a = parseFloat(text![1]);
+    const lum = (r: number, g: number, b: number) => {
+      const f = (c: number) => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    for (const hex of m![1].matchAll(/#([0-9a-f]{6})/gi)) {
+      const bg = [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16));
+      const fg = [238, 248, 255].map((c, i) => c * a + bg[i] * (1 - a));
+      const ratio = (lum(fg[0], fg[1], fg[2]) + 0.05) / (lum(bg[0], bg[1], bg[2]) + 0.05);
+      if (ratio < 4.5)
+        violation(
+          `plate stop #${hex[1]} holds plate text at ${ratio.toFixed(2)}:1 — prose washes out on the loud plane`,
+          "deepen the stop (top capped at #2568bd) or raise the plate text alpha until every stop clears 4.5:1",
+          "app/experimental/experimental.css",
+        );
+    }
+  });
+});
+
 describe("index prose clears the ghost numeral", () => {
   /* Mistake #17 (2026-12-17): prose capped at 692px on the claim it
      left a gutter before the ghost numeral, but at the 1180px wrap
