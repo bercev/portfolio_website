@@ -393,6 +393,19 @@ describe("panel scroll fade dissolves cut chips", () => {
         "app/experimental/MapPage.tsx",
       );
   });
+  it("phone sheet hides the hero corners it covers", () => {
+    /* Sixth surface of #15 (2026-12-18): the phone bottom sheet
+       covers the full-width role/stats stack, and at the .70
+       calm-glass panel face the stats ghosted through — 1.09M /
+       +40% legible behind the Paper/BibTeX buttons at 390x844.
+       The social row already yielded; the corners must too. */
+    if (!/@media \(max-width:760px\)\{[\s\S]{0,300}?\.mapsec\.panel-open \.hero-roleblock,\.mapsec\.panel-open \.hero-stats\{\s*opacity:0;visibility:hidden\}/.test(css))
+      violation(
+        "hero corners ghost through the phone panel sheet",
+        "inside @media (max-width:760px), .mapsec.panel-open fades .hero-roleblock and .hero-stats to opacity:0/visibility:hidden like .hero-social",
+        "app/experimental/experimental.css",
+      );
+  });
   it("near-fit entries grow into the chrome reserve", () => {
     /* Fourth surface of #15 (2026-12-17): @GrokSet overflowed
        its cap by 22px at 1440x900, halving the Dataset chip in

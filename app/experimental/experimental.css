@@ -1936,6 +1936,18 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 }
 .mapsec.panel-open .hero-social,.mapsec.menu-open .hero-social{opacity:0;visibility:hidden;pointer-events:none}
 .hero-social{transition:opacity .5s ease,visibility 0s}
+/* Phone sheet vs hero corners (mistake #15, sixth surface): the
+   bottom sheet covers the full-width role/stats stack, and at the
+   calm-glass panel face (.70) the stats ghosted through it —
+   1.09M / +40% legible behind the Paper/BibTeX buttons at
+   390x844. The social row already yields to the sheet; on phone
+   the corners yield too, so the sheet reads on quiet ground.
+   Desktop corners sit clear of the right-hand panel and stay. */
+@media (max-width:760px){
+  .hero-roleblock,.hero-stats{transition:opacity .35s ease,visibility 0s}
+  .mapsec.panel-open .hero-roleblock,.mapsec.panel-open .hero-stats{
+    opacity:0;visibility:hidden}
+}
 @media (max-width:1100px){.hero-roleblock,.hero-stats{bottom:104px}}
 @media (max-width:760px){
   .hero-social{bottom:24px;gap:24px}
