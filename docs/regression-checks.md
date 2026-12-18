@@ -49,6 +49,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 23 | Loud plate text washed out: @GrokSet plate top stop #3d90ff put .92-ice body text at 2.7:1, authors/prose illegible on the loudest plane at every width (2026-12-18) | test (contrast calc) | `structure.test.ts` — every `.idx-entry.plate` gradient stop holds plate text >= 4.5:1 (top stop capped #2568bd, text .95), mutation-proven red on #3d90ff (43 checks) |
 
+| 24 | Forced-colors page ungrounded: canvas yielded but .mapsec/#index gradient fields (background-images, not repainted by forced-colors) stayed midnight under Canvas text slabs, gradient-clipped backdrop name rendered as a huge white slab (2026-12-18) | test (source scan) | `structure.test.ts` — forced-colors grounds .mapsec/#index Canvas + name -webkit-text-fill-color CanvasText, mutation-proven red without the block (47 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
