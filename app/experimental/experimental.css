@@ -2067,3 +2067,18 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .idx-colophon dt::after{border-bottom-color:#bbbbbb}
   .idx-close-name .dot{background:#1d6bc6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* Bare desktop corners get the social row's clearing: above 1180
+   role/stats are bare text (frosted cards stop at 1180), and the
+   channel slide only moves pills — a keyboard-focus flight to
+   Course Assistant parked Toolbox's city cluster under the stats
+   block, TWEETS STUDIED and +40% printed over lit towers, the
+   limb and dot field crossing the role copy. A soft elliptical
+   clearing of deep space behind each corner fades city/dots/ring
+   locally so the text reads on bare ground; no card, no border,
+   calm chrome unchanged. Screen-only so print keeps paper. */
+@media screen and (min-width:1181px) and (min-height:521px){
+  .hero-roleblock::before,.hero-stats::before{content:"";position:absolute;
+    inset:-36px -56px;z-index:-1;pointer-events:none;
+    background:radial-gradient(62% 80% at 50% 50%,rgba(7,12,28,.88),rgba(7,12,28,.66) 62%,rgba(7,12,28,0) 100%)}
+}

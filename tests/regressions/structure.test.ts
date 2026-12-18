@@ -596,6 +596,30 @@ describe("corner keep-out covers near-side pills", () => {
         "app/experimental/MapPage.tsx",
       );
   });
+  /* Same bare corners, canvas surface (2026-12-18): the channel
+     slide moves pills, but a keyboard-focus flight to Course
+     Assistant parked Toolbox's city cluster itself under the
+     stats block — TWEETS STUDIED and +40% printed over lit
+     towers. The social row already solved its version with a
+     soft deep-space clearing; the bare desktop corners (>1180,
+     where no frosted card backs them) need the same, or the
+     next flight/drag puts a skyline through the numbers. */
+  it("bare desktop corners carry a deep-space clearing", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const band = css.match(
+      /@media screen and \(min-width:1181px\) and \(min-height:521px\)\{([\s\S]*?)\n\}/,
+    );
+    const ok = !!band &&
+      /\.hero-roleblock::before,\.hero-stats::before\{/.test(band[1]) &&
+      /radial-gradient\(62% 80% at 50% 50%,rgba\(7,12,28,\.8[0-9]\),rgba\(7,12,28,\.6[0-9]\) 62%,rgba\(7,12,28,0\) 100%\)/.test(band[1]) &&
+      /z-index:-1/.test(band[1]);
+    if (!ok)
+      violation(
+        "bare desktop role/stats corners have no deep-space clearing — a flown-to city cluster prints through TWEETS STUDIED / +40%",
+        "add @media screen and (min-width:1181px) and (min-height:521px) .hero-roleblock::before,.hero-stats::before radial-gradient(62% 80% at 50% 50%,rgba(7,12,28,.88),rgba(7,12,28,.66) 62%,transparent) — closest-side shrinks to the short axis and leaves the stats edges uncovered z-index:-1 in experimental.css, like .hero-social::before",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("short-height panel keeps a reading window", () => {
