@@ -472,6 +472,31 @@ describe("index prose clears the ghost numeral", () => {
           "app/experimental/experimental.css",
         );
   });
+  it("ghost column fits the shortest entry", () => {
+    /* 2026-12-18: the >=1101px ghost column (172 numeral + 71
+       skyline + 2x10 gaps + ~15 coords = 281px) outgrew the
+       shortest entry (Say hello, 269px at 1440) — overflow:hidden
+       sheared the numeral top and the coords sat on the bottom
+       rule. Budget the column against that entry, 12px slack. */
+    const wide = css.match(
+      /@media \(min-width:1101px\)\{\s*\.idx-ghost \.idx-skyline\{width:(\d+)px;height:(\d+)px\}[\s\S]*?\.idx-ghost-num\{font-size:(\d+)px/,
+    );
+    const gap = css.match(/\.idx-ghost\{[^}]*gap:(\d+)px/);
+    if (!wide || !gap)
+      violation(
+        "wide ghost column sizes unparsable",
+        "keep the >=1101px skyline/numeral sizes and .idx-ghost gap explicit in experimental.css",
+        "app/experimental/experimental.css",
+      );
+    const column =
+      parseInt(wide![3]) + parseInt(wide![2]) + 2 * parseInt(gap![1]) + 15;
+    if (column > 257)
+      violation(
+        `ghost column ${column}px outgrows the shortest entry (269px, 12px slack)`,
+        "scale numeral + skyline down together (156 + 64 + 2x8 + 15 = 251) so the plate fits Say hello",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("calm chrome: no duplicate controls, one button family", () => {
