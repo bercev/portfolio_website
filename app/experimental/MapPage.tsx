@@ -1529,8 +1529,16 @@ export default function MapPage() {
         if (fore < planHi) {
           ctx.globalAlpha = clamp((planHi - fore) / (planHi - planLo), 0, 1);
           const hs = 0.85 + clamp(t.h, 0, 0.25) * 1.4;
-          const exx = pe.x * wpx * 0.58 * hs, exy = -pe.y * wpx * 0.58 * hs;
-          const nyx = pn.x * wpx * 0.5 * hs, nyy = -pn.y * wpx * 0.5 * hs;
+          /* footprint a fifth narrower than the face width: at
+             0.58/0.5 the plan roofs of 17-23 towers in one plaza
+             overlapped into a single amoeba — streets, walls and
+             shadows all buried under neighbouring roofs, the
+             centred city reading as rubble/chips zoomed in.
+             Narrower roofs let the avenue grid and plaza show
+             between towers; the deeper wall step below keeps
+             the height the roof area gave up. */
+          const exx = pe.x * wpx * 0.46 * hs, exy = -pe.y * wpx * 0.46 * hs;
+          const nyx = pn.x * wpx * 0.4 * hs, nyy = -pn.y * wpx * 0.4 * hs;
           const quad = (s: number, ox: number, oy: number) => {
             ctx.beginPath();
             ctx.moveTo(tx + ox - exx * s - nyx * s, ty + oy - exy * s - nyy * s);
@@ -1555,8 +1563,8 @@ export default function MapPage() {
              modelled geometry in plan, matching the faces the same
              tower shows near the limb. The cast shadow lands past
              the wall base. */
-          const wallX = wpx * (0.1 + 0.3 * tall);
-          const wallY = wpx * (0.14 + 0.42 * tall);
+          const wallX = wpx * (0.14 + 0.38 * tall);
+          const wallY = wpx * (0.18 + 0.52 * tall);
           quad(1, wallX * 1.55, wallY * 1.55);
           ctx.fillStyle = `rgba(5,9,20,${(0.16 + 0.16 * tall) * alpha})`; ctx.fill();
           const corner = (se: number, sn: number, ox: number, oy: number) =>
@@ -1626,7 +1634,7 @@ export default function MapPage() {
             ? `rgba(${Math.round(140 - rt * 56)},${Math.round(180 - rt * 42)},${Math.round(242 - rt * 24)},${alpha})`
             : `rgba(${Math.round(150 - rt * 46)},${Math.round(174 - rt * 42)},${Math.round(230 - rt * 30)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
-          ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
+          ctx.strokeStyle = `rgba(${INK},${0.5 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
           quad(0.88, 0, 0); ctx.fillStyle = roofField; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.16 * alpha})`; ctx.stroke();
