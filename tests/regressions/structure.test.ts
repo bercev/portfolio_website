@@ -1085,7 +1085,7 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
     const sheet =
       /sheet-grab/.test(src) &&
       /Math\.pow\(-s\.dy, 0\.72\)/.test(src) &&
-      /s\.dy > 110 \|\| \(s\.dy > 28 && s\.vy > 0\.55\)/.test(src) &&
+      /s\.dy > 88 \|\| \(s\.dy > 24 && s\.vy > 0\.45\)/.test(src) &&
       /springSheet\(from, s\.h \+ 56/.test(src) &&
       /\.sheet-grab\{display:block/.test(css);
     const exit =
