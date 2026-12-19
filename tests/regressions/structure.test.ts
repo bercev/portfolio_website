@@ -422,6 +422,23 @@ describe("panel scroll fade dissolves cut chips", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("panel glass re-snapshots after the corners fade", () => {
+    /* Seventh surface of #15 (2026-12-18): the panel buttons'
+       glass snapshots its backdrop at mount, while the hero
+       corners are still fading under the panel — the snapshot
+       never refreshes, so "1.09M TWEETS" stayed refracted inside
+       the Paper pill at 1440x900 with the stats at opacity 0.
+       After the .6s corner fade, panel glass hosts must get the
+       vendored layer's glass-measure refresh event. */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    if (!/querySelectorAll\("\[data-glass-host\]"\)[\s\S]{0,160}?dispatchEvent\(new Event\("glass-measure"\)\)/.test(src) ||
+        !/\}, 700\);/.test(src))
+      violation(
+        "panel glass keeps its mount-time backdrop — faded hero stats ghost inside Paper/BibTeX",
+        "on selection, after 700ms (past the .6s corner fade) dispatch glass-measure to every [data-glass-host] inside the panel so the glass re-snapshots quiet ground",
+        "app/experimental/MapPage.tsx",
+      );
+  });
   it("near-fit entries grow into the chrome reserve", () => {
     /* Fourth surface of #15 (2026-12-17): @GrokSet overflowed
        its cap by 22px at 1440x900, halving the Dataset chip in
