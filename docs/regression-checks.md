@@ -63,6 +63,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 30 | Pill touch target under the floor: tap targets raised >=36px page-wide 2026-12-11, but depth-scaled globe pills measured 25-32px tall at 390px and 25-33px in short landscape — the primary phone surface was the one control a thumb could miss (2026-12-19) | test (CSS scan) | `structure.test.ts` — `.globe-node::after` invisible hit extension with per-pill `--hit` = clamp((44-2hh)/(2scale),2,18) set in MapPage (fixed -12px inset reached only ~39px at depth scale .6 and overshot front pills), 44px effective at every depth, visual pill unchanged, mutation-proven red on a broken clamp (66 checks) |
 
+| 31 | Panel/menu keyboard focus dropped: opening the panel left focus on the pill, so the next Tab walked the remaining pills and each focus flight yanked the globe away from the landed city while the panel stayed open; Escape unmounted the panel and dropped focus to <body>; menu picks unmounted the focused item the same way (2026-12-19) | test (source scan) | `structure.test.ts` — fresh open focuses closeBtnRef, keyboard close (Escape/0/Enter on ✕, detail 0) returns focus to the entry pill with suppressFocusFly so the restore does not fight the ascent, pill onFocus never flies while landed, focused pill exempt from panel keep-out fade, menu pick/Escape returns focus to #map-menu-btn; mutation-proven red without the suppress guard (67 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

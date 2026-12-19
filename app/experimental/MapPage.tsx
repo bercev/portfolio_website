@@ -285,6 +285,12 @@ export default function MapPage() {
      they were walked toward; a direct city click lands from below. */
   const [panelDir, setPanelDir] = useState<-1 | 0 | 1>(0);
   const panelRef = useRef<HTMLElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  /* Focus restore (Escape / keyboard close) lands back on the
+     entry's pill; the pill's onFocus flight must not fire for that
+     restore or it fights the ascent back to orbit. */
+  const suppressFocusFly = useRef(false);
+  const prevSelected = useRef<string | null>(null);
   /* Panel exit (reel 23, Mobbin/60fps continuity): closing used to
      unmount the entry in the same frame, so the sheet popped out
      of existence while its CSS exit transition played on an empty
@@ -2636,7 +2642,9 @@ export default function MapPage() {
     if (selectedRef.current && w >= 761) {
       const panelL = w - 22 - Math.min(410, w - 44);
       for (const q of placed) {
-        if (q.id === selectedRef.current) continue;
+        /* the focused pill is exempt, like navFade: it is the one
+           being read, even while landed */
+        if (q.id === selectedRef.current || q.id === focusId) continue;
         q.op *= clamp((panelL - 6 - (q.lx + q.half)) / 40, 0, 1);
       }
     }
@@ -3022,10 +3030,39 @@ export default function MapPage() {
     } else kick();
   }, [burst, flyTo, kick, panelHeadRect, spawnGhost]);
 
+  /* Keyboard focus lifecycle: opening the panel moves focus to its
+     close button — left on the pill, the next Tab walked the
+     remaining pills and each focus flight yanked the globe away
+     from the landed city while the panel stayed open, and Escape
+     dropped focus to <body> when the panel unmounted. Closing by
+     keyboard returns focus to the entry's pill (flight suppressed,
+     above); mouse/touch closes leave focus alone. Prev/next walks
+     keep focus on the walk button — only a fresh open moves it. */
+  const restorePillFocus = useCallback((id: string | null) => {
+    if (!id) return;
+    const pill = labelRefs.current.get(id);
+    if (!pill) return;
+    suppressFocusFly.current = true;
+    pill.focus({ preventScroll: true });
+    suppressFocusFly.current = false;
+  }, []);
+
+  useEffect(() => {
+    const was = prevSelected.current;
+    prevSelected.current = selected;
+    if (!was && selected)
+      closeBtnRef.current?.focus({ preventScroll: true });
+  }, [selected]);
+
   const goZone = useCallback((id: string) => {
     interacted.current = true;
     lastInteract.current = performance.now();
+    /* menu items unmount on pick — keyboard focus would drop to
+       <body>; hand it back to the menu button */
+    const inMenu = document.activeElement?.closest("#map-menu");
     setMenuOpen(false);
+    if (inMenu)
+      document.getElementById("map-menu-btn")?.focus({ preventScroll: true });
     select(null, false);
     if (id === "overview") { goHome(1150); return; }
     zoneRef.current = id;
@@ -3077,10 +3114,20 @@ export default function MapPage() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement;
       if (t.closest("input,textarea,select")) return;
-      if (e.key === "Escape") { select(null); setMenuOpen(false); }
+      if (e.key === "Escape") {
+        const closingId = selectedRef.current;
+        select(null);
+        if (closingId) restorePillFocus(closingId);
+        else if (document.getElementById("map-menu"))
+          document.getElementById("map-menu-btn")?.focus({ preventScroll: true });
+        setMenuOpen(false);
+      }
       else if (e.key === "+" || e.key === "=") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom * 1.25, 520);
       else if (e.key === "-") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom / 1.25, 520);
-      else if (e.key === "0") { select(null, false); goHome(1000); }
+      else if (e.key === "0") {
+        const closingId = selectedRef.current;
+        select(null, false); goHome(1000); restorePillFocus(closingId);
+      }
       else if (t.closest(".mapsec") && e.key.startsWith("Arrow")) {
         e.preventDefault();
         lastInteract.current = performance.now();
@@ -3093,7 +3140,7 @@ export default function MapPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flyTo, goHome, select]);
+  }, [flyTo, goHome, select, restorePillFocus]);
 
 
 
@@ -3347,6 +3394,7 @@ export default function MapPage() {
                 disc was the one heavy black object in the chrome */}
             <CalmButton
               size="sm" tint={0.42}
+              id="map-menu-btn"
               className="menu-btn text-[#eef8ff]"
               aria-expanded={menuOpen}
               aria-controls="map-menu"
@@ -3437,6 +3485,9 @@ export default function MapPage() {
               setHover(n.id);
               interacted.current = true;
               lastInteract.current = performance.now();
+              /* no flight while landed or on a focus restore: the
+                 globe stays with the open panel / the ascent */
+              if (suppressFocusFly.current || selectedRef.current) return;
               flyTo(-n.lon * D2R, clamp(n.lat * D2R, -1.15, 1.15),
                 Math.max(rot.current.zoom, 1.05), reduced.current ? 0 : 700);
             }}
@@ -3523,7 +3574,13 @@ export default function MapPage() {
         {sel && (
           <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
             <div className="sheet-grab" aria-hidden="true"><i /></div>
-            <button type="button" className="pclose" aria-label="Close panel" onClick={() => select(null)}>✕</button>
+            <button type="button" ref={closeBtnRef} className="pclose" aria-label="Close panel" onClick={(e) => {
+              const closingId = selectedRef.current;
+              select(null);
+              /* detail 0 = keyboard activation; a mouse close
+                 leaves focus where the pointer put it */
+              if (e.detail === 0) restorePillFocus(closingId);
+            }}>✕</button>
             {/* inner scroller, not the glass host: the liquid-glass
                 canvas bleeds ~11px past the card on every side, and
                 as a scroll container the host counted that bleed as

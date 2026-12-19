@@ -1407,3 +1407,32 @@ describe("pill touch target clears the 44px floor", () => {
       );
   });
 });
+
+describe("panel and menu keep keyboard focus", () => {
+  /* Mistake #31 (2026-12-19): opening the panel left focus on the
+     pill, so the next Tab walked the remaining pills and each
+     focus flight yanked the globe away from the landed city while
+     the panel stayed open; Escape unmounted the panel and dropped
+     focus to <body>. Fresh open focuses the close button, keyboard
+     close returns focus to the entry's pill with the focus flight
+     suppressed (it would fight the ascent), pill focus never flies
+     while landed, and menu picks/Escape hand focus back to the
+     menu button. */
+  it("focus moves into the panel on open and back to the pill on keyboard close", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      /if \(!was && selected\)\s*closeBtnRef\.current\?\.focus/.test(src) &&
+      /suppressFocusFly\.current = true;\s*pill\.focus/.test(src) &&
+      /if \(suppressFocusFly\.current \|\| selectedRef\.current\) return;/.test(src) &&
+      /if \(closingId\) restorePillFocus\(closingId\);/.test(src) &&
+      /if \(e\.detail === 0\) restorePillFocus\(closingId\);/.test(src) &&
+      /id="map-menu-btn"/.test(src) &&
+      /getElementById\("map-menu-btn"\)\?\.focus/.test(src);
+    if (!ok)
+      violation(
+        "panel/menu focus lifecycle broken (Tab after open flies the globe away; Escape drops focus to body)",
+        "keep closeBtnRef focus on fresh open, restorePillFocus with suppressFocusFly on keyboard close, the landed pill-focus guard, and map-menu-btn focus return in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
