@@ -710,6 +710,17 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-colophon .fig-head{grid-column:1/-1}
   .idx-colophon .col-globe-fig{margin:6px 0 0}
   .idx-colophon dl{margin:0}
+  /* same dead field, cover side: stacked cover capped the
+     Fig. 00 plate + contents at 420px, stranding ~290-420px
+     of empty field right of it at 768-920 while the link rows
+     above ran full width. The side spans the column and
+     splits plate/contents like the desktop right column;
+     ASCII steps to 8.7px so 64 columns fit the plate track
+     at 761 (392px) without clipping the profile's edge. */
+  .idx-cover-side{max-width:none;display:grid;
+    grid-template-columns:1.18fr .82fr;column-gap:32px;align-items:start}
+  .idx-cover-side .idx-contents{margin-top:0}
+  .idx-cover-side pre.ascii{font-size:8.7px}
 }
 @media (max-width:760px){
   /* meta row: middle label duplicates the role line below; dropping it
