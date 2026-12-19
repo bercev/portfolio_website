@@ -325,6 +325,7 @@ export default function MapPage() {
         width: `${from.w}px`, height: `${from.h}px`,
         borderRadius: "999px", opacity: 1,
       },
+      { opacity: 1, offset: 0.55 },
       {
         left: `${to.x}px`, top: `${to.y}px`,
         width: `${to.w}px`, height: `${to.h}px`,
@@ -3012,14 +3013,20 @@ export default function MapPage() {
     cancelAnimationFrame(sheetAnim.current);
     if (reduced.current) { setSheetY(to); done?.(); return; }
     /* near-critically damped: settles without bounce slop,
-       release velocity carries into the spring */
-    const k = to === 0 ? 175 : 215, c = to === 0 ? 25 : 27;
+       release velocity carries into the spring. Substepped so
+       simulated time tracks real time even when frames drop —
+       a single capped dt made the settle crawl at low fps. */
+    const k = to === 0 ? 260 : 320, c = to === 0 ? 30 : 33;
     let y = from, v = v0 * 1000, last = performance.now();
     const step = (now: number) => {
-      const dt = Math.min(32, now - last) / 1000;
+      let dt = Math.min(100, now - last) / 1000;
       last = now;
-      v += (-k * (y - to) - c * v) * dt;
-      y += v * dt;
+      while (dt > 0) {
+        const h = Math.min(dt, 1 / 60);
+        v += (-k * (y - to) - c * v) * h;
+        y += v * h;
+        dt -= h;
+      }
       if (Math.abs(y - to) < 0.6 && Math.abs(v) < 14) {
         setSheetY(to);
         done?.();
@@ -3064,7 +3071,7 @@ export default function MapPage() {
     if (!s || s.id !== e.pointerId) return;
     sheetDrag.current = null;
     const el = panelRef.current;
-    const dismiss = s.dy > 110 || (s.dy > 28 && s.vy > 0.55);
+    const dismiss = s.dy > 88 || (s.dy > 24 && s.vy > 0.45);
     const from = s.dy >= 0 ? s.dy : -Math.min(38, Math.pow(-s.dy, 0.72) * 2.4);
     if (dismiss) {
       springSheet(from, s.h + 56, Math.max(s.vy, 0.4), () => {
