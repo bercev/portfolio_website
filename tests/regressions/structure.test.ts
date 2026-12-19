@@ -232,6 +232,23 @@ describe("backdrop surname E clears the globe limb", () => {
     const [stemNarrow, stemWide] = [parseFloat(stemM![1]), parseFloat(stemM![2])];
     const [tLeftN, tLeftW, tRightN, tRightW] =
       [tM![1], tM![2], tM![3], tM![4]].map(parseFloat);
+    /* Ninth surface (2026-12-18): shelving guarded only the
+       inner letters — at short desktop heights (1024x600,
+       1280x600) SkillOptimizer sat opaque across BERAT's
+       B-E-R-A stems, clear of the T and fragmenting the word.
+       A pill intruding into either word zone (B..T / E..K,
+       gap exempt) must drop below the baseline. */
+    const dropOk =
+      /const bLeft = w \* \(w <= 1100 \? 0\.15 : 0\.1\);/.test(src) &&
+      /const intrusion =/.test(src) &&
+      /const dropTo = baseline \+ 6 \+ q\.hh;/.test(src) &&
+      /q\.ly \+= \(dropTo - q\.ly\) \* clamp\(intrusion \/ 28, 0, 1\);/.test(src);
+    if (!dropOk)
+      violation(
+        "name keep-out shelves only the inner letters — SkillOptimizer pill fragments BERAT's B-E-R-A stems at 1024x600/1280x600",
+        "keep the word-zone intrusion drop in nameKeepOut: bLeft .15w/.10w, intrusion across B..T and E..K, dropTo=baseline+6+q.hh blended by intrusion/28",
+        "app/experimental/MapPage.tsx",
+      );
     if (lo > 921 || fontNarrow !== 0.07 || fontWide !== 0.083 ||
         stemNarrow < 0.64 || stemNarrow > 0.656 ||
         stemWide < 0.6 || stemWide > 0.612 ||
