@@ -2053,13 +2053,13 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    desktop, 25-32px phone, 25-33px short landscape) — under the
    44px shipped-app floor (Mobbin/60fps) on the surface a thumb
    actually aims at, while every other control already clears it.
-   An invisible ::after extends the hit area to ~44px without
+   An invisible ::after extends the hit area to 44px without
    growing the calm visual pill or moving declutter geometry
-   (offsetWidth/Height ignore the pseudo). Phone/landscape scale
-   the pill to .8/.72, so their insets grow to compensate. */
-.globe-node::after{content:"";position:absolute;inset:-7px -3px;border-radius:999px}
-@media (max-width:760px){.globe-node::after{inset:-12px -4px}}
-@media (max-height:520px){.globe-node::after{inset:-13px -4px}}
+   (offsetWidth/Height ignore the pseudo). The inset is NOT a
+   fixed px: depth scale runs .6-1.08, so a fixed -12px reached
+   only ~39px on limb pills and overshot front pills into their
+   neighbours. MapPage sets --hit per pill from its live scale. */
+.globe-node::after{content:"";position:absolute;inset:calc(-1*var(--hit,7px)) -3px;border-radius:999px}
 .map-coords{background:rgba(22,31,56,.5);border-color:rgba(203,234,251,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .hero-social{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);z-index:7;
   display:flex;gap:28px;pointer-events:auto}
