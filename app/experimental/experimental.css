@@ -2248,3 +2248,17 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 .idx-thread .th-b.h .th-lines b{background:rgba(16,21,43,.52)}
 .idx-thread .th-b.h .th-lines b+b{background:rgba(16,21,43,.34)}
 .idx-thread .th-b.h i{background:rgba(16,21,43,.78)}
+
+/* Plate thread model bubbles in the loud azure: the model fill
+   was rgba(25,36,64,.94) — near-black slabs punched into the
+   azure plate, the darkest objects on the page, while the hero
+   legend says model = azure. Deep-azure gradient (loud into its
+   deep shade) with an ice rim keeps the bubble a step darker
+   than the plate behind it without reading as a hole; the
+   dotted message lines lift to ice so they read on the fill. */
+.idx-thread .th-b.m{background:linear-gradient(180deg,rgba(29,107,198,.92),rgba(18,77,150,.95));
+  border:1px solid rgba(140,189,255,.38);
+  box-shadow:0 6px 16px rgba(6,11,26,.35),inset 0 1px 0 rgba(203,234,251,.22)}
+.idx-thread .th-b.m .th-lines b{background:radial-gradient(circle,rgba(203,234,251,.78) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.m .th-lines b+b{background:radial-gradient(circle,rgba(203,234,251,.52) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.m i{background:#cbeafb}
