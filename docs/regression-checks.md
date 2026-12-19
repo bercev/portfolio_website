@@ -59,6 +59,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 28 | Pill parked on its own skyline: fixed 40px pill offset modelled on the plaza centre, but a limb skyline leans outward along the pill's radial direction (signature top ~54px out at 1440) — SkillOptimizer pill opaque across its towers, Course Assistant/Toolbox grazing, UC Santa Cruz name-gap shelf cutting through its skyline; centre (nameplate bias) and selected (descent ramp) pills already floated clear (2026-12-19) | test (source scan) | `structure.test.ts` — offset projects CITIES tower tops along pill direction, `off = max(off, cityExt + escape)`; nameKeepOut shelf bounded by q.cityL/q.cityR within the letter gap; mutation-proven red without the clearance line (59 checks) |
 
+| 29 | Kicker modelled at desktop width, orphaning its last word on phone: panel kicker wrapped balanced by design, but Index entry kicker (12px/.14em) orphaned "WORKSHOP"/"2026"/"CALIFORNIA" and split Vitae before "TEAM OF 5" at 390px, 4 of 14 entries (2026-12-19) | test (CSS geometry) | `structure.test.ts` — phone `.idx-when` steps to 10.5px/.04em in a slimmed 36px-gutter column; longest line (36 chars, mono .6em advance) modelled ≤250px measured 360px column, mutation-proven red at desktop size (65 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
