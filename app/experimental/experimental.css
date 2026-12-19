@@ -2324,3 +2324,50 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 .idx-thread .th-b.m .th-lines b{background:radial-gradient(circle,rgba(203,234,251,.78) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
 .idx-thread .th-b.m .th-lines b+b{background:radial-gradient(circle,rgba(203,234,251,.52) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
 .idx-thread .th-b.m i{background:#cbeafb}
+
+/* Reel 23 (2026-12-19, "Use this" — five reference sites):
+   Mobbin + 60fps shipped-app patterns, Awwwards transition
+   discipline. Phone panel is a true bottom sheet (grabber,
+   drag-to-dismiss with rubber-band + velocity spring in
+   MapPage); desktop pill travels into the panel header as a
+   continuity ghost; descent vignette deepens with --dive. */
+.sheet-grab{display:none}
+.pill-ghost{position:fixed;z-index:40;pointer-events:none;display:flex;align-items:center;gap:8px;
+  white-space:nowrap;overflow:hidden;color:var(--ink);font-family:var(--sans);
+  background:linear-gradient(180deg,rgba(36,52,92,.96),rgba(25,36,64,.94) 40%,rgba(20,29,54,.96));
+  border:1px solid var(--loud-hi);border-radius:999px;padding:7px 14px 7px 9px;
+  box-shadow:0 14px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
+.pill-ghost .pg-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
+  background:rgba(203,234,251,.06);border:1px solid rgba(203,234,251,.24);border-radius:999px;padding:2px 7px}
+.pill-ghost .pg-title{font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1}
+/* descent atmosphere: the vignette closes in as the dive deepens
+   (name already ghosts/lifts on the same --dive ramp) */
+.map-vignette{opacity:calc(.62 + var(--dive,0)*.38)}
+/* landing stagger: direct-click arrivals wait a beat for the
+   dive to settle before the text rises */
+.panel-body.dir-land>*{animation-delay:.12s}
+.panel-body.dir-land>*:nth-child(2){animation-delay:.17s}
+.panel-body.dir-land>*:nth-child(3){animation-delay:.22s}
+.panel-body.dir-land>*:nth-child(4){animation-delay:.27s}
+.panel-body.dir-land>*:nth-child(5){animation-delay:.32s}
+@media (max-width:760px) and (min-height:501px){
+  /* sheet entrance/exit: rises from below the fold edge with a
+     shipped-app ease, sinks the same way on close */
+  .map-panel{transform:translateY(64px);
+    transition:opacity .42s ease,transform .52s cubic-bezier(.32,.72,0,1)}
+  .map-panel.open{transform:none}
+  .sheet-grab{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:96px;height:26px;z-index:3;cursor:grab;touch-action:none}
+  .sheet-grab i{display:block;width:38px;height:5px;border-radius:999px;margin:9px auto 0;
+    background:rgba(203,234,251,.38)}
+  .map-panel .pk,.map-panel h2{cursor:grab;touch-action:none}
+  .panel-scroll{padding-top:30px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pill-ghost{display:none}
+  .map-panel{transition:none}
+}
+@media (forced-colors:active){
+  .sheet-grab i{background:CanvasText}
+  .pill-ghost{display:none}
+}

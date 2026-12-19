@@ -1067,3 +1067,38 @@ describe("forced colors grounds the whole page", () => {
       );
   });
 });
+
+describe("panel continuity: sheet drag, exit render, pill ghost", () => {
+  /* Reel 23 (2026-12-19, Mobbin + 60fps): the phone panel was a
+     static card with only a close button, and closing unmounted
+     the entry in the same frame on every surface — the sheet
+     popped out of existence while its exit transition played on
+     an empty shell, the same "one moving part is the part you
+     are not reading" class as the prev/next instant swap. The
+     sheet drags (rubber-band + velocity spring), the closing
+     entry stays rendered through its exit, and the desktop pill
+     travels into the panel header. Source-scanned so a refactor
+     cannot silently drop the physics back to a pop. */
+  it("sheet physics, exit render and ghost stay wired", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const sheet =
+      /sheet-grab/.test(src) &&
+      /Math\.pow\(-s\.dy, 0\.72\)/.test(src) &&
+      /s\.dy > 110 \|\| \(s\.dy > 28 && s\.vy > 0\.55\)/.test(src) &&
+      /springSheet\(from, s\.h \+ 56/.test(src) &&
+      /\.sheet-grab\{display:block/.test(css);
+    const exit =
+      /exitId \? byId\[exitId\]/.test(src) &&
+      /skipExit\.current = true/.test(src);
+    const ghost =
+      /spawnGhost\(id, origin, panelHeadRect\(\)\)/.test(src) &&
+      /\.pill-ghost\{position:fixed/.test(css);
+    if (!sheet || !exit || !ghost)
+      violation(
+        "panel continuity regressed — phone sheet lost its drag physics, close pops instantly, or pill no longer travels into the panel",
+        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>110 or flick vy>.55, springSheet dismiss), exitId render through close, and spawnGhost pill->panelHeadRect in MapPage.tsx + .sheet-grab/.pill-ghost CSS",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

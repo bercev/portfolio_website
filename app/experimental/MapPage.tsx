@@ -285,6 +285,56 @@ export default function MapPage() {
      they were walked toward; a direct city click lands from below. */
   const [panelDir, setPanelDir] = useState<-1 | 0 | 1>(0);
   const panelRef = useRef<HTMLElement>(null);
+  /* Panel exit (reel 23, Mobbin/60fps continuity): closing used to
+     unmount the entry in the same frame, so the sheet popped out
+     of existence while its CSS exit transition played on an empty
+     shell. The closing entry stays rendered while .open drops —
+     desktop card slides/fades out, phone sheet sinks — then
+     unmounts. skipExit is the drag-dismiss path, where the sheet
+     is already off-screen under the finger's own animation. */
+  const [exitId, setExitId] = useState<string | null>(null);
+  const exitTimer = useRef(0);
+  const skipExit = useRef(false);
+  /* Shared-element continuity (reel 23): the clicked city pill
+     travels into the panel header as a ghost that expands and
+     dissolves into the card; on close it travels back to the
+     pill. The glass card itself keeps its own slide/fade — a
+     true morph would fight the vendored snapshot system, so the
+     pill carries the continuity and the card lands under it. */
+  interface GhostRect { x: number; y: number; w: number; h: number }
+  const [ghost, setGhost] = useState<null | {
+    key: number; idx: string; title: string;
+    from: GhostRect; to: GhostRect; closing: boolean;
+  }>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const panelHeadRect = useCallback((): GhostRect => {
+    const w = Math.min(410, window.innerWidth - 44);
+    return { x: window.innerWidth - 22 - w + 30, y: 112, w: Math.min(300, w - 96), h: 46 };
+  }, []);
+  const spawnGhost = useCallback((id: string, from: GhostRect, to: GhostRect, closing = false) => {
+    if (reduced.current) return;
+    const n = byId[id];
+    setGhost({ key: performance.now(), idx: n.idx, title: n.title, from, to, closing });
+  }, []);
+  useEffect(() => {
+    if (!ghost || !ghostRef.current) return;
+    const { from, to, closing } = ghost;
+    const anim = ghostRef.current.animate([
+      {
+        left: `${from.x}px`, top: `${from.y}px`,
+        width: `${from.w}px`, height: `${from.h}px`,
+        borderRadius: "999px", opacity: 1,
+      },
+      {
+        left: `${to.x}px`, top: `${to.y}px`,
+        width: `${to.w}px`, height: `${to.h}px`,
+        borderRadius: closing ? "999px" : "14px", opacity: 0,
+        offset: 1,
+      },
+    ], { duration: closing ? 460 : 540, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+    anim.onfinish = () => setGhost(null);
+    return () => anim.cancel();
+  }, [ghost]);
   const [dragging, setDragging] = useState(false);
   const selectedRef = useRef<string | null>(null);
   const hoverRef = useRef<string | null>(null);
@@ -296,6 +346,7 @@ export default function MapPage() {
      scrolled long entry landed mid-body with the title above
      the fold and only the sticky footer to orient by. */
   useEffect(() => {
+    if (!selected) return; /* exit render keeps its scroll while sinking */
     const card = panelRef.current?.querySelector<HTMLElement>(".panel-scroll");
     if (card) card.scrollTop = 0;
   }, [selected]);
@@ -2680,7 +2731,7 @@ export default function MapPage() {
   useEffect(() => { burstRef.current = burst; }, [burst]);
 
   /* ---------- camera flights ---------- */
-  const flyTo = useCallback((yaw: number, pitch: number, zoom: number, dur = 1150) => {
+  const flyTo = useCallback((yaw: number, pitch: number, zoom: number, dur = 1150, dive = false) => {
     if (reduced.current) dur = 0;
     cancelAnimationFrame(anim.current);
     vel.current = { yaw: 0, pitch: 0 };
@@ -2688,7 +2739,13 @@ export default function MapPage() {
     let dyaw = yaw - from.yaw;
     dyaw = ((dyaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     const t0 = performance.now();
-    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    /* Descent gets its own curve (reel 23, Awwwards easing
+       discipline): quart-out dives fast and settles long, so the
+       landing reads as arrival instead of a symmetric swing.
+       Flights that are not a landing keep the in-out cubic. */
+    const ease = dive
+      ? (t: number) => 1 - Math.pow(1 - t, 4)
+      : (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now: number) => {
       const t = dur ? Math.min(1, (now - t0) / dur) : 1;
       const e = ease(t);
@@ -2708,18 +2765,46 @@ export default function MapPage() {
     flyTo(HOME.yaw, HOME.pitch, HOME.zoom, dur);
   }, [flyTo]);
 
-  const select = useCallback((id: string | null, move = true, dir: -1 | 0 | 1 = 0) => {
+  const select = useCallback((
+    id: string | null, move = true, dir: -1 | 0 | 1 = 0,
+    origin?: { x: number; y: number; w: number; h: number },
+  ) => {
     setPanelDir(dir);
-    setSelected(id);
-    selectedRef.current = id;
     lastInteract.current = performance.now();
     if (!id) {
+      const closingId = selectedRef.current;
+      if (closingId && !reduced.current && !skipExit.current) {
+        setExitId(closingId);
+        window.clearTimeout(exitTimer.current);
+        exitTimer.current = window.setTimeout(
+          () => setExitId(null), window.innerWidth <= 760 ? 560 : 420);
+        /* the pill travels home as the card leaves (desktop) */
+        if (window.innerWidth > 760) {
+          const pill = labelRefs.current.get(closingId);
+          if (pill) {
+            const r = pill.getBoundingClientRect();
+            spawnGhost(closingId, panelHeadRect(),
+              { x: r.left, y: r.top, w: r.width, h: r.height }, true);
+          }
+        }
+      }
+      skipExit.current = false;
+      setSelected(null);
+      selectedRef.current = null;
       /* ascent: closing the panel pulls back out to orbit */
       if (move && rot.current.zoom > 1.03)
-        flyTo(rot.current.yaw, rot.current.pitch, 1, 820);
+        flyTo(rot.current.yaw, rot.current.pitch, 1, 860);
       else kick();
       return;
     }
+    window.clearTimeout(exitTimer.current);
+    setExitId(null);
+    /* pill -> panel header continuity on a fresh open (desktop;
+       the phone sheet rises from the bottom edge instead) */
+    if (!selectedRef.current && origin && window.innerWidth > 760)
+      spawnGhost(id, origin, panelHeadRect());
+    setSelected(id);
+    selectedRef.current = id;
     burst(id);
     setRailOn(byId[id].zone);
     if (move) {
@@ -2731,10 +2816,10 @@ export default function MapPage() {
       flyTo(
         -n.lon * D2R + (phone ? 0 : -0.52),
         clamp(n.lat * D2R + (phone ? -0.34 : 0), -1.15, 1.15),
-        phone ? 1.3 : 1.44, 880,
+        phone ? 1.3 : 1.44, phone ? 980 : 1020, true,
       );
     } else kick();
-  }, [burst, flyTo, kick]);
+  }, [burst, flyTo, kick, panelHeadRect, spawnGhost]);
 
   const goZone = useCallback((id: string) => {
     interacted.current = true;
@@ -2904,6 +2989,96 @@ export default function MapPage() {
     kick(); /* inertia + idle rotation resume through the loop */
   };
 
+  /* ---------- phone bottom sheet (reel 23, Mobbin + 60fps) ----------
+     The phone panel is a true sheet: drag the grabber/header down
+     to dismiss, rubber-band resistance upward, velocity-aware
+     spring settle. Shipped-app physics, calm chrome: one quiet
+     grabber, no scrim, no extra buttons. Landscape phones keep
+     the top card (max-height:500 layout), so the sheet only
+     engages in the portrait band. Reduced motion: the sheet
+     still tracks the finger (direct manipulation) but the
+     release outcome is instant — no spring, no travel. */
+  const sheetDrag = useRef<{
+    id: number; y0: number; dy: number; vy: number;
+    lastY: number; lastT: number; h: number;
+  } | null>(null);
+  const sheetAnim = useRef(0);
+  const sheetEnabled = () => window.innerWidth <= 760 && window.innerHeight > 500;
+  const setSheetY = (y: number) => {
+    const el = panelRef.current;
+    if (el) el.style.transform = y ? `translateY(${y.toFixed(1)}px)` : "";
+  };
+  const springSheet = useCallback((from: number, to: number, v0: number, done?: () => void) => {
+    cancelAnimationFrame(sheetAnim.current);
+    if (reduced.current) { setSheetY(to); done?.(); return; }
+    /* near-critically damped: settles without bounce slop,
+       release velocity carries into the spring */
+    const k = to === 0 ? 175 : 215, c = to === 0 ? 25 : 27;
+    let y = from, v = v0 * 1000, last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(32, now - last) / 1000;
+      last = now;
+      v += (-k * (y - to) - c * v) * dt;
+      y += v * dt;
+      if (Math.abs(y - to) < 0.6 && Math.abs(v) < 14) {
+        setSheetY(to);
+        done?.();
+        return;
+      }
+      setSheetY(y);
+      sheetAnim.current = requestAnimationFrame(step);
+    };
+    sheetAnim.current = requestAnimationFrame(step);
+  }, []);
+  const onSheetDown = (e: React.PointerEvent) => {
+    if (!selectedRef.current || !sheetEnabled()) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("button,a")) return;
+    if (!t.closest(".sheet-grab,.pk,.map-panel h2")) return;
+    const el = panelRef.current;
+    if (!el) return;
+    cancelAnimationFrame(sheetAnim.current);
+    el.style.transition = "none";
+    try { el.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
+    sheetDrag.current = {
+      id: e.pointerId, y0: e.clientY, dy: 0, vy: 0,
+      lastY: e.clientY, lastT: performance.now(), h: el.offsetHeight,
+    };
+    lastInteract.current = performance.now();
+  };
+  const onSheetMove = (e: React.PointerEvent) => {
+    const s = sheetDrag.current;
+    if (!s || s.id !== e.pointerId) return;
+    const now = performance.now();
+    const instV = (e.clientY - s.lastY) / Math.max(1, now - s.lastT);
+    s.vy = s.vy * 0.65 + instV * 0.35;
+    s.lastY = e.clientY;
+    s.lastT = now;
+    s.dy = e.clientY - s.y0;
+    /* rubber band above the resting edge, 1:1 below it */
+    setSheetY(s.dy >= 0 ? s.dy : -Math.min(38, Math.pow(-s.dy, 0.72) * 2.4));
+    lastInteract.current = now;
+  };
+  const onSheetUp = (e: React.PointerEvent) => {
+    const s = sheetDrag.current;
+    if (!s || s.id !== e.pointerId) return;
+    sheetDrag.current = null;
+    const el = panelRef.current;
+    const dismiss = s.dy > 110 || (s.dy > 28 && s.vy > 0.55);
+    const from = s.dy >= 0 ? s.dy : -Math.min(38, Math.pow(-s.dy, 0.72) * 2.4);
+    if (dismiss) {
+      springSheet(from, s.h + 56, Math.max(s.vy, 0.4), () => {
+        if (el) { el.style.transform = ""; el.style.transition = ""; }
+        skipExit.current = true; /* already off-screen under the finger */
+        select(null);
+      });
+    } else {
+      springSheet(from, 0, s.vy, () => {
+        if (el) el.style.transition = "";
+      });
+    }
+  };
+
   const focusId = hover || selected;
   const dimNodes = useMemo(() => {
     if (!focusId) return null;
@@ -2915,7 +3090,7 @@ export default function MapPage() {
     return keep;
   }, [focusId]);
 
-  const sel = selected ? byId[selected] : null;
+  const sel = selected ? byId[selected] : exitId ? byId[exitId] : null;
   const selIdx = sel ? ORDERED.indexOf(sel) : -1;
   const prevNode = sel ? ORDERED[(selIdx - 1 + ORDERED.length) % ORDERED.length] : null;
   const nextNode = sel ? ORDERED[(selIdx + 1) % ORDERED.length] : null;
@@ -3044,7 +3219,11 @@ export default function MapPage() {
             className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
             aria-label={`${n.title} — ${n.kind}, ${n.when}`}
             aria-pressed={selected === n.id}
-            onClick={() => { interacted.current = true; select(n.id); }}
+            onClick={(e) => {
+              interacted.current = true;
+              const r = e.currentTarget.getBoundingClientRect();
+              select(n.id, true, 0, { x: r.left, y: r.top, w: r.width, h: r.height });
+            }}
             onPointerEnter={() => { setHover(n.id); burst(n.id); kick(); }}
             onPointerLeave={() => setHover(null)}
             onFocus={() => {
@@ -3109,9 +3288,34 @@ export default function MapPage() {
       </div>
 
       {/* ---------- detail panel ---------- */}
-      <aside ref={panelRef} className={`map-panel${sel ? " open" : ""}${panelMore ? " has-more" : ""}`} aria-live="polite" aria-hidden={!sel}>
+      {ghost && (
+        <div
+          key={ghost.key}
+          ref={ghostRef}
+          className="pill-ghost"
+          aria-hidden="true"
+          style={{
+            left: ghost.from.x, top: ghost.from.y,
+            width: ghost.from.w, height: ghost.from.h,
+          }}
+        >
+          <span className="pg-idx">{ghost.idx}</span>
+          <span className="pg-title">{ghost.title}</span>
+        </div>
+      )}
+      <aside
+        ref={panelRef}
+        className={`map-panel${selected ? " open" : ""}${panelMore ? " has-more" : ""}`}
+        aria-live="polite"
+        aria-hidden={!selected}
+        onPointerDown={onSheetDown}
+        onPointerMove={onSheetMove}
+        onPointerUp={onSheetUp}
+        onPointerCancel={onSheetUp}
+      >
         {sel && (
           <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
+            <div className="sheet-grab" aria-hidden="true"><i /></div>
             <button type="button" className="pclose" aria-label="Close panel" onClick={() => select(null)}>✕</button>
             {/* inner scroller, not the glass host: the liquid-glass
                 canvas bleeds ~11px past the card on every side, and
