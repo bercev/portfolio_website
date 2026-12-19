@@ -104,23 +104,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .map-vignette{position:absolute;inset:0;pointer-events:none;z-index:5;
   background:radial-gradient(120% 92% at 55% 46%,transparent 58%,rgba(5,9,20,.55))}
-
-/* hero text column, left of the globe; pointer-events pass through
-   to the drag surface except on the link pills */
-.globe-hero{position:absolute;left:5.5vw;top:50%;transform:translateY(-53%);width:min(500px,37vw);
-  z-index:6;pointer-events:none}
-.globe-hero .kick{font-family:var(--mono);font-size:13px;letter-spacing:.34em;color:var(--accent);text-transform:uppercase}
-.globe-hero h1{font-size:clamp(58px,6.2vw,96px);line-height:.92;font-weight:800;letter-spacing:-.015em;margin-top:14px;
-  background:linear-gradient(180deg,#d9ecfc 30%,#eef8ff 78%,#a9b4d8);-webkit-background-clip:text;background-clip:text;color:transparent}
-.globe-hero h1 .cy{background:none;color:var(--loud-hi)}
-.globe-hero .role{margin-top:16px;font-size:clamp(20px,1.9vw,27px);font-weight:600;color:var(--body)}
-.globe-hero .role b{color:var(--ink);font-weight:600;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--structure);text-decoration-thickness:3px;text-underline-offset:6px}
-.globe-hero .thesis{margin-top:12px;max-width:440px;font-size:16.5px;line-height:1.5;color:var(--body);text-wrap:balance}
-.globe-hero .legend{margin-top:16px;display:flex;gap:30px;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
-.globe-hero .legend span{display:inline-flex;align-items:center;gap:9px}
-.globe-hero .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.globe-hero .legend .h i{background:var(--ink);box-shadow:0 0 0 3px rgba(203,234,251,.12)}
-.globe-hero .legend .m i{background:var(--loud-hi);box-shadow:0 0 0 3px rgba(92,161,255,.16)}
 .hero-stats{margin-top:22px;display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .hero-stats div{padding:12px 14px;flex:1}
 .hero-stats div+div{border-left:1px solid var(--line)}
@@ -130,8 +113,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    with a subscript blob between the caps and the 3 at every width.
    Scale the @ to cap height and drop it onto the baseline. */
 .hero-stats small .at{font-size:1.3em;line-height:0;vertical-align:-.12em}
-.hero-links{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;pointer-events:auto}
-.hero-links a{font-size:15px;padding:11px 24px}
 
 /* node labels: glass-slab pills projected from the sphere. JS sets
    transform/opacity per frame; CSS owns the face. */
@@ -163,13 +144,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-node.dim{filter:saturate(.35)}
 .globe-node.dim-soft{filter:saturate(.6)}
 
-
 /* chrome: nav / rail / coords / dock / minimap */
 .map-nav{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));z-index:20}
 .map-nav .navshell{border-radius:18px}
 .map-nav nav{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 10px 0 22px}
 .map-nav .brand{font-family:var(--sans);font-weight:800;color:var(--ink);font-size:16.5px;background:none;border:0;cursor:pointer;padding-block:9px;white-space:nowrap}
-.map-nav .brand-map{color:var(--accent);font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.14em}
 .map-nav .links{display:flex;gap:24px;align-items:center}
 .map-nav .links button,.map-nav .links a.nav-index{
   font-family:var(--sans);background:none;border:0;cursor:pointer;
@@ -185,61 +164,9 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .m-menu .lnum{font-family:var(--mono);font-size:11.5px;color:var(--accent);margin-right:6px}
 @media (min-width:921px){.m-menu{display:none}}
 
-/* Chrome faces near-opaque, same lesson as the glass buttons: at
-   .6-.78 alpha node text ghosted through the rail (Say hello's email
-   readable under the phone rail). Blur stays for the edge, the
-   paper face stops text. */
-.map-rail{position:absolute;left:22px;top:50%;transform:translateY(-50%);z-index:20;
-  display:flex;flex-direction:column;gap:4px;transition:opacity .3s ease,visibility 0s;
-  background:rgba(22,31,56,.94);border:1px solid var(--line2);border-radius:16px;padding:10px;box-shadow:0 14px 36px rgba(6,11,26,.18);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.map-rail button,.map-rail a.rail-index{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 14px;border-radius:10px;
-  font-family:var(--mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
-  background:none;border:0;cursor:pointer;transition:.2s;white-space:nowrap}
-.map-rail i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--dim);flex:none;transition:.2s}
-.map-rail .rnum{color:var(--dim);font-size:11.5px}
-.map-rail button:hover,.map-rail a.rail-index:hover{color:var(--ink);background:rgba(203,234,251,.06)}
-.map-rail button.on{color:var(--ink);background:rgba(203,234,251,.09)}
-.map-rail button.on i{background:var(--ink);border-color:var(--ink)}
-.map-rail button.on .rnum{color:var(--accent)}
-.map-rail small{margin-left:auto;color:var(--dim);font-size:11px;padding-left:14px}
-
 .map-coords{position:absolute;left:24px;bottom:22px;z-index:20;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim);
   background:rgba(22,31,56,.94);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;backdrop-filter:blur(8px)}
 .map-coords b{color:var(--ink);font-weight:500}
-
-.map-dock{position:absolute;right:22px;bottom:22px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
-  transition:opacity .3s ease,visibility 0s}
-.minimap{position:absolute;left:22px;bottom:72px;z-index:20;width:184px;height:128px;border:1px solid var(--line2);border-radius:14px;overflow:hidden;padding:0;cursor:pointer;
-  background:rgba(22,31,56,.95);backdrop-filter:blur(8px);transition:opacity .3s;box-shadow:0 14px 36px rgba(6,11,26,.18)}
-.minimap svg{width:100%;height:100%;display:block}
-.mapsec.panel-open .minimap{opacity:0;pointer-events:none}
-/* Short desktop windows: the centred rail (~340px) and the minimap
-   collide below ~764px tall — at 1280x600 the minimap covered the
-   rail's Index row. The minimap yields, as it does on tablet/phone. */
-@media (max-height:760px){.minimap{display:none}}
-/* Where the rail is a bottom row (tablet/phone/landscape), it and the
-   zoom dock yield to the open panel like the minimap does — the sheet
-   takes their space instead of squeezing the entry into inner scroll
-   with its links buried below the fold. */
-@media (max-width:920px),(max-height:500px){
-  .mapsec.panel-open .map-rail,.mapsec.panel-open .map-dock{
-    opacity:0;visibility:hidden;pointer-events:none;
-    transition:opacity .3s ease,visibility 0s .3s}
-  /* row rail: fade the edge that still has items past it — the hidden
-     scrollbar gave no hint the row scrolls (970px of items, 364px shown) */
-  .map-rail.fade-r{-webkit-mask-image:linear-gradient(90deg,#000000 calc(100% - 42px),transparent);
-    mask-image:linear-gradient(90deg,#000000 calc(100% - 42px),transparent)}
-  .map-rail.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000000 42px);
-    mask-image:linear-gradient(90deg,transparent,#000000 42px)}
-  .map-rail.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000000 42px,#000000 calc(100% - 42px),transparent);
-    mask-image:linear-gradient(90deg,transparent,#000000 42px,#000000 calc(100% - 42px),transparent)}
-}
-.zoomctl{display:flex;gap:6px}
-.zoomctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2);cursor:pointer;
-  background:rgba(22,31,56,.94);backdrop-filter:blur(8px);font-family:var(--mono);font-size:19px;color:var(--body);transition:.2s;box-shadow:0 8px 22px rgba(6,11,26,.16)}
-.zoomctl button:hover{border-color:var(--ink);color:var(--ink)}
-.zoomctl button.wide{width:auto;padding:0 16px;font-size:12px;letter-spacing:.14em}
 
 /* detail panel — Liquid Glass, near-opaque face (stacked-panel lesson) */
 .map-panel{position:absolute;z-index:30;top:82px;right:22px;width:min(410px,calc(100vw - 44px));
@@ -353,7 +280,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .pclose{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;cursor:pointer;z-index:2;
   border:1px solid var(--line2);color:var(--muted);font-size:16px;transition:.2s;background:rgba(22,31,56,.75)}
 .pclose:hover{color:var(--ink);border-color:var(--ink)}
-
 
 /* ================= INDEX ================= */
 /* The Index carries the map's dot field at reading strength — same
@@ -695,12 +621,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (max-width:920px){
   .map-nav .links button,.map-nav .links a.nav-index{display:none}
   .menu-btn{display:inline-flex}
-  .map-rail{left:12px;right:12px;top:auto;bottom:86px;transform:none;flex-direction:row;overflow-x:auto;
-    padding:7px;scrollbar-width:none}
-  .map-rail::-webkit-scrollbar{display:none}
-  .map-rail button,.map-rail a.rail-index{padding:9px 13px;font-size:12px}
-  .map-rail small{display:none}
-  .minimap{display:none}
   .idx-cover{grid-template-columns:1fr;gap:36px}
   .idx-cover-side{max-width:420px}
   .idx-close{grid-template-columns:1fr;gap:40px}
@@ -768,26 +688,11 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-linkrows a{grid-template-columns:1fr auto;row-gap:3px;padding:13px 10px}
   .idx-linkrows a span{grid-column:1/-1}
   .idx-linkrows a b{overflow-wrap:anywhere}
-  .map-hero{width:500px}
-  .map-hero .kick{font-size:22px}
-  .map-hero h1{font-size:96px;margin-top:12px}
-  .map-hero .role{font-size:32px;margin-top:14px}
-  .map-hero .thesis{font-size:23px}
-  .map-hero .legend{font-size:22px;gap:32px;margin-top:16px}
   .hero-stats{flex-wrap:wrap;margin:18px 0 0}
   .hero-stats div{flex:1 1 42%;padding:13px 10px}
   .hero-stats div+div{border-left:0}
   .hero-stats div:nth-child(even){border-left:1px solid var(--line)}
   .hero-stats div:nth-child(n+3){border-top:1px solid var(--line)}
-  .hero-links{gap:14px;margin-top:20px}
-  .hero-links a{flex:1 1 40%;text-align:center;font-size:24px;padding:16px 20px}
-  .map-rail{left:12px;right:12px;top:auto;bottom:86px;transform:none;flex-direction:row;overflow-x:auto;
-    padding:7px;scrollbar-width:none}
-  .map-rail::-webkit-scrollbar{display:none}
-  .map-rail button,.map-rail a.rail-index{padding:9px 13px;font-size:12px}
-  .map-rail small{display:none}
-  .minimap{display:none}
-  .map-dock{right:14px;bottom:14px}
   .map-coords{display:none}
   .map-panel{top:auto;right:12px;left:12px;bottom:14px;width:auto;transform:translateY(24px)}
   .map-panel.open{transform:none}
@@ -829,25 +734,18 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (max-width:400px){
   .map-nav nav{padding:0 6px 0 16px}
   .map-nav .brand{font-size:15px}
-  .map-nav .brand-map{display:none}
 }
 @media (max-width:300px){
   .map-nav .links a.nav-resume{display:none}
 }
 /* landscape phones: keep chrome compact so the map stays usable */
-@media (max-height:500px){
-  .map-rail{top:auto;bottom:14px;transform:none;flex-direction:row;left:12px;right:auto;max-width:calc(100vw - 220px);overflow-x:auto;scrollbar-width:none}
-  .map-rail::-webkit-scrollbar{display:none}
-  .map-rail small{display:none}
-  .minimap,.map-coords{display:none}
+@media (max-height:500px){.map-coords{display:none}
   .map-panel{top:76px;bottom:auto}
   .panel-scroll{max-height:calc(100dvh - 96px)}
 }
 
 @media (prefers-reduced-motion: reduce){
-  html{scroll-behavior:auto}
-  .strand.turns-h,.strand.turns-m{animation:none}
-  .map-world,.map-panel,.node,.strand,.map-rail,.map-dock{transition:none}
+  html{scroll-behavior:auto}.map-panel,.node,.strand{transition:none}
 }
 
 /* OS display preferences: more contrast lifts muted text and firms
@@ -862,31 +760,24 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 }
 @media (prefers-reduced-transparency: reduce){
   [data-glass-host][class],[data-glass-host][data-glass-ready][class]{
-    background-color:#182344 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-  .node,.map-rail,.map-coords,.zoomctl button{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .map-bg{opacity:.35}
+    background-color:#182344 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}.node,.map-coords{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}
   .dither{opacity:.2}
 }
 
 /* Forced colors (Windows High Contrast): canvas/SVG decoration is exempt
    from forcing and would stay coloured under forced text. Drop it, give
    surfaces plain Canvas faces. The Index below carries all content. */
-@media (forced-colors: active){
-  [data-glass-host] > canvas,.map-bg,.dither,.strands,.map-vignette,.idx-ghost{display:none !important}
+@media (forced-colors: active){[data-glass-host] > canvas,.dither,.strands,.map-vignette,.idx-ghost{display:none !important}
   [data-glass-host],[data-glass-host][data-glass-ready]{
     background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;
     box-shadow:none !important;backdrop-filter:none !important}
-  a[data-glass-host],button[data-glass-host]{border-color:ButtonText !important}
-  .node,.map-rail,.map-coords,.zoomctl button,.minimap,a.skip{
-    background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
-  .node .nt,.map-hero h1,.map-hero .role,.hero-stats b{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
+  a[data-glass-host],button[data-glass-host]{border-color:ButtonText !important}.node,.map-coords,a.skip{
+    background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}.node .nt,.hero-stats b{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
   .node.plate{background:Canvas;color:CanvasText}
   .node.plate .nt,.node.plate .nm,.node.plate .nk{color:CanvasText}
   .idx-entry.plate{background:Canvas;color:CanvasText;box-shadow:none}
   .plate-fig,.idx-colophon{background:Canvas;color:CanvasText;box-shadow:none}
   .idx-entry.plate h3,.idx-entry.plate h3 a,.idx-entry.plate .idx-main p b{color:CanvasText}
-  .zone-frame{border:1px solid CanvasText;background:none}
-  .zone-tab{background:Canvas;color:CanvasText;border-color:CanvasText}
   a:focus-visible,button:focus-visible{outline-color:Highlight;box-shadow:none}
 }
 
@@ -908,51 +799,24 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   a{color:var(--accent) !important}
   footer{color:#555555}
 }
-
-/* ---- globe chrome placement: rail bottom-centre (hero owns the
-   left), coords bottom-left, dock bottom-right ---- */
-.map-rail{left:50%;right:auto;top:auto;bottom:20px;transform:translateX(-50%);
-  flex-direction:row;max-width:calc(100vw - 430px);overflow-x:auto;scrollbar-width:none}
-.map-rail button,.map-rail a.rail-index{padding:9px 12px;font-size:12.5px}
-.map-rail::-webkit-scrollbar{display:none}
 .map-coords{left:22px;bottom:20px}
 .mapsec.panel-open .map-coords{opacity:0;pointer-events:none}
 .map-coords{transition:opacity .3s}
-@media (max-width:1100px){
-  .globe-hero{left:4vw;width:min(430px,40vw)}
-  .map-rail{max-width:calc(100vw - 40px)}
-}
 @media (max-width:920px){
-  .globe-hero{left:22px;right:22px;top:86px;transform:none;width:auto}
-  .globe-hero h1{font-size:clamp(44px,9vw,64px)}
-  .globe-hero .thesis{display:none}
-  .globe-hero .legend{display:none}
   .hero-stats{max-width:520px}
-  .map-rail{left:12px;right:12px;bottom:86px;transform:none;max-width:none}
   .map-coords{display:none}
 }
 @media (max-width:760px){
-  .globe-hero{top:76px}
-  .globe-hero .kick{font-size:11px}
-  .globe-hero h1{font-size:46px;margin-top:6px}
-  .globe-hero .role{font-size:17.5px;margin-top:8px}
   .hero-stats{margin-top:12px;flex-wrap:nowrap;max-width:none}
   .hero-stats div{flex:1;padding:8px 8px}
   .hero-stats b{font-size:20px}
   .hero-stats small{font-size:8.5px}
-  .hero-links{margin-top:12px;gap:7px;flex-wrap:nowrap}
-  .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
   .globe-node .gn-meta{display:none}
   .globe-node .gn-title{font-size:13.5px}
   .globe-node.tier1 .gn-title{font-size:15px}
   .globe-node{padding:6px 11px 6px 7px;gap:6px}
   }
-@media (max-height:500px){
-  .globe-hero{top:72px;left:18px;width:min(380px,46vw)}
-  .globe-hero h1{font-size:40px}
-  .globe-hero .thesis,.globe-hero .legend,.hero-stats{display:none}
-  .hero-links{margin-top:12px}
-  .map-rail{bottom:14px;left:12px;right:auto;transform:none;max-width:calc(100vw - 230px)}
+@media (max-height:500px){.hero-stats{display:none}
 }
 @media (prefers-reduced-motion: reduce){
   .globe-node{transition:none}
@@ -960,21 +824,14 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (forced-colors: active){
   .globe-canvas{display:none !important}
   .globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
-  .globe-hero h1{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
 }
 @media (prefers-reduced-transparency: reduce){
   .globe-node,a.skip{background:#1e2c52}
   .globe-canvas{opacity:.5}
 }
 
-
 /* short landscape: compact hero left, globe right, nothing stacked */
 @media (max-height: 520px) and (min-width: 761px) {
-  .globe-hero { top: 74px; width: min(400px, 44vw); }
-  .globe-hero h1 { font-size: 42px; }
-  .globe-hero .hero-role { font-size: 16px; margin-top: 8px; }
-  .globe-hero .hero-thesis, .globe-hero .hero-legend, .globe-hero .hero-stats { display: none; }
-  .globe-hero .hero-links { display: none; }
   .map-coords { display: none; }
   .globe-node { font-size: 11px; padding: 4px 9px 4px 5px; }
 }
@@ -1010,9 +867,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .hero-stats div:nth-child(even){border-left:1px solid var(--line)}
 .hero-stats div:nth-child(n+3){border-top:1px solid var(--line)}
 .hero-stats b{font-size:26px}
-.hero-links{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);z-index:7;
-  display:flex;gap:10px;flex-wrap:nowrap;pointer-events:auto;margin:0}
-.hero-links a{font-size:15px;padding:11px 24px;white-space:nowrap}
 .map-coords{left:22px;bottom:auto;top:86px}
 /* coords chip vs backdrop name: the chip is a fixed 153px wide, but
    BERAT's B starts at ~161px at 1024-1180 (name padding-left is
@@ -1032,12 +886,9 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
      links row; the rail starts at the left edge and reserves the
      dock's width instead of centring under it. */
   .hero-roleblock,.hero-stats{bottom:148px}
-  .map-rail{left:12px;transform:none;max-width:calc(100vw - 212px)}
 }
 @media (max-width:920px){
   .globe-name{top:50.5%;width:min(92vmin,900px)}
-  .map-rail{bottom:16px;right:192px}
-  .hero-links{bottom:78px}
   .hero-roleblock .thesis,.hero-roleblock .legend{display:none}
 }
 @media (max-width:760px){
@@ -1053,18 +904,12 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .hero-stats div+div{border-left:1px solid var(--line)}
   .hero-stats b{font-size:19px}
   .hero-stats small{font-size:8px}
-  .hero-links{left:14px;right:14px;bottom:74px;transform:none;gap:7px}
-  .hero-links a{flex:1;text-align:center;font-size:13.5px;padding:10px 4px}
-  .map-rail{bottom:12px;right:178px;max-width:none}
 }
 @media (max-height:520px){
   /* mirrors MapPage geom (cy 58.5%, R 32.5vmin): name arc rides the
      smaller limb and clears the nav instead of hiding behind it */
   .globe-name{top:58.5%;width:66vmin}
   .hero-roleblock,.hero-stats{display:none}
-  .hero-links{left:16px;right:auto;bottom:74px;transform:none}
-  .hero-links a{font-size:13px;padding:9px 16px}
-  .map-rail{bottom:12px}
 }
 @media (forced-colors: active){
   .globe-name text{fill:CanvasText}
@@ -1107,9 +952,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.45)}
 .globe-node.sel{border-color:var(--loud-hi)}
 .globe-node .gn-idx{border:0}
-.hero-stats div:nth-child(even),.hero-stats div:nth-child(n+3){border:0}
-.map-rail,.map-coords{border:0}
-.zoomctl button{border:0}
+.hero-stats div:nth-child(even),.hero-stats div:nth-child(n+3){border:0}.map-coords{border:0}
 .map-panel .ptags span{border:0;background:rgba(203,234,251,.07)}
 .map-panel .pnav{border-top:0}
 .map-panel .pnav button{border:1px solid var(--line);background:rgba(36,52,92,.85);color:var(--body)}
@@ -1150,10 +993,6 @@ footer{border-top:0}
 .idx-tags span{padding:7px 13px}
 .idx-stat{padding:24px 20px 20px}
 .idx-zone{padding-top:88px}
-
-/* Tip 4: CTA hierarchy — Resume xl green, the rest step down;
-   row aligns on the primary's centre. */
-.hero-links{align-items:center;gap:12px}
 .idx-close-links{align-items:center;gap:12px}
 
 /* Tip 10: cursor parallax layers (vars eased in MapPage; mouse
@@ -1164,13 +1003,6 @@ footer{border-top:0}
 .globe-name{transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-50% + var(--par-y,0)*8px))}
 .hero-roleblock{transform:translate(calc(var(--par-x,0)*15px),calc(var(--par-y,0)*10px))}
 .hero-stats{transform:translate(calc(var(--par-x,0)*13px),calc(var(--par-y,0)*9px))}
-.hero-links{transform:translate(calc(-50% + var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
-@media (max-width:760px){
-  .hero-links{transform:translate(calc(var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
-}
-@media (max-height:520px){
-  .hero-links{transform:translate(calc(var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
-}
 
 /* Tip 9: staggered load-in, stall on the headline. Globe settles,
    name arcs in and holds the eye, then corners/links/chrome rise.
@@ -1187,12 +1019,8 @@ footer{border-top:0}
 .globe-name{animation:unslop-name 1.25s cubic-bezier(.2,.8,.2,1) .3s backwards}
 .hero-roleblock{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.05s backwards}
 .hero-stats{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.18s backwards}
-.hero-links{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.32s backwards}
-.map-nav{animation:unslop-fade .7s ease-out 1.45s backwards}
-.map-rail,.map-coords,.map-dock{animation:unslop-fade .7s ease-out 1.58s backwards}
-@media (prefers-reduced-motion: reduce){
-  .globe-layer,.globe-name,.hero-roleblock,.hero-stats,.hero-links,
-  .map-nav,.map-rail,.map-coords,.map-dock{animation:none}
+.map-nav{animation:unslop-fade .7s ease-out 1.45s backwards}.map-coords{animation:unslop-fade .7s ease-out 1.58s backwards}
+@media (prefers-reduced-motion: reduce){.globe-layer,.globe-name,.hero-roleblock,.hero-stats,.map-nav,.map-coords{animation:none}
 }
 .map-panel .pfoot{border-top:0}
 @media (max-width:760px){.hero-roleblock{bottom:224px}}
@@ -1239,13 +1067,6 @@ footer{border-top:0}
 .hero-corner{transition:opacity .6s ease,visibility 0s}
 .mapsec.panel-open .hero-corner{opacity:0;visibility:hidden;
   transition:opacity .6s ease,visibility 0s .6s}
-/* The links row recedes with the corners: it was the one piece of
-   hero chrome left at full strength over the descended globe,
-   floating button-shaped over southern cities while the panel
-   carries its own actions. Returns on ascent with the corners. */
-.hero-links{transition:opacity .6s ease,visibility 0s}
-.mapsec.panel-open .hero-links{opacity:0;visibility:hidden;pointer-events:none;
-  transition:opacity .6s ease,visibility 0s .6s}
 
 /* Short landscape composition: the globe is height-bound (~70vmin;
    raised from 65 with slimmer side cards — at 844x390 the planet
@@ -1268,12 +1089,6 @@ footer{border-top:0}
   .hero-stats div{padding:8px 10px 6px}
   .hero-stats b{font-size:21px}
   .hero-stats small{font-size:8.5px;margin-top:3px;white-space:nowrap;letter-spacing:0}
-  .hero-links{left:50%;right:auto;bottom:66px;gap:8px;
-    transform:translate(calc(-50% + var(--par-x,0)*17px),calc(var(--par-y,0)*11px))}
-  /* the xl Resume (64px) is desktop hierarchy; at 390px tall it
-     rode up into the southern pills — same row, landscape scale */
-  .hero-links a{height:42px;padding:0 20px;font-size:14.5px}
-  .hero-links a:first-child{padding:0 27px}
 }
 /* narrow landscape: the slimmed role card (25vw) is ~185px at
    740 wide — the 21px role line ran past its frosted backing */
@@ -1318,21 +1133,6 @@ footer{border-top:0}
   .hero-roleblock{left:max(4vw,calc(50% - 800px))}
   .hero-stats{right:max(4vw,calc(50% - 800px))}
   .map-coords{left:max(22px,calc(50% - 800px))}
-}
-
-/* Phone bottom chrome: the zone rail is the globe's main phone
-   nav, but dock + item padding left it 200px at 390 — OVERVIEW
-   alone, the rest behind a fade. Compact both sides (zoom
-   buttons stay ≥38px tap targets, rail dot yields — the number
-   and active fill already carry state) so two zones read at
-   390 and the second peeks clear at 360. */
-@media (max-width:760px){
-  .map-rail{right:160px;padding:6px}
-  .map-rail button,.map-rail a.rail-index{padding:9px 10px;gap:7px;
-    font-size:11.5px;letter-spacing:.06em}
-  .map-rail i{display:none}
-  .zoomctl button{width:38px;height:38px}
-  .zoomctl button.wide{padding:0 12px}
 }
 
 /* ================= GLOBE v3 (2026-12-14 17:57) =================
@@ -1644,8 +1444,6 @@ footer{border-top:0}
    Resume still dominant by colour and a wider flex), stack
    nudged up 8px so links/stats/role keep even gaps. */
 @media (max-width:760px){
-  .hero-links a{height:50px}
-  .hero-links a:first-child{flex:1.25}
   .hero-stats{bottom:136px}
   .hero-roleblock{bottom:224px}
 }
@@ -1668,44 +1466,6 @@ footer{border-top:0}
 .idx-name span{letter-spacing:.09em}
 .idx-close-name{font-size:clamp(52px,9.4vw,132px)}
 .idx-close-name .surname{letter-spacing:.08em}
-
-/* Zone rail fit: the rail scrolled at every desktop width
-   (scrollWidth 1149 vs 1010 available at 1440, 812 at 1024) —
-   CONTACT/INDEX lived past a fade on a mouse-first surface, and
-   at 980 EDUCATION clipped mid-word against the zoom dock.
-   Compact the chrome a step so all six zones + Index fit from
-   921 up: counts yield at <=1180 (the Index plate carries them),
-   and at <=1100 the dot yields too, as on phone — number +
-   active fill already carry state. */
-@media (min-width:921px){
-  .map-rail{padding:7px;gap:2px}
-  .map-rail button,.map-rail a.rail-index{padding:8px 9px;gap:7px;
-    font-size:11.5px;letter-spacing:.07em}
-  .map-rail small{padding-left:6px}
-}
-@media (min-width:921px) and (max-width:1180px){
-  .map-rail small{display:none}
-}
-@media (min-width:921px) and (max-width:1100px){
-  .map-rail button,.map-rail a.rail-index{padding:8px 7px;gap:5px;
-    font-size:11px;letter-spacing:.05em}
-  .map-rail i{display:none}
-}
-
-/* Zone rail fit, second band: the 921+ compaction measured fit at
-   1024 (left-aligned, wider allowance) and 1440, but between them
-   the centred rail's 430px dock reserve starves it — measured
-   scrollWidth 911 vs clientWidth 751 at 1181 and 850 at 1280, so
-   06 INDEX clipped mid-word at common laptop widths, and even
-   1180 (counts already hidden) overflowed 809 vs 750. Counts stay
-   hidden until the rail genuinely fits with them (1366), and the
-   1101-1365 band takes the same compact padding the <=1100 band
-   already uses. */
-@media (min-width:1101px) and (max-width:1365px){
-  .map-rail small{display:none}
-  .map-rail button,.map-rail a.rail-index{padding:8px 7px;gap:5px;
-    font-size:11px;letter-spacing:.05em}
-}
 
 /* Plate thread: the human/model message lines were solid grey bars
    — at plate scale they read as a loading skeleton, not a
@@ -1756,29 +1516,6 @@ footer{border-top:0}
   .idx-ghost .idx-skyline{width:276px;height:64px}
   .idx-thread{width:276px}
   .idx-ghost-num{font-size:156px;-webkit-text-stroke-width:1.6px}
-}
-
-/* Bottom chrome at phone/tablet/landscape widths: the 44px zoom
-   dock reserved ~176px of a 360px row, leaving the zone rail
-   170px — Overview plus "01 RESEA" sheared mid-word under the
-   dock, and at 768/844-landscape the rail still clipped its
-   third/fourth zone. Compact the dock (38px targets, tighter
-   FIT) and the rail's own padding, and give the reclaimed
-   width to the rail so two full zones read at 390 and the
-   fade starts past a whole word at 360. */
-@media (max-width:920px){
-  .zoomctl{gap:4px}
-  .zoomctl button{width:38px;height:38px;border-radius:11px;font-size:17px}
-  .zoomctl button.wide{width:auto;padding:0 11px;font-size:11px}
-  .map-rail{right:162px}
-  .map-rail button,.map-rail a.rail-index{padding:8px 8px;gap:5px;
-    font-size:11px;letter-spacing:.05em}
-}
-@media (max-width:760px){
-  .map-rail{right:148px}
-}
-@media (max-height:520px){
-  .map-rail{max-width:calc(100vw - 196px)}
 }
 
 /* Index cover leader dots: contents and link rows floated their
@@ -1834,39 +1571,10 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    middle as before. */
 @media (max-height:520px){
   .globe-name{top:76px}
-}
-
-/* Phone menu open: the contents sheet carries its own Resume/
-   GitHub/LinkedIn/Email row and legend, but the hero's stats,
-   links row, zone rail and zoom dock stayed at full strength
-   under it — the same controls twice, both tappable. Recede
-   them the way panel-open recedes the corners; they return on
-   close. */
-.mapsec.menu-open .hero-corner,.mapsec.menu-open .hero-links,
-.mapsec.menu-open .map-rail,.mapsec.menu-open .map-dock{
+}.mapsec.menu-open .hero-corner{
   opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .35s ease,visibility 0s .35s}
-.map-rail,.map-dock{transition:opacity .35s ease,visibility 0s}
-@media (prefers-reduced-motion:reduce){
-  .map-rail,.map-dock,.mapsec.menu-open .hero-corner,
-  .mapsec.menu-open .hero-links,.mapsec.menu-open .map-rail,
-  .mapsec.menu-open .map-dock{transition:none}
-}
-
-/* Phone rail fade vs the second zone: at 360 the rail is 200px
-   and OVERVIEW+RESEARCH end at 209 — inside the 42px edge fade,
-   so RESEARCH's last letters dissolved under the zoom dock even
-   though the word fit. Tighten the buttons a step and shorten
-   the fade so both zones read whole and WORK peeks into the
-   fade as the scroll hint instead. */
-@media (max-width:760px){
-  .map-rail button,.map-rail a.rail-index{padding:8px 7px;letter-spacing:.04em}
-  .map-rail.fade-r{-webkit-mask-image:linear-gradient(90deg,#000000 calc(100% - 18px),transparent);
-    mask-image:linear-gradient(90deg,#000000 calc(100% - 18px),transparent)}
-  .map-rail.fade-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000000 18px);
-    mask-image:linear-gradient(90deg,transparent,#000000 18px)}
-  .map-rail.fade-l.fade-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000000 18px,#000000 calc(100% - 18px),transparent);
-    mask-image:linear-gradient(90deg,transparent,#000000 18px,#000000 calc(100% - 18px),transparent)}
+@media (prefers-reduced-motion:reduce){.mapsec.menu-open .hero-corner{transition:none}
 }
 
 /* Toolbox districts share one ground line and one table foot: the
@@ -1920,28 +1628,6 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    the pill floor. */
 @media (max-width:400px){
   .hero-roleblock .role{font-size:16px}
-}
-
-/* Tablet rail peek reads as a word: max-width calc(100vw-212px)
-   ended the 768 rail at 568, 19px into CONTACT — its dot alone
-   in the edge fade beside EDUCATION, a lone circle. The dock
-   leaves room to widen (dock left 616 at 768, 762 at 920): the
-   rail now ends ~47px into the next zone, dot + number + word
-   entering the fade as the scroll hint it is. */
-@media (min-width:761px) and (max-width:920px){
-  .map-rail{max-width:calc(100vw - 184px)}
-}
-
-/* Tablet rail dots yield like phone and small-desktop: this was
-   the one band still carrying the 8px state dots (hidden <=760
-   and 921-1100, where number + active fill already carry state),
-   and their 91px kept CONTACT/INDEX past the edge fade at every
-   tablet width — content 747px against a 584px rail at 768.
-   Without them content is 656px: CONTACT reads whole at 768
-   with INDEX peeking as the scroll hint, and the whole rail
-   fits unfaded from ~840 up. Regression-checked (#18). */
-@media (min-width:761px) and (max-width:920px){
-  .map-rail i{display:none}
 }
 
 /* Coords chip vs BERAT's B, short tablet heights: the mid-margin
@@ -2040,7 +1726,6 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-panel .pb li{margin-bottom:10px}
   .map-panel .ptags{margin-top:16px}
 }
-
 
 /* Calm chrome + liquid glass (2026-12-17 owner critique: "really
    overwhelming... a billion buttons that do the same thing... why
@@ -2212,7 +1897,6 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-panel .pmeta{grid-column:1/-1;grid-row:2;margin-top:8px;justify-self:stretch}
   .map-panel .pdots{display:inline-flex}
 }
-
 
 /* Collapsed nav grouping: below 920 the zone links hide, leaving
    brand | Resume | menu spread by space-between — at 768 and in

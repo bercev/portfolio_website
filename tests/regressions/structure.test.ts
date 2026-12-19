@@ -898,6 +898,22 @@ describe("calm chrome: no duplicate controls, one button family", () => {
           "one nav only; GitHub/LinkedIn/Email as quiet text links (.hero-social)",
           "app/experimental/MapPage.tsx",
         );
+    /* Eighth surface (2026-12-19): the calm pass deleted the
+       rail/dock/pill-row markup but left ~15KB of their CSS (plus
+       the pre-globe hero, minimap and zone tabs) in
+       experimental.css — dead chrome waiting to be revived by a
+       stray className, shipped to every visitor. The ban covers
+       the stylesheet too: a selector for a surface that does not
+       exist is the duplicate chrome in waiting. */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    for (const banned of [".map-rail", ".zoomctl", ".map-dock", ".hero-links",
+      ".minimap", ".globe-hero", ".map-hero", ".zone-tab", ".zone-frame"])
+      if (css.includes(banned))
+        violation(
+          `dead chrome CSS back: ${banned} in experimental.css — the surface was deleted in the calm pass, its styles must not linger`,
+          "delete the rule; one nav, quiet links, no rail/dock/pill-row/minimap styles",
+          "app/experimental/experimental.css",
+        );
   });
   it("Resume once in hero chrome; buttons one clear-glass family, tint translucent", () => {
     const resumes = (map.match(/RESUME_HREF/g) ?? []).length;
