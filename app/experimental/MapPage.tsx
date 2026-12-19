@@ -900,7 +900,7 @@ export default function MapPage() {
         grad.addColorStop(1, "#1c2844");
         ctx.beginPath(); ctx.roundRect(px, -7, 22, 14, 2);
         ctx.fillStyle = grad; ctx.fill();
-        ctx.strokeStyle = `rgba(${INK},.75)`; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.strokeStyle = `rgba(${INK},.45)`; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.strokeStyle = "rgba(220,242,255,.38)"; ctx.lineWidth = 0.8;
         for (let i = 1; i < 4; i++) {
           const gx = px + i * 5.5;
@@ -2189,22 +2189,20 @@ export default function MapPage() {
            cities. Deep navy body, ice flap, drawn in his local
            frame so it stays behind him at any route tilt. */
         {
-          const bag = P(face * -0.21, 0.56);
+          const bag = P(face * -0.28, 0.56);
           ctx.save();
           ctx.translate(bag[0], bag[1]);
           ctx.rotate(Math.atan2(ry2, rx2));
           ctx.globalAlpha = fadeW;
           ctx.beginPath();
           ctx.roundRect(-H * 0.15, -H * 0.17, H * 0.3, H * 0.34, H * 0.07);
-          ctx.fillStyle = "rgba(24,38,74,.96)"; ctx.fill();
+          ctx.fillStyle = "rgba(38,62,110,.96)"; ctx.fill();
           ctx.strokeStyle = "rgba(28,40,72,.92)";
           ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
           ctx.beginPath();
           ctx.moveTo(-H * 0.15, -H * 0.03); ctx.lineTo(H * 0.15, -H * 0.03);
-          ctx.strokeStyle = `rgba(${INK},.75)`;
+          ctx.strokeStyle = `rgba(${INK},.45)`;
           ctx.lineWidth = Math.max(1.1, H * 0.035); ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, H * 0.05, Math.max(1.1, H * 0.04), 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${INK},.9)`; ctx.fill();
           ctx.restore();
         }
         /* torso — azure jacket */
