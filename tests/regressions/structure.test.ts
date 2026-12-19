@@ -1345,10 +1345,21 @@ describe("short-height panel keeps a reading window", () => {
       /\.m-menu>button,\.m-menu>a\{font-size:clamp\(17px,2\.7dvh,27px\)/.test(scale[1]) &&
       /\.m-menu \.lnum\{font-size:\.68em\}/.test(scale[1]) &&
       /\.m-menu \.m-count\{font-size:\.62em\}/.test(scale[1]);
-    if (!ok)
+    /* Fourth surface 2026-12-19: menu-open side effects (corners +
+       social row hidden) were unbanded while the button/sheet exist
+       only <=920px — resizing/rotating across 921px with the menu
+       open stranded the state on desktop with corners/social
+       hidden and no visible close control. The hides must live
+       inside max-width:920px bands. */
+    const banded =
+      /@media \(max-width:920px\)\{\s*\.mapsec\.menu-open \.hero-corner\{/.test(css) &&
+      /@media \(max-width:920px\)\{\s*\.mapsec\.menu-open \.hero-social\{/.test(css) &&
+      !/^\.mapsec\.menu-open \.hero-corner\{/m.test(css) &&
+      !/panel-open \.hero-social,\.mapsec\.menu-open/.test(css);
+    if (!ok || !banded)
       violation(
-        "tall menu sheet keeps phone-sized type in stretched rows (~130px rows, 17px labels at 768x1024)",
-        "keep @media (max-width:920px) and (min-height:641px) scaling .m-menu row type clamp(17px,2.7dvh,27px) with .lnum .68em / .m-count .62em in experimental.css",
+        `tall menu sheet keeps phone-sized type in stretched rows (~130px rows, 17px labels at 768x1024) or menu-open hides escape their <=920px band (banded=${banded})`,
+        "keep @media (max-width:920px) and (min-height:641px) scaling .m-menu row type clamp(17px,2.7dvh,27px) with .lnum .68em / .m-count .62em, and band .mapsec.menu-open .hero-corner/.hero-social hides inside @media (max-width:920px), in experimental.css",
         "app/experimental/experimental.css",
       );
   });
