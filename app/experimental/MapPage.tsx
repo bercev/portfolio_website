@@ -1915,7 +1915,14 @@ export default function MapPage() {
        Phase rides the orbit clock, so he freezes with the panel
        open / reduced-motion exactly like the packets. */
     {
-      const wt = orbit.current.ang * 9 + 6;
+      /* phase offset parks him in clear disc in the load /
+         reduced-motion frame (Toolbox -> Say hello leg, x .51
+         y -.04 z .97 at home): the old +6 left him a speck on
+         the NE limb astride the 180°W label and ERCEVIK's E at
+         short heights, frozen there under reduced motion — the
+         same treatment the satellite phase already had.
+         Regression #25 projects this frame and keeps it clear. */
+      const wt = orbit.current.ang * 9 + 93;
       const legDur = 8;
       const leg = Math.floor(wt / legDur) % ORDERED.length;
       const local = (wt % legDur) / legDur;
