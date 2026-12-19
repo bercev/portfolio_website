@@ -352,6 +352,23 @@ describe("closing surname + dot clear the colophon plate", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("stacked cover side fills the tablet column, no dead right field", () => {
+    /* 2026-12-18, third surface of the dead-field class: the
+       stacked cover capped Fig. 00 + contents at 420px,
+       stranding ~290-420px right of it at 768-920 under
+       full-width link rows. Side spans the column, plate and
+       contents side by side. */
+    if (
+      !/\.idx-cover-side\{max-width:none;display:grid;\s*grid-template-columns:1\.18fr \.82fr;/.test(
+        css,
+      )
+    )
+      violation(
+        "tablet cover side back to the 420px cap — dead field right of Fig. 00 at 768-920",
+        "keep the 761-920px .idx-cover-side grid (max-width:none, plate left, contents right)",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("panel scroll fade dissolves cut chips", () => {
