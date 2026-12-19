@@ -546,6 +546,58 @@ describe("human bubbles carry visible dots", () => {
   });
 });
 
+describe("walker parks in clear disc in the home frame", () => {
+  /* Mistake #25 (2026-12-18, second surface): the satellite's phase
+     was already tuned so the load / reduced-motion frame parks it
+     in clear sky, but the walker's phase offset (+6) left him at
+     the NE limb (x .72, y .61, z .56) in that same frozen frame —
+     a speck astride the 180°W graticule label and, at short
+     heights, ERCEVIK's E stem, forever under reduced motion.
+     Project his home-frame position (orbit ang .6, HOME yaw/pitch)
+     from the phase offset + node coords and require clear disc:
+     near-side, away from the name band and the limb. */
+  it("home-frame walker projection is near-side and off the name/limb", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const data = read("app/experimental/data.ts");
+    const off = src.match(/const wt = orbit\.current\.ang \* 9 \+ ([\d.]+);/);
+    const nodes = [...data.matchAll(/idx: "([\d.]+)"[\s\S]*?lat: (-?[\d.]+), lon: (-?[\d.]+),/g)]
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map((m) => ({ lat: +m[2], lon: +m[3] }));
+    if (!off || nodes.length !== 14)
+      violation(
+        "walker phase offset or node coords unparsable",
+        "keep `const wt = orbit.current.ang * 9 + <offset>;` and idx/lat/lon in data.ts explicit",
+        "app/experimental/MapPage.tsx",
+      );
+    const D = Math.PI / 180;
+    const vec = (lat: number, lon: number) => [
+      Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D),
+      Math.cos(lat * D) * Math.cos(lon * D)];
+    const wt = 0.6 * 9 + parseFloat(off![1]);
+    const leg = Math.floor(wt / 8) % nodes.length;
+    const travel = Math.min(((wt % 8) / 8) / 0.8, 1);
+    const te = travel * travel * (3 - 2 * travel);
+    const A = vec(nodes[leg].lat, nodes[leg].lon);
+    const B = vec(nodes[(leg + 1) % nodes.length].lat, nodes[(leg + 1) % nodes.length].lon);
+    const dot = Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]));
+    const om = Math.acos(dot), so = Math.sin(om);
+    const ka = Math.sin((1 - te) * om) / so, kb = Math.sin(te * om) / so;
+    const lift = 1 + (0.035 + 0.085 * Math.sin(om / 2)) * Math.sin(Math.PI * te);
+    const v = A.map((a, i) => (a * ka + B[i] * kb) * lift);
+    const yaw = 0.74, pitch = 0.26;
+    const x = v[0] * Math.cos(yaw) + v[2] * Math.sin(yaw);
+    const z1 = -v[0] * Math.sin(yaw) + v[2] * Math.cos(yaw);
+    const y = v[1] * Math.cos(pitch) - z1 * Math.sin(pitch);
+    const z = v[1] * Math.sin(pitch) + z1 * Math.cos(pitch);
+    if (!(z > 0.85 && Math.abs(x) < 0.65 && y > -0.35 && y < 0.25))
+      violation(
+        `walker home frame at x ${x.toFixed(2)} y ${y.toFixed(2)} z ${z.toFixed(2)} — limb/name/label speck, frozen there under reduced motion`,
+        "tune the walker phase offset so his home projection sits in clear disc (z>.85, |x|<.65, -.35<y<.25), like the satellite phase",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
 describe("loud plate text clears contrast at its brightest stop", () => {
   /* Mistake #23 (2026-12-18): the @GrokSet plate's top gradient
      stop #3d90ff put its .92-ice body text at 2.7:1 — authors and
