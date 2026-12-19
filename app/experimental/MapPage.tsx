@@ -2183,7 +2183,31 @@ export default function MapPage() {
           ctx.strokeStyle = `rgba(92,132,196,${0.95 * fadeW})`;
           ctx.lineWidth = Math.max(2, H * 0.1); ctx.stroke();
         }
-        /* torso — green jacket */
+        /* courier satchel behind the torso: without it he read as
+           a generic stick figure who happened to hold a bubble;
+           the bag on his back is what makes him a courier between
+           cities. Deep navy body, ice flap, drawn in his local
+           frame so it stays behind him at any route tilt. */
+        {
+          const bag = P(face * -0.21, 0.56);
+          ctx.save();
+          ctx.translate(bag[0], bag[1]);
+          ctx.rotate(Math.atan2(ry2, rx2));
+          ctx.globalAlpha = fadeW;
+          ctx.beginPath();
+          ctx.roundRect(-H * 0.15, -H * 0.17, H * 0.3, H * 0.34, H * 0.07);
+          ctx.fillStyle = "rgba(24,38,74,.96)"; ctx.fill();
+          ctx.strokeStyle = "rgba(28,40,72,.92)";
+          ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-H * 0.15, -H * 0.03); ctx.lineTo(H * 0.15, -H * 0.03);
+          ctx.strokeStyle = `rgba(${INK},.75)`;
+          ctx.lineWidth = Math.max(1.1, H * 0.035); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, H * 0.05, Math.max(1.1, H * 0.04), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${INK},.9)`; ctx.fill();
+          ctx.restore();
+        }
+        /* torso — azure jacket */
         ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(neck[0], neck[1]);
         ctx.strokeStyle = `rgba(${LOUD},${0.96 * fadeW})`;
         ctx.lineWidth = Math.max(3.8, H * 0.27); ctx.stroke();
@@ -2217,27 +2241,31 @@ export default function MapPage() {
           ctx.beginPath(); ctx.arc(dx * bw, 0, Math.max(1.1, H * 0.045), 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
-        /* head + cap */
+        /* head + cap: the face is pale ice, not a hollow navy
+           disc — the dark fill merged with the disc behind him
+           and left the cap floating over a ring (magnifying-glass
+           read, zoomed crop 2026-12-19). Ice face + deep-azure
+           cap separates head, cap and torso at hero scale. */
         const head = P(face * 0.07, 0.88);
         ctx.beginPath(); ctx.arc(head[0], head[1], H * 0.16, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(28,40,72,${fadeW})`; ctx.fill();
-        ctx.strokeStyle = `rgba(${INK},${0.9 * fadeW})`;
-        ctx.lineWidth = Math.max(1.2, H * 0.045); ctx.stroke();
+        ctx.fillStyle = `rgba(${INK},${0.96 * fadeW})`; ctx.fill();
+        ctx.strokeStyle = `rgba(28,40,72,${0.85 * fadeW})`;
+        ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
         const cap = P(face * 0.07, 0.94);
         /* cap as a FILLED dome in the walker's local frame: the old
            arc stroke + ring head + bubble parked beside it read
-           as a magnifying glass at the limb. A solid green half-
+           as a magnifying glass at the limb. A solid azure half-
            disc with a brim reads as a cap at any tilt. */
         const upAng = Math.atan2(uy, ux);
         ctx.beginPath();
         ctx.arc(cap[0], cap[1], H * 0.17, upAng - Math.PI * 0.5, upAng + Math.PI * 0.5);
         ctx.closePath();
-        ctx.fillStyle = `rgba(${LOUD},${fadeW})`; ctx.fill();
+        ctx.fillStyle = `rgba(29,107,198,${fadeW})`; ctx.fill();
         ctx.strokeStyle = `rgba(28,40,72,${0.85 * fadeW})`;
         ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
         const brimA = P(face * 0.16, 0.945), brimB = P(face * 0.3, 0.925);
         ctx.beginPath(); ctx.moveTo(brimA[0], brimA[1]); ctx.lineTo(brimB[0], brimB[1]);
-        ctx.strokeStyle = `rgba(${LOUD},${fadeW})`;
+        ctx.strokeStyle = `rgba(29,107,198,${fadeW})`;
         ctx.lineWidth = Math.max(2, H * 0.075); ctx.stroke();
       }
     }
