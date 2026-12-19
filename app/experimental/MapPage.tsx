@@ -490,6 +490,10 @@ export default function MapPage() {
   const wave = useRef({ x: 0, y: 0, t0: -1e9 });
   const dwell = useRef({ x: -9999, y: -9999, since: 0 });
   const cityGrow = useRef<Record<string, number>>({});
+  /* phone-sheet pill fade (mistake #15, eighth surface): 1 = pills
+     live, 0 = sheet open. Lerped in the motion loop like cityGrow. */
+  const sheetPills = useRef(1);
+  const sheetPillsT = useRef(0);
 
   /* ---------- geometry ---------- */
   const geom = useCallback(() => {
@@ -576,7 +580,7 @@ export default function MapPage() {
        not — the courier crossing behind the panel was sheared in
        half at its edge, reading as a rendering bug. Same fade band
        as the pills, sized by each figure's half-width. Desktop card
-       only; the phone sheet spans the full width and occludes. */
+       only; on phone the pills fade wholesale (sheetPills below). */
     const panelFade = (x: number, half: number) =>
       selectedRef.current && w >= 761
         ? clamp((w - 22 - Math.min(410, w - 44) - 6 - (x + half)) / 40, 0, 1)
@@ -2592,9 +2596,17 @@ export default function MapPage() {
        edge — half a pill read as a rendering bug, not depth (the
        UCSC Researcher pill under the @GrokSet panel). Fade pills
        out as their span crosses the panel's left edge; pills clear
-       of the panel stay dimmed-but-clickable. Desktop card only —
-       the phone sheet spans the full width and occludes cleanly.
-       The selected pill is exempt: descent keeps it clear. */
+       of the panel stay dimmed-but-clickable. The selected pill is
+       exempt on desktop: descent keeps it clear.
+       Phone is the eighth surface of mistake #15: the sheet does
+       NOT occlude cleanly — a tall sheet's top edge sheared pills
+       in half above it (SkillOptimizer at 360x740, AI Discord
+       Chatbot at 390x844), the selected pill included, since the
+       sheet header already carries the title. All pills fade out
+       while the sheet is open (sheetPills, lerped in the loop so
+       they return as it sinks) and the globe reads quiet behind
+       it, like the hero corners. Short landscape keeps its pills:
+       there the panel is a top card, not a sheet. */
     if (selectedRef.current && w >= 761) {
       const panelL = w - 22 - Math.min(410, w - 44);
       for (const q of placed) {
@@ -2602,6 +2614,23 @@ export default function MapPage() {
         q.op *= clamp((panelL - 6 - (q.lx + q.half)) / 40, 0, 1);
       }
     }
+    /* fade updated here, in draw, so it tracks the descent flight
+       frames too — the motion loop only starts after landing, and
+       the sheet (CSS) rises at click. Time-based (~110ms constant),
+       not per-frame: at low frame rates a fixed lerp crawled and
+       the sheared pill lingered seconds. */
+    {
+      const target = selectedRef.current && w <= 760 && h > 500 ? 0 : 1;
+      const nowMs = performance.now();
+      const dt = Math.min(500, nowMs - (sheetPillsT.current || nowMs));
+      sheetPillsT.current = nowMs;
+      const cur = sheetPills.current;
+      sheetPills.current = Math.abs(target - cur) <= 0.01 ? target
+        : reduced.current ? target
+        : cur + (target - cur) * (1 - Math.exp(-dt / 110));
+    }
+    if (w <= 760 && h > 500)
+      for (const q of placed) q.op *= sheetPills.current;
     /* nav keep-out: descent scales the globe up and northern pills
        crush against the ly floor, ghosting half-readable beside the
        nav bar and across the backdrop name (AI Discord Chatbot /
@@ -2768,6 +2797,14 @@ export default function MapPage() {
         }
       }
       if (!reduced.current && performance.now() - wave.current.t0 < 1500) busy = true;
+      /* keep drawing while the phone-sheet pill fade (updated in
+         draw) is still travelling, so it lands instead of freezing
+         mid-fade when the loop idle-stops */
+      {
+        const target = selectedRef.current &&
+          window.innerWidth <= 760 && window.innerHeight > 500 ? 0 : 1;
+        if (Math.abs(target - sheetPills.current) > 0.01) busy = true;
+      }
       /* cities rise toward hover/selected, settle back after */
       for (const n of NODES) {
         const target = (hoverRef.current === n.id || selectedRef.current === n.id) ? 1 : 0;

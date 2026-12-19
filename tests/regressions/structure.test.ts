@@ -508,6 +508,24 @@ describe("panel scroll fade dissolves cut chips", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("phone sheet fades the pills its top edge shears", () => {
+    /* Eighth surface of #15 (2026-12-19): the tall phone sheet's
+       top edge sheared pills in half above it — SkillOptimizer
+       (the selected pill) at 360x740, AI Discord Chatbot at
+       390x844 — because the desktop panel keep-out assumed the
+       sheet "occludes cleanly". All pills fade while the sheet
+       is open (sheetPills lerped in the loop, snap on reduced
+       motion); short landscape keeps its pills. */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    if (!/if \(w <= 760 && h > 500\)\s*for \(const q of placed\) q\.op \*= sheetPills\.current;/.test(src) ||
+        !/const target = selectedRef\.current && w <= 760 && h > 500 \? 0 : 1;/.test(src) ||
+        !/cur \+ \(target - cur\) \* \(1 - Math\.exp\(-dt \/ 110\)\)/.test(src))
+      violation(
+        "phone sheet shears pills in half above its top edge",
+        "multiply every placed pill's op by sheetPills in the w<=760/h>500 band and lerp sheetPills to 0 while a selection is open there (snap under reduced motion)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
   it("panel glass re-snapshots after the corners fade", () => {
     /* Seventh surface of #15 (2026-12-18): the panel buttons'
        glass snapshots its backdrop at mount, while the hero
