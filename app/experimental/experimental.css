@@ -839,7 +839,10 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    hairlines; reduced transparency gives glass opaque faces and dims
    the decorative field behind text. */
 @media (prefers-contrast: more){
-  :root{--body:#eef8ff;--muted:#303e5e;--dim:#445378;--line:rgba(203,234,251,.4);--line2:rgba(203,234,251,.62)}
+  /* Text tokens lift toward ice — the old #303e5e/#445378 pair was
+     a light-theme leftover that made labels vanish on midnight
+     for exactly the users asking for more contrast. */
+  :root{--body:#eef8ff;--muted:#c3cdea;--dim:#aebadd;--line:rgba(203,234,251,.4);--line2:rgba(203,234,251,.62)}
   a:focus-visible,button:focus-visible{outline-width:3px}
 }
 @media (prefers-reduced-transparency: reduce){
