@@ -1102,3 +1102,31 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
       );
   });
 });
+
+describe("keyboard focus halo stays in the azure family", () => {
+  /* Found 2026-12-19 tabbing the hero: the skip link — the first
+     keyboard stop — wore a bright cyan halo (rgb(0,216,255), the
+     root site's --portfolio-accent from globals.css :focus-visible).
+     experimental.css overrode the outline colour but not the
+     box-shadow, so every focusable without its own shadow or a
+     scoped override inherited the banned cyan identity. The base
+     focus rule must declare the azure halo itself; forced-colors
+     drops the shadow entirely. */
+  it("base focus rule declares the azure halo, forced-colors drops it", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const base = css.match(
+      /a:focus-visible,button:focus-visible\{outline:2px solid var\(--loud-hi\);outline-offset:3px;([^}]*)\}/,
+    );
+    const halo = !!base && /box-shadow:0 0 0 5px rgba\(107,167,255,\.16\)/.test(base[1]);
+    const forced = [...css.matchAll(/@media \(forced-colors: ?active\)\{([\s\S]*?)\n\}/g)]
+      .map((m) => m[1]).join("\n");
+    const forcedOk =
+      /a:focus-visible,button:focus-visible\{outline-color:Highlight;box-shadow:none\}/.test(forced);
+    if (!halo || !forcedOk)
+      violation(
+        "keyboard focus halo leaks the root site's cyan --portfolio-accent shadow (skip link first stop) or survives forced-colors",
+        "declare box-shadow:0 0 0 5px rgba(107,167,255,.16) on the base a:focus-visible,button:focus-visible rule in experimental.css and box-shadow:none on its forced-colors counterpart — never inherit globals.css focus shadow",
+        "app/experimental/experimental.css",
+      );
+  });
+});
