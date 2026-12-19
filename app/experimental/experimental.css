@@ -2410,3 +2410,20 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .m-menu>button:first-of-type{grid-column:1/-1}
   .m-menu .m-links,.m-menu .m-foot{grid-column:1/-1}
 }
+
+/* Print link rows keep their own labels (mistake #27, third
+   surface): the root site's print stylesheet expands every
+   http link with " (url)" and underlines it — on /experimental
+   the cover link rows already spell github.com/bercev and
+   in/berat-ercevik, so the expansion landed as a second grid
+   item in the 110px label column, wrapping mid-word under
+   GITHUB/LINKEDIN, and the closing GitHub/LinkedIn pills
+   duplicated URLs the cover already printed. Rows and closing
+   pills suppress the expansion; entry action pills (Paper,
+   View code) keep theirs — on paper that URL is the point.
+   The blanket underline goes too: labelled rows and pills
+   carry their own ↗. */
+@media print{
+  #index .idx-linkrows a::after,#index .idx-close-links a::after{content:none}
+  #index a{text-decoration:none !important}
+}
