@@ -1119,11 +1119,20 @@ describe("corner keep-out covers near-side pills", () => {
       /h - 104 - 206/.test(body) && /h - 104 - 153/.test(body);
     const exempt = /q\.id === focusId/.test(body) &&
       /q\.id === selectedRef\.current/.test(body);
+    /* Zoom surface (2026-12-19): wheel-zoom pushes an east-limb
+       pill radially into the stats block — 130px+ of horizontal
+       intrusion at only ~40px below the card top — so a blend
+       keyed on vertical depth alone slid it half-way and left
+       "GenPlay AI" fragmented under 1.09M at max zoom. The blend
+       depth must include horizontal intrusion on both corners. */
+    const depthOk =
+      /roleR - \(q\.lx - q\.half\)/.test(body) &&
+      /q\.lx \+ q\.half - statsL/.test(body);
     if (!band || parseFloat(band![1]) > 921 || band![2] !== undefined ||
-        !deskOk || !exempt || /q\.z/.test(body))
+        !deskOk || !exempt || !depthOk || /q\.z/.test(body))
       violation(
-        `corner channel slide band=${band?.[1]}..${band?.[2] ?? "open"} deskGeometry=${deskOk} exempt=${exempt} zGated=${/q\.z/.test(body)} lets a near-side pill fragment across the stats/role corners above 1180`,
-        "clampTabletChannel: no upper width bound, desktop rects role 4vw+min(308,26vw)/206 stats 4vw+min(300,26vw)/153 bottom:104, no z gate, focus/selected exempt on desktop",
+        `corner channel slide band=${band?.[1]}..${band?.[2] ?? "open"} deskGeometry=${deskOk} exempt=${exempt} intrusionDepth=${depthOk} zGated=${/q\.z/.test(body)} lets a near-side pill fragment across the stats/role corners above 1180`,
+        "clampTabletChannel: no upper width bound, desktop rects role 4vw+min(308,26vw)/206 stats 4vw+min(300,26vw)/153 bottom:104, no z gate, focus/selected exempt on desktop, blend depth = max(vertical overlap, horizontal intrusion roleR-(lx-half) / lx+half-statsL)",
         "app/experimental/MapPage.tsx",
       );
   });

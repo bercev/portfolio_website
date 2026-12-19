@@ -2517,10 +2517,20 @@ export default function MapPage() {
       if (hitsRole || hitsStats) {
         /* blend over 70px of card overlap so a pill rotating south
            slides into the channel instead of teleporting sideways
-           the frame it crosses the card top */
+           the frame it crosses the card top. Depth is the deeper
+           of the vertical overlap and the horizontal intrusion:
+           wheel-zoom pushes an east-limb pill outward radially,
+           so it can sit 130px+ into the stats block while only
+           ~40px below its top — vertical depth alone blended it
+           half-way and left "GenPlay AI" fragmented under the
+           1.09M figure at max zoom (mistake #21, zoom surface).
+           Both terms are continuous as the pill moves, so the
+           slide still ramps instead of teleporting. */
         const depth = Math.max(
           hitsRole ? q.ly + q.hh - roleTop : 0,
-          hitsStats ? q.ly + q.hh - statsTop : 0);
+          hitsStats ? q.ly + q.hh - statsTop : 0,
+          hitsRole ? roleR - (q.lx - q.half) : 0,
+          hitsStats ? q.lx + q.half - statsL : 0);
         const k = clamp(depth / 70, 0, 1);
         const target = clamp(q.lx, roleR + q.half + 6, statsL - q.half - 6);
         q.lx += (target - q.lx) * k;
