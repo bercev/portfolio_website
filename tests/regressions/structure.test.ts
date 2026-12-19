@@ -933,6 +933,26 @@ describe("calm chrome: no duplicate controls, one button family", () => {
         "app/experimental/Experimental.tsx",
       );
   });
+  it("wide landscape keeps its quiet links", () => {
+    /* Fifth surface (found 2026-12-19): .hero-social was
+       display:none at max-height:520 from the rail era — the row
+       would have fought the bottom rail + zoom dock, both deleted
+       in the calm pass — so at 844x390 the hero had no
+       GitHub/LinkedIn/Email surface outside the menu while every
+       other state carries the quiet-links row. Wide landscape
+       (>=700) restores it bottom-centre over the lower limb like
+       desktop; narrow landscape stays hidden. */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const band = css.match(
+      /@media \(max-height:520px\) and \(min-width:700px\)\{\s*\.hero-social\{([^}]*)\}/,
+    );
+    if (!band || !/display:flex/.test(band[1]))
+      violation(
+        "wide-landscape hero has no quiet-links row — GitHub/LinkedIn/Email only inside the menu at 844x390",
+        "restore .hero-social{display:flex;bottom:14px} at max-height:520px/min-width:700px in experimental.css (rail/dock it fought are deleted)",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("keyboard focus order follows the visual order", () => {

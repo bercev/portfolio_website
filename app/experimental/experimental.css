@@ -2081,6 +2081,26 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .hero-roleblock{bottom:164px}
 }
 @media (max-height:520px){.hero-social{display:none}}
+/* Wide landscape keeps its quiet links: the hide above is rail-era
+   (the row would have fought the bottom rail + zoom dock, both
+   deleted in the calm pass), and at 844x390 it left the hero with
+   no GitHub/LinkedIn/Email surface outside the menu while every
+   other state carries the row. Side cards end ~250px down and
+   southern pills floor at h-150, so the row sits bottom-centre
+   over the lower limb exactly as on desktop, clearing included
+   (min-width:761px band above; 700-760 gets the same ellipse).
+   Narrow landscape (<700) stays hidden — no side room, the disc
+   fills the width and the row would land on pills. */
+@media (max-height:520px) and (min-width:700px){
+  .hero-social{display:flex;bottom:14px;gap:22px}
+  .hero-social a{font-size:11.5px;padding:8px 2px}
+}
+@media (max-height:520px) and (min-width:700px) and (max-width:760px){
+  .hero-social::before{content:"";position:absolute;inset:-30px -72px;z-index:-1;
+    background:radial-gradient(54% 58% at 50% 50%,rgba(7,12,28,.86),rgba(7,12,28,.55) 55%,rgba(7,12,28,0) 80%);
+    pointer-events:none}
+  .hero-social a{text-shadow:0 0 14px rgba(7,12,28,.92),0 2px 7px rgba(7,12,28,.85)}
+}
 /* Landscape side cards hug their content: the <=1100px bottom:104px
    above outranks the landscape band's bottom:auto (later, equal
    specificity), stretching both cards top:92 -> bottom:104 with
