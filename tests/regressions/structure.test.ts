@@ -953,6 +953,30 @@ describe("calm chrome: no duplicate controls, one button family", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("skip link wears clear glass below the nav, not a solid loud slab over the brand", () => {
+    /* Sixth surface (found 2026-12-19 tabbing the hero): the skip
+       link — first keyboard stop — was the last solid azure button
+       on the page (background:var(--loud)), and at top:12/left:16
+       it covered the nav brand ("erat Ercevik"). It is chrome, so
+       it wears the one clear-glass family and lands centred below
+       the nav, in the name gap, covering neither brand nor links. */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const base = css.match(/a\.skip\{([^}]*)\}/);
+    const focus = css.match(/\.skip:focus\{([^}]*)\}/);
+    const bg = base?.[1].match(/background:rgba\(\d+,\d+,\d+,([\d.]+)\)/);
+    const blur = base?.[1].match(/backdrop-filter:blur\((\d+)px\)/);
+    const top = focus?.[1].match(/top:(\d+)px/);
+    if (
+      !base || !bg || parseFloat(bg[1]) > 0.56 || !blur || parseInt(blur[1]) < 16 ||
+      !/left:50%/.test(base[1]) || /var\(--loud\)/.test(base[1]) ||
+      !top || parseInt(top[1]) < 80
+    )
+      violation(
+        "skip link is a solid loud slab over the nav brand again (first keyboard stop)",
+        "a.skip clear glass: rgba alpha <=0.56 + backdrop blur >=16px, left:50% centred, .skip:focus top >=80px below the nav",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("keyboard focus order follows the visual order", () => {
