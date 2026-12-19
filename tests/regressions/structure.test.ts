@@ -239,6 +239,19 @@ describe("backdrop surname E clears the globe limb", () => {
         "keep landFloor(hh)=max(104,76+h*.078*.8+hh) in MapPage.tsx and use it for the initial ly clamp, declutter up-floor, and final ly clamp at h<520",
         "app/experimental/MapPage.tsx",
       );
+    /* Thirteenth surface (2026-12-19): 7.8vh type was sized for
+       wide landscape; at fold/split aspect (717x512, 800x520)
+       height grows the type while width shrinks the channel
+       between the side cards, and both cards (top:100) sheared
+       the B and K feet. Narrow-aspect cap keeps the baseline
+       above the card tops: 72 + .95*font <= 100 at h=520. */
+    const capM = css.match(/@media \(max-height:520px\) and \(max-aspect-ratio:7\/4\)\{\s*\.globe-name\{font-size:([\d.]+)vh\}/);
+    if (!capM || 72 + 0.95 * (parseFloat(capM[1]) * 5.2) > 100)
+      violation(
+        `narrow short-landscape name font=${capM?.[1]}vh runs its baseline into the side cards — B/K feet sheared at 717x512/800x520`,
+        "keep @media (max-height:520px) and (max-aspect-ratio:7/4) .globe-name font-size <=5.6vh so 72+.95*font <=100px at h=520, above the role/stats card tops",
+        "app/experimental/experimental.css",
+      );
   });
   it("desktop pills shelf clear of the inner letters at every width", () => {
     /* Same mistake, fifth surface (2026-12-17): limb clearance
