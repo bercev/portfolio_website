@@ -1591,9 +1591,17 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    middle as before. */
 @media (max-height:520px){
   .globe-name{top:76px}
-}.mapsec.menu-open .hero-corner{
-  opacity:0;visibility:hidden;pointer-events:none;
-  transition:opacity .35s ease,visibility 0s .35s}
+}
+/* Menu-open yields the corners — banded to where the menu exists
+   (button + sheet are <=920px only). Unbanded, rotating/resizing
+   across 921px with the menu open stranded menu-open on desktop:
+   corners and social row hidden, sheet and its close button
+   display:none, no visible way back (mistake #22, fourth surface). */
+@media (max-width:920px){
+  .mapsec.menu-open .hero-corner{
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .35s ease,visibility 0s .35s}
+}
 @media (prefers-reduced-motion:reduce){.mapsec.menu-open .hero-corner{transition:none}
 }
 
@@ -1821,7 +1829,10 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
     pointer-events:none}
   .hero-social a{text-shadow:0 0 14px rgba(7,12,28,.92),0 2px 7px rgba(7,12,28,.85)}
 }
-.mapsec.panel-open .hero-social,.mapsec.menu-open .hero-social{opacity:0;visibility:hidden;pointer-events:none}
+.mapsec.panel-open .hero-social{opacity:0;visibility:hidden;pointer-events:none}
+@media (max-width:920px){
+  .mapsec.menu-open .hero-social{opacity:0;visibility:hidden;pointer-events:none}
+}
 .hero-social{transition:opacity .5s ease,visibility 0s}
 /* Phone sheet vs hero corners (mistake #15, sixth surface): the
    bottom sheet covers the full-width role/stats stack, and at the
