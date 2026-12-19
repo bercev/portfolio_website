@@ -1328,7 +1328,14 @@ footer{border-top:0}
   background:linear-gradient(180deg,#eef8ff 8%,#cbeafb 52%,#93a9dd 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   text-align:center;
-  transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(var(--par-y,0)*-9px))}
+  /* dive response (mistake #13, tenth surface): --dive is 0 at
+     home zoom, .75 at zone focus (1.12), 1 from 1.16 up. The
+     name ghosts to .44/.25, lifts 26px, and BERAT slides left
+     as the surname parts right (band rules below), so the grown
+     limb occludes faint distant type instead of shearing solid
+     letters into "FRCEVIK". */
+  opacity:calc(1 - var(--dive,0)*.75);
+  transform:translate(calc(-50% + var(--par-x,0)*-14px - var(--dive,0)*12px),calc(var(--par-y,0)*-9px - var(--dive,0)*26px))}
 /* Surname sits a wider word-gap right: at the natural space the
    planet swallowed ERCEVIK's E whole and the backdrop read
    "BERAT RCEVIK" at desktop widths. The extra gap puts the E
@@ -1351,7 +1358,7 @@ footer{border-top:0}
      1440), K margin grows to ~45px. Geometry modelled in
      regression #13 (B, E stem, and K margin at four widths). */
   .globe-name{font-size:8.3vw;padding-left:7.5vw}
-  .globe-name .cy{margin-left:2.5em}
+  .globe-name .cy{margin-left:calc(2.5em + var(--dive,0)*.3em)}
 }
 @media (min-width:921px) and (max-width:1100px){
   /* same E clearance in the narrow band: 7.9vw/2.5em still left
@@ -1362,12 +1369,12 @@ footer{border-top:0}
      2026-12-17: 7.0vw/13.5vw/3.4em keeps B/E put and lifts the
      K margin at 1024 from 29px to ~38px. */
   .globe-name{font-size:7vw;padding-left:13.5vw}
-  .globe-name .cy{margin-left:3.4em}
+  .globe-name .cy{margin-left:calc(3.4em + var(--dive,0)*.3em)}
 }
 @keyframes globe3-name{
-  0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(10px + var(--par-y,0)*-9px))}
-  55%{opacity:1}
-  100%{opacity:1;transform:translate(calc(-50% + var(--par-x,0)*-14px),calc(var(--par-y,0)*-9px))}}
+  0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px - var(--dive,0)*12px),calc(10px + var(--par-y,0)*-9px - var(--dive,0)*26px))}
+  55%{opacity:calc(1 - var(--dive,0)*.75)}
+  100%{opacity:calc(1 - var(--dive,0)*.75);transform:translate(calc(-50% + var(--par-x,0)*-14px - var(--dive,0)*12px),calc(var(--par-y,0)*-9px - var(--dive,0)*26px))}}
 .globe-name{animation:globe3-name 1.25s cubic-bezier(.2,.8,.2,1) .3s backwards}
 @media (max-width:760px){
   .globe-name{top:86px;font-size:10.6vw}
@@ -1872,7 +1879,11 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    the limb at mid-arm at 667/740/844/932, K margin >=2px at the
    binding 740 width. Floors are regression-checked (#13). */
 @media (max-height:520px){
-  .globe-name{top:72px;font-size:7.8vh;padding-left:2vw}
+  .globe-name{top:72px;font-size:7.8vh;padding-left:2vw;
+    /* landscape channel: K margin is ~2px at 740, so no surname
+       parting here, and the lift shrinks — caps already sit
+       2px under the nav. Ghosting carries the dive state. */
+    transform:translate(calc(-50% + var(--par-x,0)*-14px - var(--dive,0)*6px),calc(var(--par-y,0)*-9px - var(--dive,0)*10px))}
   .globe-name .cy{margin-left:3.6em}
 }
 
@@ -2273,6 +2284,9 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   html,body,.mapsec,#index{background:Canvas !important;background-image:none !important}
   .globe-name,.globe-name .cy{background:none !important;color:CanvasText !important;
     -webkit-text-fill-color:CanvasText !important;text-shadow:none}
+  /* canvas yields in forced colors, so nothing occludes the name
+     at dive zoom — keep it solid instead of ghosted */
+  .globe-name{opacity:1 !important}
   .hero-roleblock,.hero-stats,.hero-social a,.map-coords{color:CanvasText;text-shadow:none}
   .hero-roleblock::before,.hero-stats::before,.hero-social::before{display:none}
   .hero-roleblock .role,.hero-roleblock .thesis,.hero-roleblock .legend,

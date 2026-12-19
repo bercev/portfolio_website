@@ -364,6 +364,7 @@ export default function MapPage() {
      back). Mouse only; target zeroes while dragging / panel open so
      it never fights rotation. */
   const par = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+  const diveShown = useRef(0);
   /* Inventions (2026-12-14 "go that extra step"):
      - orbital conversation: message packets orbit the globe on a
        tilted ring, one periodically docking at a city;
@@ -427,6 +428,20 @@ export default function MapPage() {
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    /* Backdrop name vs dive zoom (mistake #13, tenth surface):
+       name geometry is modelled at home zoom, so every zoomed
+       resting state — zone focus 1.12, wheel/pinch, descent —
+       grew the limb over BERAT's T and ERCEVIK's E stem and the
+       backdrop read "FRCEVIK" at full opacity. Publish the dive
+       depth; CSS ghosts, lifts, and parts the name with it, so
+       the planet occluding distant type reads as depth, not a
+       typo. Ramp completes by 1.16 so zone focus already sits
+       in the ghosted state. */
+    const dive = clamp((rot.current.zoom - 1) / 0.16, 0, 1);
+    if (Math.abs(dive - diveShown.current) > 0.002) {
+      diveShown.current = dive;
+      secRef.current?.style.setProperty("--dive", dive.toFixed(3));
+    }
     const now = performance.now();
     const focusId = hoverRef.current || selectedRef.current;
     /* focus hierarchy: the focused entry and its linked neighbours
