@@ -1130,3 +1130,33 @@ describe("keyboard focus halo stays in the azure family", () => {
       );
   });
 });
+
+describe("prefers-contrast lifts text tokens, never darkens them", () => {
+  /* Found 2026-12-19 emulating contrast:more on the Index: the
+     media block was a light-theme leftover — --muted #303e5e and
+     --dim #445378 on the midnight ground, so asking the OS for
+     more contrast made labels and author lines nearly vanish
+     (base #9aa7cf/#8492bd). Every text token the block touches
+     must end up lighter than its base value. */
+  it("contrast-more muted/dim are lighter than base", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const lum = (hex: string) => {
+      const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const token = (src: string, name: string) =>
+      src.match(new RegExp(`${name}:#([0-9a-f]{6})`))?.[1];
+    const block = css.match(/@media \(prefers-contrast: ?more\)\{([\s\S]*?)\n\}/)?.[1] ?? "";
+    const base = css.slice(0, css.indexOf("@media (prefers-contrast"));
+    for (const name of ["--muted", "--dim"]) {
+      const b = token(base, name), m = token(block, name);
+      if (!b || !m || lum(m) <= lum(b))
+        violation(
+          `prefers-contrast:more darkens ${name} (${m ? "#" + m : "missing"} vs base #${b}) on the midnight ground — more-contrast users get vanishing labels`,
+          `set ${name} in the prefers-contrast block lighter than its base value in experimental.css (light-theme leftovers #303e5e/#445378 are the mistake)`,
+          "app/experimental/experimental.css",
+        );
+    }
+  });
+});
