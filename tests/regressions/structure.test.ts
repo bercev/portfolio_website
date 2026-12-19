@@ -560,6 +560,35 @@ describe("panel scroll fade dissolves cut chips", () => {
   });
 });
 
+describe("entry kicker fits one line on phone", () => {
+  it("phone idx-when geometry fits the longest kind+date in the column", () => {
+    /* 2026-12-19: at desktop 12px/.14em the Index entry kicker
+       orphaned its last word under the title at 390px on 4 of 14
+       entries ("…AIWILD / WORKSHOP", "…DEC / 2026", "…SANTA CRUZ, /
+       CALIFORNIA", Vitae split before "TEAM OF 5"). Phone steps to
+       10.5px/.04em in a slimmed 36px-gutter/10px-gap column;
+       modelled with mono advance .6em, the longest line (Vitae,
+       36 chars) must fit the measured 250px column at 360px. */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const m = css.match(/@media \(max-width:760px\)\{[\s\S]*?\.idx-when\{font-size:([\d.]+)px;letter-spacing:([\d.]+)em\}/);
+    if (!m)
+      violation(
+        "phone entry kicker has no size step-down — longest lines orphan a word at 390px",
+        "inside @media (max-width:760px), set .idx-when to 10.5px/.04em so kind + date fits one line",
+        "app/experimental/experimental.css",
+      );
+    const font = parseFloat(m![1]);
+    const tracking = parseFloat(m![2]);
+    const width = 36 * font * (0.6 + tracking);
+    if (width > 250)
+      violation(
+        `phone entry kicker modelled ${width.toFixed(0)}px wide — longest line wraps in the 250px column at 360px`,
+        "keep phone .idx-when at 10.5px/.04em (modelled 242px) or narrower",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
 describe("human bubbles carry visible dots", () => {
   /* Mistake #16 (2026-12-17, two surfaces): human-voice bubbles are
      ice-filled, but their typing dots (orbit packets + walker) were

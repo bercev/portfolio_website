@@ -455,7 +455,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-shead{display:flex;align-items:baseline;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:14px}
 .idx-snum{font-family:var(--mono);font-size:14px;color:var(--accent)}
 .idx-shead h2{font-size:clamp(38px,5.4vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--ink);text-transform:uppercase}
-.idx-smeta{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:right}
+.idx-smeta{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:right;white-space:nowrap}
 .idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
 /* right inset, not flush: at 2px the entry's overflow:hidden sheared
    the last digit's outline flat against the container edge.
@@ -805,7 +805,18 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-stats{grid-template-columns:repeat(2,1fr)}
   .idx-stat:nth-child(3){border-left:0}
   .idx-stat:nth-child(n+3){border-top:1px solid var(--line)}
-  .idx-entry{grid-template-columns:44px 1fr;padding:24px 6px}
+  .idx-entry{grid-template-columns:36px 1fr;gap:10px;padding:24px 6px}
+  /* entry kicker steps down a size on phone: at desktop 12px/.14em
+     the longest lines orphaned their last word under the title at
+     390 ("…AIWILD / WORKSHOP", "…DEC / 2026", "…TEAM OF 5" split),
+     and the 44px gutter + 18px gap left a 234px column at 360 that
+     even 10.5px/.08em overflowed. Slimmer gutter/gap (the numeral
+     needs 32px) + 10.5px/.04em puts every entry's kind + date on
+     one line at 360. */
+  .idx-when{font-size:10.5px;letter-spacing:.04em}
+  /* zone head at 360: RESEARCH + "2 / ENTRIES" wrapped the count;
+     slimmer gap keeps numeral, title and count on one baseline */
+  .idx-shead{gap:12px}
   .idx-entry.plate{margin:12px -6px;padding-left:18px;padding-right:18px;border-radius:16px}
   .idx-skills{grid-template-columns:1fr}
   .idx-skillcol+.idx-skillcol{border-left:0;border-top:1px solid var(--line)}

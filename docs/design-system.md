@@ -57,8 +57,9 @@ Rules:
   Display weight 800, tight tracking (-.015em to -.02em);
   outlined surname tracked +.08/.09em so strokes never collide.
 - Mono: system mono stack (`--mono`) for numerals, kickers,
-  coordinates, meta. Kickers uppercase, .05–.14em tracking,
-  10.5–12.5px.
+  coordinates, meta. Kickers uppercase, .04–.14em tracking
+  (.04 only for the phone Index entry kicker, so kind + date
+  fits one line at 360px), 10.5–12.5px.
 - Scale in use: backdrop name / Index name
   `clamp(64px, 9vw, 124px)` (closing `clamp(52px, 9.4vw, 132px)`);
   panel title 35px/800 (29px phone); role line
