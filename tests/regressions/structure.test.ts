@@ -2,8 +2,12 @@
    deploy config drift, classList state wipes, GlassBadge-as-tag, and
    /experimental leaking into root homepage code. */
 import { describe, it } from "vitest";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   EXPERIMENTAL_FILES,
+  ROOT,
   exists,
   read,
   stripComments,
@@ -975,6 +979,24 @@ describe("calm chrome: no duplicate controls, one button family", () => {
         "skip link is a solid loud slab over the nav brand again (first keyboard stop)",
         "a.skip clear glass: rgba alpha <=0.56 + backdrop blur >=16px, left:50% centred, .skip:focus top >=80px below the nav",
         "app/experimental/experimental.css",
+      );
+  });
+  it("OG card shows the calm hero, not the deleted chrome", () => {
+    /* Seventh surface (found 2026-12-19): the shared-link card was
+       captured before the calm pass, so every share still showed
+       the bottom rail, zoom/FIT dock, hero pill row with solid
+       azure Resume and the solid @GrokSet pill — the exact chrome
+       deleted 2026-12-17, on the page's most-shared surface. A
+       PNG cannot be source-scanned, so the reviewed capture is
+       hash-pinned: regenerating the card must update this pin in
+       the same commit, after looking at the new capture. */
+    const png = readFileSync(join(ROOT, "public/assets/og-experimental.png"));
+    const hash = createHash("sha256").update(png).digest("hex");
+    if (hash !== "d13e45e0757ffbab1ea34735c96f90ab0195d56b651de5883f6746d945b02f9b")
+      violation(
+        "OG card changed without review — it may show deleted chrome (rail/dock/pill row/solid buttons) again",
+        "capture the calm hero at 1200x630, inspect it (one nav, quiet links, no rail/dock/pills), then update the hash pin in structure.test.ts",
+        "public/assets/og-experimental.png",
       );
   });
 });
