@@ -1629,6 +1629,19 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
     transform:translate(calc(-50% + var(--par-x,0)*-14px - var(--dive,0)*6px),calc(var(--par-y,0)*-9px - var(--dive,0)*10px))}
   .globe-name .cy{margin-left:3.6em}
 }
+/* Narrow short-landscape name vs side cards (mistake #13,
+   thirteenth surface): the 7.8vh type was sized for wide
+   landscape (844x390, aspect 2.16), where the channel between
+   role/stats cards is ~390px. At fold/split aspect (717x512,
+   800x520, 740x430) height grows the type while width shrinks
+   the channel — name box 128-589 against role card ending 193
+   and stats starting 525, both cards shearing the B and K
+   feet at top:100. Cap the type so the baseline sits above
+   the card tops (72 + .95*5.6vh <= 100 at h=520); wide
+   landscape keeps 7.8vh untouched. */
+@media (max-height:520px) and (max-aspect-ratio:7/4){
+  .globe-name{font-size:5.6vh}
+}
 
 /* Narrow-phone role line on one line: at 360 the 18px role wrapped
    ("Software engineer & / LLM researcher"), growing the plate
