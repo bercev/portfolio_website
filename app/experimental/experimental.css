@@ -1194,6 +1194,18 @@ footer{border-top:0}
   .globe-name{font-size:7vw;padding-left:13.5vw}
   .globe-name .cy{margin-left:calc(3.4em + var(--dive,0)*.3em)}
 }
+@media (min-width:761px) and (max-width:920px) and (min-aspect-ratio:9/10){
+  /* eleventh surface (2026-12-19): this band never got the
+     surname gap — at wide aspect (900x700 split-screen, 820x700,
+     800x600) the globe top rides into the name band and the
+     base .34em gap read "BER / EVIK" with north pills under the
+     nav. Same geometry as the 921-1100 band; tall tablet
+     (768x1024, aspect .75) keeps the base name clear above the
+     globe, so the band is aspect-gated. geom() drops the centre
+     to desktop .545h here too, or the limb still swallows T. */
+  .globe-name{font-size:7vw;padding-left:13.5vw}
+  .globe-name .cy{margin-left:calc(3.4em + var(--dive,0)*.3em)}
+}
 @keyframes globe3-name{
   0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*-14px - var(--dive,0)*12px),calc(10px + var(--par-y,0)*-9px - var(--dive,0)*26px))}
   55%{opacity:calc(1 - var(--dive,0)*.75)}

@@ -161,6 +161,41 @@ describe("backdrop surname E clears the globe limb", () => {
         );
     }
   });
+  it("761-920 wide-aspect band keeps the E stem clear of the limb and K off the edge", () => {
+    /* Mistake #13, eleventh surface (2026-12-19): the surname
+       gap + keep-out stopped at 921, but at 761-920 wide aspect
+       (900x700, 820x700, 800x600 — split-screen / small laptop)
+       the globe top rides at .10h into the name band and the
+       base .34em gap left the backdrop reading "BER / EVIK",
+       north pills parked under the nav across the letters.
+       Tall tablet (768x1024) keeps the base name above the
+       globe, so the band is aspect-gated like the cy shift in
+       geom(). K floor is 28px here: the 7vw geometry's margin
+       scales with width (.037w = 28px at 761). */
+    const b = band("@media (min-width:761px) and (max-width:920px) and (min-aspect-ratio:9/10)");
+    const font = num(b, /\.globe-name\{font-size:([\d.]+)vw/, "font-size");
+    const pad = num(b, /padding-left:([\d.]+)vw/, "padding-left");
+    const gap = num(b, /\.globe-name \.cy\{margin-left:(?:calc\()?([\d.]+)em/, "surname margin-left");
+    for (const w of [761, 820, 900, 920]) {
+      const { bX, eX, kMargin } = model(font, pad, gap, w);
+      if (eX / w < 0.64 || kMargin < 28 || bX < 125)
+        violation(
+          `backdrop name at ${w}px wide-aspect: B=${Math.round(bX)} E=${(eX / w).toFixed(3)}w K-margin=${Math.round(kMargin)}px (font=${font}vw pad=${pad}vw gap=${gap}em) buries the E stem or clips the K`,
+          "modelled E stem >=.64w, K margin >=28px, B >=125px at 761/820/900/920 in the 761-920px min-aspect-ratio:9/10 band",
+          "app/experimental/experimental.css",
+        );
+    }
+    /* the globe centre must drop to the desktop .545h in this
+       band too: at tablet .505h the limb at cap height is wide
+       enough to swallow BERAT's T even with the gap opened */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    if (!/w < 920 \? \(w \/ h >= 0\.9 \? h \* 0\.545 : h \* 0\.505\)/.test(src))
+      violation(
+        "761-920 wide-aspect globe centre stays at tablet .505h — limb swallows BERAT's T at 900x700 even with the surname gap",
+        "geom() cy: w<920 wide-aspect (w/h>=0.9) uses h*0.545 like desktop, tall tablet keeps h*0.505",
+        "app/experimental/MapPage.tsx",
+      );
+  });
   it("short-landscape band keeps both inner letters clear of the limb", () => {
     /* Same mistake, fourth surface (2026-12-16): the landscape
        globe grew to ~70vmin after the name channel fit and the
@@ -219,7 +254,7 @@ describe("backdrop surname E clears the globe limb", () => {
        narrow / .334-.381w wide) and shelf a T pill to the side
        it approached from. */
     const src = stripComments(read("app/experimental/MapPage.tsx"));
-    const bandM = src.match(/if \(w < (\d+) \|\| h <= 520\) return;\s*if \(q\.id === focusId/);
+    const bandM = src.match(/if \(w < 761 \|\| \(w < (\d+) && w \/ h < 0\.9\) \|\| h <= 520\) return;\s*if \(q\.id === focusId/);
     const fontM = src.match(/const font = w <= 1100 \? w \* ([\d.]+) : w \* ([\d.]+);/);
     const stemM = src.match(/const eStem = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\)/);
     const tM = src.match(/const tLeft = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\);\s*const tRight = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\);/);

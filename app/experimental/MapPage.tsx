@@ -514,7 +514,13 @@ export default function MapPage() {
     /* centre fractions mirror .globe-name top in CSS exactly, so the
        name arc always rides the limb: phone 46%, tablet 50.5%,
        desktop 54.5% (tablet used to sit 4% of height below its name) */
-    const cy = h < 520 ? h * 0.572 : w < 760 ? h * 0.46 : w < 920 ? h * 0.505 : h * 0.545;
+    /* 761-920 wide aspect (900x700 split-screen) takes the
+       desktop centre too: at tablet .505h the globe top rides
+       at .10h and the limb at cap height swallows BERAT's T /
+       ERCEVIK's E even with the surname gap opened (mistake
+       #13, eleventh surface). Tall tablet keeps .505h, where
+       the name sits clear above the globe. */
+    const cy = h < 520 ? h * 0.572 : w < 760 ? h * 0.46 : w < 920 ? (w / h >= 0.9 ? h * 0.545 : h * 0.505) : h * 0.545;
     /* phone: diameter 91vw, up from 73vw — the globe was a small disc
        floating inside its own 94vmin name arc instead of dominating
        the screen the way it does on desktop (81vmin). Short landscape
@@ -2557,7 +2563,12 @@ export default function MapPage() {
        pills are exempt — descent keeps them clear and they are
        being read. */
     const nameKeepOut = (q: Placed) => {
-      if (w < 921 || h <= 520) return;
+      /* eleventh surface: 761-920 wide aspect shares the narrow
+         band's name geometry (CSS), so the keep-out runs there
+         too — north pills parked under the nav across BER/EVIK
+         at 900x700. Tall tablet keeps the base name above the
+         globe and stays exempt, as does phone. */
+      if (w < 761 || (w < 921 && w / h < 0.9) || h <= 520) return;
       if (q.id === focusId || q.id === selectedRef.current) return;
       const font = w <= 1100 ? w * 0.07 : w * 0.083;
       const baseline = Math.max(76, h * 0.09) + font * 0.87;
