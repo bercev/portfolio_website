@@ -61,7 +61,7 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 29 | Kicker modelled at desktop width, orphaning its last word on phone: panel kicker wrapped balanced by design, but Index entry kicker (12px/.14em) orphaned "WORKSHOP"/"2026"/"CALIFORNIA" and split Vitae before "TEAM OF 5" at 390px, 4 of 14 entries (2026-12-19) | test (CSS geometry) | `structure.test.ts` — phone `.idx-when` steps to 10.5px/.04em in a slimmed 36px-gutter column; longest line (36 chars, mono .6em advance) modelled ≤250px measured 360px column, mutation-proven red at desktop size (65 checks) |
 
-| 30 | Pill touch target under the floor: tap targets raised >=36px page-wide 2026-12-11, but depth-scaled globe pills measured 25-32px tall at 390px and 25-33px in short landscape — the primary phone surface was the one control a thumb could miss (2026-12-19) | test (CSS scan) | `structure.test.ts` — `.globe-node::after` invisible hit extension inset -7px desktop / -12px phone / -13px short landscape (~44px effective, visual pill unchanged), mutation-proven red without the phone inset (66 checks) |
+| 30 | Pill touch target under the floor: tap targets raised >=36px page-wide 2026-12-11, but depth-scaled globe pills measured 25-32px tall at 390px and 25-33px in short landscape — the primary phone surface was the one control a thumb could miss (2026-12-19) | test (CSS scan) | `structure.test.ts` — `.globe-node::after` invisible hit extension with per-pill `--hit` = clamp((44-2hh)/(2scale),2,18) set in MapPage (fixed -12px inset reached only ~39px at depth scale .6 and overshot front pills), 44px effective at every depth, visual pill unchanged, mutation-proven red on a broken clamp (66 checks) |
 
 ## Updating frozen code (deliberate only)
 

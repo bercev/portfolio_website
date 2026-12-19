@@ -1394,14 +1394,15 @@ describe("pill touch target clears the 44px floor", () => {
      pill stays calm; an invisible ::after extends the hit area. */
   it("globe-node ::after extends hit area, deeper where scale shrinks it", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ok =
-      /\.globe-node::after\{content:"";position:absolute;inset:-7px -3px/.test(css) &&
-      /@media \(max-width:760px\)\{\.globe-node::after\{inset:-12px -4px\}\}/.test(css) &&
-      /@media \(max-height:520px\)\{\.globe-node::after\{inset:-13px -4px\}\}/.test(css);
+      /\.globe-node::after\{content:"";position:absolute;inset:calc\(-1\*var\(--hit,7px\)\) -3px/.test(css) &&
+      /const hit = clamp\(\(44 - q\.hh \* 2\) \/ \(2 \* q\.scale\), 2, 18\)/.test(src) &&
+      /setProperty\("--hit"/.test(src);
     if (!ok)
       violation(
         "globe pill hit area under the 44px touch floor (25-32px visual pill on phone)",
-        "keep .globe-node::after inset -7px desktop / -12px max-width:760 / -13px max-height:520 in experimental.css",
+        "keep .globe-node::after inset calc(-1*var(--hit,7px)) and the per-pill --hit clamp((44-2hh)/(2scale),2,18) in MapPage.tsx",
         "app/experimental/experimental.css",
       );
   });

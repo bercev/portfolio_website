@@ -2755,6 +2755,12 @@ export default function MapPage() {
       q.op = Math.min(q.op, navFade(q));
       q.el.style.transform =
         `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
+      /* touch target: extend the hit area to 44px tall whatever
+         the depth scale shrank the visual pill to (see the
+         .globe-node::after rule); clamped so a front pill that
+         already clears 44 barely grows into its neighbours */
+      const hit = clamp((44 - q.hh * 2) / (2 * q.scale), 2, 18);
+      q.el.style.setProperty("--hit", `${hit.toFixed(1)}px`);
       q.el.style.opacity = String(q.op);
       q.el.style.zIndex = String(10 + Math.round(q.z * 8));
       q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none";
