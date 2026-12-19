@@ -2286,6 +2286,26 @@ export default function MapPage() {
       const eStem = w * (w <= 1100 ? 0.648 : 0.606);
       const tLeft = w * (w <= 1100 ? 0.365 : 0.334);
       const tRight = w * (w <= 1100 ? 0.404 : 0.381);
+      /* ninth surface (2026-12-18): shelving only guarded the
+         inner letters, so at short desktop heights (1024x600,
+         1280x600/720, 1440x700) the SkillOptimizer pill sat
+         opaque across BERAT's B-E-R-A stems — shelved clear of
+         the T, fragmenting the rest of the word. A pill whose
+         span intrudes into either word zone (B..T or E..K; the
+         planet-occluded gap between them stays exempt, UC Santa
+         Cruz rides there) drops below the baseline instead,
+         blended by intrusion depth so rotation lowers it
+         gradually. At tall heights north pills already clear
+         the baseline, so vOverlap is 0 and nothing moves. */
+      const bLeft = w * (w <= 1100 ? 0.15 : 0.1);
+      const intrusion =
+        Math.max(0, Math.min(q.lx + q.half, tRight) - Math.max(q.lx - q.half, bLeft)) +
+        Math.max(0, Math.min(q.lx + q.half, w * 0.98) - Math.max(q.lx - q.half, eStem));
+      if (intrusion > 0) {
+        const dropTo = baseline + 6 + q.hh;
+        if (dropTo > q.ly)
+          q.ly += (dropTo - q.ly) * clamp(intrusion / 28, 0, 1);
+      }
       const slide = (zoneL: number, zoneR: number, target: number) => {
         const depth = Math.min(q.lx + q.half - zoneL, zoneR - (q.lx - q.half), vOverlap * 2.2);
         if (depth <= 0) return false;
