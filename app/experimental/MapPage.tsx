@@ -2244,7 +2244,7 @@ export default function MapPage() {
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
        top cluster used to stack UCSC/Toolbox/Orchestrade). */
-    interface Placed { el: HTMLButtonElement; id: string; lx: number; ly: number; sx: number; sy: number; half: number; hh: number; scale: number; op: number; z: number; plate: boolean }
+    interface Placed { el: HTMLButtonElement; id: string; lx: number; ly: number; sx: number; sy: number; half: number; hh: number; scale: number; op: number; z: number; plate: boolean; cityL: number; cityR: number }
     /* short-landscape pill floor under the backdrop name (mistake
        #13, eighth surface): the flat ly>=104 floor put the AI
        Discord pill's top at y=90 against a name baseline of ~95
@@ -2303,6 +2303,57 @@ export default function MapPage() {
         labelSize.current.set(n.id, size);
       }
       const half = (size.w * scale) / 2;
+      /* own-city clearance (mistake #28): the fixed offset was
+         modelled on the plaza centre, but a limb skyline leans
+         outward along the pill's radial direction — the signature
+         tower top lands ~54px from centre at 1440, so the
+         SkillOptimizer pill sat opaque across its own towers and
+         Course Assistant/Toolbox grazed theirs, while centre
+         cities (nameplate bias) and the selected pill (descent
+         ramp) floated clear. Project the actual tower tops (same
+         hScale as the draw) plus the plaza rim along the pill
+         direction and stretch the offset past them, with the
+         pill's near edge escaping on whichever axis clears first
+         — the rect support function overshot by the pill's long
+         axis and shoved north pills into the backdrop name. */
+      const hh = (size.h * scale) / 2;
+      const hScale = 0.24 + 0.76 * clamp(p.z * 1.6, 0, 1);
+      let cityExt = 0, cityL = sx, cityR = sx;
+      for (const t of CITIES[n.id]) {
+        const top = project({
+          x: t.base.x * (1 + t.h * hScale),
+          y: t.base.y * (1 + t.h * hScale),
+          z: t.base.z * (1 + t.h * hScale),
+        });
+        const tx = (top.x - p.x) * R, ty = -(top.y - p.y) * R;
+        const foot = t.w * R * 0.5;
+        cityExt = Math.max(cityExt, tx * dirx + ty * diry + foot);
+        cityL = Math.min(cityL, sx + tx - foot);
+        cityR = Math.max(cityR, sx + tx + foot);
+      }
+      const pe = project(NODE_BASIS[n.id].east);
+      const pn = project(NODE_BASIS[n.id].north);
+      const pr = R * (n.tier === 1 ? 0.15 : 0.132) * 0.9;
+      cityExt = Math.max(cityExt, pr * Math.hypot(
+        pe.x * dirx - pe.y * diry, pn.x * dirx - pn.y * diry));
+      const escape = Math.min(
+        (half + 8) / Math.max(0.2, Math.abs(dirx)),
+        (hh + 8) / Math.max(0.2, Math.abs(diry)));
+      /* cap the clearance increment at the backdrop-name baseline
+         (geometry mirrors nameKeepOut): uncapped, the Discord
+         pill's clearance shoved it into the name band at 1440 and
+         keep-out dropped + shelved it east into the gap, detached
+         from its city in a stack under UC Santa Cruz. Pills whose
+         base offset already rides in the band (UC Santa Cruz)
+         keep it — the cap only limits the new force. */
+      let clearOff = cityExt + escape;
+      if (w >= 921 && h > 520 && diry < -0.05) {
+        const font = w <= 1100 ? w * 0.07 : w * 0.083;
+        const baseline = Math.max(76, h * 0.09) + font * 0.87;
+        clearOff = Math.min(clearOff,
+          (sy - baseline - 4 - hh) / -diry);
+      }
+      off = Math.max(off, clearOff);
       /* phone edge inset: at 390 the SkillOptimizer pill clamped to
          6px off the screen edge and read clipped against the bezel,
          out of step with the 12px nav/rail margins; 12px on phone */
@@ -2321,7 +2372,7 @@ export default function MapPage() {
          clamp pinned every pill to one row at ly=92. */
       const ly = clamp(sy + diry * off, h < 520 ? landFloor((size.h * scale) / 2) : 84,
         h - (h < 520 ? 150 : w < 760 ? 292 : 150));
-      placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh: (size.h * scale) / 2, scale, op, z: p.z, plate: !!n.plate });
+      placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh, scale, op, z: p.z, plate: !!n.plate, cityL, cityR });
     }
     /* short landscape: the north cluster projects into the ~280px
        channel between the side cards — seven pills crushed into one
@@ -2504,6 +2555,18 @@ export default function MapPage() {
       const slide = (zoneL: number, zoneR: number, target: number) => {
         const depth = Math.min(q.lx + q.half - zoneL, zoneR - (q.lx - q.half), vOverlap * 2.2);
         if (depth <= 0) return false;
+        /* mistake #28, shelf surface: the shelf target was modelled
+           on the letter alone, so UC Santa Cruz shelved into the
+           name gap with its right end cutting through its own
+           skyline (city under the E, pill parked on the towers).
+           Shelf far enough to clear the city's tower extent too,
+           bounded so the pill never trades one letter for another:
+           a gap shelf stays in the gap, a T-left shelf stays left. */
+        if (target < q.sx) target = Math.min(target, q.cityL - 8 - q.half);
+        else target = Math.max(target, q.cityR + 8 + q.half);
+        target = target < tLeft
+          ? Math.min(target, tLeft - 10 - q.half)
+          : clamp(target, tRight + 10 + q.half, eStem - 10 - q.half);
         q.lx += (target - q.lx) * clamp(depth / 28, 0, 1);
         return true;
       };
