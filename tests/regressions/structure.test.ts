@@ -131,7 +131,7 @@ describe("backdrop surname E clears the globe limb", () => {
     const b = band("@media (min-width:1025px)");
     const font = num(b, /\.globe-name\{font-size:([\d.]+)vw/, "font-size");
     const pad = num(b, /padding-left:([\d.]+)vw/, "padding-left");
-    const gap = num(b, /\.globe-name \.cy\{margin-left:([\d.]+)em/, "surname margin-left");
+    const gap = num(b, /\.globe-name \.cy\{margin-left:(?:calc\()?([\d.]+)em/, "surname margin-left");
     for (const w of [1101, 1280, 1440, 1920]) {
       const { bX, eX, kMargin } = model(font, pad, gap, w);
       if (eX / w < 0.59 || kMargin < 32 || bX < 100)
@@ -146,7 +146,7 @@ describe("backdrop surname E clears the globe limb", () => {
     const b = band("@media (min-width:921px) and (max-width:1100px)");
     const font = num(b, /\.globe-name\{font-size:([\d.]+)vw/, "font-size");
     const pad = num(b, /padding-left:([\d.]+)vw/, "padding-left");
-    const gap = num(b, /\.globe-name \.cy\{margin-left:([\d.]+)em/, "surname margin-left");
+    const gap = num(b, /\.globe-name \.cy\{margin-left:(?:calc\()?([\d.]+)em/, "surname margin-left");
     for (const w of [921, 1024, 1100]) {
       const { bX, eX, kMargin } = model(font, pad, gap, w);
       if (eX / w < 0.64 || kMargin < 32 || bX < 140)
@@ -259,6 +259,38 @@ describe("backdrop surname E clears the globe limb", () => {
         `backdrop name pill keep-out from=${lo} font=${fontNarrow}/${fontWide} eStem=${stemNarrow}/${stemWide} T=${tLeftN}-${tRightN}/${tLeftW}-${tRightW} shelf=${shelfM![1]}/${tShelfM![1]}px lets a pill bury an inner letter (reads FRCEVIK)`,
         "keep-out at every width >=921, font .07/.083, eStem .64-.656w narrow / .60-.612w wide, T .36-.37-.40-.41w narrow / .33-.34-.376-.386w wide, shelf clearance >=8px in nameKeepOut",
         "app/experimental/MapPage.tsx",
+      );
+  });
+  it("backdrop name recedes with dive zoom instead of shearing", () => {
+    /* Mistake #13, tenth surface (2026-12-18): the geometry above
+       is modelled at home zoom, but zone focus rests at zoom
+       1.12 and wheel/pinch/descent go higher — the grown limb
+       sheared BERAT's T and ERCEVIK's E stem at full opacity in
+       every zoomed resting state ("FRCEVIK" settled in all five
+       zones, "BE…EVIK" at wheel zoom). The name must answer the
+       dive: --dive ramps 0->1 over zoom 1->1.16 (zone focus
+       already .75), ghosting opacity to <=.45 there, lifting,
+       and parting the surname in the bands with K margin to
+       spare. Floors: ramp denominator <=.16, opacity coefficient
+       >=.7, lift >=24px, parting >=.25em in both wide bands. */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ramp = src.match(/const dive = clamp\(\(rot\.current\.zoom - 1\) \/ ([\d.]+), 0, 1\);/);
+    const publishes = /style\.setProperty\("--dive", dive\.toFixed\(3\)\)/.test(src);
+    const ghost = css.match(/opacity:calc\(1 - var\(--dive,0\)\*([\d.]+)\)/);
+    const lift = css.match(/var\(--par-y,0\)\*-9px - var\(--dive,0\)\*([\d.]+)px/);
+    const partWide = band("@media (min-width:1025px)")
+      .match(/\.globe-name \.cy\{margin-left:calc\([\d.]+em \+ var\(--dive,0\)\*([\d.]+)em\)/);
+    const partNarrow = band("@media (min-width:921px) and (max-width:1100px)")
+      .match(/\.globe-name \.cy\{margin-left:calc\([\d.]+em \+ var\(--dive,0\)\*([\d.]+)em\)/);
+    if (!ramp || parseFloat(ramp[1]) > 0.16 || !publishes ||
+        !ghost || parseFloat(ghost[1]) < 0.7 ||
+        !lift || parseFloat(lift[1]) < 24 ||
+        !partWide || parseFloat(partWide[1]) < 0.25 ||
+        !partNarrow || parseFloat(partNarrow[1]) < 0.25)
+      violation(
+        `backdrop name dive response ramp=/${ramp?.[1]} publishes=${publishes} ghost=*${ghost?.[1]} lift=${lift?.[1]}px part=${partWide?.[1]}/${partNarrow?.[1]}em shears BERAT/ERCEVIK at zone/wheel/descent zoom (reads FRCEVIK)`,
+        "keep --dive=clamp((zoom-1)/<=.16) published from draw(), name opacity calc(1-var(--dive)*>=.7), lift >=24px, surname parting >=.25em in both wide bands",
+        "app/experimental/MapPage.tsx + app/experimental/experimental.css",
       );
   });
 });
