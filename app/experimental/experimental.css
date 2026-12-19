@@ -2240,9 +2240,11 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .close-strand .cs-ground{stroke:rgba(203,234,251,.32);stroke-width:1.2}
   .close-strand .cs-arc{fill:none;stroke:rgba(203,234,251,.5);stroke-width:1.4;stroke-dasharray:2.5 5}
   .close-strand .cs-arc-back{stroke:rgba(107,167,255,.34)}
-  .close-strand .cs-bubble-h{fill:rgba(238,248,255,.1);stroke:rgba(238,248,255,.75);stroke-width:1.4}
-  .close-strand .cs-bubble-m{fill:rgba(29,107,198,.28);stroke:rgba(107,167,255,.85);stroke-width:1.4}
-  .close-strand .cs-dot-h{fill:#eef8ff}
+  .close-strand .cs-bubble-h{fill:#eef8ff;stroke:rgba(203,234,251,.9);stroke-width:1.4}
+  .close-strand .cs-bubble-m{fill:#1d6bc6;stroke:rgba(107,167,255,.9);stroke-width:1.4}
+  .close-strand .cs-tail-h{fill:#eef8ff}
+  .close-strand .cs-tail-m{fill:#1d6bc6}
+  .close-strand .cs-dot-h{fill:#10152b}
   .close-strand .cs-dot-m{fill:#eef8ff}
   .close-strand .cs-human{fill:var(--ink)}
   .close-strand .cs-model{fill:var(--loud-hi)}
