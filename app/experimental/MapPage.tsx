@@ -1691,9 +1691,24 @@ export default function MapPage() {
           ctx.strokeStyle = `rgba(220,242,255,${0.45 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
           if (t.kind === 3) {
-            ctx.beginPath(); ctx.arc(tx, ty, wpx * 0.34, 0, Math.PI * 2);
-            ctx.fillStyle = n.plate ? `rgba(110,171,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
-            ctx.fill();
+            /* dome crown modelled, not stamped: the flat loud disc
+               was the brightest, least-modelled object in the city —
+               a pool/target on the roof next to lit/shade/side
+               towers. Same NW sun as the faces: ice specular offset
+               NW, loud azure through the middle, deep azure at the
+               SE rim, contact shadow under the SE edge. */
+            const dr = wpx * 0.32;
+            ctx.beginPath();
+            ctx.arc(tx + dr * 0.16, ty + dr * 0.2, dr * 0.98, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(5,9,20,${0.22 * alpha})`; ctx.fill();
+            const dg = ctx.createRadialGradient(
+              tx - dr * 0.38, ty - dr * 0.38, dr * 0.08,
+              tx, ty, dr);
+            dg.addColorStop(0, `rgba(220,242,255,${alpha})`);
+            dg.addColorStop(0.45, `rgba(${LOUD},${alpha})`);
+            dg.addColorStop(1, `rgba(29,107,198,${alpha})`);
+            ctx.beginPath(); ctx.arc(tx, ty, dr, 0, Math.PI * 2);
+            ctx.fillStyle = dg; ctx.fill();
             ctx.strokeStyle = `rgba(${INK},${0.25 * alpha})`; ctx.stroke();
           } else if (wpx > 7) {
             /* plant box + skylight at seeded corners, sized off
@@ -1792,12 +1807,25 @@ export default function MapPage() {
                  side — dark boxes capped every plate roof */
               ctx.closePath(); ctx.fillStyle = shadeCol; ctx.fill();
             }
-            /* dome crown */
+            /* dome crown, modelled like the plan disc: flat loud
+               semicircle read as a sticker on the roofline — ice
+               specular NW, loud azure mid, deep azure SE rim, same
+               sun as the lit/shade faces below it */
             if (t.kind === 3) {
+              const dx = cxp + qx * 0.2, dy = cyp + qy * 0.2 - dep * 0.3;
+              const dr = wpx * 0.42;
+              const dg = ctx.createRadialGradient(
+                dx - dr * 0.38, dy - dr * 0.55, dr * 0.08,
+                dx, dy, dr);
+              dg.addColorStop(0, `rgba(220,242,255,${alpha})`);
+              dg.addColorStop(0.45, `rgba(${LOUD},${alpha})`);
+              dg.addColorStop(1, `rgba(29,107,198,${alpha})`);
               ctx.beginPath();
-              ctx.arc(cxp + qx * 0.2, cyp + qy * 0.2 - dep * 0.3, wpx * 0.42, Math.PI, 0);
-              ctx.fillStyle = n.plate ? `rgba(110,171,255,${alpha})` : `rgba(${LOUD},${0.85 * alpha})`;
-              ctx.fill();
+              ctx.arc(dx, dy, dr, Math.PI, 0);
+              ctx.closePath();
+              ctx.fillStyle = dg; ctx.fill();
+              ctx.strokeStyle = `rgba(${INK},${0.25 * alpha})`;
+              ctx.lineWidth = 1; ctx.stroke();
             }
             /* antenna + beacon on the signature tower */
             if (t.kind === 2) {
