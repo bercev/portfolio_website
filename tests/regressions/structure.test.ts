@@ -1199,3 +1199,28 @@ describe("prefers-contrast lifts text tokens, never darkens them", () => {
     }
   });
 });
+
+describe("print link rows keep their own labels", () => {
+  /* Mistake #27, third surface (2026-12-19): the root site's
+     print stylesheet expands http links with " (url)" and
+     underlines them. On /experimental the cover rows already
+     spell github.com/bercev / in/berat-ercevik, so the
+     expansion became a second grid item in the 110px label
+     column wrapping mid-word, and closing pills duplicated
+     URLs. Rows + closing pills suppress it (entry action
+     pills keep theirs — on paper that URL is the point). */
+  it("print suppresses URL expansion on labelled rows/pills", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const blocks = [...css.matchAll(/@media print\{([\s\S]*?)\n\}/g)]
+      .map((m) => m[1]).join("\n");
+    const ok =
+      /#index \.idx-linkrows a::after,#index \.idx-close-links a::after\{content:none\}/.test(blocks) &&
+      /#index a\{text-decoration:none !important\}/.test(blocks);
+    if (!ok)
+      violation(
+        "print expands labelled link rows with duplicate URLs wrapping in the label column (root print stylesheet leak)",
+        "add @media print #index .idx-linkrows a::after,#index .idx-close-links a::after{content:none} and #index a{text-decoration:none !important} in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
