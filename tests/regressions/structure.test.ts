@@ -342,13 +342,13 @@ describe("closing surname + dot clear the colophon plate", () => {
        In that band the plate spans the column and splits
        globe/counts side by side. */
     if (
-      !/@media \(min-width:761px\) and \(max-width:920px\)\{\s*\.idx-colophon\{max-width:none;display:grid;/.test(
+      !/@media \(min-width:521px\) and \(max-width:920px\)\{\s*\.idx-colophon\{max-width:none;display:grid;/.test(
         css,
       )
     )
       violation(
         "tablet colophon back to the 420px cap — dead field right of the plate at 768-920",
-        "keep the 761-920px .idx-colophon grid (max-width:none, globe left, counts right)",
+        "keep the 521-920px .idx-colophon grid (max-width:none, globe left, counts right) — the 420px cap strands 144-304px dead at 600-760 too",
         "app/experimental/experimental.css",
       );
   });
@@ -366,6 +366,22 @@ describe("closing surname + dot clear the colophon plate", () => {
       violation(
         "tablet cover side back to the 420px cap — dead field right of Fig. 00 at 768-920",
         "keep the 761-920px .idx-cover-side grid (max-width:none, plate left, contents right)",
+        "app/experimental/experimental.css",
+      );
+    /* fourth surface, same day: the cap also stranded 144-304px
+       at 600-760. 641-760 splits with track-scaled ASCII;
+       521-640 spans stacked with the portrait centred. */
+    if (
+      !/@media \(min-width:641px\) and \(max-width:760px\)\{\s*\.idx-cover-side\{max-width:none;display:grid;/.test(
+        css,
+      ) ||
+      !/@media \(min-width:521px\) and \(max-width:640px\)\{\s*\.idx-cover-side\{max-width:none\}/.test(
+        css,
+      )
+    )
+      violation(
+        "cover side back to the 420px cap below 761 — dead field right of Fig. 00 at 521-760",
+        "keep the 641-760px cover split + 521-640px full-width stacked side (max-width:none)",
         "app/experimental/experimental.css",
       );
   });

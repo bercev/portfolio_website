@@ -703,24 +703,48 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
    left, counts right — so it reads as a wide chart plate, the
    stacked counterpart of the desktop right column. Phone keeps
    the single column (420 cap already spans it); desktop keeps
-   the 384px side plate. */
-@media (min-width:761px) and (max-width:920px){
+   the 384px side plate. The band runs 521-920, not 761-920:
+   at 600-760 the column is 564-724px, so the cap stranded
+   144-304px dead right of the plate there too (2026-12-18). */
+@media (min-width:521px) and (max-width:920px){
   .idx-colophon{max-width:none;display:grid;
     grid-template-columns:1.05fr .95fr;column-gap:36px;align-items:center}
   .idx-colophon .fig-head{grid-column:1/-1}
   .idx-colophon .col-globe-fig{margin:6px 0 0}
   .idx-colophon dl{margin:0}
-  /* same dead field, cover side: stacked cover capped the
-     Fig. 00 plate + contents at 420px, stranding ~290-420px
-     of empty field right of it at 768-920 while the link rows
-     above ran full width. The side spans the column and
-     splits plate/contents like the desktop right column;
-     ASCII steps to 8.7px so 64 columns fit the plate track
-     at 761 (392px) without clipping the profile's edge. */
+}
+/* same dead field, cover side: stacked cover capped the
+   Fig. 00 plate + contents at 420px, stranding ~290-420px
+   of empty field right of it at 768-920 while the link rows
+   above ran full width. The side spans the column and
+   splits plate/contents like the desktop right column;
+   ASCII steps to 8.7px so 64 columns fit the plate track
+   at 761 (392px) without clipping the profile's edge. */
+@media (min-width:761px) and (max-width:920px){
   .idx-cover-side{max-width:none;display:grid;
     grid-template-columns:1.18fr .82fr;column-gap:32px;align-items:start}
   .idx-cover-side .idx-contents{margin-top:0}
   .idx-cover-side pre.ascii{font-size:8.7px}
+}
+/* cover dead field, lower band (2026-12-18): the 420px cap
+   also stranded 144-304px at 600-760. At 641-760 the split
+   still fits with a narrower plate track and ASCII scaled to
+   the track (64 cols x .6em: font = track-inner/38.4, capped
+   at the tablet 8.7px); contents keep >=256px so the longest
+   row (Education / 2 ENTRIES) never wraps. At 521-640 the
+   contents track would squeeze under that floor, so the side
+   spans the column stacked instead: plate full width with
+   the portrait centred in it, contents full width below. */
+@media (min-width:641px) and (max-width:760px){
+  .idx-cover-side{max-width:none;display:grid;
+    grid-template-columns:1.12fr .88fr;column-gap:24px;align-items:start}
+  .idx-cover-side .idx-contents{margin-top:0}
+  .idx-cover-side pre.ascii{font-size:min(8.7px,calc(1.458vw - 1.71px))}
+}
+@media (min-width:521px) and (max-width:640px){
+  .idx-cover-side{max-width:none}
+  .idx-cover-side pre.ascii{width:fit-content;margin-inline:auto}
+  .idx-cover-side .plate-fig figcaption{text-align:center}
 }
 @media (max-width:760px){
   /* meta row: middle label duplicates the role line below; dropping it
