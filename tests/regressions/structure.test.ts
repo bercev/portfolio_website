@@ -1224,3 +1224,31 @@ describe("print link rows keep their own labels", () => {
       );
   });
 });
+
+describe("pills clear their own skyline", () => {
+  /* Mistake #28 (2026-12-19): pill offset was a fixed 40px from
+     the plaza centre, but a limb skyline leans outward along the
+     pill's radial direction — signature tower top ~54px out at
+     1440 — so SkillOptimizer's pill sat opaque across its own
+     towers (Course Assistant/Toolbox grazed theirs) while centre
+     cities (nameplate bias) and the selected pill (descent ramp)
+     floated clear. The nameKeepOut shelf target was modelled on
+     the letter alone, parking UC Santa Cruz's pill right end
+     through its skyline in the name gap. */
+  it("offset clears projected tower tops; shelf clears city extent", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      /for \(const t of CITIES\[n\.id\]\)/.test(src) &&
+      /cityExt = Math\.max\(cityExt, tx \* dirx \+ ty \* diry \+ foot\)/.test(src) &&
+      /off = Math\.max\(off, clearOff\)/.test(src) &&
+      /clearOff = Math\.min\(clearOff,/.test(src) &&
+      /target = Math\.min\(target, q\.cityL - 8 - q\.half\)/.test(src) &&
+      /target = Math\.max\(target, q\.cityR \+ 8 \+ q\.half\)/.test(src);
+    if (!ok)
+      violation(
+        "pill offset ignores its own skyline extent (limb pills sit on their towers)",
+        "project CITIES tower tops along the pill direction, off = max(off, cityExt + escape), and bound the nameKeepOut shelf by q.cityL/q.cityR in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
