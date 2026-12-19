@@ -1504,8 +1504,12 @@ footer{border-top:0}
    not a city stranded in a void. Axis geometry: skyline
    312x73, ground at y=52/58 of the viewBox, then gap 8 +
    coords ~15 puts the ground line 30px above the ghost's base;
-   it stops 12px short of the city's left edge. Phone gets no
-   axis — the column is barely wider than the city there. */
+   it stops 12px short of the city's left edge. The axis band
+   starts at 521, not 761: at 600-760 the column runs 474-634px
+   against the 312px city, so 162-322px of dead field sat left
+   of it with no axis (measured 2026-12-18) — the "phone column
+   is barely wider" claim only holds below ~500, where the axis
+   would shrink under 50px and read as a stub. */
 @media (max-width:1100px){
   .idx-ghost{position:static;grid-column:2;transform:none;
     flex-direction:column;align-items:flex-end;
@@ -1516,7 +1520,7 @@ footer{border-top:0}
     white-space:nowrap}
   .idx-entry.skills .idx-ghost{display:none}
 }
-@media (min-width:761px) and (max-width:1100px){
+@media (min-width:521px) and (max-width:1100px){
   /* relative only to anchor the axis pseudos — top/right must
      reset, or the base absolute placement (top:50%) reactivates
      and shoves the footer past the entry's clipped bottom edge,
@@ -1532,6 +1536,10 @@ footer{border-top:0}
 @media (max-width:760px){
   .idx-ghost{gap:7px;margin-top:18px}
   .idx-ghost .idx-coords{font-size:10.5px;letter-spacing:.1em}
+  /* tighter gap + smaller coords lift the ground line ~2px
+     closer to the ghost base than the tablet calibration */
+  .idx-ghost::before{bottom:28px}
+  .idx-ghost::after{bottom:24px}
 }
 
 /* Panel arrival: walking prev/next used to swap the entry's text

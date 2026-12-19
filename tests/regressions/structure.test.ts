@@ -670,13 +670,13 @@ describe("index prose clears the ghost numeral", () => {
         "app/experimental/experimental.css",
       );
     if (
-      !/@media \(min-width:761px\) and \(max-width:1100px\)\{[^}]*\.idx-ghost\{position:relative;top:auto;right:auto\}\s*\.idx-ghost::before/.test(
+      !/@media \(min-width:521px\) and \(max-width:1100px\)\{[^}]*\.idx-ghost\{position:relative;top:auto;right:auto\}\s*\.idx-ghost::before/.test(
         css,
       )
     )
       violation(
         "tablet city footer lost its chart axis or its top/right reset — dead field, or top:50% reactivates and clips the coords",
-        "keep .idx-ghost{position:relative;top:auto;right:auto} + ::before dotted axis in the 761-1100px band",
+        "keep .idx-ghost{position:relative;top:auto;right:auto} + ::before dotted axis in the 521-1100px band (600-760 column is 474-634px vs the 312px city — dead field without it)",
         "app/experimental/experimental.css",
       );
   });
