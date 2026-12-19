@@ -50,8 +50,12 @@ a:not([data-glass-host]){color:var(--accent);text-decoration:none}
    links already wore. */
 a:focus-visible,button:focus-visible{outline:2px solid var(--loud-hi);outline-offset:3px;box-shadow:0 0 0 5px rgba(107,167,255,.16)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-a.skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--loud);color:var(--loud-ink);font-weight:700;padding:10px 18px;border-radius:10px;transition:top .2s}
-.skip:focus{top:12px}
+/* Skip link is chrome, so it wears the one clear-glass family
+   (calm order 2026-12-17) — it was the last solid azure button,
+   parked over the nav brand. Centred below the nav it lands in
+   the backdrop-name gap, covering neither brand nor links. */
+a.skip{position:fixed;top:-70px;left:50%;translate:-50% 0;z-index:200;background:rgba(24,35,68,.52);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);color:var(--ink);border:1px solid rgba(203,234,251,.22);box-shadow:0 12px 32px rgba(4,8,24,.45);font-weight:650;padding:10px 18px;border-radius:999px;transition:top .2s}
+.skip:focus{top:88px}
 
 /* Glass CSS fallback is always the midnight-blue face on this
    page: the library's fallback follows the visitor's OS theme, so a
@@ -862,7 +866,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
     background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;
     box-shadow:none !important;backdrop-filter:none !important}
   a[data-glass-host],button[data-glass-host]{border-color:ButtonText !important}
-  .node,.map-rail,.map-coords,.zoomctl button,.minimap{
+  .node,.map-rail,.map-coords,.zoomctl button,.minimap,a.skip{
     background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
   .node .nt,.map-hero h1,.map-hero .role,.hero-stats b{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
   .node.plate{background:Canvas;color:CanvasText}
@@ -948,7 +952,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .globe-hero h1{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
 }
 @media (prefers-reduced-transparency: reduce){
-  .globe-node{background:#1e2c52}
+  .globe-node,a.skip{background:#1e2c52}
   .globe-canvas{opacity:.5}
 }
 
