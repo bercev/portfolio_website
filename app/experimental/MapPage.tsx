@@ -980,14 +980,29 @@ export default function MapPage() {
       ctx.translate(fX, fY);
       ctx.rotate(Math.atan2(mdy, mdx));
       ctx.scale(Math.max(0.32, facing), 1);
-      const pool = ctx.createRadialGradient(0, 0, poolR * 0.1, 0, 0, poolR);
-      pool.addColorStop(0, `rgba(${LOUD},${0.58 * fCap})`);
-      pool.addColorStop(0.55, `rgba(${LOUD},${0.36 * fCap})`);
-      pool.addColorStop(0.85, `rgba(${LOUD},${0.12 * fCap})`);
+      /* deep azure, darker than the lit wash it gathers on: the
+         loud-hi pool read as a pale glow hole at the magnet with
+         the cones bursting out of empty light (1440 hover crop).
+         Ferrofluid is a dark glossy mound — deep centre, loud
+         mid-ring where the surface turns, then out. */
+      const pool = ctx.createRadialGradient(0, 0, poolR * 0.08, 0, 0, poolR);
+      pool.addColorStop(0, `rgba(18,77,150,${0.66 * fCap})`);
+      pool.addColorStop(0.45, `rgba(29,107,198,${0.62 * fCap})`);
+      pool.addColorStop(0.8, `rgba(${LOUD},${0.22 * fCap})`);
       pool.addColorStop(1, `rgba(${LOUD},0)`);
       ctx.beginPath();
       ctx.arc(0, 0, poolR, 0, Math.PI * 2);
       ctx.fillStyle = pool;
+      ctx.fill();
+      /* specular sheen NW of centre, same sun as the cities —
+         the gloss that makes the mound liquid, not a stain */
+      const sheen = ctx.createRadialGradient(
+        -poolR * 0.34, -poolR * 0.4, 0, -poolR * 0.34, -poolR * 0.4, poolR * 0.52);
+      sheen.addColorStop(0, `rgba(${INK},${0.34 * fCap})`);
+      sheen.addColorStop(1, `rgba(${INK},0)`);
+      ctx.beginPath();
+      ctx.arc(0, 0, poolR, 0, Math.PI * 2);
+      ctx.fillStyle = sheen;
       ctx.fill();
       /* no rim, no gloss arc: both read as a bubble/clock at
          hover scale — the gradient edge + beading droplets
@@ -1116,40 +1131,55 @@ export default function MapPage() {
            pointer, keep the lift short and the base wide, and
            scale ink with height — fringe dots stay faint surface,
            only the crest inks up and takes the green tip. */
-        const lift = spike * R * 0.14;
+        /* lift capped near 0.105R: at 0.14R a crest spike ran
+           ~50px on a ~3px stroke — 15:1, a dash/hair bursting
+           radially from a pale centre, not a liquid cone. Real
+           ferrofluid spikes are short and fat (length ~3-4x
+           base width) with concave sides. Drawn as a filled
+           cone now: wide base, sides bowing inward to the tip,
+           deep-azure body turning loud-hi then ice at the crest
+           where the light catches. */
+        const lift = spike * R * 0.105;
         const mdx = fX - sx0, mdy = fY - sy0;
         const ml = Math.hypot(mdx, mdy) || 1;
-        const lean = fStr > 0.01 ? 0.45 : 0;
+        /* tips converge on the magnet: at 0.45 lean the cones
+           pointed every way round the gather and read as
+           arrowhead shards; field lines run to the magnet,
+           so direction is mostly to-pointer (wave keeps the
+           outward normal — no magnet there) */
+        const lean = fStr > 0.01 ? 0.82 : 0;
         const dirx = ux * (1 - lean) + (mdx / ml) * lean;
         const diry = uy * (1 - lean) + (mdy / ml) * lean;
-        const tx = sx0 + dirx * lift + ferro.current.vx * spike * 0.35;
-        const ty = sy0 + diry * lift + ferro.current.vy * spike * 0.35;
-        const mx = sx0 + (tx - sx0) * 0.55, my = sy0 + (ty - sy0) * 0.55;
+        const dl = Math.hypot(dirx, diry) || 1;
+        const ndx = dirx / dl, ndy = diry / dl;
+        const tx = sx0 + ndx * lift + ferro.current.vx * spike * 0.35;
+        const ty = sy0 + ndy * lift + ferro.current.vy * spike * 0.35;
         const ink = Math.min(1, a + spike * 1.15);
-        /* Ethereal contrast: ice cones on the periwinkle lit
-           hemisphere read as faint scratches, and deep-blue
-           bodies (first fix, same day) blended into the wash —
-           both vanished at the magnet. The wash sits mid-blue,
-           so cones take the loud blue-hi body with an ice
-           upper segment and droplet: saturated base, light
-           catching the crest, readable on lit and night sides. */
-        ctx.lineCap = "round";
+        /* base width grows with height: a fixed 3.2px floor gave
+           fringe dots (spike ~0.03, lift ~1px) full arrowheads */
+        const halfW = Math.max(3.2, rad * (3.4 - spike * 0.6))
+          * clamp(spike * 2.4, 0.22, 1);
+        const pxn = -ndy * halfW, pyn = ndx * halfW;
+        /* concave control points pulled toward the axis */
+        const c1x = sx0 + (tx - sx0) * 0.45 + pxn * 0.42;
+        const c1y = sy0 + (ty - sy0) * 0.45 + pyn * 0.42;
+        const c2x = sx0 + (tx - sx0) * 0.45 - pxn * 0.42;
+        const c2y = sy0 + (ty - sy0) * 0.45 - pyn * 0.42;
+        const cone = ctx.createLinearGradient(sx0, sy0, tx, ty);
+        cone.addColorStop(0, `rgba(29,107,198,${ink})`);
+        cone.addColorStop(0.55, `rgba(${LOUD},${ink})`);
+        cone.addColorStop(1, `rgba(${INK},${ink * 0.95})`);
         ctx.beginPath();
-        ctx.moveTo(sx0, sy0);
-        ctx.lineTo(mx, my);
-        ctx.strokeStyle = `rgba(${LOUD},${ink})`;
-        ctx.lineWidth = Math.max(2.8, rad * (4.1 - spike * 0.7));
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(mx, my);
-        ctx.lineTo(tx, ty);
-        ctx.strokeStyle = `rgba(${INK},${ink * 0.95})`;
-        ctx.lineWidth = Math.max(0.7, rad * (1.1 - spike * 0.45));
-        ctx.stroke();
+        ctx.moveTo(sx0 + pxn, sy0 + pyn);
+        ctx.quadraticCurveTo(c1x, c1y, tx, ty);
+        ctx.quadraticCurveTo(c2x, c2y, sx0 - pxn, sy0 - pyn);
+        ctx.closePath();
+        ctx.fillStyle = cone;
+        ctx.fill();
         /* tip: droplet, ice only at the crest like light on
            liquid metal; fringe tips stay blue-hi */
         ctx.beginPath();
-        ctx.arc(tx, ty, rad * (0.85 + spike * 0.9), 0, Math.PI * 2);
+        ctx.arc(tx, ty, Math.max(1.1, rad * (0.85 + spike * 0.9)), 0, Math.PI * 2);
         ctx.fillStyle = spike > 0.3
           ? `rgba(${INK},${0.55 + spike * 0.45})`
           : `rgba(${LOUD},${ink})`;
