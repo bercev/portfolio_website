@@ -56,6 +56,14 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--loud-hi);outline-of
    the backdrop-name gap, covering neither brand nor links. */
 a.skip{position:fixed;top:-70px;left:50%;translate:-50% 0;z-index:200;background:rgba(24,35,68,.52);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);color:var(--ink);border:1px solid rgba(203,234,251,.22);box-shadow:0 12px 32px rgba(4,8,24,.45);font-weight:650;padding:10px 18px;border-radius:999px;transition:top .2s}
 .skip:focus{top:88px}
+/* The root layout also renders its own skip link (.skip-link ->
+   #main-content, globals.css) on every route — but this page's
+   <main> is id="main", so that target does not exist here: the
+   first Tab stop was a dead white slab over the nav brand, and
+   the glass Skip-to-index above was only the second stop. One
+   skip link per page (calm chrome, ninth surface): suppress the
+   root one on this route; it stays live everywhere else. */
+.skip-link{display:none!important}
 
 /* Glass CSS fallback is always the midnight-blue face on this
    page: the library's fallback follows the visitor's OS theme, so a

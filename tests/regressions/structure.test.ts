@@ -1127,10 +1127,17 @@ describe("calm chrome: no duplicate controls, one button family", () => {
     const bg = base?.[1].match(/background:rgba\(\d+,\d+,\d+,([\d.]+)\)/);
     const blur = base?.[1].match(/backdrop-filter:blur\((\d+)px\)/);
     const top = focus?.[1].match(/top:(\d+)px/);
+    /* Ninth surface (found 2026-12-19, same tab audit): the root
+       layout's own .skip-link (-> #main-content) also renders on
+       this route, but <main> here is id="main" — the target does
+       not exist, so the FIRST Tab stop was a dead white slab over
+       the brand and the glass skip above was second. The root
+       link must stay suppressed on this route (one skip per page). */
+    const rootSkipSuppressed = /\.skip-link\{display:none!important\}/.test(css);
     if (
       !base || !bg || parseFloat(bg[1]) > 0.56 || !blur || parseInt(blur[1]) < 16 ||
       !/left:50%/.test(base[1]) || /var\(--loud\)/.test(base[1]) ||
-      !top || parseInt(top[1]) < 80
+      !top || parseInt(top[1]) < 80 || !rootSkipSuppressed
     )
       violation(
         "skip link is a solid loud slab over the nav brand again (first keyboard stop)",
