@@ -254,7 +254,29 @@ describe("backdrop surname E clears the globe limb", () => {
        narrow / .334-.381w wide) and shelf a T pill to the side
        it approached from. */
     const src = stripComments(read("app/experimental/MapPage.tsx"));
-    const bandM = src.match(/if \(w < 761 \|\| \(w < (\d+) && w \/ h < 0\.9\) \|\| h <= 520\) return;\s*if \(q\.id === focusId/);
+    const bandM = src.match(/if \(w < (\d+) && w \/ h < 0\.9\) return;/);
+    /* Twelfth surface (2026-12-19): phone was exempt from the
+       keep-out and geom() never shrank the planet for short
+       phones, so at 320x568 the backdrop read "E / RCEVIK"
+       between nav and north pills and at 375x667 the pills
+       sheared the baseline. geom() eases centre down / radius
+       in below 720px tall, and nameKeepOut drops a phone pill
+       intruding into either word zone below the baseline. */
+    const phoneOk =
+      /const shortPhone = w < 760 && h >= 520 && h < 720 \? \(720 - h\) \/ 200 : 0;/.test(src) &&
+      /h \* \(0\.46 \+ 0\.02 \* shortPhone\)/.test(src) &&
+      /0\.455 \* \(1 - 0\.24 \* shortPhone\)/.test(src) &&
+      /const pFont = w \* 0\.106;/.test(src) &&
+      /const pBaseline = 86 \+ pFont \* 0\.87;/.test(src) &&
+      /w \* 0\.44\) - Math\.max\(q\.lx - q\.half, w \* 0\.06\)/.test(src) &&
+      /w \* 0\.94\) - Math\.max\(q\.lx - q\.half, w \* 0\.476\)/.test(src) &&
+      /const pDropTo = pBaseline \+ 6 \+ q\.hh;/.test(src);
+    if (!phoneOk)
+      violation(
+        "short-phone backdrop name buried — 320x568 reads E / RCEVIK between nav and north pills, 375x667 pills shear the baseline",
+        "keep geom() shortPhone easing (centre .46+.02k, radius .455*(1-.24k), k=(720-h)/200 below 720px tall) and the phone word-zone drop in nameKeepOut (font .106w, baseline 86+.87em, zones .06-.44w/.476-.94w, dropTo=baseline+6+q.hh)",
+        "app/experimental/MapPage.tsx",
+      );
     const fontM = src.match(/const font = w <= 1100 \? w \* ([\d.]+) : w \* ([\d.]+);/);
     const stemM = src.match(/const eStem = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\)/);
     const tM = src.match(/const tLeft = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\);\s*const tRight = w \* \(w <= 1100 \? ([\d.]+) : ([\d.]+)\);/);

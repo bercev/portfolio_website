@@ -520,13 +520,22 @@ export default function MapPage() {
        ERCEVIK's E even with the surname gap opened (mistake
        #13, eleventh surface). Tall tablet keeps .505h, where
        the name sits clear above the globe. */
-    const cy = h < 520 ? h * 0.572 : w < 760 ? h * 0.46 : w < 920 ? (w / h >= 0.9 ? h * 0.545 : h * 0.505) : h * 0.545;
+    /* short phone (mistake #13, twelfth surface): below ~720px tall
+       the 91vw globe's top rides into the backdrop-name band and
+       the north pills park across the letters — at 320x568 only
+       "E / RCEVIK" fragments read between nav and pills, at
+       375x667 the AI Discord / UC Santa Cruz pills sheared the
+       baseline. The planet eases down and shrinks as height
+       falls (full size again at 720, where the name already
+       clears), the same trade short landscape makes. */
+    const shortPhone = w < 760 && h >= 520 && h < 720 ? (720 - h) / 200 : 0;
+    const cy = h < 520 ? h * 0.572 : w < 760 ? h * (0.46 + 0.02 * shortPhone) : w < 920 ? (w / h >= 0.9 ? h * 0.545 : h * 0.505) : h * 0.545;
     /* phone: diameter 91vw, up from 73vw — the globe was a small disc
        floating inside its own 94vmin name arc instead of dominating
        the screen the way it does on desktop (81vmin). Short landscape
        shrinks instead: at 81vmin the limb and curved name ran under
        the nav and the north pills collided with the letters. */
-    const R = Math.min(w, h) * (h < 520 ? 0.352 : w < 760 ? 0.455 : 0.405);
+    const R = Math.min(w, h) * (h < 520 ? 0.352 : w < 760 ? 0.455 * (1 - 0.24 * shortPhone) : 0.405);
     return { w, h, cx, cy, R: R * rot.current.zoom };
   }, []);
 
@@ -2568,8 +2577,31 @@ export default function MapPage() {
          too — north pills parked under the nav across BER/EVIK
          at 900x700. Tall tablet keeps the base name above the
          globe and stays exempt, as does phone. */
-      if (w < 761 || (w < 921 && w / h < 0.9) || h <= 520) return;
+      if (h <= 520) return;
       if (q.id === focusId || q.id === selectedRef.current) return;
+      /* twelfth surface: phone was exempt, so on short phones the
+         north pills parked across the backdrop name (320x568 read
+         "E / RCEVIK"). geom() shrinks the planet there; this is
+         the final guard — a pill intruding into either word zone
+         (name is 10.6vw type at top:86, BERAT .06-.44w, ERCEVIK
+         .476-.94w) drops below the baseline, blended by
+         intrusion like the desktop word-zone drop. */
+      if (w < 761) {
+        const pFont = w * 0.106;
+        const pBaseline = 86 + pFont * 0.87;
+        const pCapTop = pBaseline - pFont * 0.72;
+        const pOverlap = Math.min(q.ly + q.hh, pBaseline) -
+          Math.max(q.ly - q.hh, pCapTop);
+        if (pOverlap <= 0) return;
+        const pIntrusion =
+          Math.max(0, Math.min(q.lx + q.half, w * 0.44) - Math.max(q.lx - q.half, w * 0.06)) +
+          Math.max(0, Math.min(q.lx + q.half, w * 0.94) - Math.max(q.lx - q.half, w * 0.476));
+        const pDropTo = pBaseline + 6 + q.hh;
+        if (pIntrusion > 0 && pDropTo > q.ly)
+          q.ly += (pDropTo - q.ly) * clamp(pIntrusion / 28, 0, 1);
+        return;
+      }
+      if (w < 921 && w / h < 0.9) return;
       const font = w <= 1100 ? w * 0.07 : w * 0.083;
       const baseline = Math.max(76, h * 0.09) + font * 0.87;
       /* measure overlap against the full cap band, ramped by
