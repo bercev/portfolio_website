@@ -299,6 +299,25 @@ export default function MapPage() {
     const card = panelRef.current?.querySelector<HTMLElement>(".panel-scroll");
     if (card) card.scrollTop = 0;
   }, [selected]);
+  /* The panel's glass buttons snapshot their backdrop once, at
+     mount — while the hero corners are still fading out under
+     them. The snapshot never refreshes on its own, so the stats
+     stayed refracted inside Paper/BibTeX ("1.09M TWEETS" legible
+     in the pill) long after the corners reached opacity 0:
+     mistake #15's ghost, seventh surface, desktop this time.
+     Once the corner fade (.6s) has landed, tell the panel's
+     glass hosts to re-measure so they re-snapshot quiet ground.
+     glass-measure is the vendored layer's own refresh event;
+     the vendored files stay untouched. */
+  useEffect(() => {
+    if (!selected) return;
+    const t = setTimeout(() => {
+      panelRef.current
+        ?.querySelectorAll("[data-glass-host]")
+        .forEach((el) => el.dispatchEvent(new Event("glass-measure")));
+    }, 700);
+    return () => clearTimeout(t);
+  }, [selected]);
   /* Panel scroll cue: fade ramp above the sticky footer only
      while content actually sits below the fold (same pattern as
      the rail fade) — long entries sheared mid-sentence at the
