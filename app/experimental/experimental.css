@@ -2049,6 +2049,17 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   box-shadow:0 10px 26px rgba(3,6,16,.42),0 2px 6px rgba(3,6,16,.32),inset 0 1px 0 rgba(203,234,251,.12);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.42)}
+/* Pill touch target: the visual pill is depth-scaled (front ~32px
+   desktop, 25-32px phone, 25-33px short landscape) — under the
+   44px shipped-app floor (Mobbin/60fps) on the surface a thumb
+   actually aims at, while every other control already clears it.
+   An invisible ::after extends the hit area to ~44px without
+   growing the calm visual pill or moving declutter geometry
+   (offsetWidth/Height ignore the pseudo). Phone/landscape scale
+   the pill to .8/.72, so their insets grow to compensate. */
+.globe-node::after{content:"";position:absolute;inset:-7px -3px;border-radius:999px}
+@media (max-width:760px){.globe-node::after{inset:-12px -4px}}
+@media (max-height:520px){.globe-node::after{inset:-13px -4px}}
 .map-coords{background:rgba(22,31,56,.5);border-color:rgba(203,234,251,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .hero-social{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);z-index:7;
   display:flex;gap:28px;pointer-events:auto}
