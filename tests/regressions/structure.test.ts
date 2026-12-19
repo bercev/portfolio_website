@@ -1094,10 +1094,20 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
     const ghost =
       /spawnGhost\(id, origin, panelHeadRect\(\)\)/.test(src) &&
       /\.pill-ghost\{position:fixed/.test(css);
-    if (!sheet || !exit || !ghost)
+    /* Second surface (2026-12-19): walking prev/next swapped
+       entries of very different heights (@GrokSet sheet 688px ->
+       Orchestrade 488px at 390x844) and the top edge teleported
+       200px in one frame. select() must capture the resting
+       height (reduced-motion exempt) and the layout effect must
+       FLIP-animate height on the sheet ease. */
+    const resize =
+      /panelHFrom\.current =\s*panelRef\.current\?\.getBoundingClientRect\(\)\.height/.test(src) &&
+      /selectedRef\.current !== id && !reduced\.current/.test(src) &&
+      /el\.animate\(\s*\[\{ height: `\$\{from\}px` \}, \{ height: `\$\{to\}px` \}\],\s*\{ duration: 460, easing: "cubic-bezier\(\.32,\.72,0,1\)" \}/.test(src);
+    if (!sheet || !exit || !ghost || !resize)
       violation(
-        "panel continuity regressed — phone sheet lost its drag physics, close pops instantly, or pill no longer travels into the panel",
-        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>110 or flick vy>.55, springSheet dismiss), exitId render through close, and spawnGhost pill->panelHeadRect in MapPage.tsx + .sheet-grab/.pill-ghost CSS",
+        "panel continuity regressed — phone sheet lost its drag physics, close pops instantly, pill no longer travels into the panel, or prev/next height teleports between entries",
+        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>88 or flick vy>.45, springSheet dismiss), exitId render through close, spawnGhost pill->panelHeadRect, and the panelHFrom height FLIP (460ms cubic-bezier(.32,.72,0,1), reduced-motion exempt) in MapPage.tsx + .sheet-grab/.pill-ghost CSS",
         "app/experimental/MapPage.tsx",
       );
   });

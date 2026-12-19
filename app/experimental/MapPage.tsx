@@ -13,7 +13,7 @@
    same projection each frame, so the keyboard path is the visual
    path. The static Index below stays the accessible / no-JS / print
    reading of the same content. */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CalmButton } from "./CalmButton";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { BibButton } from "./islands";
@@ -336,6 +336,69 @@ export default function MapPage() {
     anim.onfinish = () => setGhost(null);
     return () => anim.cancel();
   }, [ghost]);
+  /* Panel height continuity (60fps reference, second surface of
+     mistake #26): walking prev/next swaps entries of very
+     different heights (@GrokSet's sheet is 688px at 390x844,
+     Orchestrade's 488px) and the sheet's top edge teleported
+     200px in one frame while the body slid — the exit pop's
+     sibling. FLIP it: select() captures the resting height, this
+     layout effect animates the panel to the new entry's height
+     on the sheet ease before paint, card/scroll pinned to 100%
+     so the sticky footer rides the animated edge instead of
+     clipping under it. */
+  const panelHFrom = useRef<number | null>(null);
+  const panelHAnim = useRef<Animation | null>(null);
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    const from = panelHFrom.current;
+    panelHFrom.current = null;
+    if (!el) return;
+    if (!selected) { panelHAnim.current?.cancel(); return; }
+    if (from == null) return;
+    const card = el.querySelector<HTMLElement>(".panel-card");
+    const scroll = el.querySelector<HTMLElement>(".panel-scroll");
+    if (!card || !scroll) return;
+    /* the near-fit grow (panelMore fit effect) lands after paint;
+       fold its <=32px into the target so the resize does not end
+       in a small pop */
+    let to = el.getBoundingClientRect().height;
+    const over = scroll.scrollHeight - scroll.clientHeight;
+    if (over > 0 && over <= 32 &&
+        scroll.getBoundingClientRect().bottom + over <= window.innerHeight - 64)
+      to += over;
+    if (Math.abs(to - from) < 8) return;
+    panelHAnim.current?.cancel();
+    el.style.overflow = "hidden";
+    el.style.borderRadius = "22px";
+    card.style.height = "100%";
+    scroll.style.height = "100%";
+    /* sticky footer only pins while scrolling; with the container
+       taller than the new entry it would strand mid-card with
+       empty glass under it for the whole resize. Flex the
+       scroller and let the footer ride the animated edge. */
+    const foot = el.querySelector<HTMLElement>(".pfoot");
+    scroll.style.display = "flex";
+    scroll.style.flexDirection = "column";
+    if (foot) foot.style.marginTop = "auto";
+    const anim = el.animate(
+      [{ height: `${from}px` }, { height: `${to}px` }],
+      { duration: 460, easing: "cubic-bezier(.32,.72,0,1)" },
+    );
+    panelHAnim.current = anim;
+    const done = () => {
+      if (panelHAnim.current !== anim) return;
+      panelHAnim.current = null;
+      el.style.overflow = "";
+      el.style.borderRadius = "";
+      card.style.height = "";
+      scroll.style.height = "";
+      scroll.style.display = "";
+      scroll.style.flexDirection = "";
+      if (foot) foot.style.marginTop = "";
+    };
+    anim.onfinish = done;
+    anim.oncancel = done;
+  }, [selected]);
   const [dragging, setDragging] = useState(false);
   const selectedRef = useRef<string | null>(null);
   const hoverRef = useRef<string | null>(null);
@@ -2804,6 +2867,11 @@ export default function MapPage() {
        the phone sheet rises from the bottom edge instead) */
     if (!selectedRef.current && origin && window.innerWidth > 760)
       spawnGhost(id, origin, panelHeadRect());
+    /* walking between entries: capture the resting height so the
+       panel can spring to the new entry's height (see panelHFrom) */
+    if (selectedRef.current && selectedRef.current !== id && !reduced.current)
+      panelHFrom.current =
+        panelRef.current?.getBoundingClientRect().height ?? null;
     setSelected(id);
     selectedRef.current = id;
     burst(id);
