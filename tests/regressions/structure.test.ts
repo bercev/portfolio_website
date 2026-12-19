@@ -850,6 +850,30 @@ describe("index prose clears the ghost numeral", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("skyline beacon fits inside its viewBox", () => {
+    /* 2026-12-19: tower heights run 14-48 in a 58-tall viewBox
+       (ground at 52), so mast top 44-h and beacon cy 42.5-h
+       (r 2.6) sat above the box — 13 of 14 entry skylines had
+       the beacon clipped clean off. Heights normalise to a
+       tallest of 39, putting the beacon top at y 0.9. */
+    const src = stripComments(read("app/experimental/Experimental.tsx"));
+    const cap = src.match(/const capH = (\d+) \+ \(seedIn % (\d+)\);\s*if \(tallest\.h > capH\) \{\s*const hs = capH \/ tallest\.h;/);
+    const beacon = src.match(/className="sky-beacon"[^>]*cy=\{([\d.]+) - tallest\.h\} r=\{([\d.]+)\}/);
+    if (!cap || !beacon)
+      violation(
+        "skyline height normalisation or beacon geometry unparsable",
+        "keep capH = 36 + (seedIn % 4) normalisation and sky-beacon cy={42.5 - tallest.h} r={2.6} in Experimental.tsx",
+        "app/experimental/Experimental.tsx",
+      );
+    const maxCap = parseInt(cap![1]) + parseInt(cap![2]) - 1;
+    const top = parseFloat(beacon![1]) - maxCap - parseFloat(beacon![2]);
+    if (top < 0)
+      violation(
+        `skyline beacon top at y ${top.toFixed(1)} — clipped above the 58-tall viewBox`,
+        "cap normalised tallest tower at 39 max so beacon cy 42.5-39=3.5 minus r 2.6 stays inside the viewBox",
+        "app/experimental/Experimental.tsx",
+      );
+  });
 });
 
 describe("calm chrome: no duplicate controls, one button family", () => {
