@@ -2253,3 +2253,22 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-panel .ptags span,.idx-tags span{background:Canvas;color:CanvasText;
     border:1px solid CanvasText}
 }
+
+/* Cover rows answer the pointer (60fps shipped-app micro-motion):
+   the Index cover's link/contents rows only tinted their ground on
+   hover — the ↗/↓ arrows that say where the row goes sat still.
+   Arrows nudge along their own direction on hover and keyboard
+   focus, leader dots already brighten; reduced motion keeps the
+   tint only. */
+.idx-linkrows a i,.idx-contents a i{transition:transform .22s cubic-bezier(.32,.72,0,1)}
+@media (hover:hover){
+  .idx-linkrows a:hover i{transform:translate(2px,-2px)}
+  .idx-contents a:hover i{transform:translateY(2px)}
+}
+.idx-linkrows a:focus-visible i{transform:translate(2px,-2px)}
+.idx-contents a:focus-visible i{transform:translateY(2px)}
+@media (prefers-reduced-motion:reduce){
+  .idx-linkrows a i,.idx-contents a i{transition:none}
+  .idx-linkrows a:hover i,.idx-contents a:hover i,
+  .idx-linkrows a:focus-visible i,.idx-contents a:focus-visible i{transform:none}
+}
