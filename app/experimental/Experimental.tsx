@@ -540,6 +540,7 @@ function IndexSection() {
               <path className="cs-arc cs-arc-back" d="M92 104 Q320 146 548 104" />
               <g>
                 <rect className="cs-bubble cs-bubble-h" x="54" y="58" width="76" height="34" rx="17" />
+                <path className="cs-tail-h" d="M83 90 L92 105 L101 90 Z" />
                 <circle className="cs-dot-h" cx="78" cy="75" r="4.4" />
                 <circle className="cs-dot-h" cx="92" cy="75" r="4.4" />
                 <circle className="cs-dot-h" cx="106" cy="75" r="4.4" />
@@ -547,6 +548,7 @@ function IndexSection() {
               </g>
               <g>
                 <rect className="cs-bubble cs-bubble-m" x="510" y="58" width="76" height="34" rx="17" />
+                <path className="cs-tail-m" d="M539 90 L548 105 L557 90 Z" />
                 <circle className="cs-dot-m" cx="534" cy="75" r="4.4" />
                 <circle className="cs-dot-m" cx="548" cy="75" r="4.4" />
                 <circle className="cs-dot-m" cx="562" cy="75" r="4.4" />

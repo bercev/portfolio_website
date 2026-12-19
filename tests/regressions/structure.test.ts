@@ -567,6 +567,25 @@ describe("human bubbles carry visible dots", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("closing strand bubbles carry the ice/azure identity fills", () => {
+    /* Mistake #16, fourth surface (2026-12-18): the closing strand's
+       pair was the one human/model surface NOT wearing the identity
+       fills — human rgba(238,248,255,.1) and model rgba(29,107,198,.28)
+       both read as dark outlined pills with white dots, while the
+       legend, orbit packets, walker, plate thread and colophon all
+       say human = ice solid, model = azure solid. Fills solid, dots
+       flipped to match (midnight on ice, ice on azure). */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    if (!/\.cs-bubble-h\{fill:#eef8ff/.test(css) ||
+        !/\.cs-bubble-m\{fill:#1d6bc6/.test(css) ||
+        !/\.cs-dot-h\{fill:#10152b/.test(css) ||
+        !/\.cs-dot-m\{fill:#eef8ff/.test(css))
+      violation(
+        "closing strand bubbles dark/translucent — the pair loses the ice-human/azure-model identity every other surface carries",
+        "set .cs-bubble-h fill #eef8ff with #10152b dots, .cs-bubble-m fill #1d6bc6 with #eef8ff dots",
+        "app/experimental/experimental.css",
+      );
+  });
   it("walker bubble dots are midnight on its ice fill", () => {
     const walker = src.slice(src.indexOf("const bw = H * 0.52"));
     if (!/fillStyle = "rgba\(16,21,43/.test(walker.slice(0, 1600)))
