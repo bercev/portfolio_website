@@ -35,6 +35,20 @@ function Skyline({ seed: seedIn, className = "", ground = false }:
     x += w + 3 + rand() * 6;
   }
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
+  /* Beacon headroom: tower heights run to 48 in a 58-tall viewBox
+     with the ground at 52, so the mast (top 44-h) and beacon
+     (cy 42.5-h, r 2.6) sat above the box — 13 of 14 entry
+     skylines shipped with the beacon clipped clean off, only a
+     mast stub showing. Normalise heights so the tallest roof
+     leaves room for mast + beacon (h <= 39 puts the beacon top
+     at y 0.9); the target varies 36-39 by seed so skylines do
+     not all stamp at one tallest height, and relative shape
+     is preserved. */
+  const capH = 36 + (seedIn % 4);
+  if (tallest.h > capH) {
+    const hs = capH / tallest.h;
+    for (const t of towers) t.h *= hs;
+  }
   return (
     <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true"
       preserveAspectRatio={ground ? "xMidYMax meet" : undefined}>
