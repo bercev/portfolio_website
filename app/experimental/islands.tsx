@@ -2,11 +2,12 @@
 
 /* Small client islands shared by the map panel and the static Index:
    the BibTeX copy button. Everything else interactive lives in MapPage. */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CalmButton } from "./CalmButton";
 
 export function BibButton({ bib }: { bib: string }) {
   const [label, setLabel] = useState("BibTeX");
+  const revert = useRef<ReturnType<typeof setTimeout> | null>(null);
   return (
     <>
       {/* Same clear-glass family as every other button; the panel's
@@ -32,7 +33,11 @@ export function BibButton({ bib }: { bib: string }) {
             ta.remove();
           }
           setLabel(ok ? "Copied" : "Copy failed");
-          setTimeout(() => setLabel("BibTeX"), 1600);
+          /* Hold long enough to read after the letter swap (.4s);
+             a second click restarts the hold instead of the first
+             click's timer reverting the label mid-read. */
+          if (revert.current) clearTimeout(revert.current);
+          revert.current = setTimeout(() => setLabel("BibTeX"), 2600);
         }}
       >
         {label}
