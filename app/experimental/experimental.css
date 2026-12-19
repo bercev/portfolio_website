@@ -2010,6 +2010,23 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .m-menu .m-links{margin-top:auto}
   .m-menu .m-links a{padding:13px 8px}
 }
+/* The fill rule stretches rows with the sheet but the type stayed
+   phone-sized: at 768x1024 each contents row is ~130px tall
+   carrying a 17px label, so the plate read as a cavern with the
+   words stranded in it (mistake #22, third surface — the tall
+   mirror of the short-height clip). Type now scales with sheet
+   height like the Index cover plate it quotes: 17px at 640px
+   tall, ~23px on an 844px phone, capped 27px on tall tablets.
+   Number/count/leader ride in em so the whole row scales as one
+   piece of type. Short heights keep the compact sheet below. */
+@media (max-width:920px) and (min-height:641px){
+  .m-menu>button,.m-menu>a{font-size:clamp(17px,2.7dvh,27px);gap:.55em}
+  .m-menu .lnum{font-size:.68em}
+  .m-menu .m-count{font-size:.62em}
+  .m-menu .m-leader{transform:translateY(-.24em)}
+  .m-menu .m-links a{font-size:clamp(14.5px,2dvh,18px);padding:.85em 8px}
+  .m-menu .m-foot{font-size:clamp(11px,1.5dvh,13px)}
+}
 
 /* Phone panel type compacts so bullets clear the scroll fade: the
    desktop airy leading (1.74, 14px li gaps) pushed @GrokSet's

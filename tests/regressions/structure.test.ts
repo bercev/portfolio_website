@@ -1205,6 +1205,27 @@ describe("short-height panel keeps a reading window", () => {
         "app/experimental/experimental.css",
       );
   });
+  /* Third surface 2026-12-19: the fill rule stretches menu rows
+     with the sheet, but type stayed 17px — at 768x1024 each row
+     is ~130px tall carrying a phone-sized label, a cavern with
+     words stranded in it. Above 640px tall the contents type
+     scales with sheet height (clamp by dvh), number/count/leader
+     in em so the row scales as one piece of type. */
+  it("tall menu sheet scales its contents type with height", () => {
+    const scale = css.match(
+      /@media \(max-width:920px\) and \(min-height:641px\)\{([\s\S]*?)\n\}/,
+    );
+    const ok = !!scale &&
+      /\.m-menu>button,\.m-menu>a\{font-size:clamp\(17px,2\.7dvh,27px\)/.test(scale[1]) &&
+      /\.m-menu \.lnum\{font-size:\.68em\}/.test(scale[1]) &&
+      /\.m-menu \.m-count\{font-size:\.62em\}/.test(scale[1]);
+    if (!ok)
+      violation(
+        "tall menu sheet keeps phone-sized type in stretched rows (~130px rows, 17px labels at 768x1024)",
+        "keep @media (max-width:920px) and (min-height:641px) scaling .m-menu row type clamp(17px,2.7dvh,27px) with .lnum .68em / .m-count .62em in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("forced colors grounds the whole page", () => {
