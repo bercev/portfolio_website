@@ -1,0 +1,172 @@
+# Design system — /experimental
+
+The contract for the globe + Index page, codified 2026-12-19 (reel 23,
+Refero's DESIGN.md pattern: tokens an agent can copy instead of
+re-deriving the system from screenshots). Every value below is read
+from the code — `app/experimental/experimental.css` (`:root` tokens),
+`MapPage.tsx` / `Experimental.tsx` / `CalmButton.tsx` (glass props).
+If a value here and the code disagree, the code wins and this file
+gets fixed in the same commit.
+
+Reference-board discipline (Cosmos pattern, no account): the niche is
+**midnight / azure / ice, dither, cartography** — spacey chart plates,
+mono coordinates, dotted leaders, ASCII figures. New references get
+judged against that niche, not against generic portfolio trends.
+
+## Palette
+
+One loud color. Darkest anchors the field, lightest fades out softly,
+grain over everything so the gradient never bands.
+
+| Token | Value | Role |
+|---|---|---|
+| `--loud` | `#1d6bc6` | azure — the one loud color: surname, @GrokSet plate/city, NOW badge, selected point, model voice |
+| `--loud-hi` | `#6ba7ff` | azure at text/outline contrast on midnight: highlights, model highlights, focus ring |
+| `--loud-deep` | `#124d96` | deep azure shade: gradient feet, plate depth |
+| `--bg` | `#10152b` | midnight anchor: field edges/bottom, `theme-color`, `color-scheme: dark` |
+| `--bg2` | `#182344` | raised midnight: glass tint base (`--glass-tint`) |
+| ice | `#cbeafb` | soft light that fades out: halo, human voice, hairlines at low alpha |
+| `--ink` | `#eef8ff` | primary text, human-voice solid |
+| `--body` | `#c9d4ee` | body text |
+| `--muted` | `#9aa7cf` | secondary text |
+| `--dim` | `#8492bd` | tertiary / coordinates |
+| `--accent` | `#a6bff2` | small-text structure (kickers, numerals) |
+| `--structure` | `#8f9cc4` | hairlines, figures |
+| `--structure-deep` | `#46609c` | structure fills |
+| `--line` | `rgba(203,234,251,.16)` | hairline |
+| `--line2` | `rgba(203,234,251,.36)` | strong hairline / pill border |
+| `--card` | `rgba(25,36,64,.94)` | card face |
+| `--card-hi` | `#1e2c52` | raised card face |
+
+Rules:
+
+- Saturated colors live in the blue band only (hue 185–248°,
+  regression check #1). **Out:** violet/purple, red, pink,
+  tangerine/lime, gold, cyan identity, green, yellow.
+- Computed/interpolated canvas colors must be blue-leaning
+  (green channel > red) or they read purple.
+- Human = ice solid, model = azure solid, everywhere the
+  conversation appears (legend, orbit packets, walker, plate
+  thread, closing strand). Dots flip: midnight on ice, ice on azure.
+- Text on loud fills is `--loud-ink` (`#ffffff`); loud-plane body
+  text holds ≥ 4.5:1 at the brightest gradient stop (check #23).
+
+## Type
+
+- Sans: **Bricolage Grotesque** (`--font-grotesk`, `--sans`).
+  Display weight 800, tight tracking (-.015em to -.02em);
+  outlined surname tracked +.08/.09em so strokes never collide.
+- Mono: system mono stack (`--mono`) for numerals, kickers,
+  coordinates, meta. Kickers uppercase, .05–.14em tracking,
+  10.5–12.5px.
+- Scale in use: backdrop name / Index name
+  `clamp(64px, 9vw, 124px)` (closing `clamp(52px, 9.4vw, 132px)`);
+  panel title 35px/800 (29px phone); role line
+  `clamp(22px, 3vw, 30px)`; body 16.5px/1.65 page, 16px/1.62–1.74
+  panel; authors 14px; pill title 15.5px/700 (tier-1 17.5px);
+  stats numerals 29px/800.
+- `text-wrap: balance` on titles and thesis lines.
+
+## Layout & spacing
+
+- Hero is one viewport (`100dvh`): globe dead centre, name as a
+  backdrop plane behind the planet, one nav, quiet corner cards,
+  one quiet text-link row. Calm hero is the bar.
+- Index column `max-width: 1180px`, padding `0 28px 40px`
+  (18px sides ≤760px). Prose caps end before the ghost numeral
+  gutter (check #17).
+- Panel: desktop card `min(410px, 100vw - 44px)`, top 82px,
+  right 22px, inner padding 30px; phone bottom sheet inset
+  12px sides / 14px bottom, padding 22px.
+- Radius: pills/chips `999px`; panel card 22px; plates 16–18px;
+  menu rows 10px. Nothing sharper than 10px on a surface.
+- `overflow-x: clip` on body (never `hidden` — it breaks
+  `position: sticky`, check #4).
+
+## Glass (Liquid Glass, vendored — props only)
+
+Vendored `components/liquid-glass/` is copy-verbatim, never edited
+(hash-manifest, check #5). Tune via props only. Readability comes
+from frost blur, not milky tint; rim whiteness stays faint.
+
+| Surface | tint | blur |
+|---|---|---|
+| Nav shell | 0.40 | 18 |
+| Phone menu | 0.50 | 20 |
+| Detail panel | 0.56 | 22 |
+| Buttons (`CalmButton`) | 0.42 | — |
+
+All surfaces: `optics={{ borderAlpha: 0.1, outlineAlpha: 0.04,
+refraction: 1.35 }}`, `--glass-tint: #182344`. Tint never exceeds
+0.68 (check #19). Buttons are `CalmButton` on `GlassLayer
+swell={false}` — no swell, no press flash; hover/press answer with
+scale 1.03 / .97. `GlassBadge` is banned as a tag (check #11);
+tags are plain chips. Clear refracting glass only on unscaled
+chrome/panel; inside scaled worlds, tinted faces only. CSS fallback
+face is always the midnight face (light-mode visitors never get pale
+surfaces under ice text).
+
+## Chrome rules (calm, 2026-12-17)
+
+- Every function reachable **exactly once**. No bottom rail, no
+  zoom/FIT dock, no hero pill row — deleted, never restore.
+- Resume appears **once** in the hero chrome (the nav). The closing
+  Index plate carries its own link row; no duplicated CTA pairs.
+- One clear-glass button family; emphasis by size/weight only.
+  No solid tinted buttons anywhere, including press states and
+  node labels.
+- Nav is first in DOM/tab order (check #20).
+
+## Motion
+
+- Easing discipline: UI transitions `cubic-bezier(.2,.8,.2,1)`;
+  sheet entrance/exit `cubic-bezier(.32,.72,0,1)`; camera flights
+  in-out cubic, **descent quart-out** (fast dive, long settle);
+  ascent in-out. Springs near-critically damped — no bounce slop.
+- Phone panel is a bottom sheet: grabber + header drag,
+  rubber-band above the resting edge, velocity-aware spring
+  settle, flick/drag past threshold dismisses into ascent.
+- Desktop open/close continuity: the clicked pill travels into
+  the panel header (ghost), and back to the pill on close; the
+  card keeps its own slide/fade. Prev/next arrivals slide from
+  the walked direction; direct-click text lands staggered after
+  the dive settles.
+- Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
+  backdrop name ghosts/lifts/parts, vignette closes in.
+- Motion must be visible in a short watch. Reduced motion:
+  instant/static equivalents for everything above (no ghost, no
+  spring, sheet release resolves instantly, globe static).
+- Degraded states are part of the design: no-JS Index, print on
+  paper, forced-colors grounded in Canvas/CanvasText (check #24),
+  reduced transparency, keyboard path to every node.
+
+## Copy
+
+- Personal, plain, factual. **No pitch copy** — no proof framing,
+  no bold claims, no availability lines. Show the work; argue
+  nothing.
+- No slop narration ("scroll to begin…"), no hint text, no
+  redundant eyebrows. Content matches the CV; the CV file itself
+  never goes on the site.
+
+## Identity, kept
+
+- Dither-dot globe, ASCII portrait/name figures, cartographic
+  plates (meridian chart, coordinates, dotted leaders) are the
+  identity — never removed as "slop".
+- Name is never curved on the globe; cities spread across the
+  whole sphere; signature visuals come from the research
+  (the conversation), not generic shader demos.
+- Terminal is frozen. Root site is mockup-first; /experimental is
+  where iteration happens.
+
+## Process
+
+- Corrections that happen twice become deterministic checks
+  (`docs/regression-checks.md`, Lauren Tan setup) — architecture >
+  types > lint naming the fix > test > docs, mutation-proven.
+- Reference sources (reel 23): Refero for system contracts,
+  Mobbin + 60fps for shipped-app patterns/motion, Awwwards for
+  transition/easing discipline, Cosmos for color-niche curation.
+  Rebuild patterns; never copy assets. Paid tiers/accounts need
+  the owner's explicit approval.
