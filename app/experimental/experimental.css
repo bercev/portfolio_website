@@ -2226,3 +2226,30 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   #index .idx-linkrows a::after,#index .idx-close-links a::after{content:none}
   #index a{text-decoration:none !important}
 }
+
+/* Forced colors, glass faces actually opaque (mistake #24, second
+   surface): the vendored glass engine injects
+   [data-glass-host][data-glass-ready]{background:transparent!important}
+   after this stylesheet, at the same specificity as the forced
+   Canvas rule above — so nav/menu/panel/button faces computed
+   rgba(255,255,255,0) and the backdrop name + pills bled straight
+   through the open menu sheet and panel (measured 390x844 menu,
+   1440x900 panel). The [class] step outranks the injected rule
+   without touching vendored code. Same pass: legend/menu dots
+   computed white-on-Canvas (human/model indistinguishable — human
+   goes hollow, model solid, the pairing survives without colour),
+   the colophon figcaption orphaned under its hidden globe, and
+   panel tag chips lost their faces entirely. */
+@media (forced-colors:active){
+  [data-glass-host][data-glass-ready][class]{background:Canvas !important;
+    border-color:CanvasText !important;box-shadow:none !important;
+    backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  a[data-glass-host][data-glass-ready][class],
+  button[data-glass-host][data-glass-ready][class]{border-color:ButtonText !important}
+  .hero-roleblock .legend .h i,.m-menu .dot-human{background:Canvas;
+    border:1.5px solid CanvasText;box-sizing:border-box}
+  .hero-roleblock .legend .m i,.m-menu .dot-model{background:CanvasText}
+  .col-globe-fig{display:none}
+  .map-panel .ptags span,.idx-tags span{background:Canvas;color:CanvasText;
+    border:1px solid CanvasText}
+}

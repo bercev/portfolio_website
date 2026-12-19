@@ -1386,6 +1386,29 @@ describe("forced colors grounds the whole page", () => {
         "app/experimental/experimental.css",
       );
   });
+  /* Second surface 2026-12-19: the vendored glass engine injects
+     [data-glass-host][data-glass-ready]{background:transparent!important}
+     after this stylesheet at equal specificity, so the forced Canvas
+     face never landed — menu/panel computed rgba(255,255,255,0) and
+     the backdrop name + pills bled through the open sheet. The
+     [class] specificity step is the fix; legend dots also computed
+     white-on-Canvas and the colophon caption orphaned. */
+  it("glass faces outrank the injected transparent rule; legend dots ink", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const blocks = [...css.matchAll(/@media \(forced-colors: ?active\)\{([\s\S]*?)\n\}/g)]
+      .map((m) => m[1]).join("\n");
+    const ok =
+      /\[data-glass-host\]\[data-glass-ready\]\[class\]\{background:Canvas !important/.test(blocks) &&
+      /\.legend \.h i[^{]*\{background:Canvas;\s*border:1\.5px solid CanvasText/.test(blocks) &&
+      /\.legend \.m i[^{]*\{background:CanvasText\}/.test(blocks) &&
+      /\.col-globe-fig\{display:none\}/.test(blocks);
+    if (!ok)
+      violation(
+        "forced-colors glass faces transparent (vendored injected rule wins the tie) — name/pills bleed through menu and panel; legend dots white-on-Canvas",
+        "in experimental.css forced block use [data-glass-host][data-glass-ready][class]{background:Canvas !important}, hollow/solid CanvasText legend dots, hide .col-globe-fig",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("panel continuity: sheet drag, exit render, pill ghost", () => {
