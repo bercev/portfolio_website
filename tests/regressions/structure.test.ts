@@ -1385,3 +1385,24 @@ describe("pills clear their own skyline", () => {
       );
   });
 });
+
+describe("pill touch target clears the 44px floor", () => {
+  /* Mistake #30 (2026-12-19): tap targets were raised to >=36px
+     across the page on 2026-12-11, but the globe pills — the
+     primary phone surface — are depth-scaled in JS and measured
+     25-32px tall at 390px, 25-33px in short landscape. The visual
+     pill stays calm; an invisible ::after extends the hit area. */
+  it("globe-node ::after extends hit area, deeper where scale shrinks it", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /\.globe-node::after\{content:"";position:absolute;inset:-7px -3px/.test(css) &&
+      /@media \(max-width:760px\)\{\.globe-node::after\{inset:-12px -4px\}\}/.test(css) &&
+      /@media \(max-height:520px\)\{\.globe-node::after\{inset:-13px -4px\}\}/.test(css);
+    if (!ok)
+      violation(
+        "globe pill hit area under the 44px touch floor (25-32px visual pill on phone)",
+        "keep .globe-node::after inset -7px desktop / -12px max-width:760 / -13px max-height:520 in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
