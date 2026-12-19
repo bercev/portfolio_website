@@ -43,7 +43,12 @@ html:has(:focus-visible){scroll-behavior:auto}
 body{font-family:var(--sans);background:var(--bg);color:var(--body);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
 a:not([data-glass-host]){color:var(--accent);text-decoration:none}
 ::selection{background:rgba(92,161,255,.9);color:var(--loud-ink)}
-a:focus-visible,button:focus-visible{outline:2px solid var(--loud-hi);outline-offset:3px}
+/* Halo declared here, not inherited: globals.css :focus-visible
+   carries the root site's cyan --portfolio-accent shadow, which
+   leaked onto every focusable without its own shadow (skip link
+   first stop) until 2026-12-19. Azure family, same halo the nav
+   links already wore. */
+a:focus-visible,button:focus-visible{outline:2px solid var(--loud-hi);outline-offset:3px;box-shadow:0 0 0 5px rgba(107,167,255,.16)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 a.skip{position:fixed;top:-60px;left:16px;z-index:200;background:var(--loud);color:var(--loud-ink);font-weight:700;padding:10px 18px;border-radius:10px;transition:top .2s}
 .skip:focus{top:12px}
@@ -864,7 +869,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-entry.plate h3,.idx-entry.plate h3 a,.idx-entry.plate .idx-main p b{color:CanvasText}
   .zone-frame{border:1px solid CanvasText;background:none}
   .zone-tab{background:Canvas;color:CanvasText;border-color:CanvasText}
-  a:focus-visible,button:focus-visible{outline-color:Highlight}
+  a:focus-visible,button:focus-visible{outline-color:Highlight;box-shadow:none}
 }
 
 /* Print: the map is an interactive surface; print the Index, dark on

@@ -55,6 +55,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 26 | Panel continuity pop: closing unmounted the entry in the same frame on every surface, so the sheet/card popped out of existence while its exit transition played on an empty shell; phone panel was a static card with no drag dismiss (reel 23 Mobbin/60fps audit, 2026-12-19 — same class as the prev/next instant swap) | test (source scan) | `structure.test.ts` — sheet-grab drag wired (rubber-band pow .72, dismiss dy>88 or flick vy>.45, springSheet), exitId stays rendered through close (skipExit only for drag-dismiss), spawnGhost pill->panelHeadRect + .pill-ghost CSS; mutation-proven red on a broken dismiss threshold (54 checks) |
 
+| 27 | Stale-token leaks in keyboard/degraded states: base focus rule overrode outline colour but not box-shadow, so globals.css cyan --portfolio-accent halo leaked onto the skip link (first keyboard stop) and every shadowless focusable (2026-12-19) | test (source scan) | `structure.test.ts` — base a/button:focus-visible declares azure halo rgba(107,167,255,.16), forced-colors drops shadow; mutation-proven red on the inherited cyan (55 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
