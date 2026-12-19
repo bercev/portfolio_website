@@ -1043,6 +1043,35 @@ describe("short-height panel keeps a reading window", () => {
         "app/experimental/experimental.css",
       );
   });
+  /* Second surface 2026-12-19: the phone menu sheet is a fixed
+     ~545px column with no inner scroll, so below ~635px height
+     (844x390 landscape, 390x560 small portrait) Contact/Index,
+     the social links and the legend clipped inside the hero's
+     overflow:hidden — unreachable, page scroll carries the
+     hero away. Short heights must cap the sheet to the height
+     under the nav with rows sharing it, and wide-short splits
+     the contents two-column so rows keep tap height. */
+  it("short-height menu sheet fits under the nav", () => {
+    const fit = css.match(
+      /@media \(max-width:920px\) and \(max-height:640px\)\{([\s\S]*?)\n\}/,
+    );
+    const cols = css.match(
+      /@media \(min-width:700px\) and \(max-width:920px\) and \(max-height:520px\)\{([\s\S]*?)\n\}/,
+    );
+    const fitOk = !!fit &&
+      /\.m-menu\{height:calc\(100dvh - 90px\);max-height:calc\(100dvh - 90px\)/.test(fit[1]) &&
+      /\.m-menu>button,\.m-menu>a\{flex:1 1 0;min-height:0/.test(fit[1]) &&
+      /\.m-menu \.m-links\{flex-wrap:nowrap/.test(fit[1]);
+    const colsOk = !!cols &&
+      /\.m-menu\{display:grid;grid-template-columns:1fr 1fr/.test(cols[1]) &&
+      /\.m-menu>button:first-of-type\{grid-column:1\/-1\}/.test(cols[1]);
+    if (!fitOk || !colsOk)
+      violation(
+        `short-height menu fit=${fitOk} cols=${colsOk} — the 545px sheet clips Contact/Index/links/legend inside the hero below ~635px height`,
+        "keep @media (max-width:920px) and (max-height:640px) .m-menu height/max-height calc(100dvh - 90px) with flex:1 rows + nowrap links, and the 700-920/max-height:520 two-column grid, in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("forced colors grounds the whole page", () => {
