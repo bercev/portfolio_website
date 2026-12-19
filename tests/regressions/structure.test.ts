@@ -1014,6 +1014,26 @@ describe("corner keep-out covers near-side pills", () => {
         "app/experimental/experimental.css",
       );
   });
+  /* Third surface (2026-12-19): the social row's own clearing was
+     still the dial-tick model — closest-side shrinks to the row's
+     short axis, so a city rotated to the south limb printed its
+     towers through LINKEDIN while the corners beside it were
+     already cleared. The row needs the same explicit ellipse. */
+  it("social row clearing is an explicit ellipse, not closest-side", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const band = css.match(
+      /@media \(min-width:761px\)\{\s*\.hero-social::before\{([^}]*)\}/,
+    );
+    const ok = !!band &&
+      /radial-gradient\(54% 58% at 50% 50%,rgba\(7,12,28,\.8[0-9]\),rgba\(7,12,28,\.5[0-9]\) 55%,rgba\(7,12,28,0\) 80%\)/.test(band[1]) &&
+      !/closest-side/.test(band[1]);
+    if (!ok)
+      violation(
+        "social row clearing is closest-side — a south-limb city prints its towers through LINKEDIN",
+        "give .hero-social::before the corner recipe: inset:-30px -72px, radial-gradient(54% 58% at 50% 50%,rgba(7,12,28,.86),rgba(7,12,28,.55) 55%,rgba(7,12,28,0) 80%) + glyph halo in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("short-height panel keeps a reading window", () => {

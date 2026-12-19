@@ -2046,11 +2046,19 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    EMAIL while LINKEDIN sat clear. A soft elliptical clearing of
    deep space behind the row fades ring, ticks and dot field out
    locally so the letters read on quiet ground; no border, no pill,
-   the row stays bare text. Phone row sits below the disc already. */
+   the row stays bare text. Phone row sits below the disc already.
+   Modelled on the dial alone, closest-side shrank to the row's
+   short axis (~35px radius), so a city rotated to the south limb
+   printed its towers straight through LINKEDIN (mistake #21,
+   third surface — the bare corners got the explicit-ellipse
+   recipe 2026-12-18, the row itself never did). Same recipe here:
+   explicit ellipse reaching past both ends, deep enough for lit
+   towers, fading out well inside its box so no slab edge shows. */
 @media (min-width:761px){
-  .hero-social::before{content:"";position:absolute;inset:-16px -44px;z-index:-1;
-    background:radial-gradient(closest-side,rgba(7,12,28,.78),rgba(7,12,28,.45) 62%,rgba(7,12,28,0) 100%);
+  .hero-social::before{content:"";position:absolute;inset:-30px -72px;z-index:-1;
+    background:radial-gradient(54% 58% at 50% 50%,rgba(7,12,28,.86),rgba(7,12,28,.55) 55%,rgba(7,12,28,0) 80%);
     pointer-events:none}
+  .hero-social a{text-shadow:0 0 14px rgba(7,12,28,.92),0 2px 7px rgba(7,12,28,.85)}
 }
 .mapsec.panel-open .hero-social,.mapsec.menu-open .hero-social{opacity:0;visibility:hidden;pointer-events:none}
 .hero-social{transition:opacity .5s ease,visibility 0s}
