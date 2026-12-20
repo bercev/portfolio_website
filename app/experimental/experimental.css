@@ -1401,6 +1401,14 @@ footer{border-top:0}
   .idx-entry:focus-within .sky-beacon-halo,
   .idx-entry:target .sky-beacon-halo{animation:beacon-pulse 1.9s cubic-bezier(.2,.8,.2,1) infinite}
 }
+/* skyline windows twinkle on seeded delays (inline animationDelay):
+   the globe cities' windows flicker, but the Index skylines — the
+   same cities flattened — sat at one flat alpha, dead next to the
+   beacon's pulse. Opacity only, slow, reduced-motion/print static. */
+@keyframes sky-twinkle{from{opacity:.42}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+  .idx-skyline .sky-win{animation:sky-twinkle 4.6s ease-in-out infinite alternate}
+}
 /* skyline modelling: shade face + lit edge + cast shadow + trees,
    same upper-left light as the globe towers; plate keeps white */
 .idx-skyline .sky-shade{fill:rgba(38,58,96,.30)}
@@ -2102,7 +2110,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .idx-skyline .sky-t0{fill:#aebadd}
   .idx-skyline .sky-t1{fill:#93a1cc}
   .idx-skyline .sky-t2{fill:#c3cdea}
-  .idx-skyline .sky-win{fill:#124d96}
+  .idx-skyline .sky-win{fill:#124d96;animation:none;opacity:1}
   .idx-skyline .sky-win-g{fill:#1d6bc6}
   .idx-skyline .sky-beacon{fill:#1d6bc6}
   .idx-skyline .sky-ground{stroke:#999999}
