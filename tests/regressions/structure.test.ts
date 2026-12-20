@@ -791,13 +791,17 @@ describe("human bubbles carry visible dots", () => {
       );
   });
   it("plate thread human lines/dot are midnight on the ice bubble", () => {
+    /* The midnight flip first landed as solid bars, undoing the
+       dither-dot message lines and reading as a loading skeleton
+       on the human half only — lines must stay dotted. */
     const css = stripComments(read("app/experimental/experimental.css"));
     const tail = css.slice(css.lastIndexOf(".idx-thread .th-b.h .th-lines b{"));
-    if (!/\.idx-thread \.th-b\.h \.th-lines b\{background:rgba\(16,21,43/.test(tail) ||
+    if (!/\.idx-thread \.th-b\.h \.th-lines b\{background:radial-gradient\(circle,rgba\(16,21,43/.test(tail) ||
+        !/\.idx-thread \.th-b\.h \.th-lines b\+b\{background:radial-gradient\(circle,rgba\(16,21,43/.test(tail) ||
         !/\.idx-thread \.th-b\.h i\{background:rgba\(16,21,43/.test(tail))
       violation(
-        "plate human bubble lines/dot ice-on-ice — human half of the thread specimen reads empty",
-        "set .idx-thread .th-b.h lines + speaker dot to rgba(16,21,43,...) on the ice human fill",
+        "plate human bubble lines/dot ice-on-ice, or solid skeleton bars — human half of the thread specimen reads empty or loading",
+        "set .idx-thread .th-b.h lines to midnight dither dots (radial-gradient rgba(16,21,43,...)) + speaker dot midnight on the ice human fill",
         "app/experimental/experimental.css",
       );
   });
@@ -2160,6 +2164,29 @@ describe("leader lines land on the placed pill", () => {
       violation(
         "leader lines point at where pills were before the final clamps/fades, or start buried inside the pill",
         "keep the leader-line loop after the final placement loop in MapPage.tsx, starting at the elliptical edge 1/Math.hypot(ux2/q.half, uy2/q.hh) + 3",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("panel kicker breaks on separators, not mid-phrase", () => {
+  /* Mistake #38 (2026-12-20): the phone sheet's balanced kicker
+     wrap split phrases mid-thought — SkillOptimizer read
+     "01.1 · PAPER · ICML / 2026 · AIWILD WORKSHOP" at 390px,
+     the same orphaned-phrase wrap the Index entry kicker was
+     stepped down for. Kicker segments render nowrap so breaks
+     land on the " · " separators. */
+  it("kicker segments are nowrap spans split on the separator", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /sel\.when\.split\(" · "\)/.test(src) &&
+      /className="seg"/.test(src) &&
+      /\.map-panel \.pk \.seg\{white-space:nowrap\}/.test(css);
+    if (!ok)
+      violation(
+        "panel kicker wraps mid-phrase on the phone sheet (ICML / 2026)",
+        "render kicker segments as .seg spans split on \" · \" in MapPage.tsx with .map-panel .pk .seg{white-space:nowrap} in experimental.css",
         "app/experimental/MapPage.tsx",
       );
   });

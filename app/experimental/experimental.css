@@ -218,6 +218,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */
 .map-panel .pk{padding-right:36px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .map-panel .pk b{color:var(--ink)}
+.map-panel .pk .seg{white-space:nowrap}
 .map-panel h2{font-size:35px;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
 .map-panel .pauthors{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.6}
 .map-panel .pauthors b{color:var(--ink)}
@@ -2211,9 +2212,12 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    (.42/.26/.85) — white on pale blue, so the human half of the
    specimen read as empty pills beside the inked model bubbles,
    the same ice-on-ice the orbit packets and walker already fixed.
-   Lines and dot flip to midnight, trailing line dimmer. */
-.idx-thread .th-b.h .th-lines b{background:rgba(16,21,43,.52)}
-.idx-thread .th-b.h .th-lines b+b{background:rgba(16,21,43,.34)}
+   Lines and dot flip to midnight, trailing line dimmer — but as
+   the same dither dots the model lines carry: the first midnight
+   pass used solid bars, undoing the dither fix above and putting
+   the loading-skeleton bars back on the human half only. */
+.idx-thread .th-b.h .th-lines b{background:radial-gradient(circle,rgba(16,21,43,.62) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
+.idx-thread .th-b.h .th-lines b+b{background:radial-gradient(circle,rgba(16,21,43,.42) 1.7px,transparent 1.85px) 0 50%/7.5px 7px repeat-x}
 .idx-thread .th-b.h i{background:rgba(16,21,43,.78)}
 
 /* Plate thread model bubbles in the loud azure: the model fill
