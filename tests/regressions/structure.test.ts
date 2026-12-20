@@ -2386,3 +2386,22 @@ describe("panel prev/next are clear glass, not solid navy", () => {
   });
 });
 
+describe("walker torso is slate, azure is an accent only", () => {
+  /* Mistake #48 (2026-12-20): the walker's torso was a thick LOUD
+     azure stroke with an ice head and azure cap — at descent zoom
+     beside the panel he read as a bright cartoon figure against
+     the engraved cities/glass. Slate torso, azure kept to cap +
+     scarf stripe, same geometry. */
+  it("torso stroke is slate and no LOUD torso remains", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      src.includes("rgba(52,84,140,") &&
+      !src.includes("rgba(${LOUD},${0.96 * fadeW})");
+    if (!ok)
+      violation(
+        "walker torso back to thick LOUD azure, cartoon against the engraved system",
+        "keep walker torso rgba(52,84,140) in MapPage.tsx, azure only on cap/scarf",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

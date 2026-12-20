@@ -2308,10 +2308,19 @@ export default function MapPage() {
           ctx.lineWidth = Math.max(1.1, H * 0.035); ctx.stroke();
           ctx.restore();
         }
-        /* torso — azure jacket */
+        /* torso — slate jacket, azure demoted to cap + scarf: the
+           thick LOUD-azure torso with ice head read as a bright
+           cartoon figure beside the descent panel, against the
+           engraved cities and clear glass around him */
         ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(neck[0], neck[1]);
-        ctx.strokeStyle = `rgba(${LOUD},${0.96 * fadeW})`;
+        ctx.strokeStyle = `rgba(52,84,140,${0.96 * fadeW})`;
         ctx.lineWidth = Math.max(3.8, H * 0.2); ctx.stroke();
+        /* azure scarf trailing from the neck — the loud colour as
+           a small moving accent, not the whole body */
+        const scarf = P(face * -0.2, 0.66 + (walking ? Math.sin(now * 0.011 + 1.2) * 0.03 : 0));
+        ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(scarf[0], scarf[1]);
+        ctx.strokeStyle = `rgba(${LOUD},${0.9 * fadeW})`;
+        ctx.lineWidth = Math.max(2, H * 0.07); ctx.stroke();
         /* arm swinging opposite, carrying the message ahead */
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
         ctx.strokeStyle = `rgba(140,178,226,${0.92 * fadeW})`;
