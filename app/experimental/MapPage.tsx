@@ -1644,6 +1644,14 @@ export default function MapPage() {
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
         const pr = R * (n.tier === 1 ? 0.15 : 0.132);
+        /* ground plane belongs ON the surface: plaza disc, shadow,
+           streets and trees clip to the planet disc, so a limb city
+           no longer spills its plaza past the silhouette like a
+           sticker peeling off. Towers (drawn after, unclipped) still
+           stand along the normal past the limb — that fringe is the
+           tiny-planet read; the ground spilling is not. */
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
         const ground = (ox: number, oy: number) => {
           ctx.setTransform(
             dpr * pe.x * pr, dpr * -pe.y * pr,
@@ -1724,6 +1732,7 @@ export default function MapPage() {
           ctx.fillStyle = `rgba(92,161,255,${0.8 * fade})`; ctx.fill();
         }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.restore();
       }
       const towers = CITIES[n.id]
         .map((t) => ({ t, p: project(t.base) }))
