@@ -134,6 +134,9 @@ surfaces under ice text).
   the dive settles.
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
+- Index plates (ghost numeral, zone heads, colophon) rise on a
+  CSS view timeline as they enter; prose never animates.
+  Reduced motion / unsupported / print get the static plate.
 - Motion must be visible in a short watch. Reduced motion:
   instant/static equivalents for everything above (no ghost, no
   spring, sheet release resolves instantly, globe static).
