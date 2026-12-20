@@ -2345,9 +2345,10 @@ a.skip{padding:12px 18px}
 .hero-social a{padding-block:12px}
 @media (max-width:760px){.hero-social{bottom:22px}}
 @media (max-height:520px) and (min-width:700px){
-  .hero-social{bottom:10px}
-  .hero-social a{padding-block:12px}
+  .hero-social{bottom:9px}
+  .hero-social a{padding-block:13px}
 }
+.menu-btn{min-height:45px}
 
 /* Anchor arrival is marked (60fps/Mobbin orientation pattern):
    contents rows jump to #zone-*, entry ids (#idx-*) are deep-
