@@ -503,7 +503,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-num{font-family:var(--mono);font-size:13px;color:var(--dim);padding-top:8px}
 .idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
 .idx-entry h3 a{color:var(--ink)}
-".idx-entry h3 a:hover{color:var(--accent)}
+.idx-entry h3 a:hover{color:var(--accent)}
 /* Linked titles say so: only 4 of 14 entry titles are links (the two
    papers, AI Discord Chatbot, Say hello), each duplicating the
    Paper/View code/Send button below with no marker — a hidden
