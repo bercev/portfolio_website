@@ -2058,4 +2058,25 @@ describe("overlays do not strand on scroll", () => {
         "app/experimental/MapPage.tsx",
       );
   });
+  it("menu Tab cycles within nav + sheet, never into the pills behind it", () => {
+    /* Second surface (2026-12-20): with the sheet open, Tab past
+       Email walked into the globe pills behind it — each focus
+       flight yanked the planet under the open menu, and with
+       scroll locked the focused pill was not even reachable
+       visually. Containment cycles nav + sheet in the same
+       <=920px band. */
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      /if \(!menuOpen\) return;[\s\S]{0,300}?e\.key !== "Tab" \|\| window\.innerWidth > 920/.test(src) &&
+      /"\.map-nav a, \.map-nav button, #map-menu a, #map-menu button"/.test(src) &&
+      /e\.shiftKey && \(active === first \|\| !items\.includes\(active\)\)/.test(src) &&
+      /!e\.shiftKey && \(active === last \|\| !items\.includes\(active\)\)/.test(src);
+    if (!ok)
+      violation(
+        "Tab escapes the open menu sheet into the globe pills behind it (focus flights yank the planet under the menu)",
+        "keep the menuOpen Tab containment cycling .map-nav + #map-menu focusables, banded to innerWidth <= 920, in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+
 });
