@@ -490,6 +490,30 @@ describe("closing surname + dot clear the colophon plate", () => {
         "keep the 641-760px cover split + 521-640px full-width stacked side (max-width:none)",
         "app/experimental/experimental.css",
       );
+    /* fifth surface, 2026-12-19: the split contents track was
+       modelled at >=256px but measures 224px at 641, and the
+       761-920 band never got the tightened row at all — the
+       Education dotted leader measured -13px at 641 (label
+       overflowing its cell) and 6px at 761 against its own
+       24px floor. Both split bands tighten the row; the lower
+       band also steps label/count down. */
+    if (
+      !/\.idx-cover-side \.idx-contents a\{grid-template-columns:28px 1fr auto 14px;gap:8px;padding-inline:6px\}/.test(
+        css,
+      ) ||
+      !/\.idx-cover-side \.idx-contents a\{grid-template-columns:22px 1fr auto 12px;gap:6px;padding-inline:4px\}/.test(
+        css,
+      ) ||
+      !/\.idx-cover-side \.idx-contents b\{font-size:15\.5px\}/.test(css) ||
+      !/@media \(min-width:641px\) and \(max-width:920px\)\{\s*\.idx-cover-side \.idx-contents a b\{gap:8px\}/.test(
+        css,
+      )
+    )
+      violation(
+        "split-band contents row back to desktop geometry — Education leader squeezed under its 24px floor at 641-800",
+        "keep the tightened contents rows in both split bands (28px/8px/6px at 761-920, 22px/6px/4px + 15.5px label at 641-760, label gap 8px across 641-920)",
+        "app/experimental/experimental.css",
+      );
   });
 });
 
