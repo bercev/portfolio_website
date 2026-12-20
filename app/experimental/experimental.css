@@ -671,14 +671,20 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
     grid-template-columns:1.18fr .82fr;column-gap:32px;align-items:start}
   .idx-cover-side .idx-contents{margin-top:0}
   .idx-cover-side pre.ascii{font-size:8.7px}
+  /* contents track is 276-341px here, but the row kept desktop
+     geometry (38px numeral, 12px gaps, 10px padding): at 761
+     the Education leader measured 6px against its own 24px
+     floor, two dots joining label to count (2026-12-19).
+     Same tightened row as the 641-760 split. */
+  .idx-cover-side .idx-contents a{grid-template-columns:28px 1fr auto 14px;gap:8px;padding-inline:6px}
 }
 /* cover dead field, lower band (2026-12-18): the 420px cap
    also stranded 144-304px at 600-760. At 641-760 the split
    still fits with a narrower plate track and ASCII scaled to
    the track (64 cols x .6em: font = track-inner/38.4, capped
-   at the tablet 8.7px); contents keep >=256px so the longest
-   row (Education / 2 ENTRIES) never wraps. At 521-640 the
-   contents track would squeeze under that floor, so the side
+   at the tablet 8.7px); contents measure 224-308px, tight
+   enough that the row geometry steps down below. At 521-640
+   the contents track would squeeze further, so the side
    spans the column stacked instead: plate full width with
    the portrait centred in it, contents full width below. */
 @media (min-width:641px) and (max-width:760px){
@@ -686,9 +692,20 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
     grid-template-columns:1.12fr .88fr;column-gap:24px;align-items:start}
   .idx-cover-side .idx-contents{margin-top:0}
   .idx-cover-side pre.ascii{font-size:min(8.7px,calc(1.458vw - 1.71px))}
-  /* contents track is 256-308px here: tighten the row grid so
-     the dotted leader survives beside Education / 2 ENTRIES */
-  .idx-cover-side .idx-contents a{grid-template-columns:28px 1fr auto 14px;gap:8px;padding-inline:6px}
+  /* contents track measured 224-308px here, not the 256px the
+     split math promised (the side's content box is narrower
+     than the column): at 641 the Education label alone
+     overflowed its cell and the leader went negative
+     (2026-12-19). Row, label, and count all step down so the
+     leader keeps its 24px floor at the band's narrow end. */
+  .idx-cover-side .idx-contents a{grid-template-columns:22px 1fr auto 12px;gap:6px;padding-inline:4px}
+  .idx-cover-side .idx-contents b{font-size:15.5px}
+  .idx-cover-side .idx-contents small{font-size:10px;letter-spacing:.04em}
+}
+/* split-band contents: label-to-leader gap steps down with the
+   row so the dotted rule, not the gap, takes the width */
+@media (min-width:641px) and (max-width:920px){
+  .idx-cover-side .idx-contents a b{gap:8px}
 }
 @media (min-width:521px) and (max-width:640px){
   .idx-cover-side{max-width:none}
