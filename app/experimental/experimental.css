@@ -790,6 +790,11 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-shead{gap:10px}
   .idx-shead h2{font-size:min(38px,9.4vw)}
   .idx-smeta{letter-spacing:.08em}
+  /* cover name: the 64px floor makes ERCEVIK ~317px in a 284px
+     column at 320 — the K clipped off the right edge (7px slack
+     even at 360). Scales with the column under 400, capped at
+     the old floor so 390 is unchanged. */
+  .idx-name{font-size:min(64px,17.2vw)}
 }
 @media (max-width:300px){
   .map-nav .links a.nav-resume{display:none}
@@ -2470,4 +2475,14 @@ a.skip{padding:12px 18px}
 }
 @media (forced-colors:active){
   .map-nav .links button.active::after{background:CanvasText}
+}
+
+/* Menu foot fits the 320 sheet (2026-12-19): legend + base need
+   ~302px at 11px mono with 18px gaps, so "California" clipped off
+   the sheet edge. Slimmer gap/padding/type fits ~248px; spans
+   stay flex:none so nothing wrap-squeezes. Lives at file end:
+   the base .m-foot rule sits after the <=400 block above and
+   would override an earlier same-specificity rule. */
+@media (max-width:400px){
+  .m-menu .m-foot{gap:10px;padding-inline:4px;font-size:10px}
 }
