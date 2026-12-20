@@ -80,6 +80,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 | 39 | Mini cities read as blocks scattered in a bare disc (his "look really mid" verdict, 2026-12-14; plaza drew only the crossing avenues, pale faces merged at descent, 2026-12-20) | test (source scan) | `structure.test.ts` — plaza block streets ±0.34/±0.68 + avenue lamps + 0.34 tower outline, mutation-proven red on the old avenue-only plaza (92 checks) |
 | 40 | @GrokSet thread specimen hidden at ≤1100px — tallest entry a tall blue void under its buttons at tablet/phone, subject desktop-only (2026-12-20) | test (source scan) | `structure.test.ts` — thread out of the footer display:none list, sized min(312px,100%), mutation-proven red on the hidden thread (93 checks) |
 
+| 41 | Coastline ink dissolved into interior tint at hero scale — facing landmass read as undifferentiated dot texture, no shoreline (2026-12-20) | test (source scan) | `structure.test.ts` — coast alpha >=0.4, contour >=0.44 floors in dot pass, mutation-proven red on 0.26/0.34 (94 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

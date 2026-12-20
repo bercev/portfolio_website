@@ -2234,3 +2234,22 @@ describe("plate thread specimen survives the footer reflow", () => {
       );
   });
 });
+
+describe("coastline ink carries the landmass shape", () => {
+  /* Mistake #41 (2026-12-20): coast/contour alpha 0.26/0.34
+     dissolved into the interior tint at hero scale — the facing
+     landmass read as undifferentiated dot texture, no shoreline.
+     The engraved-map read needs the lines to ink up while the
+     interior falloff keeps the fill from staining. */
+  it("coast and contour alpha floors hold", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const m = src.match(/a \+= d\.coast \* ([\d.]+) \* p\.z \+ d\.contour \* ([\d.]+) \* p\.z;/);
+    const ok = !!m && parseFloat(m[1]) >= 0.4 && parseFloat(m[2]) >= 0.44;
+    if (!ok)
+      violation(
+        "coastline ink thinned back into the interior tint, landmass shape lost at hero scale",
+        "keep coast alpha >= 0.4 and contour alpha >= 0.44 in the dot pass in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

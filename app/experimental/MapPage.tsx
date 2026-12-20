@@ -1222,7 +1222,13 @@ export default function MapPage() {
       const interior = clamp((d.land - 0.6) / 0.35, 0, 1)
         * (1 - Math.max(d.coast, d.contour));
       a *= 1 - interior * 0.52;
-      a += d.coast * 0.26 * p.z + d.contour * 0.34 * p.z;
+      /* coastline ink a step up (2026-12-20): at 0.26/0.34 the
+         shore lines dissolved into the interior tint at hero
+         scale and the facing landmass read as undifferentiated
+         dot texture — the engraved-map read needs the coast to
+         carry the shape. Interior falloff above keeps the fill
+         from staining; only the lines ink up. */
+      a += d.coast * 0.4 * p.z + d.contour * 0.44 * p.z;
       const hole = d.land > 0.7 && d.jitter < 0.18 && d.contour < 0.4 ? 0.45 : 1;
       a *= hole;
       /* soft knee on the top end: facing landmass alpha ran past
