@@ -3155,6 +3155,54 @@ export default function MapPage() {
       closeBtnRef.current?.focus({ preventScroll: true });
   }, [selected]);
 
+  /* Overlay scroll discipline (Mobbin sheet pattern): the menu
+     sheet and the entry panel live inside the hero, so scrolling
+     the page left them behind — menu open at 390, one wheel notch
+     scrolled to the Index cover with the sheet stranded in the
+     hero and no visible close; panel open, Tab past prev/next
+     walked into the cover links and scrolled the landed card
+     away, descent zoom still engaged on return. The menu is a
+     modal sheet: lock page scroll while it is open, banded to
+     <=920px where the sheet exists so a resize across 921px
+     cannot strand the lock on desktop (mistake #22). The panel
+     is not modal — scrolling on to the Index is leaving the
+     hero, so it closes itself (ascent included) once the hero
+     mostly leaves the viewport, the same 35% gate the zoom
+     keys use. */
+  useEffect(() => {
+    if (!menuOpen) return;
+    const mq = window.matchMedia("(max-width: 920px)");
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    const apply = () => {
+      root.style.overflow = mq.matches ? "hidden" : prev;
+      /* overflow alone cannot lock wheel scroll: Lenis (root
+         layout) scrolls the window programmatically past it —
+         the provider stops/starts on this event */
+      window.dispatchEvent(
+        new CustomEvent("muse:scroll-lock", { detail: mq.matches }));
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => {
+      mq.removeEventListener("change", apply);
+      root.style.overflow = prev;
+      window.dispatchEvent(
+        new CustomEvent("muse:scroll-lock", { detail: false }));
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onScroll = () => {
+      if ((secRef.current?.getBoundingClientRect().bottom ?? 0) <=
+          window.innerHeight * 0.35)
+        select(null);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [selected, select]);
+
   const goZone = useCallback((id: string) => {
     interacted.current = true;
     lastInteract.current = performance.now();
