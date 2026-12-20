@@ -82,6 +82,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 41 | Coastline ink dissolved into interior tint at hero scale — facing landmass read as undifferentiated dot texture, no shoreline (2026-12-20) | test (source scan) | `structure.test.ts` — coast alpha >=0.4, contour >=0.44 floors in dot pass, mutation-proven red on 0.26/0.34 (94 checks) |
 
+| 42 | Plan city dead-lit: elevation windows flickered seeded, plan-wall windows flat 0.66 + avenue lamps flat 0.5 — the centred/descent city under the panel was the only static-lit city (2026-12-20) | test (source scan) | `structure.test.ts` — planFlick/lampFlick seeded phases, reduced-motion static, mutation-proven red on flat alphas (95 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
