@@ -3255,11 +3255,26 @@ export default function MapPage() {
       const { cx, cy, R } = geom();
       const r = view.getBoundingClientRect();
       if (Math.hypot(e.clientX - r.left - cx, e.clientY - r.top - cy) > R * 1.15) return;
+      /* deltaMode: Firefox reports wheel in lines (deltaY ~3/notch),
+         some mice in pages — normalise to px or the zoom barely
+         moves there while Chrome trackpads fly. */
+      const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? r.height : 1);
+      /* Scroll release at the zoom limits (mistake #33): wheel-down
+         over the disc shrank the globe to its 0.72 floor and then
+         swallowed every further notch — the natural scroll to the
+         Index trapped on the planet, escapable only by moving the
+         pointer off it. At the floor a downward wheel is a page
+         scroll again (likewise upward at the ceiling once the page
+         is scrolled); ctrl-wheel is pinch-zoom intent and always
+         zooms. */
+      if (!e.ctrlKey &&
+          ((dy > 0 && rot.current.zoom <= 0.721) ||
+           (dy < 0 && rot.current.zoom >= 1.499 && window.scrollY > 0))) return;
       e.preventDefault();
       interacted.current = true;
       lastInteract.current = performance.now();
       cancelAnimationFrame(anim.current);
-      rot.current.zoom = clamp(rot.current.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), 0.72, 1.5);
+      rot.current.zoom = clamp(rot.current.zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0016)), 0.72, 1.5);
       draw();
       kick();
     };
