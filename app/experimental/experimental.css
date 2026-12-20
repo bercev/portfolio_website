@@ -2414,3 +2414,30 @@ a.skip{padding:12px 18px}
 @media print{
   .idx-entry:target::before{display:none}
 }
+
+/* Coords chip vs BERAT's B, short desktop heights: the mid-margin
+   move needs min-height:701px and the slimming band stops at
+   1024px, so at 1101-1538px wide and 521-700px tall the chip sat
+   top-left ending x=149 against a B at x=117-163 (14px over the
+   stem at 1280x600, 22px at 1200x650, still touching at 1440
+   under name parallax) — and the wide-stage anchor pulled it
+   back over the B at >=1680px short (84px at 1920x700). The OG
+   card itself (1200x630) shipped with the chip over the B. In
+   those bands the readout turns into a chart-margin label:
+   vertical in the left margin at globe-centre height, clear of
+   the name above and the role block's parallax reach beside it.
+   1101-1209px has no margin to turn into (frosted role card at
+   left:18px to 1180px, bare role's parallax reach to ~1209px),
+   so the chip yields there like phone/landscape. Regression-
+   checked (#13, next surface). */
+@media (min-width:1101px) and (max-width:1209px) and (min-height:521px) and (max-height:700px){
+  .map-coords{display:none}
+}
+@media (min-width:1210px) and (max-width:1538px) and (min-height:521px) and (max-height:700px),
+       (min-width:1680px) and (min-height:521px) and (max-height:700px){
+  .map-coords{left:6px;top:50%;transform:translateY(-50%) rotate(180deg);
+    writing-mode:vertical-rl;font-size:10px;letter-spacing:.1em;padding:10px 5px}
+}
+@media (min-width:1680px) and (min-height:521px) and (max-height:700px){
+  .map-coords{left:max(6px,calc(50% - 846px))}
+}
