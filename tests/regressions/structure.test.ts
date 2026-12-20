@@ -2427,3 +2427,27 @@ describe("satellite bus is slate, not near-white", () => {
       );
   });
 });
+
+describe("ferrofluid cones are short fat droplets, not shards", () => {
+  /* Mistake #50 (2026-12-20): at 0.105R lift with the to-magnet
+     lean, the hover gather read as an inward starburst of
+     arrowhead shards beside the descent panel — explosion, not
+     liquid. Shorter lift, fatter base, softer ink: droplet cones
+     standing in the pool. */
+  it("cone lift <= 0.07R, base factor >= 4.2, ink gain <= 0.85", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const lift = src.match(/const lift = spike \* R \* ([\d.]+);/);
+    const base = src.match(/rad \* \(([\d.]+) - spike \* 0\.6\)/);
+    const ink = src.match(/const ink = Math\.min\(1, a \+ spike \* ([\d.]+)\);/);
+    const ok =
+      !!lift && parseFloat(lift[1]) <= 0.07 &&
+      !!base && parseFloat(base[1]) >= 4.2 &&
+      !!ink && parseFloat(ink[1]) <= 0.85;
+    if (!ok)
+      violation(
+        "ferrofluid cones back to long thin shards, starburst not liquid",
+        "keep cone lift <= 0.07R, base factor >= 4.2, ink gain <= 0.85 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

@@ -1308,15 +1308,17 @@ export default function MapPage() {
            pointer, keep the lift short and the base wide, and
            scale ink with height — fringe dots stay faint surface,
            only the crest inks up and takes the green tip. */
-        /* lift capped near 0.105R: at 0.14R a crest spike ran
+        /* lift capped near 0.07R: at 0.14R a crest spike ran
            ~50px on a ~3px stroke — 15:1, a dash/hair bursting
-           radially from a pale centre, not a liquid cone. Real
-           ferrofluid spikes are short and fat (length ~3-4x
-           base width) with concave sides. Drawn as a filled
-           cone now: wide base, sides bowing inward to the tip,
-           deep-azure body turning loud-hi then ice at the crest
-           where the light catches. */
-        const lift = spike * R * 0.105;
+           radially from a pale centre, not a liquid cone; at
+           0.105R with the to-magnet lean the gather still read
+           as an inward starburst of arrowhead shards beside the
+           descent panel, not liquid. Real ferrofluid spikes are
+           short and fat (length ~2-3x base width) with concave
+           sides. Drawn as a filled cone: wide base, sides
+           bowing inward to the tip, deep-azure body turning
+           loud-hi then ice at the crest where the light catches. */
+        const lift = spike * R * 0.07;
         const mdx = fX - sx0, mdy = fY - sy0;
         const ml = Math.hypot(mdx, mdy) || 1;
         /* tips converge on the magnet: at 0.45 lean the cones
@@ -1331,10 +1333,12 @@ export default function MapPage() {
         const ndx = dirx / dl, ndy = diry / dl;
         const tx = sx0 + ndx * lift + ferro.current.vx * spike * 0.35;
         const ty = sy0 + ndy * lift + ferro.current.vy * spike * 0.35;
-        const ink = Math.min(1, a + spike * 1.15);
+        const ink = Math.min(1, a + spike * 0.85);
         /* base width grows with height: a fixed 3.2px floor gave
-           fringe dots (spike ~0.03, lift ~1px) full arrowheads */
-        const halfW = Math.max(3.2, rad * (3.4 - spike * 0.6))
+           fringe dots (spike ~0.03, lift ~1px) full arrowheads.
+           Fatter base (4.2) with the shorter lift: droplet cones
+           standing in the pool, not shards converging on it. */
+        const halfW = Math.max(3.2, rad * (4.2 - spike * 0.6))
           * clamp(spike * 2.4, 0.22, 1);
         const pxn = -ndy * halfW, pyn = ndx * halfW;
         /* concave control points pulled toward the axis */
