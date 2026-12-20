@@ -2348,3 +2348,37 @@ a.skip{padding:12px 18px}
   .hero-social{bottom:10px}
   .hero-social a{padding-block:12px}
 }
+
+/* Anchor arrival is marked (60fps/Mobbin orientation pattern):
+   contents rows jump to #zone-*, entry ids (#idx-*) are deep-
+   linkable, but arrival landed unmarked — after the smooth
+   scroll the eye had to re-find which head/entry it asked for,
+   and a shared entry link read like any other scroll position.
+   The targeted zone head rule goes azure with its numeral; the
+   targeted entry gets a chart tick in the numeral gutter and
+   wakes its ghost/number like hover does. Static under reduced
+   motion, CanvasText in forced colors, never printed. */
+.idx-zone:target .idx-shead{border-bottom-color:var(--loud-hi)}
+.idx-zone:target .idx-snum{color:var(--loud-hi)}
+.idx-entry:target::before{content:"";position:absolute;left:2px;top:42px;bottom:42px;
+  width:3px;border-radius:999px;background:var(--loud-hi)}
+.idx-entry.plate:target::before{left:14px;background:#eef8ff}
+.idx-entry:target .idx-ghost-num{-webkit-text-stroke-color:rgba(92,161,255,.42)}
+.idx-entry:target .idx-num{color:var(--accent)}
+.idx-entry.plate:target .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.55)}
+.idx-entry.plate:target .idx-num{color:#ffffff}
+@media (max-width:760px){
+  .idx-entry:target::before{top:28px;bottom:28px}
+  .idx-entry.plate:target::before{left:8px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .idx-entry:target::before{animation:arrival-tick .55s cubic-bezier(.2,.8,.2,1) both;
+    transform-origin:top}
+  @keyframes arrival-tick{from{opacity:0;transform:scaleY(.55)}to{opacity:1;transform:scaleY(1)}}
+}
+@media (forced-colors:active){
+  .idx-entry:target::before{background:CanvasText}
+}
+@media print{
+  .idx-entry:target::before{display:none}
+}
