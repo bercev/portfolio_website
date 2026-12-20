@@ -1538,13 +1538,21 @@ describe("print link rows keep their own labels", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const blocks = [...css.matchAll(/@media print\{([\s\S]*?)\n\}/g)]
       .map((m) => m[1]).join("\n");
+    /* Fourth surface (2026-12-19, Letter PDF): entry titles are
+       http links, printing the raw URL inline against the title,
+       duplicated in the Paper pill; the cover side split squeezed
+       the contents track at print width, counts wrapping under
+       labels. Title expansion suppressed, cover side stacks. */
     const ok =
       /#index \.idx-linkrows a::after,#index \.idx-close-links a::after\{content:none\}/.test(blocks) &&
-      /#index a\{text-decoration:none !important\}/.test(blocks);
+      /#index a\{text-decoration:none !important\}/.test(blocks) &&
+      /#index \.idx-entry h3 a::after\{content:none\}/.test(blocks) &&
+      /\.idx-cover-side\{display:block;max-width:none\}/.test(blocks) &&
+      /\.idx-contents small\{white-space:nowrap\}/.test(blocks);
     if (!ok)
       violation(
-        "print expands labelled link rows with duplicate URLs wrapping in the label column (root print stylesheet leak)",
-        "add @media print #index .idx-linkrows a::after,#index .idx-close-links a::after{content:none} and #index a{text-decoration:none !important} in experimental.css",
+        "print expands labelled link rows/entry titles with duplicate URLs or squeezes the contents track at print width (root print stylesheet leak)",
+        "add @media print #index .idx-linkrows a::after,#index .idx-close-links a::after,#index .idx-entry h3 a::after{content:none}, #index a{text-decoration:none !important}, .idx-cover-side{display:block;max-width:none} and .idx-contents small{white-space:nowrap} in experimental.css",
         "app/experimental/experimental.css",
       );
   });

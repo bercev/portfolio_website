@@ -2230,6 +2230,17 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 @media print{
   #index .idx-linkrows a::after,#index .idx-close-links a::after{content:none}
   #index a{text-decoration:none !important}
+  /* Fourth surface (2026-12-19, Letter PDF): entry titles are http
+     links too, so SkillOptimizer/@GrokSet printed the raw URL inline
+     at 9pt against the title baseline — duplicated verbatim in the
+     Paper pill below, where it belongs. And the cover side's
+     plate/contents split (641-760px band) squeezes the contents
+     track at print width: counts wrapped under their labels and the
+     leader clipped at the page edge. Stack the side on paper. */
+  #index .idx-entry h3 a::after{content:none}
+  .idx-cover-side{display:block;max-width:none}
+  .idx-cover-side .idx-contents{margin-top:26px}
+  .idx-contents small{white-space:nowrap}
 }
 
 /* Forced colors, glass faces actually opaque (mistake #24, second
