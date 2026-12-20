@@ -2589,6 +2589,34 @@ export default function MapPage() {
        band, .606w / .334-.381w above it). Focused/selected
        pills are exempt — descent keeps them clear and they are
        being read. */
+    /* the lowest centre a word-zone pill may take without
+       crossing the backdrop name — nameKeepOut drops pills to
+       this shelf, and declutter reads it as the up-floor, so a
+       push-apart can never shove a pill back onto the letters
+       for the final keep-out to re-drop onto its neighbour
+       (320x568: AI Discord and @GrokSet both shelf-dropped
+       after declutter, overlapping 32x5px, 2026-12-19) */
+    const nameShelf = (q: Placed): number | null => {
+      if (h <= 520 || q.id === focusId || q.id === selectedRef.current)
+        return null;
+      if (w < 761) {
+        const pFont = w * 0.106;
+        const intrusion =
+          Math.max(0, Math.min(q.lx + q.half, w * 0.44) - Math.max(q.lx - q.half, w * 0.06)) +
+          Math.max(0, Math.min(q.lx + q.half, w * 0.94) - Math.max(q.lx - q.half, w * 0.476));
+        return intrusion > 0 ? 86 + pFont * 0.87 + 6 + q.hh : null;
+      }
+      if (w < 921 && w / h < 0.9) return null;
+      const font = w <= 1100 ? w * 0.07 : w * 0.083;
+      const eStem = w * (w <= 1100 ? 0.648 : 0.606);
+      const tRight = w * (w <= 1100 ? 0.404 : 0.381);
+      const bLeft = w * (w <= 1100 ? 0.15 : 0.1);
+      const intrusion =
+        Math.max(0, Math.min(q.lx + q.half, tRight) - Math.max(q.lx - q.half, bLeft)) +
+        Math.max(0, Math.min(q.lx + q.half, w * 0.98) - Math.max(q.lx - q.half, eStem));
+      return intrusion > 0
+        ? Math.max(76, h * 0.09) + font * 0.87 + 6 + q.hh : null;
+    };
     const nameKeepOut = (q: Placed) => {
       /* eleventh surface: 761-920 wide aspect shares the narrow
          band's name geometry (CSS), so the keep-out runs there
@@ -2783,8 +2811,10 @@ export default function MapPage() {
           const selId = selectedRef.current;
           const downMove = down.id === selId ? 0
             : Math.min(need / 2, Math.max(0, yieldCeil(down) - down.ly));
+          const upFloor = Math.max(h < 520 ? landFloor(up.hh) : 80,
+            nameShelf(up) ?? 0);
           const upMove = up.id === selId ? 0
-            : Math.min(need - downMove, Math.max(0, up.ly - (h < 520 ? landFloor(up.hh) : 80)));
+            : Math.min(need - downMove, Math.max(0, up.ly - upFloor));
           up.ly -= upMove;
           if (down.id !== selId)
             down.ly += Math.min(need - upMove, Math.max(0, yieldCeil(down) - down.ly));
