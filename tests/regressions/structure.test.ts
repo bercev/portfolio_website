@@ -1953,3 +1953,28 @@ describe("zone head fits the small-phone column", () => {
       );
   });
 });
+
+describe("wheel zoom releases the page scroll at its limits", () => {
+  /* Mistake #33 (2026-12-20): wheel-down over the globe disc
+     shrank the planet to its 0.72 zoom floor and then swallowed
+     every further notch (preventDefault unconditionally), so the
+     natural scroll to the Index trapped on the globe — six
+     600px notches at 1440 left scrollY at 0. At the floor a
+     downward wheel must fall through to page scroll (upward at
+     the 1.5 ceiling once scrolled); ctrl-wheel pinch always
+     zooms. deltaY must also normalise deltaMode (Firefox lines)
+     or zoom barely moves there. */
+  it("onWheel returns before preventDefault at the zoom floor/ceiling and normalises deltaMode", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      /e\.deltaMode === 1 \? 33 : e\.deltaMode === 2 \? r\.height : 1/.test(src) &&
+      /!e\.ctrlKey &&\s*\(\(dy > 0 && rot\.current\.zoom <= 0\.721\) \|\|\s*\(dy < 0 && rot\.current\.zoom >= 1\.499 && window\.scrollY > 0\)\)\) return;/.test(src) &&
+      /Math\.exp\(-dy \* \(e\.ctrlKey \? 0\.01 : 0\.0016\)\)/.test(src);
+    if (!ok)
+      violation(
+        "wheel over the globe traps the page scroll at the zoom floor (or Firefox line-mode deltaY zooms ~30x too slowly)",
+        "keep the deltaMode normalisation and the !ctrlKey scroll release at zoom <=0.721 (dy>0) / >=1.499 with scrollY>0 (dy<0) before preventDefault in MapPage.tsx onWheel",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

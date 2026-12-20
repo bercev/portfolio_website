@@ -146,6 +146,10 @@ surfaces under ice text).
 - Index plates (ghost numeral, zone heads, colophon) rise on a
   CSS view timeline as they enter; prose never animates.
   Reduced motion / unsupported / print get the static plate.
+- Wheel over the globe zooms (0.72–1.5) but never traps the page:
+  at the zoom floor a downward wheel scrolls to the Index again
+  (upward at the ceiling once scrolled); ctrl-wheel pinch always
+  zooms; deltaMode is normalised (Firefox lines ≠ px).
 - Motion must be visible in a short watch. Reduced motion:
   instant/static equivalents for everything above (no ghost, no
   spring, sheet release resolves instantly, globe static).

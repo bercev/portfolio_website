@@ -67,6 +67,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 32 | Zone head wider than the small-phone column: 38px title floor + nowrap count need 327px (EDUCATION row) in a 284px column at 320 — count clipped 25px off the right edge, past the content edge even at 360 (2026-12-19) | test (source scan) | `structure.test.ts` — <=400px title scales with the column min(38px,9.4vw), gap 10px, count tracking .08em; longest row ~275px at 320, mutation-proven red on the 38px floor (80 checks); second surface same day: cover name 64px floor made ERCEVIK ~317px in the 284px column (K clipped at 320) and menu foot legend+base ~302px clipped "California" — <=400px name min(64px,17.2vw), foot gap/padding/type slimmed, source-scanned in same describe, mutation-proven red on the 64px floor (81 checks) |
 
+| 33 | Wheel scroll trapped on the globe: wheel-down over the disc shrank the planet to its 0.72 zoom floor, then unconditional preventDefault swallowed every further notch — six 600px notches at 1440 left scrollY 0, Index reachable only by moving the pointer off the globe; Firefox line-mode deltaY also zoomed ~30x too slowly (2026-12-20) | test (source scan) | `structure.test.ts` — onWheel normalises deltaMode (line x33, page x height) and returns before preventDefault at zoom <=0.721 on dy>0 (and >=1.499 with scrollY>0 on dy<0), ctrl-wheel pinch exempt, mutation-proven red on a 0.5 floor (84 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
