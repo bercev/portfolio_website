@@ -2139,3 +2139,28 @@ describe("pills are drag handles, not dead spots", () => {
       );
   });
 });
+
+describe("leader lines land on the placed pill", () => {
+  /* Mistake #37 (2026-12-20): leader lines were drawn before the
+     final placement loop, whose clamps (channel, corner yields,
+     name keep-out) then moved the pills and whose fades (nav,
+     corner) dimmed them — @GrokSet's pill floated ~90px off its
+     city with the line ending in empty disc, and faded pills
+     left orphan lines/dots at full strength. Lines now draw
+     after placement, from the pill's elliptical edge. */
+  it("leader pass runs after final placement, from the elliptical edge", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const placedAt = src.indexOf('q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none";');
+    const leaderAt = src.indexOf("const edge = 1 / Math.hypot(ux2 / q.half, uy2 / q.hh) + 3;");
+    const ok =
+      placedAt > 0 && leaderAt > placedAt &&
+      /ctx\.moveTo\(q\.lx \+ ux2 \* edge, q\.ly \+ uy2 \* edge\);/.test(src) &&
+      /if \(edge \+ 8 >= dist\) continue;/.test(src);
+    if (!ok)
+      violation(
+        "leader lines point at where pills were before the final clamps/fades, or start buried inside the pill",
+        "keep the leader-line loop after the final placement loop in MapPage.tsx, starting at the elliptical edge 1/Math.hypot(ux2/q.half, uy2/q.hh) + 3",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

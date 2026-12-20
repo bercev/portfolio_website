@@ -75,6 +75,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 36 | Pill drag dead spot: onPointerDown excluded every a,button, so a drag starting on a globe pill (14 pills, 44px hit areas) never tracked — coords unchanged through a 300px drag from a settled pill, releasing back on it opened the panel after 600px travel; second finger on a pill never joined the pinch (2026-12-20) | test (source scan) | `structure.test.ts` — .globe-node exempt from the exclusion (chrome still excluded, no pointer capture for pill starts so tap click lands), suppressPillClick armed on wasDrag + consumed in pill onClick (keyboard detail 0 exempt), pill focus flight yields while pointers down; mutation-proven red on the blanket exclusion (89 checks) |
 
+| 37 | Leader lines drawn before final pill placement: clamps/fades then moved and dimmed pills, so @GrokSet's pill floated ~90px off its city with the line ending in empty disc and faded pills left orphan lines/dots at full strength (2026-12-20) | test (source order) | `structure.test.ts` — leader loop after final placement, line starts at elliptical edge 1/Math.hypot(ux2/q.half, uy2/q.hh)+3, city dot gains a ring, mutation-proven red on the old half-width start (90 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
