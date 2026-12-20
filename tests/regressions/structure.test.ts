@@ -1890,4 +1890,17 @@ describe("zone head fits the small-phone column", () => {
         "app/experimental/experimental.css",
       );
   });
+
+  it("<=400 cover name scales with the column and menu foot fits", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /@media \(max-width:400px\)\{[\s\S]{0,900}?\.idx-name\{font-size:min\(64px,17\.2vw\)\}/.test(css) &&
+      /@media \(max-width:400px\)\{[\s\S]{0,900}?\.m-menu \.m-foot\{gap:10px;padding-inline:4px;font-size:10px\}/.test(css);
+    if (!ok)
+      violation(
+        "cover ERCEVIK or menu-foot base clips at 320 (fixed floors wider than the column)",
+        "keep the <=400px .idx-name min(64px,17.2vw) step-down and slim .m-menu .m-foot gap/padding/type in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
 });
