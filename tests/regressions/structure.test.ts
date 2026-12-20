@@ -1654,3 +1654,26 @@ describe("panel and menu keep keyboard focus", () => {
       );
   });
 });
+
+describe("index plate rise keeps degraded states static", () => {
+  /* Design slice (2026-12-19): ghost plates / zone heads / colophon
+     rise on a CSS view timeline. The guards are the point: prose
+     never animates, reduced motion and unsupported browsers get the
+     static plate, print never captures a half-risen opacity, and
+     the rise uses `translate` so it composes with the desktop
+     ghost's translateY(-50%) centring instead of overriding it. */
+  it("view-timeline rise is supports + no-preference gated, print-static, translate-based", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /@supports \(animation-timeline:view\(\)\)\{\s*@media \(prefers-reduced-motion:no-preference\)\{\s*\.idx-ghost,\.idx-shead,\.idx-colophon\{[^}]*animation:plate-rise/.test(css) &&
+      /@keyframes plate-rise\{\s*from\{opacity:\.12;translate:0 26px\}/.test(css) &&
+      !/@keyframes plate-rise\{[^}]*transform:/.test(css) &&
+      /@media print\{\s*\.idx-ghost,\.idx-shead,\.idx-colophon\{animation:none\}/.test(css);
+    if (!ok)
+      violation(
+        "index plate rise lost a degraded-state guard (reduced-motion/print/unsupported would see half-risen plates, or transform overrode ghost centring)",
+        "keep plate-rise inside @supports (animation-timeline:view()) + prefers-reduced-motion:no-preference, animate translate not transform, and animation:none in print",
+        "app/experimental/experimental.css",
+      );
+  });
+});
