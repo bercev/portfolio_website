@@ -3192,6 +3192,35 @@ export default function MapPage() {
     };
   }, [menuOpen]);
 
+  /* The menu sheet is modal for the keyboard too: Tab past Email
+     walked into the globe pills behind the sheet, each focus
+     flight yanking the planet under the open menu (scroll now
+     locked, so the pills could not even be reached visually).
+     Cycle Tab within the nav + sheet while it is open, same
+     <=920px band as the scroll lock. */
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || window.innerWidth > 920) return;
+      const menu = document.getElementById("map-menu");
+      if (!menu) return;
+      const items = [
+        ...document.querySelectorAll<HTMLElement>(
+          ".map-nav a, .map-nav button, #map-menu a, #map-menu button"),
+      ].filter((el) => el.getClientRects().length > 0);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement;
+      if (e.shiftKey && (active === first || !items.includes(active))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (active === last || !items.includes(active))) {
+        e.preventDefault(); first.focus();
+      }
+    };
+    window.addEventListener("keydown", onTab);
+    return () => window.removeEventListener("keydown", onTab);
+  }, [menuOpen]);
+
   useEffect(() => {
     if (!selected) return;
     const onScroll = () => {
