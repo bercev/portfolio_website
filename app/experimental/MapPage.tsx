@@ -3871,8 +3871,14 @@ export default function MapPage() {
             <div className="panel-scroll">
             <div key={sel.id}
               className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}`}>
+            {/* kicker segments stay whole: on the phone sheet the
+                balanced wrap split phrases mid-thought ("ICML /
+                2026") — breaks land on the separators instead */}
             <div className="pk">
-              <b>{sel.idx}</b> · {sel.kind} · {sel.when}
+              <b>{sel.idx}</b> · <span className="seg">{sel.kind}</span>
+              {sel.when.split(" · ").map((seg) => (
+                <span key={seg}> · <span className="seg">{seg}</span></span>
+              ))}
             </div>
             <h2>{sel.title}</h2>
             {sel.authors && (
