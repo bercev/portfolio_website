@@ -1880,7 +1880,12 @@ describe("panel and menu keep keyboard focus", () => {
          footer prev/next, Up/Down scroll .panel-scroll. */
       /if \(selectedRef\.current\) \{\s*const i = ORDERED\.findIndex/.test(src) &&
       /select\(ORDERED\[\(i \+ dir \+ ORDERED\.length\) % ORDERED\.length\]\.id, true, dir\)/.test(src) &&
-      /querySelector<HTMLElement>\("\.panel-scroll"\)\s*\?\.scrollBy/.test(src);
+      /querySelector<HTMLElement>\("\.panel-scroll"\)\s*\?\.scrollBy/.test(src) &&
+      /* Third surface (2026-12-20): +/-/0 zoom/home keys were
+         global while arrows were .mapsec-scoped — "-" in the
+         Index zoomed the unseen globe, "0" reset it. Gate on
+         the hero still occupying the viewport. */
+      /\(e\.key === "\+" \|\| e\.key === "=" \|\| e\.key === "-" \|\| e\.key === "0"\) &&\s*\(secRef\.current\?\.getBoundingClientRect\(\)\.bottom \?\? 0\) <= window\.innerHeight \* 0\.35\) return;/.test(src);
     if (!ok)
       violation(
         "panel/menu focus lifecycle broken (Tab after open flies the globe away; Escape drops focus to body)",

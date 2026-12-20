@@ -3223,6 +3223,15 @@ export default function MapPage() {
           document.getElementById("map-menu-btn")?.focus({ preventScroll: true });
         setMenuOpen(false);
       }
+      /* Zoom/home keys belong to the hero (60fps pattern): they
+         were global, so pressing "-" while reading the Index
+         zoomed a globe three screens away (pill measured moving
+         660px unseen) and "0" reset it — the arrows were already
+         scoped to .mapsec, these were not. Gate on the hero
+         still occupying the viewport, not focus: after a drag
+         focus sits on <body> and the keys must keep working. */
+      else if ((e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0") &&
+               (secRef.current?.getBoundingClientRect().bottom ?? 0) <= window.innerHeight * 0.35) return;
       else if (e.key === "+" || e.key === "=") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom * 1.25, 520);
       else if (e.key === "-") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom / 1.25, 520);
       else if (e.key === "0") {
