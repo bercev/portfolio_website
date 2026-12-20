@@ -503,7 +503,15 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-num{font-family:var(--mono);font-size:13px;color:var(--dim);padding-top:8px}
 .idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
 .idx-entry h3 a{color:var(--ink)}
-.idx-entry h3 a:hover{color:var(--accent)}
+".idx-entry h3 a:hover{color:var(--accent)}
+/* Linked titles say so: only 4 of 14 entry titles are links (the two
+   papers, AI Discord Chatbot, Say hello), each duplicating the
+   Paper/View code/Send button below with no marker — a hidden
+   duplicate, calm-chrome tenth surface. The ↗ the cover rows
+   already wear marks the linked titles; unlinked titles stay bare. */
+.idx-entry h3 a i{font-style:normal;font-size:.42em;font-weight:700;color:var(--loud-hi);
+  margin-left:.22em;vertical-align:.85em;display:inline-block}
+.idx-entry.plate h3 a i{color:rgba(238,248,255,.85)}
 .now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
   color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:4px 11px;font-weight:700}
 .idx-when{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:8px}
@@ -2264,6 +2272,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
      track at print width: counts wrapped under their labels and the
      leader clipped at the page edge. Stack the side on paper. */
   #index .idx-entry h3 a::after{content:none}
+  #index .idx-entry h3 a i{display:none}
   .idx-cover-side{display:block;max-width:none}
   .idx-cover-side .idx-contents{margin-top:26px}
   .idx-contents small{white-space:nowrap}
@@ -2302,17 +2311,17 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    Arrows nudge along their own direction on hover and keyboard
    focus, leader dots already brighten; reduced motion keeps the
    tint only. */
-.idx-linkrows a i,.idx-contents a i{transition:transform .22s cubic-bezier(.32,.72,0,1)}
+.idx-linkrows a i,.idx-contents a i,.idx-entry h3 a i{transition:transform .22s cubic-bezier(.32,.72,0,1)}
 @media (hover:hover){
-  .idx-linkrows a:hover i{transform:translate(2px,-2px)}
+  .idx-linkrows a:hover i,.idx-entry h3 a:hover i{transform:translate(2px,-2px)}
   .idx-contents a:hover i{transform:translateY(2px)}
 }
-.idx-linkrows a:focus-visible i{transform:translate(2px,-2px)}
+.idx-linkrows a:focus-visible i,.idx-entry h3 a:focus-visible i{transform:translate(2px,-2px)}
 .idx-contents a:focus-visible i{transform:translateY(2px)}
 @media (prefers-reduced-motion:reduce){
-  .idx-linkrows a i,.idx-contents a i{transition:none}
-  .idx-linkrows a:hover i,.idx-contents a:hover i,
-  .idx-linkrows a:focus-visible i,.idx-contents a:focus-visible i{transform:none}
+  .idx-linkrows a i,.idx-contents a i,.idx-entry h3 a i{transition:none}
+  .idx-linkrows a:hover i,.idx-contents a:hover i,.idx-entry h3 a:hover i,
+  .idx-linkrows a:focus-visible i,.idx-contents a:focus-visible i,.idx-entry h3 a:focus-visible i{transform:none}
 }
 
 /* Index plates rise as they enter (60fps scroll pattern): the
