@@ -2321,3 +2321,27 @@ describe("walker stays a courier at descent zoom, not a sticker", () => {
       );
   });
 });
+
+describe("city ground plane clips to the planet disc", () => {
+  /* Mistake #45 (2026-12-20): cities draw after the surface clip
+     restores, so a limb city's plaza disc, cast shadow, streets and
+     trees spilled past the silhouette — SkillOptimizer/UCSC/Toolbox
+     read as stickers peeling off the planet at home view. Ground
+     clips to the disc; towers stay unclipped past the limb. */
+  it("plaza block clips to arc(cx, cy, R) before ground() and restores after", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const plaza = src.indexOf("const px0 = cx + cp.x * R");
+    const clip = src.indexOf("ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();", plaza);
+    const ground = src.indexOf("ground(pr * 0.3, pr * 0.26);", plaza);
+    const restore = src.indexOf("ctx.restore();", ground);
+    const towers = src.indexOf("const towers = CITIES[n.id]", plaza);
+    const ok = plaza > 0 && clip > plaza && ground > clip &&
+      restore > ground && towers > restore;
+    if (!ok)
+      violation(
+        "city plaza ground plane spilling past the limb again",
+        "clip plaza/shadow/streets/trees to arc(cx, cy, R) inside the plaza block, restore before towers",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

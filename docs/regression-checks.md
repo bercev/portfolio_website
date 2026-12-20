@@ -88,6 +88,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 44 | Walker ballooned at descent zoom — 56px cap only sized him there, 0.27H torso read as flat cartoon sticker centre-frame beside the panel (2026-12-20) | test (source scan) | `structure.test.ts` — walker H cap <=48, torso stroke <=0.2H, mutation-proven red on cap 56 (97 checks) |
 
+| 45 | City ground plane spilled past the limb: plaza disc/shadow/streets/trees drawn after the surface clip restored, so limb cities (SkillOptimizer/UCSC/Toolbox at home) read as stickers peeling off the planet (2026-12-20) | test (source order) | `structure.test.ts` — plaza block clips to arc(cx, cy, R) before ground(), restores before towers (towers stay unclipped past the limb), mutation-proven red without the clip (98 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
