@@ -65,6 +65,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 31 | Panel/menu keyboard focus dropped: opening the panel left focus on the pill, so the next Tab walked the remaining pills and each focus flight yanked the globe away from the landed city while the panel stayed open; Escape unmounted the panel and dropped focus to <body>; menu picks unmounted the focused item the same way (2026-12-19) | test (source scan) | `structure.test.ts` — fresh open focuses closeBtnRef, keyboard close (Escape/0/Enter on ✕, detail 0) returns focus to the entry pill with suppressFocusFly so the restore does not fight the ascent, pill onFocus never flies while landed, focused pill exempt from panel keep-out fade, menu pick/Escape returns focus to #map-menu-btn; mutation-proven red without the suppress guard (67 checks) |
 
+| 32 | Zone head wider than the small-phone column: 38px title floor + nowrap count need 327px (EDUCATION row) in a 284px column at 320 — count clipped 25px off the right edge, past the content edge even at 360 (2026-12-19) | test (source scan) | `structure.test.ts` — <=400px title scales with the column min(38px,9.4vw), gap 10px, count tracking .08em; longest row ~275px at 320, mutation-proven red on the 38px floor (80 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
