@@ -951,11 +951,20 @@ export default function MapPage() {
         }
         ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px + 22, 0); ctx.stroke();
       }
-      /* cream bus with ink outline + green window band, so the body
-         separates from the wings instead of vanishing between them */
+      /* slate bus, same engraved family as the city towers it flies
+         over: the near-white #eef8ff bus was the brightest object on
+         the hero — a cartoon sticker west of the limb against the
+         slate cities and clear glass (same flaw as the walker's
+         LOUD torso, #48). Gradient + softer keyline keep the body
+         separated from the wings; azure stays on the window band
+         and beacon only. */
+      const bus = ctx.createLinearGradient(-6.5, -8, 6.5, 8);
+      bus.addColorStop(0, "#8ba3c9");
+      bus.addColorStop(0.55, "#5d739c");
+      bus.addColorStop(1, "#3c4e73");
       ctx.beginPath(); ctx.roundRect(-6.5, -8, 13, 16, 3.5);
-      ctx.fillStyle = "#eef8ff"; ctx.fill();
-      ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = bus; ctx.fill();
+      ctx.strokeStyle = `rgba(${INK},.5)`; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.fillStyle = `rgba(${LOUD},.9)`;
       ctx.fillRect(-6.5, -3, 13, 3.4);
       ctx.fillStyle = `rgba(${INK},.75)`;
