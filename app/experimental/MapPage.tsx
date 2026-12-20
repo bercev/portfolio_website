@@ -2825,28 +2825,6 @@ export default function MapPage() {
         }
       }
     }
-    /* leader lines: a hairline from each pill back to its city, so
-       the label-to-place association survives declutter pushes */
-    for (const q of placed) {
-      if (q.op <= 0.05) continue;
-      const dx = q.sx - q.lx, dy = q.sy - q.ly;
-      const dist = Math.hypot(dx, dy);
-      if (dist < 34) continue;
-      const ux2 = dx / dist, uy2 = dy / dist;
-      ctx.beginPath();
-      ctx.moveTo(q.lx + ux2 * Math.min(q.half * 0.82, dist * 0.55),
-                 q.ly + uy2 * Math.min(q.half * 0.82, dist * 0.55));
-      ctx.lineTo(q.sx - ux2 * 7, q.sy - uy2 * 7);
-      ctx.strokeStyle = q.plate
-        ? `rgba(${LOUD},${0.55 * q.op})` : `rgba(${INK},${0.38 * q.op})`;
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(q.sx, q.sy, 2.6, 0, Math.PI * 2);
-      ctx.fillStyle = q.plate
-        ? `rgba(${LOUD},${0.9 * q.op})` : `rgba(${INK},${0.75 * q.op})`;
-      ctx.fill();
-    }
     for (const q of placed) {
       q.ly = clamp(q.ly, h < 520 ? landFloor(q.hh) : 80,
         h - (h < 520 ? 148 : w < 760 ? 292 : 148));
@@ -2877,6 +2855,44 @@ export default function MapPage() {
       q.el.style.opacity = String(q.op);
       q.el.style.zIndex = String(10 + Math.round(q.z * 8));
       q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none";
+    }
+
+    /* leader lines: a hairline from each pill back to its city, so
+       the label-to-place association survives declutter pushes.
+       Drawn AFTER final placement: the clamps above (channel,
+       corner yields, name keep-out, nav/corner fades) move and
+       fade pills, and lines drawn before them pointed at where
+       the pill used to be — @GrokSet's pill floated ~90px off its
+       city with the line ending in empty disc, and faded pills
+       left orphan lines/dots at full strength (2026-12-20). The
+       line starts at the pill's elliptical edge (half x hh), not
+       half-width along the direction, which buried the start
+       inside the pill on near-vertical offsets. */
+    for (const q of placed) {
+      if (q.op <= 0.05) continue;
+      const dx = q.sx - q.lx, dy = q.sy - q.ly;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 34) continue;
+      const ux2 = dx / dist, uy2 = dy / dist;
+      const edge = 1 / Math.hypot(ux2 / q.half, uy2 / q.hh) + 3;
+      if (edge + 8 >= dist) continue;
+      ctx.beginPath();
+      ctx.moveTo(q.lx + ux2 * edge, q.ly + uy2 * edge);
+      ctx.lineTo(q.sx - ux2 * 7, q.sy - uy2 * 7);
+      ctx.strokeStyle = q.plate
+        ? `rgba(${LOUD},${0.85 * q.op})` : `rgba(${INK},${0.5 * q.op})`;
+      ctx.lineWidth = q.plate ? 1.4 : 1.1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(q.sx, q.sy, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = q.plate
+        ? `rgba(${LOUD},${0.9 * q.op})` : `rgba(${INK},${0.75 * q.op})`;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(q.sx, q.sy, 5.5, 0, Math.PI * 2);
+      ctx.strokeStyle = q.plate
+        ? `rgba(${LOUD},${0.4 * q.op})` : `rgba(${INK},${0.3 * q.op})`;
+      ctx.stroke();
     }
 
     if (coordsRef.current) {
