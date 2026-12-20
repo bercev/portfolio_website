@@ -1362,6 +1362,29 @@ footer{border-top:0}
 .idx-skyline .sky-tree{fill:rgba(74,117,196,.58)}
 @media (hover:hover){.idx-entry:hover .idx-skyline{opacity:1}}
 .idx-entry:focus-within .idx-skyline{opacity:1}
+/* beacon pulse: the ghost numeral and skyline opacity already
+   wake on hover/focus, but the city's one live light sat static
+   through it. A halo ring expands off the beacon while the
+   entry holds attention (hover, keyboard focus inside, or
+   deep-link target) — 60fps pattern, motion only where the eye
+   already is. overflow visible so the ring is not sheared by
+   the viewBox top the beacon nearly touches (top y 0.9). */
+.idx-skyline{overflow:visible}
+.idx-skyline .sky-beacon-halo{fill:none;stroke:var(--loud-hi);stroke-width:1.2;opacity:0;
+  transform-box:fill-box;transform-origin:center}
+.idx-entry.plate .idx-skyline .sky-beacon-halo{stroke:#ffffff}
+@keyframes beacon-pulse{
+  0%{transform:scale(1);opacity:.75}
+  70%{transform:scale(2.9);opacity:0}
+  100%{transform:scale(2.9);opacity:0}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .idx-entry:hover .sky-beacon-halo{animation:beacon-pulse 1.9s cubic-bezier(.2,.8,.2,1) infinite}
+}
+@media (prefers-reduced-motion:no-preference){
+  .idx-entry:focus-within .sky-beacon-halo,
+  .idx-entry:target .sky-beacon-halo{animation:beacon-pulse 1.9s cubic-bezier(.2,.8,.2,1) infinite}
+}
 /* skyline modelling: shade face + lit edge + cast shadow + trees,
    same upper-left light as the globe towers; plate keeps white */
 .idx-skyline .sky-shade{fill:rgba(38,58,96,.30)}
