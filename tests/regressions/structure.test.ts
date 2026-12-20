@@ -1572,6 +1572,30 @@ describe("forced colors grounds the whole page", () => {
   });
 });
 
+describe("reduced transparency yields the glass canvas", () => {
+  /* Third surface of the degraded-glass class (#24), 2026-12-19:
+     prefers-reduced-transparency gave glass hosts an opaque face,
+     but the vendored glass canvas paints its refracted backdrop
+     over that face — the phone menu still showed city-light
+     bokeh blobs behind every row for users who asked for no
+     transparency. Forced-colors already hides the canvas; the
+     reduced-transparency block must too. */
+  it("glass canvas hidden, opaque face + rim kept", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const blocks = [...css.matchAll(/@media \(prefers-reduced-transparency: ?reduce\)\{([\s\S]*?)\n\}/g)]
+      .map((m) => m[1]).join("\n");
+    const ok =
+      /\[data-glass-host\] > canvas\{display:none !important\}/.test(blocks) &&
+      /background-color:#182344 !important;border:1px solid var\(--line2\)/.test(blocks);
+    if (!ok)
+      violation(
+        "reduced-transparency glass still refracts — canvas bokeh paints over the opaque face in menu/nav/panel",
+        "in experimental.css reduced-transparency block hide [data-glass-host] > canvas and keep the opaque #182344 face with a --line2 rim",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
 describe("panel continuity: sheet drag, exit render, pill ghost", () => {
   /* Reel 23 (2026-12-19, Mobbin + 60fps): the phone panel was a
      static card with only a close button, and closing unmounted

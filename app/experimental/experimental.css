@@ -820,8 +820,15 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   a:focus-visible,button:focus-visible{outline-width:3px}
 }
 @media (prefers-reduced-transparency: reduce){
+  /* the opaque face alone was not enough: the vendored glass
+     canvas paints its refracted backdrop (city-light bokeh)
+     OVER the face, so the menu/nav still read as frosted glass
+     for exactly the users who asked for no transparency.
+     Yield the canvas like forced-colors does; the opaque
+     midnight face + hairline rim carry the surface. */
+  [data-glass-host] > canvas{display:none !important}
   [data-glass-host][class],[data-glass-host][data-glass-ready][class]{
-    background-color:#182344 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}.node,.map-coords{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}
+    background-color:#182344 !important;border:1px solid var(--line2);backdrop-filter:none !important;-webkit-backdrop-filter:none !important}.node,.map-coords{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}
   .dither{opacity:.2}
 }
 
