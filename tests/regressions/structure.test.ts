@@ -2214,3 +2214,23 @@ describe("mini cities sit in a street grid, not a bare disc", () => {
       );
   });
 });
+
+describe("plate thread specimen survives the footer reflow", () => {
+  /* Mistake #40 (2026-12-20): at <=1100px the ghost column
+     reflows into an entry footer and the thread specimen was
+     hidden with the numeral — the @GrokSet plate, the tallest
+     entry, became a tall blue void under its buttons at
+     tablet/phone, its subject visible only on desktop. */
+  it("thread is not in the footer display:none list and sizes to the skyline", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      !/\.idx-ghost-num,\.idx-thread/.test(css) &&
+      /\.idx-ghost \.idx-thread\{width:min\(312px,100%\);margin-bottom:6px\}/.test(css);
+    if (!ok)
+      violation(
+        "@GrokSet thread specimen hidden at <=1100px, plate footer is a blue void",
+        "keep .idx-thread out of the <=1100px display:none list and size .idx-ghost .idx-thread to min(312px,100%) in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

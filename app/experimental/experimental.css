@@ -1490,7 +1490,12 @@ footer{border-top:0}
   .idx-ghost{position:static;grid-column:2;transform:none;
     flex-direction:column;align-items:flex-end;
     gap:8px;margin-top:20px}
-  .idx-ghost-num,.idx-thread,.idx-meridian,.idx-numwrap{display:none}
+  .idx-ghost-num,.idx-meridian,.idx-numwrap{display:none}
+  /* the plate's thread specimen stays in the footer: hiding it
+     with the numeral left the tallest entry a tall blue void
+     under its buttons at tablet/phone, the paper's subject
+     (182K conversations) only visible on desktop */
+  .idx-ghost .idx-thread{width:min(312px,100%);margin-bottom:6px}
   .idx-ghost .idx-skyline{width:min(312px,100%);height:auto;flex:none;min-width:0}
   .idx-ghost .idx-coords{width:min(312px,100%);justify-content:flex-end;
     white-space:nowrap}

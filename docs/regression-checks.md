@@ -78,6 +78,7 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 | 37 | Leader lines drawn before final pill placement: clamps/fades then moved and dimmed pills, so @GrokSet's pill floated ~90px off its city with the line ending in empty disc and faded pills left orphan lines/dots at full strength (2026-12-20) | test (source order) | `structure.test.ts` — leader loop after final placement, line starts at elliptical edge 1/Math.hypot(ux2/q.half, uy2/q.hh)+3, city dot gains a ring, mutation-proven red on the old half-width start (90 checks) |
 | 38 | Panel kicker wraps mid-phrase on phone sheet ("ICML / 2026", 2026-12-20; Index entry kicker orphaned the same way before its step-down) | test (source scan) | `structure.test.ts` — kicker segments render as nowrap .seg spans split on " · ", mutation-proven red without the split (91 checks) |
 | 39 | Mini cities read as blocks scattered in a bare disc (his "look really mid" verdict, 2026-12-14; plaza drew only the crossing avenues, pale faces merged at descent, 2026-12-20) | test (source scan) | `structure.test.ts` — plaza block streets ±0.34/±0.68 + avenue lamps + 0.34 tower outline, mutation-proven red on the old avenue-only plaza (92 checks) |
+| 40 | @GrokSet thread specimen hidden at ≤1100px — tallest entry a tall blue void under its buttons at tablet/phone, subject desktop-only (2026-12-20) | test (source scan) | `structure.test.ts` — thread out of the footer display:none list, sized min(312px,100%), mutation-proven red on the hidden thread (93 checks) |
 
 ## Updating frozen code (deliberate only)
 
