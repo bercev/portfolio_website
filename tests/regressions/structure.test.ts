@@ -1069,6 +1069,19 @@ describe("calm chrome: no duplicate controls, one button family", () => {
           "app/experimental/experimental.css",
         );
   });
+  it("linked entry titles carry the ↗ marker, unlinked stay bare", () => {
+    /* Tenth surface 2026-12-19: only 4 of 14 Index titles are links
+       (papers, AI Discord Chatbot, Say hello), each duplicating the
+       button below with no marker — a hidden duplicate. */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    if (!/<h3>[\s\S]*?<i aria-hidden="true">↗<\/i>[\s\S]*?<\/h3>/.test(exp) ||
+        !css.includes(".idx-entry h3 a i{"))
+      violation(
+        "linked entry title without ↗ marker — hidden duplicate of the Paper/View code/Send button below",
+        "title link carries <i aria-hidden=\"true\">↗</i> styled by .idx-entry h3 a i, like the cover rows",
+        "app/experimental/Experimental.tsx",
+      );
+  });
   it("Resume once in hero chrome; buttons one clear-glass family, tint translucent", () => {
     const resumes = (map.match(/RESUME_HREF/g) ?? []).length;
     if (resumes !== 2) // import + the single nav button

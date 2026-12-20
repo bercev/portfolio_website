@@ -176,6 +176,7 @@ function Entry({ n }: { n: MapNode }) {
           {n.link ? (
             <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
               {n.title}
+              <i aria-hidden="true">↗</i>
             </a>
           ) : (
             n.title
