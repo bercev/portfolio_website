@@ -1859,7 +1859,14 @@ describe("panel and menu keep keyboard focus", () => {
       /if \(closingId\) restorePillFocus\(closingId\);/.test(src) &&
       /if \(e\.detail === 0\) restorePillFocus\(closingId\);/.test(src) &&
       /id="map-menu-btn"/.test(src) &&
-      /getElementById\("map-menu-btn"\)\?\.focus/.test(src);
+      /getElementById\("map-menu-btn"\)\?\.focus/.test(src) &&
+      /* Second surface (2026-12-20): with the panel open, arrows
+         rotated the globe behind the card and the entry body had
+         no keyboard scroll. Left/Right walk ORDERED like the
+         footer prev/next, Up/Down scroll .panel-scroll. */
+      /if \(selectedRef\.current\) \{\s*const i = ORDERED\.findIndex/.test(src) &&
+      /select\(ORDERED\[\(i \+ dir \+ ORDERED\.length\) % ORDERED\.length\]\.id, true, dir\)/.test(src) &&
+      /querySelector<HTMLElement>\("\.panel-scroll"\)\s*\?\.scrollBy/.test(src);
     if (!ok)
       violation(
         "panel/menu focus lifecycle broken (Tab after open flies the globe away; Escape drops focus to body)",
