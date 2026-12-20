@@ -69,6 +69,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 33 | Wheel scroll trapped on the globe: wheel-down over the disc shrank the planet to its 0.72 zoom floor, then unconditional preventDefault swallowed every further notch — six 600px notches at 1440 left scrollY 0, Index reachable only by moving the pointer off the globe; Firefox line-mode deltaY also zoomed ~30x too slowly (2026-12-20) | test (source scan) | `structure.test.ts` — onWheel normalises deltaMode (line x33, page x height) and returns before preventDefault at zoom <=0.721 on dy>0 (and >=1.499 with scrollY>0 on dy<0), ctrl-wheel pinch exempt, mutation-proven red on a 0.5 floor (84 checks) |
 
+| 34 | Hero stats labels shrunk to fit one line: 14-char labels in a 71px cell at 320 forced 7.5px type (8.5px short landscape) — the only sub-9px text on the hero, illegible (2026-12-20) | test (CSS scan) | `structure.test.ts` — every `.hero-stats small` font-size >=9.5px, no nowrap, two-line reserve (min-height:2.7em, balanced wrap) in phone + short-landscape blocks, dead 8/8.5px rules removed, mutation-proven red on 7.5px (85 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

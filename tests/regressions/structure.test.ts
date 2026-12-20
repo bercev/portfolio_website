@@ -2004,3 +2004,27 @@ describe("wheel zoom releases the page scroll at its limits", () => {
       );
   });
 });
+
+describe("hero stats labels stay readable on phone", () => {
+  /* Mistake #34 (2026-12-20): fitting the 14-char stat labels on
+     one line in a 71px cell at 320 forced 7.5px type (8.5px in
+     short landscape) — the only sub-9px text on the hero.
+     Labels wrap balanced with two lines reserved per cell at a
+     9.5px floor instead; no hero-stats label rule may go below
+     it or re-impose nowrap. */
+  it("phone + short-landscape stat labels are >=9.5px, wrapped, two lines reserved", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const sizes = [...css.matchAll(/\.hero-stats small\{[^}]*?font-size:([\d.]+)px/g)].map((m) => parseFloat(m[1]));
+    const ok =
+      sizes.length > 0 &&
+      sizes.every((s) => s >= 9.5) &&
+      !/\.hero-stats small\{[^}]*white-space:nowrap/.test(css) &&
+      (css.match(/\.hero-stats small\{[^}]*min-height:2\.7em/g) || []).length >= 2;
+    if (!ok)
+      violation(
+        "hero stats labels shrink below 9.5px (or nowrap) to fit one line on phone — illegible 7.5px type",
+        "keep .hero-stats small at font-size:9.5px with text-wrap:balance and min-height:2.7em in the <=760px and short-landscape blocks of experimental.css; never nowrap",
+        "app/experimental/experimental.css",
+      );
+  });
+});
