@@ -263,6 +263,10 @@ export default function MapPage() {
   const anim = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragMoved = useRef(0);
+  /* A drag that starts on a pill and releases back on it still
+     fires the pill's click; endPointer arms this when the gesture
+     travelled, the pill onClick consumes it (mistake #36). */
+  const suppressPillClick = useRef(false);
   const lastPinch = useRef(0);
   const interacted = useRef(false);
   const lastInteract = useRef(0);
@@ -3387,10 +3391,24 @@ export default function MapPage() {
   }, [draw, geom, kick]);
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest("a,button")) return;
+    /* Pills are drag handles, not dead spots (mistake #36): the
+       blanket a,button exclusion meant a drag starting on a pill
+       (14 of them, 44px hit areas across the disc) never tracked —
+       the planet sat still under the finger, a second finger on a
+       pill silently degraded pinch to one-finger spin, and
+       releasing back on the pill opened the panel after a 600px
+       drag travel (measured). Chrome links/buttons still exclude.
+       No pointer capture for pill starts: capture retargets the
+       release to the view and the tap click would never reach the
+       pill; moves/up bubble to the view handlers anyway. */
+    const onPill = !!(e.target as HTMLElement).closest(".globe-node");
+    if (!onPill && (e.target as HTMLElement).closest("a,button")) return;
+    suppressPillClick.current = false;
     interacted.current = true;
     lastInteract.current = performance.now();
-    try { viewRef.current?.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
+    if (!onPill) {
+      try { viewRef.current?.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
+    }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragMoved.current = 0;
     vel.current = { yaw: 0, pitch: 0 };
@@ -3453,6 +3471,7 @@ export default function MapPage() {
     if (pointers.current.size) return;
     setDragging(false);
     lastInteract.current = performance.now();
+    if (wasDrag) suppressPillClick.current = true;
     if (!wasDrag && !(e.target as HTMLElement).closest("a,button")) select(null);
     kick(); /* inertia + idle rotation resume through the loop */
   };
@@ -3712,6 +3731,12 @@ export default function MapPage() {
             aria-label={`${n.title} — ${n.kind}, ${n.when}`}
             aria-pressed={selected === n.id}
             onClick={(e) => {
+              /* drag release, not a tap (mistake #36); keyboard
+                 clicks (detail 0) are never suppressed */
+              if (e.detail > 0 && suppressPillClick.current) {
+                suppressPillClick.current = false;
+                return;
+              }
               interacted.current = true;
               const r = e.currentTarget.getBoundingClientRect();
               select(n.id, true, 0, { x: r.left, y: r.top, w: r.width, h: r.height });
@@ -3724,7 +3749,11 @@ export default function MapPage() {
               lastInteract.current = performance.now();
               /* no flight while landed or on a focus restore: the
                  globe stays with the open panel / the ascent */
-              if (suppressFocusFly.current || selectedRef.current) return;
+              /* pointer down on the pill = tap or drag start: the
+                 descent (tap) or the finger (drag) owns the globe,
+                 a focus flight would fight both (mistake #36) */
+              if (suppressFocusFly.current || selectedRef.current ||
+                  pointers.current.size > 0) return;
               flyTo(-n.lon * D2R, clamp(n.lat * D2R, -1.15, 1.15),
                 Math.max(rot.current.zoom, 1.05), reduced.current ? 0 : 700);
             }}
