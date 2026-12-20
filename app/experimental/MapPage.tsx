@@ -451,15 +451,32 @@ export default function MapPage() {
      Once the corner fade (.6s) has landed, tell the panel's
      glass hosts to re-measure so they re-snapshot quiet ground.
      glass-measure is the vendored layer's own refresh event;
-     the vendored files stay untouched. */
+     the vendored files stay untouched. A fixed 700ms timer raced
+     the fade under descent load — the transition can sit at
+     currentTime 0 for hundreds of ms while the canvas is busy,
+     so the re-snapshot still caught "+40%" inside Paper
+     (mistake #15, eighth surface). Measure when the fade
+     actually ends (transitionend on the stats corner), with the
+     700ms timer for prev/next walks (corners already gone, no
+     transition fires) and a late fallback if the event is lost. */
   useEffect(() => {
     if (!selected) return;
-    const t = setTimeout(() => {
+    const measure = () =>
       panelRef.current
         ?.querySelectorAll("[data-glass-host]")
         .forEach((el) => el.dispatchEvent(new Event("glass-measure")));
-    }, 700);
-    return () => clearTimeout(t);
+    const t = setTimeout(measure, 700);
+    const late = setTimeout(measure, 1900);
+    const stats = secRef.current?.querySelector(".hero-stats");
+    const onEnd = (e: Event) => {
+      if ((e as TransitionEvent).propertyName === "opacity") measure();
+    };
+    stats?.addEventListener("transitionend", onEnd);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(late);
+      stats?.removeEventListener("transitionend", onEnd);
+    };
   }, [selected]);
   /* Panel scroll cue: fade ramp above the sticky footer only
      while content actually sits below the fold (same pattern as
