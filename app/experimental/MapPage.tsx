@@ -1694,13 +1694,19 @@ export default function MapPage() {
         ctx.stroke();
         /* avenue lamps: lit dots down both avenues, the street
            lighting that sells the grid at hero scale where the
-           street lines themselves go sub-pixel */
+           street lines themselves go sub-pixel. Each lamp breathes
+           on its own seeded phase like the elevation windows —
+           static lamps made the plan city (the centred/descent
+           view, the one you stare at) the only dead-lit city on
+           the disc while limb cities flickered. */
         for (let i = -5; i <= 5; i++) {
           if (i === 0) continue;
           const o = i * 0.17;
           for (const [lx, ly] of [[o, 0.045], [o, -0.045], [0.045, o], [-0.045, o]] as const) {
+            const lampFlick = reduced.current ? 1
+              : 0.72 + 0.28 * Math.sin(now * 0.0016 + (lx + ly) * 23 + i * 1.7);
             ctx.beginPath(); ctx.arc(lx, ly, 1.7 / pr, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(203,234,251,${0.5 * fade})`; ctx.fill();
+            ctx.fillStyle = `rgba(203,234,251,${0.5 * fade * lampFlick})`; ctx.fill();
           }
         }
         ctx.strokeStyle = `rgba(220,242,255,${0.45 * fade})`;
@@ -1869,7 +1875,13 @@ export default function MapPage() {
                   const fd = 0.3 + (r2 / Math.max(1, rows)) * 0.5;
                   const wx = a[0] + (b[0] - a[0]) * fe + wallX * fd;
                   const wy = a[1] + (b[1] - a[1]) * fe + wallY * fd;
-                  ctx.fillStyle = `rgba(203,234,251,${0.66 * alpha})`;
+                  /* same seeded flicker as the elevation window
+                     grid — plan walls held a flat 0.66, so the
+                     descended city sat dead-lit under the panel
+                     while every limb city lived */
+                  const planFlick = reduced.current ? 1
+                    : 0.75 + 0.25 * Math.sin(now * 0.0016 + t.seed * 7 + r2 * 3.1 + c2 * 5.7 + e);
+                  ctx.fillStyle = `rgba(203,234,251,${0.66 * alpha * planFlick})`;
                   ctx.fillRect(wx - 1.1, wy - 1.4, 2.2, 2.8);
                 }
               }

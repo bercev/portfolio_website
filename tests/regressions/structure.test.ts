@@ -2253,3 +2253,25 @@ describe("coastline ink carries the landmass shape", () => {
       );
   });
 });
+
+describe("plan city windows and lamps live like the elevation ones", () => {
+  /* Mistake #42 (2026-12-20): elevation windows flickered on a
+     seeded phase, but plan-wall windows held a flat 0.66 and the
+     avenue lamps a flat 0.5 — the centred/descent city, the one
+     under the panel you stare at, was the only dead-lit city on
+     the disc. */
+  it("plan-wall windows and avenue lamps carry the seeded flicker", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      /const planFlick = reduced\.current \? 1/.test(src) &&
+      /rgba\(203,234,251,\$\{0\.66 \* alpha \* planFlick\}\)/.test(src) &&
+      /const lampFlick = reduced\.current \? 1/.test(src) &&
+      /rgba\(203,234,251,\$\{0\.5 \* fade \* lampFlick\}\)/.test(src);
+    if (!ok)
+      violation(
+        "plan city windows/lamps went back to flat alpha, descent city dead-lit",
+        "keep planFlick on plan-wall windows and lampFlick on avenue lamps in MapPage.tsx, reduced-motion static",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
