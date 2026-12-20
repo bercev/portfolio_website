@@ -1435,8 +1435,19 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
       /exitId \? byId\[exitId\]/.test(src) &&
       /skipExit\.current = true/.test(src);
     const ghost =
-      /spawnGhost\(id, origin, panelHeadRect\(\)\)/.test(src) &&
+      /pendingGhost\.current = \{ id, origin \}/.test(src) &&
+      /spawnGhost\(pending\.id, pending\.origin, panelHeadRect\(\)\)/.test(src) &&
       /\.pill-ghost\{position:fixed/.test(css);
+    /* Third surface (2026-12-19): desktop panel was top-anchored, so
+       the prev/next footer rode the height FLIP (@GrokSet 744px ->
+       Orchestrade 538px at 1440x900) and a repeated next-click landed
+       on the globe where the button had been, closing the panel.
+       Bottom-anchored like the phone sheet, the footer never moves;
+       the ghost header target must be measured from the rendered
+       height, not the old fixed y:112. */
+    const anchor =
+      /\.map-panel\{position:absolute;z-index:30;bottom:22px;right:22px/.test(css) &&
+      /window\.innerHeight - 22 - h \+ 30/.test(src);
     /* Second surface (2026-12-19): walking prev/next swapped
        entries of very different heights (@GrokSet sheet 688px ->
        Orchestrade 488px at 390x844) and the top edge teleported
@@ -1447,10 +1458,10 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
       /panelHFrom\.current =\s*panelRef\.current\?\.getBoundingClientRect\(\)\.height/.test(src) &&
       /selectedRef\.current !== id && !reduced\.current/.test(src) &&
       /el\.animate\(\s*\[\{ height: `\$\{from\}px` \}, \{ height: `\$\{to\}px` \}\],\s*\{ duration: 460, easing: "cubic-bezier\(\.32,\.72,0,1\)" \}/.test(src);
-    if (!sheet || !exit || !ghost || !resize)
+    if (!sheet || !exit || !ghost || !resize || !anchor)
       violation(
-        "panel continuity regressed — phone sheet lost its drag physics, close pops instantly, pill no longer travels into the panel, or prev/next height teleports between entries",
-        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>88 or flick vy>.45, springSheet dismiss), exitId render through close, spawnGhost pill->panelHeadRect, and the panelHFrom height FLIP (460ms cubic-bezier(.32,.72,0,1), reduced-motion exempt) in MapPage.tsx + .sheet-grab/.pill-ghost CSS",
+        "panel continuity regressed — phone sheet lost its drag physics, close pops instantly, pill no longer travels into the panel, prev/next height teleports between entries, or the desktop footer moves under a repeated next-click",
+        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>88 or flick vy>.45, springSheet dismiss), exitId render through close, pendingGhost pill->measured panelHeadRect, the panelHFrom height FLIP (460ms cubic-bezier(.32,.72,0,1), reduced-motion exempt), and the bottom:22px desktop panel anchor in MapPage.tsx + experimental.css",
         "app/experimental/MapPage.tsx",
       );
   });

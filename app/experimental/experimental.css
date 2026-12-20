@@ -176,15 +176,20 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   background:rgba(22,31,56,.94);border:1px solid var(--line2);border-radius:10px;padding:9px 14px;backdrop-filter:blur(8px)}
 .map-coords b{color:var(--ink);font-weight:500}
 
-/* detail panel — Liquid Glass, near-opaque face (stacked-panel lesson) */
-.map-panel{position:absolute;z-index:30;top:82px;right:22px;width:min(410px,calc(100vw - 44px));
+/* detail panel — Liquid Glass, near-opaque face (stacked-panel lesson).
+   Bottom-anchored (2026-12-19): top-anchored, the prev/next footer
+   rode the height FLIP between entries (@GrokSet 744px -> Orchestrade
+   538px at 1440x900) — a repeated next-click landed where the button
+   had been, on the globe, and closed the panel. Anchored to the foot
+   like the phone sheet, the footer never moves; the card grows up. */
+.map-panel{position:absolute;z-index:30;bottom:22px;right:22px;width:min(410px,calc(100vw - 44px));
   opacity:0;transform:translateX(26px);pointer-events:none;
   transition:opacity .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1)}
 .map-panel.open{opacity:1;transform:none;pointer-events:auto}
 .map-panel .panel-card[class]{background-color:rgba(25,36,64,.97) !important;box-shadow:0 24px 60px rgba(6,11,26,.28)}
-/* max-height reserves the bottom chrome band (rail + zoom dock sit
-   ~68px tall at the foot): at 1024x768 the old 100dvh-112 cap put
-   the panel foot 36px over the rail, shearing "06 INDEX" under it */
+/* max-height cap keeps the grown card's top below the nav
+   (bottom 22 + cap 100dvh-126 -> top >= 104px) and absorbs the
+   near-fit overflow the old top-anchored cap scrolled for */
 /* no bottom padding: the sticky footer carries its own 24px and
    must sit flush on the card's bottom edge — with card padding
    under it, a measured 25px dead band of empty glass hung below
@@ -193,7 +198,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    counted as scrollable content. Padding, cap and overflow live
    on the inner .panel-scroll; the host is just the glass face */
 .panel-card{border-radius:22px}
-.panel-scroll{border-radius:22px;padding:30px 30px 0;max-height:calc(100dvh - 178px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
+.panel-scroll{border-radius:22px;padding:30px 30px 0;max-height:calc(100dvh - 126px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
 /* Kicker sized for the longest line, not the average: at 12px/.1em
    6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 10.5px/.05em
    fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */

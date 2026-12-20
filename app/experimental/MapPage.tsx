@@ -313,10 +313,22 @@ export default function MapPage() {
     from: GhostRect; to: GhostRect; closing: boolean;
   }>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
+  /* The card is bottom-anchored, so its header sits wherever the
+     entry's height puts it — measure the rendered panel (offsetHeight
+     ignores the slide-in transform) instead of the old fixed y:112.
+     Short-height bands stay top-anchored at 72px. */
   const panelHeadRect = useCallback((): GhostRect => {
     const w = Math.min(410, window.innerWidth - 44);
-    return { x: window.innerWidth - 22 - w + 30, y: 112, w: Math.min(300, w - 96), h: 46 };
+    const h = panelRef.current?.offsetHeight ?? 0;
+    const y = window.innerHeight <= 560 || !h
+      ? 102
+      : window.innerHeight - 22 - h + 30;
+    return { x: window.innerWidth - 22 - w + 30, y, w: Math.min(300, w - 96), h: 46 };
   }, []);
+  /* Fresh-open ghost waits one layout pass: at select() time the
+     panel has not rendered the entry yet, so its height — and with
+     bottom anchoring its header — is unknown. */
+  const pendingGhost = useRef<{ id: string; origin: GhostRect } | null>(null);
   const spawnGhost = useCallback((id: string, from: GhostRect, to: GhostRect, closing = false) => {
     if (reduced.current) return;
     const n = byId[id];
@@ -342,6 +354,12 @@ export default function MapPage() {
     anim.onfinish = () => setGhost(null);
     return () => anim.cancel();
   }, [ghost]);
+  useLayoutEffect(() => {
+    const pending = pendingGhost.current;
+    if (!pending || !selected) return;
+    pendingGhost.current = null;
+    spawnGhost(pending.id, pending.origin, panelHeadRect());
+  }, [selected, panelHeadRect, spawnGhost]);
   /* Panel height continuity (60fps reference, second surface of
      mistake #26): walking prev/next swaps entries of very
      different heights (@GrokSet's sheet is 688px at 390x844,
@@ -3059,7 +3077,7 @@ export default function MapPage() {
     /* pill -> panel header continuity on a fresh open (desktop;
        the phone sheet rises from the bottom edge instead) */
     if (!selectedRef.current && origin && window.innerWidth > 760)
-      spawnGhost(id, origin, panelHeadRect());
+      pendingGhost.current = { id, origin };
     /* walking between entries: capture the resting height so the
        panel can spring to the new entry's height (see panelHFrom) */
     if (selectedRef.current && selectedRef.current !== id && !reduced.current)
