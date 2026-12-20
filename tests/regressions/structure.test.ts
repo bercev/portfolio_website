@@ -1701,3 +1701,29 @@ describe("index plate rise keeps degraded states static", () => {
       );
   });
 });
+
+describe("anchor arrival is marked", () => {
+  /* Design slice (2026-12-19): contents rows jump to #zone-* and
+     entries are deep-linkable (#idx-*), but arrival landed
+     unmarked — the eye re-hunted for the head/entry it asked for.
+     Targeted zone rule + numeral go azure; targeted entry gets a
+     gutter tick and wakes ghost/number like hover. Guards: tick
+     animation is no-preference gated, forced-colors inks it
+     CanvasText, print never shows it. */
+  it(":target marks zone head and entry, degraded states guarded", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /\.idx-zone:target \.idx-shead\{border-bottom-color:var\(--loud-hi\)\}/.test(css) &&
+      /\.idx-entry:target::before\{content:"";position:absolute;left:2px/.test(css) &&
+      /\.idx-entry:target \.idx-ghost-num\{-webkit-text-stroke-color:rgba\(92,161,255,\.42\)\}/.test(css) &&
+      /@media \(prefers-reduced-motion:no-preference\)\{\s*\.idx-entry:target::before\{animation:arrival-tick/.test(css) &&
+      /@media \(forced-colors:active\)\{\s*\.idx-entry:target::before\{background:CanvasText\}/.test(css) &&
+      /@media print\{\s*\.idx-entry:target::before\{display:none\}/.test(css);
+    if (!ok)
+      violation(
+        "anchor arrival unmarked or tick leaked into reduced-motion/forced-colors/print",
+        "keep .idx-zone:target azure head rule, .idx-entry:target::before gutter tick + ghost wake, arrival-tick no-preference gated, CanvasText forced-colors, display:none print",
+        "app/experimental/experimental.css",
+      );
+  });
+});

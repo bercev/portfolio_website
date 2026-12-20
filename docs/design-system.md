@@ -139,6 +139,10 @@ surfaces under ice text).
   the dive settles.
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
+- Anchor arrival is marked: a targeted zone head rule/numeral go
+  azure, a targeted entry (`#idx-*` deep link) gets a gutter tick
+  and wakes its ghost numeral like hover; static under reduced
+  motion, CanvasText in forced colors, never printed.
 - Index plates (ghost numeral, zone heads, colophon) rise on a
   CSS view timeline as they enter; prose never animates.
   Reduced motion / unsupported / print get the static plate.
