@@ -112,7 +112,16 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   radial-gradient(820px 620px at 98% 100%,rgba(16,21,43,.9),transparent 65%),
   linear-gradient(180deg,#162142 0%,#121a33 34%,var(--bg) 72%,#0b0f22 100%);
   background-blend-mode:overlay,normal,normal,normal,normal,normal,normal}
-.map-view{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none;z-index:1}
+/* touch-action:pan-y (mistake #33, touch surface): the view covers
+   the whole 100dvh hero, so touch-action:none trapped every phone
+   swipe as pitch rotation — swipe-up, the universal "more below",
+   spun the planet and the Index below was unreachable by touch
+   (scrollY stayed 0; nav Index link is hidden <=920px). pan-y
+   gives vertical swipes to native page scroll; horizontal drags
+   still spin (yaw) and pinch still zooms (pinch-zoom is not in
+   the list, so both pointers keep delivering). Mouse drag keeps
+   both axes — touch-action does not gate it. */
+.map-view{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:pan-y;z-index:1}
 .map-view.dragging{cursor:grabbing}
 .globe-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .map-vignette{position:absolute;inset:0;pointer-events:none;z-index:5;
