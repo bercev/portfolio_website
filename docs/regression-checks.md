@@ -71,6 +71,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 34 | Hero stats labels shrunk to fit one line: 14-char labels in a 71px cell at 320 forced 7.5px type (8.5px short landscape) — the only sub-9px text on the hero, illegible (2026-12-20) | test (CSS scan) | `structure.test.ts` — every `.hero-stats small` font-size >=9.5px, no nowrap, two-line reserve (min-height:2.7em, balanced wrap) in phone + short-landscape blocks, dead 8/8.5px rules removed, mutation-proven red on 7.5px (85 checks) |
 
+| 35 | Overlays strand on scroll: menu sheet + entry panel live inside the hero, so page scroll left them behind — menu open at 390, one wheel notch reached the Index cover (scrollY 889) with the sheet stranded and no visible close; panel open, Tab past prev/next walked into cover links and scrolled the landed card away (scrollY 1083), descent zoom still engaged on return (2026-12-20) | test (source scan) | `structure.test.ts` — menuOpen locks root overflow hidden banded to (max-width: 920px) plus muse:scroll-lock stops Lenis, whose programmatic wheel scroll bypassed overflow:hidden entirely (resize across 921 cannot strand the lock), selected panel auto-closes (ascent) at hero bottom <= innerHeight*0.35, mutation-proven red on a 0.05 gate (86 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

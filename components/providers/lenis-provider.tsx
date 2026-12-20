@@ -23,8 +23,20 @@ export function LenisProvider({ children }: { children: React.ReactNode }) {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
+    /* Modal overlays (the /experimental menu sheet) lock page
+       scroll with overflow:hidden — but Lenis scrolls the window
+       programmatically on wheel, straight past that lock
+       (measured scrollY 889 with the sheet open). Overlays
+       dispatch muse:scroll-lock; stop/start here is the half of
+       the lock overflow cannot provide. */
+    const onLock = (e: Event) => {
+      if ((e as CustomEvent<boolean>).detail) lenis.stop();
+      else lenis.start();
+    };
+    window.addEventListener("muse:scroll-lock", onLock);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("muse:scroll-lock", onLock);
       lenis.destroy();
     };
   }, []);

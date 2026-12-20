@@ -2028,3 +2028,34 @@ describe("hero stats labels stay readable on phone", () => {
       );
   });
 });
+
+describe("overlays do not strand on scroll", () => {
+  /* Mistake #35 (2026-12-20): menu sheet and entry panel live
+     inside the hero, so page scroll left them behind — menu open
+     at 390, one wheel notch reached the Index cover (scrollY
+     889) with the sheet stranded and no visible close; panel
+     open, Tab past prev/next walked into the cover links and
+     scrolled the landed card away (scrollY 1083), descent zoom
+     still engaged on return. Menu locks page scroll in its
+     <=920px band; panel closes itself once the hero bottom
+     passes 35% of the viewport. */
+  it("menu locks scroll in its band; panel closes when the hero leaves", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      /if \(!menuOpen\) return;[\s\S]{0,200}?matchMedia\("\(max-width: 920px\)"\)/.test(src) &&
+      /root\.style\.overflow = mq\.matches \? "hidden" : prev/.test(src) &&
+      /if \(!selected\) return;[\s\S]{0,300}?getBoundingClientRect\(\)\.bottom \?\? 0\) <=\s*window\.innerHeight \* 0\.35\)\s*select\(null\);/.test(src) &&
+      /addEventListener\("scroll", onScroll, \{ passive: true \}\)/.test(src) &&
+      /new CustomEvent\("muse:scroll-lock", \{ detail: mq\.matches \}\)/.test(src) &&
+      /addEventListener\("muse:scroll-lock", onLock\)/.test(
+        stripComments(read("components/providers/lenis-provider.tsx"))) &&
+      /lenis\.stop\(\)/.test(
+        stripComments(read("components/providers/lenis-provider.tsx")));
+    if (!ok)
+      violation(
+        "open menu/panel strands in the hero when the page scrolls to the Index (sheet left behind, descent zoom still engaged)",
+        "keep the menuOpen scroll lock banded to (max-width: 920px) with the muse:scroll-lock Lenis stop (overflow alone cannot lock Lenis wheel scroll) and the selected panel auto-close at hero bottom <= innerHeight * 0.35 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
