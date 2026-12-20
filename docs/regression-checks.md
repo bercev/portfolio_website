@@ -92,6 +92,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 46 | Meridian graticule hard-clipped at its plate box while the ghost numeral fades in — every Index entry carried a graph-paper rectangle with ruled edges beside the prose (2026-12-20) | test (source scan) | `structure.test.ts` — .idx-meridian masked left 18% + soft right/top/bottom, intersect/source-in, mutation-proven red without the mask (99 checks) |
 
+| 47 | Panel prev/next opaque .96 navy gradient (over an .85 base) while Paper/BibTeX above them are clear glass — the one solid-tinted button pair left after the calm-chrome order (2026-12-20) | test (source scan) | `structure.test.ts` — every pnav button background alpha <= 0.42, mutation-proven red on the .96 gradient (100 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

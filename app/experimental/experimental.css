@@ -1044,7 +1044,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .hero-stats div:nth-child(even),.hero-stats div:nth-child(n+3){border:0}.map-coords{border:0}
 .map-panel .ptags span{border:0;background:rgba(203,234,251,.07)}
 .map-panel .pnav{border-top:0}
-.map-panel .pnav button{border:1px solid var(--line);background:rgba(36,52,92,.85);color:var(--body)}
+.map-panel .pnav button{border:1px solid var(--line);background:rgba(203,234,251,.07);color:var(--body)}
 .pclose{border:0}
 .idx-linkrows{border-top:0;margin-top:34px}
 .idx-linkrows a{border-bottom:0;padding:14px 10px;border-radius:10px}
@@ -1322,14 +1322,15 @@ footer{border-top:0}
   .globe-name,.globe-name .cy{background:none;color:CanvasText}
 }
 
-/* Panel footer walk: prev/next read grey-on-grey (muted mono on a
-   5.5% wash) — the one control that moves between entries looked
-   disabled next to the Paper/BibTeX pills above it. Same paper-pill
-   face as the city labels, ink text, hover lift; inactive progress
-   dots step up so the 14-entry walk is countable at a glance. */
+/* Panel footer walk: prev/next are clear glass like Paper/BibTeX
+   above them (calm-chrome order) — the old opaque navy gradient
+   was the one solid-tinted button pair left in the footer and
+   read as a different control family. Ink text + hover lift carry
+   the emphasis; inactive progress dots step up so the 14-entry
+   walk is countable at a glance. */
 .map-panel .pnav button{color:var(--body);font-weight:600;
-  background:linear-gradient(180deg,rgba(42,60,104,.96),rgba(25,36,64,.96));
-  box-shadow:0 6px 16px rgba(3,6,16,.45),inset 0 1px 0 rgba(203,234,251,.28);
+  background:linear-gradient(180deg,rgba(203,234,251,.11),rgba(203,234,251,.05));
+  box-shadow:0 6px 16px rgba(3,6,16,.35),inset 0 1px 0 rgba(203,234,251,.28);
   padding:10px 13px;transition:color .2s,box-shadow .2s,transform .2s}
 .map-panel .pnav button:hover{color:var(--ink);transform:translateY(-1px);
   box-shadow:0 10px 22px rgba(3,6,16,.5),inset 0 1px 0 rgba(203,234,251,.34)}

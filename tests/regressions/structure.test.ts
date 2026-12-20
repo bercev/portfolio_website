@@ -2363,3 +2363,26 @@ describe("city ground plane clips to the planet disc", () => {
       );
   });
 });
+
+describe("panel prev/next are clear glass, not solid navy", () => {
+  /* Mistake #47 (2026-12-20): prev/next carried an opaque .96 navy
+     gradient (and an .85 base under it) while Paper/BibTeX above
+     them are clear glass — the one solid-tinted button pair left
+     after the 2026-12-17 calm-chrome order, reading as a different
+     control family in the same footer. */
+  it("every pnav button background alpha <= 0.42", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const rules = [...css.matchAll(/\.map-panel \.pnav button(?::hover)?\{[^}]*\}/g)]
+      .map((m) => m[0]).filter((r) => r.includes("background"));
+    const alphas = rules.flatMap((r) =>
+      [...r.matchAll(/rgba\([^)]*,\s*([\d.]+)\)/g)].map((m) => parseFloat(m[1])));
+    const ok = rules.length >= 2 && alphas.length > 0 && alphas.every((a) => a <= 0.42);
+    if (!ok)
+      violation(
+        "panel prev/next back to solid navy while panel actions are clear glass",
+        "keep .map-panel .pnav button backgrounds at clear-glass alpha <= 0.42 in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
