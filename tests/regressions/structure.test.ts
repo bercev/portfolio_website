@@ -2191,3 +2191,26 @@ describe("panel kicker breaks on separators, not mid-phrase", () => {
       );
   });
 });
+
+describe("mini cities sit in a street grid, not a bare disc", () => {
+  /* Mistake #39 (2026-12-20): his standing mini-city verdict
+     ("look really mid", 2026-12-14) — the plaza drew only the
+     two crossing avenues, so plan-view cities read as blocks
+     scattered in an empty disc and neighbouring pale faces
+     merged at descent. Parallel block streets + avenue lamps
+     in the ground plane, tower outline at 0.34. */
+  it("plaza draws block streets and avenue lamps; tower outline holds", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      /for \(const o of \[-0\.68, -0\.34, 0\.34, 0\.68\]\)/.test(src) &&
+      /const chord = Math\.sqrt\(Math\.max\(0, 0\.97 \* 0\.97 - o \* o\)\);/.test(src) &&
+      /\[o, 0\.045\], \[o, -0\.045\], \[0\.045, o\], \[-0\.045, o\]/.test(src) &&
+      /rgba\(\$\{INK\},\$\{0\.34 \* alpha\}\)/.test(src);
+    if (!ok)
+      violation(
+        "mini-city plaza lost its block grid / avenue lamps, or tower outline thinned back to merging faces",
+        "keep the ±0.34/±0.68 chord streets + avenue lamp dots in the plaza ground plane and the 0.34 tower outline in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
