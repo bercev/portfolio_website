@@ -42,7 +42,12 @@ html{scroll-behavior:smooth;scrollbar-color:#7e8ab5 var(--bg);background:var(--b
 html:has(:focus-visible){scroll-behavior:auto}
 body{font-family:var(--sans);background:var(--bg);color:var(--body);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
 a:not([data-glass-host]){color:var(--accent);text-decoration:none}
-::selection{background:rgba(92,161,255,.9);color:var(--loud-ink)}
+/* Selection is the human voice inverted: ice ground, midnight ink.
+   White on the old light-blue ground measured ~2.6:1 — selected
+   authors/prose washed out on midnight and on the loud plate alike
+   (mistake #23 second surface). Ice/midnight clears 12:1 and stays
+   visible against the azure plate. */
+::selection{background:#cbeafb;color:#10152b}
 /* Halo declared here, not inherited: globals.css :focus-visible
    carries the root site's cyan --portfolio-accent shadow, which
    leaked onto every focusable without its own shadow (skip link
