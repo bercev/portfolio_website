@@ -632,7 +632,12 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-colophon dt{flex:1;display:flex;align-items:baseline;gap:12px}
 .idx-colophon dt::after{content:"";flex:1;border-bottom:1px dotted rgba(203,234,251,.38);transform:translateY(-3px)}
 .idx-close-name{font-size:clamp(56px,11vw,150px);font-weight:800;letter-spacing:-.035em;line-height:.98;color:var(--ink);white-space:nowrap}
-.idx-close-name .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--loud-hi);margin-left:.06em}
+/* Dot margin is negative on purpose: the surname's .08em tracking
+   already leaves a trailing gap after the K, so a positive margin
+   stacked on it and the dot floated ~18px clear of the glyph at
+   the 132px cap, reading detached from the name it punctuates.
+   -.045em nets a ~.035em visual gap — punctuation distance. */
+.idx-close-name .dot{display:inline-block;width:.13em;height:.13em;border-radius:50%;background:var(--loud-hi);margin-left:-.045em}
 .idx-close p{margin-top:20px;max-width:560px;font-size:17.5px}
 .idx-close-links{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
 .idx-close-links a{color:var(--ink)}
