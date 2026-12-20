@@ -2047,10 +2047,13 @@ describe("overlays do not strand on scroll", () => {
       /if \(!selected\) return;[\s\S]{0,300}?getBoundingClientRect\(\)\.bottom \?\? 0\) <=\s*window\.innerHeight \* 0\.35\)\s*select\(null\);/.test(src) &&
       /addEventListener\("scroll", onScroll, \{ passive: true \}\)/.test(src) &&
       /new CustomEvent\("muse:scroll-lock", \{ detail: mq\.matches \}\)/.test(src) &&
-      /addEventListener\("muse:scroll-lock", onLock\)/.test(
-        stripComments(read("components/providers/lenis-provider.tsx"))) &&
-      /lenis\.stop\(\)/.test(
-        stripComments(read("components/providers/lenis-provider.tsx")));
+      /* experimental-react-port has no Lenis provider — there the
+         overflow lock alone holds and the event is a no-op */
+      (!exists("components/providers/lenis-provider.tsx") ||
+        (/addEventListener\("muse:scroll-lock", onLock\)/.test(
+          stripComments(read("components/providers/lenis-provider.tsx"))) &&
+          /lenis\.stop\(\)/.test(
+            stripComments(read("components/providers/lenis-provider.tsx")))));
     if (!ok)
       violation(
         "open menu/panel strands in the hero when the page scrolls to the Index (sheet left behind, descent zoom still engaged)",
