@@ -1072,6 +1072,31 @@ describe("index prose clears the ghost numeral", () => {
   });
 });
 
+describe("skyline beacon answers entry attention", () => {
+  /* 2026-12-19 (60fps pattern): hover/focus woke the ghost
+     numeral and lifted skyline opacity, but the beacon — the
+     city's one live light — sat static through it. Halo ring
+     pulses only while the entry holds attention (hover,
+     focus-within, deep-link target), never at rest, never
+     under reduced motion. */
+  it("halo pulses on hover/focus/target, gated no-preference", () => {
+    const src = stripComments(read("app/experimental/Experimental.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /className="sky-beacon-halo"/.test(src) &&
+      /\.idx-skyline\{overflow:visible\}/.test(css) &&
+      /@keyframes beacon-pulse/.test(css) &&
+      /@media \(hover:hover\) and \(prefers-reduced-motion:no-preference\)\{\s*\.idx-entry:hover \.sky-beacon-halo\{animation:beacon-pulse/.test(css) &&
+      /\.idx-entry:focus-within \.sky-beacon-halo,\s*\.idx-entry:target \.sky-beacon-halo\{animation:beacon-pulse/.test(css);
+    if (!ok)
+      violation(
+        "skyline beacon pulse missing or ungated — static beacon under attention, or pulsing at rest / under reduced motion",
+        "keep sky-beacon-halo in Experimental.tsx and the beacon-pulse animation gated to hover/focus-within/:target under prefers-reduced-motion:no-preference in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
 describe("calm chrome: no duplicate controls, one button family", () => {
   /* Owner critique 2026-12-17: "really overwhelming... a billion
      buttons that do the same thing" — the bottom rail duplicated

@@ -104,6 +104,10 @@ function Skyline({ seed: seedIn, className = "", ground = false }:
         );
       })}
       <line className="sky-mast" x1={tallest.x + tallest.w / 2} y1={52 - tallest.h} x2={tallest.x + tallest.w / 2} y2={44 - tallest.h} />
+      {/* halo ring the entry hover/focus/target pulse expands —
+          the beacon is the city's one live light, so it answers
+          attention the way the globe beacon does */}
+      <circle className="sky-beacon-halo" cx={tallest.x + tallest.w / 2} cy={42.5 - tallest.h} r={2.6} />
       <circle className="sky-beacon" cx={tallest.x + tallest.w / 2} cy={42.5 - tallest.h} r={2.6} />
       <line className="sky-ground" x1={0} y1={52.6} x2={248} y2={52.6} />
       {/* plaza trees: clustered canopy, not one saturated
