@@ -1032,6 +1032,24 @@ describe("index prose clears the ghost numeral", () => {
         "app/experimental/Experimental.tsx",
       );
   });
+  it("meridian graticule fades at its edges like the numeral", () => {
+    /* 2026-12-20: the ghost numeral fades in from the left, but
+       the meridian graticule behind it was hard-clipped at its
+       box on all four sides — every Index entry carried a
+       graph-paper rectangle with ruled edges beside the prose.
+       The plate masks with the numeral's left fade plus soft
+       right/top/bottom, intersected. */
+    const rule = css.match(/\.idx-meridian\{[^}]*\}/)?.[0] ?? "";
+    const ok = /mask-image:linear-gradient\(90deg,transparent,#000000 18%,#000000 9\d%,transparent\),linear-gradient\(180deg,transparent,#000000 1\d%,#000000 8\d%,transparent\)/.test(rule)
+      && /mask-composite:intersect/.test(rule)
+      && /-webkit-mask-composite:source-in/.test(rule);
+    if (!ok)
+      violation(
+        "meridian graticule is hard-clipped at its plate edges again",
+        "mask .idx-meridian with left 18% + soft right/top/bottom gradients, mask-composite:intersect (source-in for -webkit-)",
+        "app/experimental/experimental.css",
+      );
+  });
   it("tablet city footer stays at plate scale with its chart axis", () => {
     /* 2026-12-18: the <=1100px footer city at 400px was 45%
        larger than the desktop plate city (276px) — chunky towers

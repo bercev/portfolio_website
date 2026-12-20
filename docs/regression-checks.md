@@ -90,6 +90,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 45 | City ground plane spilled past the limb: plaza disc/shadow/streets/trees drawn after the surface clip restored, so limb cities (SkillOptimizer/UCSC/Toolbox at home) read as stickers peeling off the planet (2026-12-20) | test (source order) | `structure.test.ts` — plaza block clips to arc(cx, cy, R) before ground(), restores before towers (towers stay unclipped past the limb), mutation-proven red without the clip (98 checks) |
 
+| 46 | Meridian graticule hard-clipped at its plate box while the ghost numeral fades in — every Index entry carried a graph-paper rectangle with ruled edges beside the prose (2026-12-20) | test (source scan) | `structure.test.ts` — .idx-meridian masked left 18% + soft right/top/bottom, intersect/source-in, mutation-proven red without the mask (99 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner
