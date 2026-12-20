@@ -701,10 +701,10 @@ describe("panel scroll fade dissolves cut chips", () => {
        vendored layer's glass-measure refresh event. */
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     if (!/querySelectorAll\("\[data-glass-host\]"\)[\s\S]{0,160}?dispatchEvent\(new Event\("glass-measure"\)\)/.test(src) ||
-        !/\}, 700\);/.test(src))
+        !/setTimeout\(measure, 700\)/.test(src))
       violation(
         "panel glass keeps its mount-time backdrop — faded hero stats ghost inside Paper/BibTeX",
-        "on selection, after 700ms (past the .6s corner fade) dispatch glass-measure to every [data-glass-host] inside the panel so the glass re-snapshots quiet ground",
+        "on selection, dispatch glass-measure to every [data-glass-host] inside the panel at 700ms, on the corner fade transitionend, and at a 1900ms fallback so the glass re-snapshots quiet ground",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -2447,6 +2447,29 @@ describe("ferrofluid cones are short fat droplets, not shards", () => {
       violation(
         "ferrofluid cones back to long thin shards, starburst not liquid",
         "keep cone lift <= 0.07R, base factor >= 4.2, ink gain <= 0.85 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("panel glass re-measures when the corner fade ends", () => {
+  /* Mistake #51 (2026-12-20): the glass-measure refresh that
+     clears the stats ghost from Paper/BibTeX fired on a fixed
+     700ms timer, but under descent load the corner fade sits at
+     currentTime 0 for hundreds of ms — the re-snapshot still
+     caught "+40%" refracted inside Paper (mistake #15, eighth
+     surface). Measure on the fade's transitionend, with a late
+     fallback if the event is lost. */
+  it("transitionend on the stats corner triggers glass-measure, late fallback kept", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      src.includes('stats?.addEventListener("transitionend", onEnd)') &&
+      src.includes('propertyName === "opacity"') &&
+      src.includes("setTimeout(measure, 1900)");
+    if (!ok)
+      violation(
+        "panel glass re-measure back to a fixed timer racing the corner fade",
+        "keep transitionend-driven glass-measure + 1900ms fallback in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
