@@ -3232,6 +3232,24 @@ export default function MapPage() {
       else if (t.closest(".mapsec") && e.key.startsWith("Arrow")) {
         e.preventDefault();
         lastInteract.current = performance.now();
+        /* Panel open, arrows belong to the panel (60fps pattern):
+           Left/Right walk the prev/next entry order the footer
+           buttons show, Up/Down scroll the entry — rotating the
+           globe behind the card (the old behaviour) moved the one
+           thing the reader was not looking at, and the panel body
+           had no keyboard scroll at all. Focus stays where it is
+           (close button), so repeated walks keep working. */
+        if (selectedRef.current) {
+          const i = ORDERED.findIndex((n) => n.id === selectedRef.current);
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            const dir = e.key === "ArrowRight" ? 1 : -1;
+            select(ORDERED[(i + dir + ORDERED.length) % ORDERED.length].id, true, dir);
+          } else {
+            panelRef.current?.querySelector<HTMLElement>(".panel-scroll")
+              ?.scrollBy({ top: e.key === "ArrowDown" ? 140 : -140, behavior: reduced.current ? "auto" : "smooth" });
+          }
+          return;
+        }
         const d = 0.32;
         if (e.key === "ArrowLeft") flyTo(rot.current.yaw + d, rot.current.pitch, rot.current.zoom, 450);
         if (e.key === "ArrowRight") flyTo(rot.current.yaw - d, rot.current.pitch, rot.current.zoom, 450);

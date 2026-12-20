@@ -137,6 +137,9 @@ surfaces under ice text).
   card keeps its own slide/fade. Prev/next arrivals slide from
   the walked direction; direct-click text lands staggered after
   the dive settles.
+- Panel keyboard: focus lands on close, Escape returns it to the
+  pill; Left/Right walk prev/next entries, Up/Down scroll the
+  entry — arrows never rotate the globe behind the open panel.
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
 - Anchor arrival is marked: a targeted zone head rule/numeral go
