@@ -423,6 +423,48 @@ describe("coords chip clears BERAT's B at short tablet heights", () => {
         "app/experimental/experimental.css",
       );
   });
+
+  /* Next surface (2026-12-19): the slimming band stopped at
+     1024px, but short desktop heights keep the chip top-left
+     ending x=149 against a B at x=117-163 (1101-1538px wide,
+     521-700px tall; 22px over the stem at 1200x650, the OG card
+     at 1200x630 shipped that way), and the wide-stage anchor
+     pulled it back over the B at >=1680px short (84px at
+     1920x700). 1210-1538 and >=1680 turn the readout vertical
+     in the left margin (modelled right edge <=34px: role block
+     parallax floor is 33px at 1210); 1101-1209 has no margin
+     (role card left:18px to 1180px) so the chip yields. */
+  it("short-desktop bands turn the coords chip vertical or yield", () => {
+    const vert = css.match(
+      /@media \(min-width:1210px\) and \(max-width:1538px\) and \(min-height:521px\) and \(max-height:700px\),\s*@media \(min-width:1680px\) and \(min-height:521px\) and \(max-height:700px\)\{\s*\.map-coords\{([^}]*)\}/,
+    );
+    const vertAlt = css.match(
+      /@media \(min-width:1210px\) and \(max-width:1538px\) and \(min-height:521px\) and \(max-height:700px\),\s*\(min-width:1680px\) and \(min-height:521px\) and \(max-height:700px\)\{\s*\.map-coords\{([^}]*)\}/,
+    );
+    const decl = (vert ?? vertAlt)?.[1];
+    if (!decl || !/writing-mode:vertical-rl/.test(decl))
+      violation(
+        "coords chip short-desktop band missing — chip rides over BERAT's B at 1280x600 and 1920x700",
+        "add the 1210-1538 + >=1680 / 521-700px band turning .map-coords vertical (writing-mode:vertical-rl) in the left margin",
+        "app/experimental/experimental.css",
+      );
+    const left = parseFloat(decl!.match(/left:([\d.]+)px/)?.[1] ?? "999");
+    const pad = parseFloat(decl!.match(/padding:[\d.]+px ([\d.]+)px/)?.[1] ?? "999");
+    const font = parseFloat(decl!.match(/font-size:([\d.]+)px/)?.[1] ?? "999");
+    const right = left + 2 * pad + 1.5 * font + 2;
+    if (right > 34)
+      violation(
+        `vertical coords chip modelled right edge ${Math.round(right)}px reaches the role block (parallax floor 33px at 1210px wide)`,
+        "keep left + 2*padding + 1.5*font-size + border <=34px in the vertical coords band",
+        "app/experimental/experimental.css",
+      );
+    if (!/@media \(min-width:1101px\) and \(max-width:1209px\) and \(min-height:521px\) and \(max-height:700px\)\{\s*\.map-coords\{display:none\}/.test(css))
+      violation(
+        "coords chip 1101-1209 short band missing — chip rides over BERAT's B / the role card there",
+        "hide .map-coords at 1101-1209px wide, 521-700px tall (no margin for the vertical label)",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("closing surname + dot clear the colophon plate", () => {
@@ -1253,7 +1295,7 @@ describe("calm chrome: no duplicate controls, one button family", () => {
        the same commit, after looking at the new capture. */
     const png = readFileSync(join(ROOT, "public/assets/og-experimental.png"));
     const hash = createHash("sha256").update(png).digest("hex");
-    if (hash !== "d13e45e0757ffbab1ea34735c96f90ab0195d56b651de5883f6746d945b02f9b")
+    if (hash !== "dff511839de3c74982d8b2e16e69ffd77c84fb024c1bf1f86b2fe7da227c67f8")
       violation(
         "OG card changed without review — it may show deleted chrome (rail/dock/pill row/solid buttons) again",
         "capture the calm hero at 1200x630, inspect it (one nav, quiet links, no rail/dock/pills), then update the hash pin in structure.test.ts",
