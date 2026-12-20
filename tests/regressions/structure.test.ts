@@ -1870,3 +1870,24 @@ describe("anchor arrival is marked", () => {
       );
   });
 });
+
+describe("zone head fits the small-phone column", () => {
+  /* Screens slice (2026-12-19): the 38px title floor + nowrap
+     count need 327px (EDUCATION row) in a 284px column at 320 —
+     the count clipped 25px off the right edge and sat past the
+     content edge at 360. Under 400 the title scales with the
+     column (9.4vw) and gap/count tracking slim with it. */
+  it("<=400 zone head title is vw-scaled with slim gap and count tracking", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /@media \(max-width:400px\)\{[\s\S]{0,600}?\.idx-shead\{gap:10px\}/.test(css) &&
+      /@media \(max-width:400px\)\{[\s\S]{0,600}?\.idx-shead h2\{font-size:min\(38px,9\.4vw\)\}/.test(css) &&
+      /@media \(max-width:400px\)\{[\s\S]{0,600}?\.idx-smeta\{letter-spacing:\.08em\}/.test(css);
+    if (!ok)
+      violation(
+        "zone head count clips off the right edge at 320 (38px title floor + nowrap count wider than the column)",
+        "keep the <=400px .idx-shead h2 min(38px,9.4vw) step-down with gap:10px and .idx-smeta letter-spacing:.08em in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

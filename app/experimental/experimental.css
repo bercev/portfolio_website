@@ -781,6 +781,15 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (max-width:400px){
   .map-nav nav{padding:0 6px 0 16px}
   .map-nav .brand{font-size:15px}
+  /* zone head: the 38px title floor + nowrap count need 327px
+     (EDUCATION row) in a 284px column at 320 — the count clipped
+     25px off the right edge, and sat 3px past the content edge
+     even at 360. Title scales with the column under 400 (9.4vw:
+     36.7px at 390, 30.1px at 320), gap and count tracking slim
+     with it; longest row measures ~275px at 320. */
+  .idx-shead{gap:10px}
+  .idx-shead h2{font-size:min(38px,9.4vw)}
+  .idx-smeta{letter-spacing:.08em}
 }
 @media (max-width:300px){
   .map-nav .links a.nav-resume{display:none}
