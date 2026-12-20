@@ -358,10 +358,10 @@ describe("backdrop surname E clears the globe limb", () => {
        every zoomed resting state ("FRCEVIK" settled in all five
        zones, "BE…EVIK" at wheel zoom). The name must answer the
        dive: --dive ramps 0->1 over zoom 1->1.16 (zone focus
-       already .75), ghosting opacity to <=.45 there, lifting,
+       already .75), ghosting opacity to <=.35 there (2026-12-20: .44/.25 still read as sheared fragments at zone/descent rest, coefficient raised), lifting,
        and parting the surname in the bands with K margin to
        spare. Floors: ramp denominator <=.16, opacity coefficient
-       >=.7, lift >=24px, parting >=.25em in both wide bands. */
+       >=.85, lift >=24px, parting >=.25em in both wide bands. */
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ramp = src.match(/const dive = clamp\(\(rot\.current\.zoom - 1\) \/ ([\d.]+), 0, 1\);/);
     const publishes = /style\.setProperty\("--dive", dive\.toFixed\(3\)\)/.test(src);
@@ -372,13 +372,13 @@ describe("backdrop surname E clears the globe limb", () => {
     const partNarrow = band("@media (min-width:921px) and (max-width:1100px)")
       .match(/\.globe-name \.cy\{margin-left:calc\([\d.]+em \+ var\(--dive,0\)\*([\d.]+)em\)/);
     if (!ramp || parseFloat(ramp[1]) > 0.16 || !publishes ||
-        !ghost || parseFloat(ghost[1]) < 0.7 ||
+        !ghost || parseFloat(ghost[1]) < 0.85 ||
         !lift || parseFloat(lift[1]) < 24 ||
         !partWide || parseFloat(partWide[1]) < 0.25 ||
         !partNarrow || parseFloat(partNarrow[1]) < 0.25)
       violation(
         `backdrop name dive response ramp=/${ramp?.[1]} publishes=${publishes} ghost=*${ghost?.[1]} lift=${lift?.[1]}px part=${partWide?.[1]}/${partNarrow?.[1]}em shears BERAT/ERCEVIK at zone/wheel/descent zoom (reads FRCEVIK)`,
-        "keep --dive=clamp((zoom-1)/<=.16) published from draw(), name opacity calc(1-var(--dive)*>=.7), lift >=24px, surname parting >=.25em in both wide bands",
+        "keep --dive=clamp((zoom-1)/<=.16) published from draw(), name opacity calc(1-var(--dive)*>=.85), lift >=24px, surname parting >=.25em in both wide bands",
         "app/experimental/MapPage.tsx + app/experimental/experimental.css",
       );
   });
