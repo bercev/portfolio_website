@@ -657,6 +657,24 @@ describe("entry kicker fits one line on phone", () => {
         "app/experimental/experimental.css",
       );
   });
+
+  it("plate figcaptions wrap balanced, no stranded last words", () => {
+    /* Second surface (2026-12-19): the cover Fig. 00 caption ran
+       one word past the plate width at 1440px, stranding
+       "64 columns." alone against the corner bracket — the same
+       orphan as the phone kicker, one component over. Balanced
+       wrap evens the two lines instead of modelling each caption
+       against each plate width. */
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /\.plate-fig figcaption,\.idx-fig figcaption\{[^}]*text-wrap:balance/.test(css);
+    if (!ok)
+      violation(
+        "plate figcaption orphans its last words (\"64 columns.\" stranded against the Fig. 00 corner bracket at 1440px)",
+        "keep text-wrap:balance on .plate-fig figcaption,.idx-fig figcaption in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("human bubbles carry visible dots", () => {

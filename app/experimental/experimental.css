@@ -376,7 +376,11 @@ pre.ascii .a1{color:rgba(203,234,251,.5)}
 pre.ascii .a2{color:rgba(203,234,251,.72);font-weight:700}
 pre.ascii .a3{color:rgba(110,171,255,.95);font-weight:700}
 pre.ascii .a4{color:#eef8ff;font-weight:700}
-.plate-fig figcaption,.idx-fig figcaption{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px;line-height:1.6}
+/* Balanced wrap: the cover caption ran one word past the plate
+   width at desktop, stranding "64 columns." alone against the
+   corner bracket (orphan family, mistake #29 second surface).
+   Balance evens both lines at every plate width. */
+.plate-fig figcaption,.idx-fig figcaption{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px;line-height:1.6;text-wrap:balance}
 .idx-contents{margin-top:26px;border-top:1px solid var(--line2);padding-top:14px}
 .idx-contents a{display:grid;grid-template-columns:38px 1fr auto 16px;gap:12px;align-items:baseline;
   padding:12px 10px;border-bottom:1px solid var(--line);color:var(--muted);transition:background .2s,color .2s}
