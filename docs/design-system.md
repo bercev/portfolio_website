@@ -76,8 +76,9 @@ Rules:
 - Index column `max-width: 1180px`, padding `0 28px 40px`
   (18px sides ≤760px). Prose caps end before the ghost numeral
   gutter (check #17).
-- Panel: desktop card `min(410px, 100vw - 44px)`, top 82px,
-  right 22px, inner padding 30px; phone bottom sheet inset
+- Panel: desktop card `min(410px, 100vw - 44px)`, bottom 22px
+  (footer never moves on the prev/next walk), right 22px,
+  inner padding 30px; phone bottom sheet inset
   12px sides / 14px bottom, padding 22px.
 - Radius: pills/chips `999px`; panel card 22px; plates 16–18px;
   menu rows 10px. Nothing sharper than 10px on a surface.
@@ -117,6 +118,10 @@ surfaces under ice text).
   No solid tinted buttons anywhere, including press states and
   node labels.
 - Nav is first in DOM/tab order (check #20).
+- Every chrome control clears a 44px hit floor (check #30):
+  CalmButton md is 44 tall, panel close keeps its 38px face under
+  an invisible extension, prev/next and menu pills min-height 44,
+  social/skip links padded to the floor without moving baselines.
 
 ## Motion
 

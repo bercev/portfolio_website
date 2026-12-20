@@ -1624,6 +1624,28 @@ describe("pill touch target clears the 44px floor", () => {
         "app/experimental/experimental.css",
       );
   });
+
+  /* Second surface (2026-12-19): the pill fix never reached the
+     rest of the chrome — panel close 38x38, prev/next 39-40,
+     CalmButton md (Resume/BibTeX/Index pills) 40, menu link pills
+     ~39, social links 41 (31 short landscape), skip ~41. */
+  it("chrome controls clear the same 44px floor as the pills", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const btn = stripComments(read("app/experimental/CalmButton.tsx"));
+    const ok =
+      /md: "h-11 /.test(btn) &&
+      /\.pclose::after\{content:"";position:absolute;inset:-3px/.test(css) &&
+      /\.map-panel \.pnav button\{min-height:44px\}/.test(css) &&
+      /\.m-menu \.m-links a\{min-height:44px/.test(css) &&
+      /\.hero-social a\{padding-block:12px\}/.test(css) &&
+      /a\.skip\{padding:12px 18px\}/.test(css);
+    if (!ok)
+      violation(
+        "chrome control under the 44px touch floor (close 38, prev/next 39-40, md buttons 40, social 41/31)",
+        "keep CalmButton md h-11, .pclose::after inset:-3px, pnav/menu-link min-height:44px, social padding-block:12px, skip padding:12px 18px",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("panel and menu keep keyboard focus", () => {

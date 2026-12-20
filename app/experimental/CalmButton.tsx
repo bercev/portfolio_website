@@ -26,7 +26,10 @@ import { GlassLayer, GlassSwap } from "@/components/liquid-glass/glass-layer";
 
 const sizes = {
   sm: "h-8 gap-1.5 px-4 text-[13px]",
-  md: "h-10 gap-2 px-5 text-sm",
+  /* md is 44px, not 40: the shipped-app touch floor (mistake #30,
+     second surface — the pill fix never reached the button family,
+     so Resume/BibTeX/Index pills sat at 40px under a thumb). */
+  md: "h-11 gap-2 px-5 text-sm",
   lg: "h-12 gap-2 px-6 text-[15px]",
 } as const;
 

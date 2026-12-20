@@ -2325,3 +2325,26 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 @media print{
   .idx-ghost,.idx-shead,.idx-colophon{animation:none}
 }
+
+/* Chrome hit floor (mistake #30, second surface): the pill fix gave
+   globe labels a 44px hit area, but the rest of the chrome never
+   got it — measured 2026-12-19 at 1440/390: panel close 38x38,
+   prev/next 39-40 tall, menu link pills ~39, social links 41
+   (31 in short landscape), skip link ~41, brand 43 on phone.
+   Mobbin/60fps shipped-app floor is 44. Visuals stay calm: the
+   close circle keeps its 38px face under an invisible extension
+   like the pills; text links grow padding and shift their anchor
+   by the same 2px so the baseline does not move. */
+.pclose::after{content:"";position:absolute;inset:-3px;border-radius:50%}
+.map-panel .pnav button{min-height:44px}
+.m-menu>button,.m-menu>a{min-height:44px}
+.m-menu .m-links a{min-height:44px;display:flex;align-items:center;justify-content:center}
+a.skip{padding:12px 18px}
+.map-nav .brand{padding-block:10px}
+.hero-social{bottom:44px}
+.hero-social a{padding-block:12px}
+@media (max-width:760px){.hero-social{bottom:22px}}
+@media (max-height:520px) and (min-width:700px){
+  .hero-social{bottom:10px}
+  .hero-social a{padding-block:12px}
+}
