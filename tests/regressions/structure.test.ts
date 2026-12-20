@@ -863,6 +863,33 @@ describe("loud plate text clears contrast at its brightest stop", () => {
         );
     }
   });
+  it("selection pair clears 7:1 (ice ground, midnight ink)", () => {
+    /* Second surface 2026-12-19: ::selection was white on light
+       blue rgba(92,161,255,.9) — ~2.6:1, so selected text washed
+       out on midnight and on the loud plate alike. */
+    const m = css.match(/::selection\{background:#([0-9a-f]{6});color:#([0-9a-f]{6})\}/i);
+    if (!m)
+      violation(
+        "::selection pair unparsable",
+        "keep ::selection{background:#cbeafb;color:#10152b} explicit hex in experimental.css",
+        "app/experimental/experimental.css",
+      );
+    const lum = (hex: string) => {
+      const f = (c: number) => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (Math.max(lum(m![1]), lum(m![2])) + 0.05) / (Math.min(lum(m![1]), lum(m![2])) + 0.05);
+    if (ratio < 7)
+      violation(
+        `selection pair #${m![1]}/#${m![2]} holds ${ratio.toFixed(2)}:1 — selected text washes out`,
+        "selection stays ice #cbeafb ground with midnight #10152b ink (>=7:1)",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("index prose clears the ghost numeral", () => {
