@@ -95,7 +95,10 @@ function Skyline({ seed: seedIn, className = "", ground = false }:
               if (!lit || (tier && wy < bodyY && (wx < tierX + 1 || wx + 2.6 > tierX + tierW - 1)))
                 return null;
               return (
+                /* seeded twinkle delay from indices only — an extra
+                   rand() draw would reshuffle every later window */
                 <rect key={`${r}-${c}`} className={(r + c + i) % 4 === 0 ? "sky-win sky-win-g" : "sky-win"}
+                  style={{ animationDelay: `${-((i * 7 + r * 3 + c * 5) % 9) * 0.62}s` }}
                   x={wx} y={wy} width={2.6} height={3.4} />
               );
             }),

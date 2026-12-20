@@ -84,6 +84,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 42 | Plan city dead-lit: elevation windows flickered seeded, plan-wall windows flat 0.66 + avenue lamps flat 0.5 — the centred/descent city under the panel was the only static-lit city (2026-12-20) | test (source scan) | `structure.test.ts` — planFlick/lampFlick seeded phases, reduced-motion static, mutation-proven red on flat alphas (95 checks) |
 
+| 43 | Index skyline windows flat while globe cities flicker — same cities flattened, dead beside the beacon pulse (2026-12-20) | test (source scan) | `structure.test.ts` — sky-twinkle keyframes under no-preference, seeded inline animationDelay (indices only), print animation:none, mutation-proven red without the animation (96 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

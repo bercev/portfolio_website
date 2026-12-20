@@ -2275,3 +2275,27 @@ describe("plan city windows and lamps live like the elevation ones", () => {
       );
   });
 });
+
+describe("index skyline windows twinkle like the globe cities", () => {
+  /* Mistake #43 (2026-12-20): globe city windows flicker seeded,
+     but the Index skylines — the same cities flattened — held one
+     flat alpha, dead beside the beacon pulse. Seeded inline
+     delays (indices only, no extra rand() draw to reshuffle the
+     window sequence), opacity keyframes, reduced-motion and
+     print static. */
+  it("sky-win carries sky-twinkle under no-preference; print kills it", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const tsx = stripComments(read("app/experimental/Experimental.tsx"));
+    const ok =
+      /@keyframes sky-twinkle\{from\{opacity:\.42\}to\{opacity:1\}\}/.test(css) &&
+      /@media \(prefers-reduced-motion:no-preference\)\{\s*\.idx-skyline \.sky-win\{animation:sky-twinkle/.test(css) &&
+      /\.idx-skyline \.sky-win\{fill:#124d96;animation:none;opacity:1\}/.test(css) &&
+      /animationDelay: `\$\{-\(\(i \* 7 \+ r \* 3 \+ c \* 5\) % 9\) \* 0\.62\}s`/.test(tsx);
+    if (!ok)
+      violation(
+        "index skyline windows back to flat alpha, or twinkle leaks into reduced-motion/print",
+        "keep sky-twinkle on .sky-win under no-preference, animation:none in print, seeded animationDelay in Experimental.tsx",
+        "app/experimental/experimental.css",
+      );
+  });
+});
