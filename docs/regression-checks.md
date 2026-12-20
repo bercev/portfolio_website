@@ -86,6 +86,8 @@ Run locally: `npm run check:regressions` (~2s). CI job:
 
 | 43 | Index skyline windows flat while globe cities flicker — same cities flattened, dead beside the beacon pulse (2026-12-20) | test (source scan) | `structure.test.ts` — sky-twinkle keyframes under no-preference, seeded inline animationDelay (indices only), print animation:none, mutation-proven red without the animation (96 checks) |
 
+| 44 | Walker ballooned at descent zoom — 56px cap only sized him there, 0.27H torso read as flat cartoon sticker centre-frame beside the panel (2026-12-20) | test (source scan) | `structure.test.ts` — walker H cap <=48, torso stroke <=0.2H, mutation-proven red on cap 56 (97 checks) |
+
 ## Updating frozen code (deliberate only)
 
 Vendored glass and the terminal change only with explicit owner

@@ -2299,3 +2299,25 @@ describe("index skyline windows twinkle like the globe cities", () => {
       );
   });
 });
+
+describe("walker stays a courier at descent zoom, not a sticker", () => {
+  /* Mistake #44 (2026-12-20): hero height sat under the 56px cap,
+     so the cap only sized him on descent zoom — where he ballooned
+     centre-frame beside the panel, 0.27H torso stroke reading as a
+     flat cartoon sticker against the engraved/glass system. Cap 48
+     and torso 0.2H keep hero identical and descent calm. */
+  it("walker height cap <= 48 and torso stroke <= 0.2H", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const cap = src.match(/const H = clamp\(R \* 0\.108, 27, ([\d.]+)\)/);
+    const torso = src.match(/ctx\.lineWidth = Math\.max\(3\.8, H \* ([\d.]+)\); ctx\.stroke\(\);/);
+    const ok =
+      !!cap && parseFloat(cap[1]) <= 48 &&
+      !!torso && parseFloat(torso[1]) <= 0.2;
+    if (!ok)
+      violation(
+        "walker cap/torso crept back up, descent courier reads as cartoon sticker",
+        "keep walker H cap <= 48 and torso lineWidth factor <= 0.2 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
