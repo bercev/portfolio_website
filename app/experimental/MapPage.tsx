@@ -2196,8 +2196,8 @@ export default function MapPage() {
         tx2 /= tl2; ty2 /= tl2;
         const side = (k % 2 ? 1 : -1) * 3.2;
         ctx.beginPath();
-        ctx.arc(cx + fp.x * R - ty2 * side, cy - fp.y * R + tx2 * side, 2.3, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${INK},${0.38 * (1 - k / 12) * clamp(fp.z * 2, 0, 1) * panelFade(cx + fp.x * R, 4)})`;
+        ctx.arc(cx + fp.x * R - ty2 * side, cy - fp.y * R + tx2 * side, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${INK},${0.5 * (1 - k / 12) * clamp(fp.z * 2, 0, 1) * panelFade(cx + fp.x * R, 4)})`;
         ctx.fill();
       }
       const wp = project(arcPoint(A, B, te));
@@ -2222,8 +2222,14 @@ export default function MapPage() {
         const face = 1;
         /* a step smaller: at 0.124R he stood as tall as a whole
            city cluster and, with ice-white limbs, read as a
-           floating astronaut rather than a courier on the surface */
-        const H = clamp(R * 0.108, 27, 56) * (0.55 + 0.45 * wp.z);
+           floating astronaut rather than a courier on the surface.
+           Cap 48 (was 56): hero height is unchanged (R*0.108 sits
+           under the cap there), but on descent zoom the cap was
+           the only thing sizing him and he ballooned into a flat
+           cartoon sticker centre-frame beside the panel — the
+           engraved/glass system around him does not scale up its
+           linework that way, and neither should he. */
+        const H = clamp(R * 0.108, 27, 48) * (0.55 + 0.45 * wp.z);
         const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
         const P = (r: number, u: number) => [
           fx + rx2 * r * H + ux * (u * H + bob),
@@ -2255,12 +2261,12 @@ export default function MapPage() {
         for (const { foot, knee } of legPts) {
           ctx.beginPath();
           ctx.moveTo(hip[0], hip[1]); ctx.lineTo(knee[0], knee[1]); ctx.lineTo(foot[0], foot[1]);
-          ctx.lineWidth = Math.max(2, H * 0.1) + 3.4; ctx.stroke();
+          ctx.lineWidth = Math.max(2, H * 0.1) + 2.8; ctx.stroke();
         }
         ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(neck[0], neck[1]);
-        ctx.lineWidth = Math.max(3.8, H * 0.27) + 3.4; ctx.stroke();
+        ctx.lineWidth = Math.max(3.8, H * 0.2) + 2.8; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
-        ctx.lineWidth = Math.max(2, H * 0.09) + 3.4; ctx.stroke();
+        ctx.lineWidth = Math.max(2, H * 0.09) + 2.8; ctx.stroke();
         /* legs — deep blue trousers, not ice: white limbs were
            the brightest thing on the disc after the name and
            pulled the eye off the cities; azure torso, cap and
@@ -2296,7 +2302,7 @@ export default function MapPage() {
         /* torso — azure jacket */
         ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(neck[0], neck[1]);
         ctx.strokeStyle = `rgba(${LOUD},${0.96 * fadeW})`;
-        ctx.lineWidth = Math.max(3.8, H * 0.27); ctx.stroke();
+        ctx.lineWidth = Math.max(3.8, H * 0.2); ctx.stroke();
         /* arm swinging opposite, carrying the message ahead */
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
         ctx.strokeStyle = `rgba(140,178,226,${0.92 * fadeW})`;
