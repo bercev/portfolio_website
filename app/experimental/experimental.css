@@ -2302,14 +2302,20 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    motion get the static plate, print never sees a half-risen
    opacity. `translate`, not `transform`: the desktop ghost is
    centred with translateY(-50%) and an animated transform would
-   override the centring and drop the plate half its height. */
+   override the centring and drop the plate half its height.
+   The ghost rides its entry's named timeline, not its own
+   view(): .idx-entry is overflow:hidden, so a ghost-owned view
+   timeline resolves against the entry box — the plate sat frozen
+   at opacity .80 wherever the page scrolled (measured). */
 @supports (animation-timeline:view()){
   @media (prefers-reduced-motion:no-preference){
+    .idx-entry{view-timeline-name:--idx-entry}
     .idx-ghost,.idx-shead,.idx-colophon{
       animation:plate-rise linear both;
       animation-timeline:view();
       animation-range:entry 5% entry 85%;
     }
+    .idx-ghost{animation-timeline:--idx-entry}
     @keyframes plate-rise{
       from{opacity:.12;translate:0 26px}
       to{opacity:1;translate:0 0}

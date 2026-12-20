@@ -1665,9 +1665,11 @@ describe("index plate rise keeps degraded states static", () => {
   it("view-timeline rise is supports + no-preference gated, print-static, translate-based", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
-      /@supports \(animation-timeline:view\(\)\)\{\s*@media \(prefers-reduced-motion:no-preference\)\{\s*\.idx-ghost,\.idx-shead,\.idx-colophon\{[^}]*animation:plate-rise/.test(css) &&
+      /@supports \(animation-timeline:view\(\)\)\{\s*@media \(prefers-reduced-motion:no-preference\)\{[\s\S]{0,200}?\.idx-ghost,\.idx-shead,\.idx-colophon\{[^}]*animation:plate-rise/.test(css) &&
       /@keyframes plate-rise\{\s*from\{opacity:\.12;translate:0 26px\}/.test(css) &&
       !/@keyframes plate-rise\{[^}]*transform:/.test(css) &&
+      /\.idx-entry\{view-timeline-name:--idx-entry\}/.test(css) &&
+      /\.idx-ghost\{animation-timeline:--idx-entry\}/.test(css) &&
       /@media print\{\s*\.idx-ghost,\.idx-shead,\.idx-colophon\{animation:none\}/.test(css);
     if (!ok)
       violation(
