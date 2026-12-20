@@ -1666,13 +1666,37 @@ export default function MapPage() {
         ctx.beginPath(); ctx.arc(0, 0, 0.97, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = `rgba(${INK},${0.15 * fade})`;
         ctx.beginPath(); ctx.arc(0, 0, 0.62, 0, Math.PI * 2); ctx.stroke();
-        /* streets along the two avenues the towers snap to */
+        /* streets along the two avenues the towers snap to, plus
+           the block grid between them: with only the cross, the
+           plan-view city read as blocks scattered in an empty
+           disc — the parallel streets are what make the towers
+           sit in blocks. Chords stop at the plaza ring. */
+        ctx.strokeStyle = `rgba(${INK},${0.11 * fade})`;
+        ctx.lineWidth = 1.4 / pr;
+        ctx.beginPath();
+        for (const o of [-0.68, -0.34, 0.34, 0.68]) {
+          const chord = Math.sqrt(Math.max(0, 0.97 * 0.97 - o * o));
+          ctx.moveTo(-chord, o); ctx.lineTo(chord, o);
+          ctx.moveTo(o, -chord); ctx.lineTo(o, chord);
+        }
+        ctx.stroke();
         ctx.strokeStyle = `rgba(${INK},${0.2 * fade})`;
         ctx.lineWidth = 2.4 / pr;
         ctx.beginPath();
         ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0);
         ctx.moveTo(0, -0.97); ctx.lineTo(0, 0.97);
         ctx.stroke();
+        /* avenue lamps: lit dots down both avenues, the street
+           lighting that sells the grid at hero scale where the
+           street lines themselves go sub-pixel */
+        for (let i = -5; i <= 5; i++) {
+          if (i === 0) continue;
+          const o = i * 0.17;
+          for (const [lx, ly] of [[o, 0.045], [o, -0.045], [0.045, o], [-0.045, o]] as const) {
+            ctx.beginPath(); ctx.arc(lx, ly, 1.7 / pr, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(203,234,251,${0.5 * fade})`; ctx.fill();
+          }
+        }
         ctx.strokeStyle = `rgba(220,242,255,${0.45 * fade})`;
         ctx.lineWidth = 1 / pr;
         ctx.setLineDash([4 / pr, 4 / pr]);
@@ -1990,7 +2014,10 @@ export default function MapPage() {
           ctx.moveTo(ax - qx, ay - qy); ctx.lineTo(cxp - qx, cyp - qy);
           ctx.lineTo(cxp + qx, cyp + qy); ctx.lineTo(ax + qx, ay + qy);
           ctx.closePath();
-          ctx.strokeStyle = `rgba(${INK},${0.2 * alpha})`;
+          /* 0.34, not 0.2: at descent the pale faces of neighbouring
+             towers merged into one translucent mass — the outline
+             is what separates one building from the next */
+          ctx.strokeStyle = `rgba(${INK},${0.34 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
           if (si === segs.length - 1) {
             /* roof slab with parapet */
