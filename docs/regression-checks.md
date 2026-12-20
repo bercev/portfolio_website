@@ -110,3 +110,4 @@ together. Without approval, CI red is the correct outcome — revert.
 - Helper-text tone beyond known phrases — the phrase list catches the
   observed forms; new forms get added when they happen twice.
 - Real-device frame cost — unmeasured; no CI proxy worth trusting yet.
+| 49 | Satellite bus near-white #eef8ff + hard keyline — brightest object on the hero, cartoon sticker west of the limb against slate cities/glass (walker #48 second surface, 2026-12-20) | test (source scan) | `structure.test.ts` — slate bus gradient, no #eef8ff in drawSat, mutation-proven red on the white bus (102 checks) |

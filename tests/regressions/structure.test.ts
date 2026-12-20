@@ -2405,3 +2405,25 @@ describe("walker torso is slate, azure is an accent only", () => {
       );
   });
 });
+
+describe("satellite bus is slate, not near-white", () => {
+  /* Mistake #49 (2026-12-20): the satellite bus was near-white
+     #eef8ff with a hard ink keyline — the brightest object on the
+     hero, a cartoon sticker west of the limb against the slate
+     engraved cities and clear glass (walker torso flaw #48, second
+     surface). Slate gradient bus, azure only on window band/beacon. */
+  it("bus fill is the slate gradient and #eef8ff is gone from drawSat", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const sat = src.slice(src.indexOf("const drawSat"), src.indexOf("drawSat(false);"));
+    const ok =
+      sat.includes('bus.addColorStop(0, "#8ba3c9")') &&
+      sat.includes("ctx.fillStyle = bus;") &&
+      !sat.includes("#eef8ff");
+    if (!ok)
+      violation(
+        "satellite bus back to near-white cartoon against the engraved system",
+        "keep slate bus gradient (#8ba3c9 -> #3c4e73) in drawSat in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
