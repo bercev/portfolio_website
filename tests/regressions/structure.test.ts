@@ -489,7 +489,21 @@ describe("closing surname + dot clear the colophon plate", () => {
         "keep .idx-close-name font-size clamp + .surname letter-spacing explicit",
         "app/experimental/experimental.css",
       );
-    const emWidth = 4.45 + 7 * parseFloat(track![1]) + 0.19;
+    /* Dot gap (2026-12-20): surname tracking leaves a trailing
+       gap after the K; the dot's old +.06em margin stacked on it
+       (~18px visual gap at the cap) and the dot floated detached.
+       Margin must cancel most of the tracking: net visual gap
+       (tracking + margin) <= .05em, dot itself .13em wide. */
+    const dotMargin = css.match(
+      /\.idx-close-name \.dot\{[^}]*margin-left:(-?[\d.]+)em\}/,
+    );
+    if (!dotMargin || parseFloat(track![1]) + parseFloat(dotMargin[1]) > 0.05)
+      violation(
+        "closing dot detached from the surname (tracking + dot margin > .05em)",
+        "keep .idx-close-name .dot margin-left negative enough to cancel the surname's trailing tracking (net gap <= .05em)",
+        "app/experimental/experimental.css",
+      );
+    const emWidth = 4.45 + 7 * parseFloat(track![1]) + 0.13 + parseFloat(dotMargin![1]);
     const atCap = emWidth * parseFloat(font![2]); // column is 688px
     const at921 = emWidth * (parseFloat(font![1]) * 9.21); // column 429px + 52px gap
     if (atCap > 688 || at921 > 429 + 40)
