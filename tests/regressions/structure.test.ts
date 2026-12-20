@@ -1869,7 +1869,7 @@ describe("panel and menu keep keyboard focus", () => {
     const ok =
       /if \(!was && selected\)\s*closeBtnRef\.current\?\.focus/.test(src) &&
       /suppressFocusFly\.current = true;\s*pill\.focus/.test(src) &&
-      /if \(suppressFocusFly\.current \|\| selectedRef\.current\) return;/.test(src) &&
+      /if \(suppressFocusFly\.current \|\| selectedRef\.current \|\|\s*pointers\.current\.size > 0\) return;/.test(src) &&
       /if \(closingId\) restorePillFocus\(closingId\);/.test(src) &&
       /if \(e\.detail === 0\) restorePillFocus\(closingId\);/.test(src) &&
       /id="map-menu-btn"/.test(src) &&
@@ -2108,4 +2108,34 @@ describe("overlays do not strand on scroll", () => {
       );
   });
 
+});
+
+describe("pills are drag handles, not dead spots", () => {
+  /* Mistake #36 (2026-12-20): onPointerDown excluded every
+     a,button, so a drag starting on a globe pill (14 pills, 44px
+     hit areas across the disc) never tracked — coords unchanged
+     through a 300px drag from a settled pill, then releasing back
+     on it opened the panel after 600px of travel (measured
+     1440x900 reduced-motion). A second finger landing on a pill
+     likewise never joined the pinch. Pills now track like empty
+     disc (chrome links still exclude, no pointer capture so the
+     tap click still lands), a travelled drag arms
+     suppressPillClick for the release click, and the pill focus
+     flight yields while a pointer is down. */
+  it("pill pointerdown tracks, drag release click is suppressed, focus flight yields", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      /const onPill = !!\(e\.target as HTMLElement\)\.closest\("\.globe-node"\);/.test(src) &&
+      /if \(!onPill && \(e\.target as HTMLElement\)\.closest\("a,button"\)\) return;/.test(src) &&
+      /if \(!onPill\) \{\s*try \{ viewRef\.current\?\.setPointerCapture/.test(src) &&
+      /if \(wasDrag\) suppressPillClick\.current = true;/.test(src) &&
+      /if \(e\.detail > 0 && suppressPillClick\.current\)/.test(src) &&
+      /pointers\.current\.size > 0\) return;/.test(src);
+    if (!ok)
+      violation(
+        "dragging from a globe pill does not spin the globe and releasing back on it opens the panel",
+        "keep the .globe-node exemption in onPointerDown (no capture for pill starts), suppressPillClick armed on wasDrag and consumed in the pill onClick, and the pointers.size focus-flight yield in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
 });
