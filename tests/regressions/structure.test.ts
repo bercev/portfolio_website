@@ -1322,6 +1322,28 @@ describe("keyboard focus order follows the visual order", () => {
         "app/experimental/MapPage.tsx",
       );
   });
+
+  /* Active-zone marking (2026-12-19): the phone menu marked the
+     current zone with aria-current, the desktop nav only bolded
+     it by text-shadow — easy to miss at a glance, invisible to
+     assistive tech. Desktop zone buttons carry aria-current and
+     the active label wears the loud-hi chart tick. */
+  it("desktop nav marks the active zone with tick + aria-current", () => {
+    const map = stripComments(read("app/experimental/MapPage.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    if (!/className=\{railOn === z\.id \? "active" : ""\}\s*aria-current=\{railOn === z\.id \? "true" : undefined\}/.test(map))
+      violation(
+        "desktop nav active zone has no aria-current — menu marks current place, nav does not",
+        'add aria-current={railOn === z.id ? "true" : undefined} to the desktop zone buttons in MapPage',
+        "app/experimental/MapPage.tsx",
+      );
+    if (!/\.map-nav \.links button\.active::after\{[^}]*background:var\(--loud-hi\)/.test(css))
+      violation(
+        "desktop nav active zone tick missing — bold-by-shadow alone reads as no marking",
+        "keep .map-nav .links button.active::after as the loud-hi dot under the active label",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("corner keep-out covers near-side pills", () => {

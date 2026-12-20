@@ -3481,6 +3481,7 @@ export default function MapPage() {
                   key={z.id}
                   type="button"
                   className={railOn === z.id ? "active" : ""}
+                  aria-current={railOn === z.id ? "true" : undefined}
                   onClick={() => goZone(z.id)}
                 >
                   <span className="lnum">{z.num}</span> {z.label}
