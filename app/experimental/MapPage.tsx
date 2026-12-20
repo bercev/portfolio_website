@@ -3456,6 +3456,22 @@ export default function MapPage() {
     if (!wasDrag && !(e.target as HTMLElement).closest("a,button")) select(null);
     kick(); /* inertia + idle rotation resume through the loop */
   };
+  /* Scroll takeover (touch-action:pan-y) fires pointercancel, not
+     pointerup: the browser claimed the gesture for page scroll.
+     Routing cancel through endPointer would read a short swipe as
+     a tap on empty globe and select(null) — ascent zoom reset
+     fighting the scroll to the Index. Cancel only releases the
+     pointer; it never selects, and velocity dies with the gesture
+     so inertia does not spin the planet under the departing page. */
+  const cancelPointer = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    lastPinch.current = 0;
+    if (pointers.current.size) return;
+    vel.current = { yaw: 0, pitch: 0 };
+    setDragging(false);
+    lastInteract.current = performance.now();
+    kick();
+  };
 
   /* ---------- phone bottom sheet (reel 23, Mobbin + 60fps) ----------
      The phone panel is a true sheet: drag the grabber/header down
@@ -3672,7 +3688,7 @@ export default function MapPage() {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endPointer}
-        onPointerCancel={endPointer}
+        onPointerCancel={cancelPointer}
         onDoubleClick={(e) => {
           if ((e.target as HTMLElement).closest("a,button") || reduced.current) return;
           const r = viewRef.current?.getBoundingClientRect();

@@ -2003,6 +2003,32 @@ describe("wheel zoom releases the page scroll at its limits", () => {
         "app/experimental/MapPage.tsx",
       );
   });
+  /* Second surface (2026-12-20): the touch twin. .map-view covers
+     the whole 100dvh hero and carried touch-action:none, so a
+     phone swipe-up — the universal "more below" — was consumed as
+     pitch rotation and scrollY stayed 0 (measured 390x844 touch
+     swipe); with the nav Index link hidden <=920px the Index was
+     unreachable by touch. pan-y hands vertical swipes to native
+     scroll while horizontal spin + pinch keep delivering pointer
+     moves. The scroll takeover fires pointercancel, which must
+     not route through endPointer's tap-to-close select(null). */
+  it("touch swipe scrolls the page: pan-y on the view, cancel never selects", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const cancel = src.match(/const cancelPointer[\s\S]*?\n  \};/)?.[0] ?? "";
+    const ok =
+      /\.map-view\{[^}]*touch-action:pan-y/.test(css) &&
+      !/\.map-view\{[^}]*touch-action:none/.test(css) &&
+      /onPointerCancel=\{cancelPointer\}/.test(src) &&
+      cancel.length > 0 &&
+      !/select\(/.test(cancel);
+    if (!ok)
+      violation(
+        "phone swipe-up spins the globe instead of scrolling to the Index (touch-action:none trap), or scroll takeover closes the panel via endPointer",
+        "keep touch-action:pan-y on .map-view and onPointerCancel={cancelPointer} with no select() in cancelPointer (MapPage.tsx / experimental.css)",
+        "app/experimental/experimental.css",
+      );
+  });
 });
 
 describe("hero stats labels stay readable on phone", () => {
