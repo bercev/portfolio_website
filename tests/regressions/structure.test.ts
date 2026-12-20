@@ -231,7 +231,7 @@ describe("backdrop surname E clears the globe limb", () => {
     const floorOk =
       /const landFloor = \(hh: number\) => Math\.max\(104, 76 \+ h \* 0\.078 \* 0\.8 \+ hh\);/.test(src) &&
       /h < 520 \? landFloor\(\(size\.h \* scale\) \/ 2\) : 84/.test(src) &&
-      /up\.ly - \(h < 520 \? landFloor\(up\.hh\) : 80\)/.test(src) &&
+      /const upFloor = Math\.max\(h < 520 \? landFloor\(up\.hh\) : 80,/.test(src) &&
       /q\.ly = clamp\(q\.ly, h < 520 \? landFloor\(q\.hh\) : 80,/.test(src);
     if (!floorOk)
       violation(
@@ -288,6 +288,21 @@ describe("backdrop surname E clears the globe limb", () => {
       violation(
         "short-phone backdrop name buried — 320x568 reads E / RCEVIK between nav and north pills, 375x667 pills shear the baseline",
         "keep geom() shortPhone easing (centre .46+.02k, radius .455*(1-.24k), k=(720-h)/200 below 720px tall) and the phone word-zone drop in nameKeepOut (font .106w, baseline 86+.87em, zones .06-.44w/.476-.94w, dropTo=baseline+6+q.hh)",
+        "app/experimental/MapPage.tsx",
+      );
+    /* Fourteenth surface (2026-12-19): declutter separated the
+       north pills, then the final nameKeepOut shelf-dropped
+       both back onto the same line — AI Discord and @GrokSet
+       overlapped 32x5px at 320x568. Declutter's up-floor must
+       read the name shelf so the down pill absorbs the push. */
+    const shelfOk =
+      /const nameShelf = \(q: Placed\): number \| null => \{/.test(src) &&
+      /nameShelf\(up\) \?\? 0\)/.test(src) &&
+      /up\.ly - upFloor/.test(src);
+    if (!shelfOk)
+      violation(
+        "declutter pushes a pill back onto the backdrop name and the final keep-out re-drops it onto its neighbour — AI Discord x @GrokSet overlap 32x5px at 320x568",
+        "keep nameShelf(q) in MapPage.tsx and read it in declutter's upFloor (Math.max(landFloor/80, nameShelf(up) ?? 0)) so the down pill absorbs the separation",
         "app/experimental/MapPage.tsx",
       );
     const fontM = src.match(/const font = w <= 1100 \? w \* ([\d.]+) : w \* ([\d.]+);/);
