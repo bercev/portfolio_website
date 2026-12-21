@@ -2758,3 +2758,30 @@ describe("menu social links are clear glass, not flat pills", () => {
       );
   });
 });
+
+describe("ferrofluid cones are dark liquid, not bright bowties", () => {
+  /* Mistake #64 (2026-12-20): short fat cones (#50 geometry) with
+     an azure -> loud -> ice gradient at full ink read as bright
+     bowties floating in a pale pool-sheen glow at descent zoom,
+     fringe cones (spike > 0.02) scattered well outside the pool.
+     Ferrofluid is a dark glossy mound: deep-azure body, loud-hi
+     only at the crest, ice tip only on true crests. */
+  it("cone gradient stays deep, ice tip gated, fringe cut", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const cone = src.slice(src.indexOf("const cone = ctx.createLinearGradient"));
+    const ok =
+      cone.slice(0, 420).includes("rgba(18,77,150,${ink})") &&
+      !cone.slice(0, 420).includes("rgba(${INK},${ink * 0.95})") &&
+      src.includes("spike > 0.55") &&
+      src.includes("if (spike > 0.045)") &&
+      src.includes("rgba(${INK},${0.18 * fCap})") &&
+      src.includes("lift * 0.34 + 0.6") &&
+      src.includes("const lean = fStr > 0.01 ? 0.28 : 0");
+    if (!ok)
+      violation(
+        "ferrofluid cones back to bright bowties in a pale glow",
+        "keep deep-azure cone body rgba(18,77,150), ice tip spike > 0.55, cone threshold spike > 0.045, pool sheen 0.18, half-width cap lift * 0.34 + 0.6, lean 0.28 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

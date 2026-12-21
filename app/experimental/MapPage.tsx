@@ -1173,9 +1173,9 @@ export default function MapPage() {
          Ferrofluid is a dark glossy mound — deep centre, loud
          mid-ring where the surface turns, then out. */
       const pool = ctx.createRadialGradient(0, 0, poolR * 0.08, 0, 0, poolR);
-      pool.addColorStop(0, `rgba(18,77,150,${0.66 * fCap})`);
-      pool.addColorStop(0.45, `rgba(29,107,198,${0.62 * fCap})`);
-      pool.addColorStop(0.8, `rgba(${LOUD},${0.22 * fCap})`);
+      pool.addColorStop(0, `rgba(10,38,84,${0.72 * fCap})`);
+      pool.addColorStop(0.45, `rgba(18,77,150,${0.58 * fCap})`);
+      pool.addColorStop(0.8, `rgba(${LOUD},${0.13 * fCap})`);
       pool.addColorStop(1, `rgba(${LOUD},0)`);
       ctx.beginPath();
       ctx.arc(0, 0, poolR, 0, Math.PI * 2);
@@ -1185,7 +1185,7 @@ export default function MapPage() {
          the gloss that makes the mound liquid, not a stain */
       const sheen = ctx.createRadialGradient(
         -poolR * 0.34, -poolR * 0.4, 0, -poolR * 0.34, -poolR * 0.4, poolR * 0.52);
-      sheen.addColorStop(0, `rgba(${INK},${0.34 * fCap})`);
+      sheen.addColorStop(0, `rgba(${INK},${0.18 * fCap})`);
       sheen.addColorStop(1, `rgba(${INK},0)`);
       ctx.beginPath();
       ctx.arc(0, 0, poolR, 0, Math.PI * 2);
@@ -1308,7 +1308,7 @@ export default function MapPage() {
             * (1 + dwellF * 0.14 * Math.sin(now * 0.021 + d.jitter * 22));
         }
       }
-      if (spike > 0.02) {
+      if (spike > 0.045) {
         const ul = Math.hypot(p.x, p.y) || 1;
         const ux = p.x / ul, uy = -p.y / ul;
         /* short, dark, tapered cones clustered at the magnet —
@@ -1337,12 +1337,14 @@ export default function MapPage() {
         const lift = spike * R * 0.07;
         const mdx = fX - sx0, mdy = fY - sy0;
         const ml = Math.hypot(mdx, mdy) || 1;
-        /* tips converge on the magnet: at 0.45 lean the cones
-           pointed every way round the gather and read as
-           arrowhead shards; field lines run to the magnet,
-           so direction is mostly to-pointer (wave keeps the
-           outward normal — no magnet there) */
-        const lean = fStr > 0.01 ? 0.82 : 0;
+        /* spikes stand on the surface, leaning only slightly to
+           the magnet: at 0.82 to-pointer lean the sparse ocean
+           cones converged into a pinwheel of fan triangles at
+           descent zoom (2026-12-20 crop) — field lines converge
+           in 3D, but in screen space a spike's silhouette is its
+           rise off the surface (the outward normal), tipped a
+           little toward the magnet. Wave keeps pure normal. */
+        const lean = fStr > 0.01 ? 0.28 : 0;
         const dirx = ux * (1 - lean) + (mdx / ml) * lean;
         const diry = uy * (1 - lean) + (mdy / ml) * lean;
         const dl = Math.hypot(dirx, diry) || 1;
@@ -1354,18 +1356,37 @@ export default function MapPage() {
            fringe dots (spike ~0.03, lift ~1px) full arrowheads.
            Fatter base (4.2) with the shorter lift: droplet cones
            standing in the pool, not shards converging on it. */
-        const halfW = Math.max(3.2, rad * (4.2 - spike * 0.6))
-          * clamp(spike * 2.4, 0.22, 1);
+        /* half-width capped against lift: fringe cones (spike
+           ~0.1, lift ~5px at descent) kept a ~7px base, so the
+           concave sides made bright bowties wider than tall in
+           the pool (2026-12-20 crop). A cone is always taller
+           than its base now; crest cones are untouched. */
+        const halfW = Math.min(
+          Math.max(3.2, rad * (4.2 - spike * 0.6))
+            * clamp(spike * 2.4, 0.22, 1),
+          lift * 0.34 + 0.6,
+        );
         const pxn = -ndy * halfW, pyn = ndx * halfW;
-        /* concave control points pulled toward the axis */
-        const c1x = sx0 + (tx - sx0) * 0.45 + pxn * 0.42;
-        const c1y = sy0 + (ty - sy0) * 0.45 + pyn * 0.42;
-        const c2x = sx0 + (tx - sx0) * 0.45 - pxn * 0.42;
-        const c2y = sy0 + (ty - sy0) * 0.45 - pyn * 0.42;
+        /* sides bow slightly OUT (teardrop), not concave: pulled
+           to 0.42 of the half-width the short cones pinched at
+           mid-length and read as bowties/hourglasses in the pool
+           (2026-12-20 crop); at 0.95 the profile is a droplet
+           swelling from its base to the tip. */
+        const c1x = sx0 + (tx - sx0) * 0.45 + pxn * 0.95;
+        const c1y = sy0 + (ty - sy0) * 0.45 + pyn * 0.95;
+        const c2x = sx0 + (tx - sx0) * 0.45 - pxn * 0.95;
+        const c2y = sy0 + (ty - sy0) * 0.45 - pyn * 0.95;
+        /* dark glossy body, light only near the crest: the old
+           azure -> loud -> ice gradient at full ink made every
+           short fat cone a bright bowtie floating in the pool
+           sheen at descent zoom (2026-12-20 crop) — ferrofluid
+           is a dark mound, the pool comment's own rule, so the
+           body stays deep azure and only the top fifth catches
+           loud-hi. */
         const cone = ctx.createLinearGradient(sx0, sy0, tx, ty);
-        cone.addColorStop(0, `rgba(29,107,198,${ink})`);
-        cone.addColorStop(0.55, `rgba(${LOUD},${ink})`);
-        cone.addColorStop(1, `rgba(${INK},${ink * 0.95})`);
+        cone.addColorStop(0, `rgba(18,77,150,${ink})`);
+        cone.addColorStop(0.72, `rgba(29,107,198,${ink})`);
+        cone.addColorStop(1, `rgba(${LOUD},${ink})`);
         ctx.beginPath();
         ctx.moveTo(sx0 + pxn, sy0 + pyn);
         ctx.quadraticCurveTo(c1x, c1y, tx, ty);
@@ -1377,8 +1398,8 @@ export default function MapPage() {
            liquid metal; fringe tips stay blue-hi */
         ctx.beginPath();
         ctx.arc(tx, ty, Math.max(1.1, rad * (0.85 + spike * 0.9)), 0, Math.PI * 2);
-        ctx.fillStyle = spike > 0.3
-          ? `rgba(${INK},${0.55 + spike * 0.45})`
+        ctx.fillStyle = spike > 0.55
+          ? `rgba(${INK},${0.4 + spike * 0.4})`
           : `rgba(${LOUD},${ink})`;
         ctx.fill();
       } else {
