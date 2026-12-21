@@ -3108,3 +3108,27 @@ describe("press feedback on non-CalmButton controls", () => {
       );
   });
 });
+
+describe("forced-colors hero keeps its planet", () => {
+  /* Mistake #79 (2026-12-21): forced-colors hides the globe
+     canvas (#24) and nothing replaced it — the hero was a white
+     void with pills floating where the disc should be, the
+     composition's subject missing. CanvasText limb + GrayText
+     equator ellipse at the home geometry (geom() mirror). */
+  it("mapsec draws limb + equator in forced colors", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes(".mapsec::before{content:\"\";position:absolute;left:50%;top:54.5%;") &&
+      css.includes("width:81vmin;height:81vmin;transform:translate(-50%,-50%);") &&
+      css.includes("border:1.5px solid CanvasText;border-radius:50%") &&
+      css.includes("border:1px solid GrayText;border-radius:50%") &&
+      css.includes(".mapsec::before{top:46%;width:91vw;height:91vw}") &&
+      css.includes(".mapsec::before{top:57.2%;width:70.4vmin;height:70.4vmin}");
+    if (!ok)
+      violation(
+        "forced-colors hero back to a void — pills floating with no planet outline",
+        "keep the forced-colors .mapsec::before limb + ::after equator at geom() home geometry in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
