@@ -2813,3 +2813,28 @@ describe("ferrofluid cones are dark liquid, not bright bowties", () => {
       );
   });
 });
+
+describe("phone sheet cap reclaims the dead band", () => {
+  /* Mistake #66 (2026-12-21): the phone sheet cap
+     calc(100dvh - 158px) left the sheet top 144px down at
+     390x844 — 70px of empty field under the nav — while near-fit
+     entries (@GrokSet +73px, GenPlay +33, Vitae +17) sheared
+     their tag chips in the footer fade ramp and forced a scroll
+     for one chip row (mistake #15/#60 family, third surface).
+     Cap 104 + sheet leading 1.52 lands them whole, top still
+     clear of the nav. */
+  it("phone cap is 104 and sheet leading 1.52", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const phone = css.slice(css.indexOf("@media (max-width:760px) and (min-height:521px)"));
+    const ok =
+      css.includes(".panel-scroll{max-height:calc(100dvh - 104px);padding:24px 22px 0}") &&
+      !css.includes("calc(100dvh - 158px)") &&
+      phone.slice(0, 420).includes(".map-panel .pb{line-height:1.52");
+    if (!ok)
+      violation(
+        "phone sheet near-fit entries shear tag chips in the footer fade again",
+        "keep .panel-scroll max-height calc(100dvh - 104px) in the phone block and .pb line-height 1.52 in the max-width:760/min-height:521 sheet block of experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

@@ -790,7 +790,14 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .map-coords{display:none}
   .map-panel{top:auto;right:12px;left:12px;bottom:14px;width:auto;transform:translateY(24px)}
   .map-panel.open{transform:none}
-  .panel-scroll{max-height:calc(100dvh - 158px);padding:24px 22px 0}
+  /* cap reclaims the dead band above the sheet: at 158 the sheet
+     top sat 144px down at 390x844 with 70px of empty field under
+     the nav, while near-fit entries (@GrokSet +73, GenPlay +33,
+     Vitae +17) sheared their tag chips in the footer fade and
+     forced a scroll for one chip row. 104 puts the top at ~88,
+     still clear of the nav, and with the sheet leading below the
+     near-fit entries land whole (regression #66). */
+  .panel-scroll{max-height:calc(100dvh - 104px);padding:24px 22px 0}
   .map-panel h2{font-size:29px}
   /* phone sheet is too narrow for the longest kickers on one line —
      wrap balanced instead of ellipsizing the date away */
@@ -1918,9 +1925,9 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    ramp without growing the sheet over the backdrop name. */
 @media (max-width:760px) and (min-height:521px){
   .map-panel .pauthors{line-height:1.55;margin-top:10px}
-  .map-panel .pb{line-height:1.58;margin-top:16px}
-  .map-panel .pb li{margin-bottom:10px}
-  .map-panel .ptags{margin-top:16px}
+  .map-panel .pb{line-height:1.52;margin-top:14px}
+  .map-panel .pb li{margin-bottom:8px}
+  .map-panel .ptags{margin-top:12px}
 }
 
 /* Calm chrome + liquid glass (2026-12-17 owner critique: "really
