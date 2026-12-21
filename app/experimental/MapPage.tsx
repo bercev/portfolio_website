@@ -129,7 +129,12 @@ const CITIES: Record<string, Tower[]> = (() => {
     };
     let seed = 1234567 + ni * 987654;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-    const count = n.tier === 1 ? 23 : 17;
+    /* Fewer, larger towers (15/12, was 23/17): at 23/17 the
+       plaza roofs and window speckle merged into rubble at hero
+       scale and confetti on descent — individual blocks, streets
+       and the signature tower only read once the count dropped
+       and footprints grew (w .033-.053, was .027-.045). */
+    const count = n.tier === 1 ? 15 : 12;
     const towers: Tower[] = [];
     for (let i = 0; i < count; i++) {
       /* street-grid layout: towers snap to two avenues crossing at
@@ -163,7 +168,7 @@ const CITIES: Record<string, Tower[]> = (() => {
       towers.push({
         base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
         h: (0.078 + rnd() * 0.082) * profile * (n.tier === 1 ? 1.28 : 1),
-        w: 0.027 + rnd() * 0.018,
+        w: 0.033 + rnd() * 0.02,
         shade: rnd(),
         windows: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
         seed: rnd() * 100,
@@ -1867,7 +1872,7 @@ export default function MapPage() {
           ctx.globalAlpha = clamp((planHi - fore) / (planHi - planLo), 0, 1);
           const hs = 0.85 + clamp(t.h, 0, 0.25) * 1.4;
           /* footprint a fifth narrower than the face width: at
-             0.58/0.5 the plan roofs of 17-23 towers in one plaza
+             0.58/0.5 the plan roofs of 12-15 towers in one plaza
              overlapped into a single amoeba — streets, walls and
              shadows all buried under neighbouring roofs, the
              centred city reading as rubble/chips zoomed in.
