@@ -641,6 +641,22 @@ describe("panel scroll fade dissolves cut chips", () => {
         "app/experimental/experimental.css",
       );
   });
+  it("has-more chevron chip cues overflow the ramp cannot", () => {
+    /* 2026-12-21: the fade ramp fails when the cut lands on a line
+       boundary — @GrokSet at 1280x720 hid bullet three + tags
+       whole under the footer (178px overflow), bullet two ending
+       clean above it, card reading finished. The chevron chip on
+       the footer edge shows only while panelMore (scroll-tracked)
+       says content sits below; reduced motion stills the bob. */
+    if (!/\.map-panel \.pfoot::after\{content:"⌄"[^}]*opacity:0/.test(css) ||
+        !/\.map-panel\.has-more \.pfoot::after\{opacity:1;animation:pfoot-bob/.test(css) ||
+        !/@media \(prefers-reduced-motion:reduce\)\{\s*\.map-panel\.has-more \.pfoot::after\{animation:none\}/.test(css))
+      violation(
+        "panel overflow cue missing — a line-boundary cut hides whole bullets under the footer with the card reading finished",
+        "keep .pfoot::after chevron chip opacity 0, .has-more opacity 1 + pfoot-bob, reduced-motion animation none",
+        "app/experimental/experimental.css",
+      );
+  });
   it("the glass host is not the panel scroller", () => {
     /* Fifth surface of #15 (2026-12-18): the liquid-glass canvas
        bleeds ~11px past the card on every side; with overflow on
