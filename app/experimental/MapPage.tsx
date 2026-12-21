@@ -635,11 +635,26 @@ export default function MapPage() {
        pill under the panel edge read as a rendering bug). Hover is
        gentler than landed/selected, and dimmed pills stay clickable
        (front pills land at .4, above the .35 pointer threshold). */
+    /* zone flight hierarchy: goZone flew the globe to the zone's
+       signature city but dimmed nothing — UCSC/Course/Toolbox pills
+       stayed full-loud beside the Research pair, and the zone's own
+       limb pill (SkillOptimizer) faded to .52, so the active zone
+       read weaker than the bystanders. With no hover/selection,
+       the flown-to zone is the keep-set: other pills/cities recede
+       on the dive ramp (dimmed front pills stay above the .35
+       pointer threshold), zone pills get a lower limb-fade floor
+       below. Hover/selection hierarchy overrides as before. */
+    const zoneKeep = !focusId && zoneRef.current &&
+        zoneRef.current !== "overview"
+      ? new Set(NODES.filter((n) => n.zone === zoneRef.current)
+          .map((n) => n.id))
+      : null;
     const focusKeep = focusId
       ? new Set([focusId, ...LINKS.flatMap(([a, b]) =>
           a === focusId ? [b] : b === focusId ? [a] : [])])
-      : null;
-    const dimF = selectedRef.current ? 0.4 : 0.72;
+      : zoneKeep;
+    const dimF = selectedRef.current ? 0.4
+      : zoneKeep ? 1 - clamp(dive / 0.75, 0, 1) * 0.58 : 0.72;
     /* panel keep-out for canvas life: the pills fade before the open
        panel's edge, but the walker, satellite and orbit packets did
        not — the courier crossing behind the panel was sheared in
@@ -2504,7 +2519,7 @@ export default function MapPage() {
          half-readable ghost pills (GenPlay AI at every width) reading
          as smudges, not depth. Front size unchanged (z=1 → 1.08). */
       const scale = (0.66 + 0.42 * Math.pow(Math.max(0, p.z), 1.5)) * (h < 520 ? 0.72 : w < 760 ? 0.8 : 1);
-      const fadeT = clamp((p.z - 0.25) / 0.12, 0, 1);
+      const fadeT = clamp((p.z - (zoneKeep?.has(n.id) ? 0.1 : 0.25)) / 0.12, 0, 1);
       const op = fadeT * fadeT * (3 - 2 * fadeT) *
         (!focusKeep || focusKeep.has(n.id) ? 1 : dimF);
       let size = labelSize.current.get(n.id);
