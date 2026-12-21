@@ -429,7 +429,7 @@ function ColophonGlobe() {
             <circle key={n.id} className="cg-city-back" cx={p.x} cy={p.y} r={2.4} />
           );
         })}
-        {/* orbit packets: human ink, model green, as in the hero legend */}
+        {/* orbit packets: slate glass, ice human / azure model rim + dots, as in the hero */}
         <g transform={`translate(${cx + 118} ${cy - 40}) rotate(-16)`}>
           <rect className="cg-packet cg-packet-h" x={-11} y={-7} width={22} height={14} rx={7} />
           <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
