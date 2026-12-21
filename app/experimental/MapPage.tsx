@@ -4024,7 +4024,7 @@ export default function MapPage() {
                 footer, clipped at the viewport's bottom edge. */}
             <div className="pfoot">
             {(sel.link || sel.bib) && (
-              <div className="plinks">
+              <div className={`plinks${sel.id === "contact" ? " plinks-contact" : ""}`}>
                 {sel.link && (
                   <CalmButton asChild size="lg" tint={0.42} className="font-semibold">
                     <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">

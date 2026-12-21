@@ -2699,7 +2699,11 @@ describe("contact panel actions are live, not dead chips", () => {
       panel.includes('sel.id !== "contact"') &&
       panel.includes('sel.id === "contact"') &&
       panel.includes("href={GITHUB_HREF}") &&
-      panel.includes("href={LINKEDIN_HREF}");
+      panel.includes("href={LINKEDIN_HREF}") &&
+      panel.includes("plinks-contact") &&
+      stripComments(read("app/experimental/experimental.css")).includes(
+        ".plinks-contact>*:first-child{flex:1 1 100%}",
+      );
     if (!ok)
       violation(
         "contact panel back to dead GitHub/LinkedIn chips",
