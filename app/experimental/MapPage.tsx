@@ -2387,14 +2387,17 @@ export default function MapPage() {
           ctx.beginPath(); ctx.arc(dx * bw, 0, Math.max(1.1, H * 0.045), 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
-        /* head + cap: the face is pale ice, not a hollow navy
+        /* head + cap: the face is slate-ice, not a hollow navy
            disc — the dark fill merged with the disc behind him
            and left the cap floating over a ring (magnifying-glass
-           read, zoomed crop 2026-12-19). Ice face + deep-azure
-           cap separates head, cap and torso at hero scale. */
+           read, zoomed crop 2026-12-19). But full INK made the
+           head a white disc, the brightest small object on the
+           hero once torso/limbs/bubble went slate (#48 family):
+           148,182,226 still separates head, cap and torso at
+           hero scale without glowing. */
         const head = P(face * 0.07, 0.88);
         ctx.beginPath(); ctx.arc(head[0], head[1], H * 0.16, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${INK},${0.96 * fadeW})`; ctx.fill();
+        ctx.fillStyle = `rgba(148,182,226,${0.96 * fadeW})`; ctx.fill();
         ctx.strokeStyle = `rgba(28,40,72,${0.85 * fadeW})`;
         ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
         const cap = P(face * 0.07, 0.94);
@@ -2406,12 +2409,15 @@ export default function MapPage() {
         ctx.beginPath();
         ctx.arc(cap[0], cap[1], H * 0.17, upAng - Math.PI * 0.5, upAng + Math.PI * 0.5);
         ctx.closePath();
-        ctx.fillStyle = `rgba(29,107,198,${fadeW})`; ctx.fill();
+        /* cap in the deep shade, not loud azure: the saturated
+           dome + white head were the cartoon read left on him;
+           the scarf keeps the one loud accent */
+        ctx.fillStyle = `rgba(18,77,150,${fadeW})`; ctx.fill();
         ctx.strokeStyle = `rgba(28,40,72,${0.85 * fadeW})`;
         ctx.lineWidth = Math.max(1.2, H * 0.04); ctx.stroke();
         const brimA = P(face * 0.16, 0.945), brimB = P(face * 0.3, 0.925);
         ctx.beginPath(); ctx.moveTo(brimA[0], brimA[1]); ctx.lineTo(brimB[0], brimB[1]);
-        ctx.strokeStyle = `rgba(29,107,198,${fadeW})`;
+        ctx.strokeStyle = `rgba(18,77,150,${fadeW})`;
         ctx.lineWidth = Math.max(2, H * 0.075); ctx.stroke();
       }
     }
