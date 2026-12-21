@@ -2974,3 +2974,24 @@ describe("plate figure labels stay on-plate on phone", () => {
       );
   });
 });
+
+describe("index kicker segments stay whole", () => {
+  /* Mistake #73 (2026-12-21): the Index entry kicker was a plain
+     line, so at 320 four entries wrapped mid-phrase ("TEAM /
+     OF 5", "AIWILD / WORKSHOP", "Santa Cruz, / California") —
+     the panel kicker got segment spans in #38, the Index never
+     did. Segments nowrap; breaks land on the separators. */
+  it("idx-when renders seg spans, CSS keeps them nowrap", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const page = read("app/experimental/Experimental.tsx");
+    const ok =
+      page.includes('n.when.split(" · ")') &&
+      css.includes(".idx-when .seg{white-space:nowrap}");
+    if (!ok)
+      violation(
+        "index kicker splitting phrases mid-thought at 320 again",
+        "keep the seg spans in Experimental.tsx idx-when and .idx-when .seg nowrap in experimental.css",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});

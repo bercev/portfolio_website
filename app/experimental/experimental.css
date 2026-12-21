@@ -544,6 +544,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   color:var(--loud-hi);background:rgba(29,107,198,.22);
   border:1px solid rgba(107,167,255,.5);border-radius:999px;padding:4px 11px;font-weight:700}
 .idx-when{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:8px}
+.idx-when .seg{white-space:nowrap}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
 .idx-main p{margin-top:12px;max-width:656px;font-size:16.5px}

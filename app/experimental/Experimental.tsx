@@ -190,7 +190,16 @@ function Entry({ n }: { n: MapNode }) {
           )}
           {n.now && <span className="now-chip">NOW</span>}
         </h3>
-        <div className="idx-when">{n.kind} · {n.when}</div>
+        {/* kicker segments stay whole like the panel's (#38): at
+            320 the plain line split phrases mid-thought ("TEAM /
+            OF 5", "AIWILD / WORKSHOP") — breaks land on the
+            separators instead */}
+        <div className="idx-when">
+          <span className="seg">{n.kind}</span>
+          {n.when.split(" · ").map((seg) => (
+            <span key={seg}> · <span className="seg">{seg}</span></span>
+          ))}
+        </div>
         {n.authors && (
           <p className="idx-authors" dangerouslySetInnerHTML={{ __html: n.authors }} />
         )}
