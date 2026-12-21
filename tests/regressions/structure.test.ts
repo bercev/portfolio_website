@@ -3132,3 +3132,23 @@ describe("forced-colors hero keeps its planet", () => {
       );
   });
 });
+
+describe("panel traps Tab while open", () => {
+  /* Mistake #80 (2026-12-21): the menu sheet traps Tab, the
+     detail panel did not — Tab past prev/next escaped into the
+     Index cover links below the fold, page scrolling away under
+     the still-open panel (menu trap, second surface). */
+  it("selected panel cycles Tab within its controls", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("The detail panel is modal for the keyboard too") &&
+      src.includes('panel.querySelectorAll<HTMLElement>(\n          "a, button, input, textarea, select")') &&
+      src.includes("if (e.shiftKey && (active === first || !items.includes(active)))");
+    if (!ok)
+      violation(
+        "panel Tab escapes to the Index under the open panel again",
+        "keep the selected-panel Tab cycle in MapPage.tsx (panelRef controls, wrap both ends)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
