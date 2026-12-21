@@ -512,7 +512,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    the hero legend's ink/green pairing, at reading scale */
 .idx-thread{width:248px;display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
 .idx-thread .th-cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
-  text-transform:uppercase;color:rgba(238,248,255,.72);text-align:right;margin-bottom:3px}
+  text-transform:uppercase;color:rgba(238,248,255,1);text-align:right;margin-bottom:3px}
 .idx-thread .th-b{display:flex;gap:9px;align-items:center;min-height:38px;padding:8px 14px;
   border-radius:16px;position:relative}
 .idx-thread .th-b i{width:7px;height:7px;border-radius:50%;flex:none}
@@ -581,24 +581,29 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    it so the big blue plane never reads flat-digital or bands.
    It floats as a card in the list (radius + block margin) the
    way the glass panels float over the globe. The top stop is
-   capped at #2568bd: the old #3d90ff put the .92-ice body text
+   capped at #2160b0: the old #3d90ff put the .92-ice body text
    at 2.7:1 and the authors washed out at every width — the plate
    stays the loudest plane on the page, its text now clears 4.5:1
-   at the brightest stop (regression #23). */
+   at the brightest stop (regression #23). Small plate text was
+   the third surface: num .85 / when .88 / thread caption .72 sat
+   at 4.2 / 4.4 / 2.7:1 — the caption worst, top-right exactly
+   where the ice pool (.20) burns brightest. Small text now .96+
+   (caption full ice), pool .12, top stop #2160b0: caption holds
+   4.65:1 over the pooled stop (regression #83). */
 .idx-entry.plate{background:
   var(--grain),
   radial-gradient(circle,rgba(203,234,251,.07) 1.2px,transparent 1.35px) 0 0/26px 26px,
-  radial-gradient(560px 380px at 92% -6%,rgba(203,234,251,.20),rgba(203,234,251,.04) 55%,transparent 72%),
+  radial-gradient(560px 380px at 92% -6%,rgba(203,234,251,.12),rgba(203,234,251,.04) 55%,transparent 72%),
   radial-gradient(720px 520px at 8% 108%,rgba(16,21,43,.55),transparent 65%),
-  linear-gradient(160deg,#2568bd,#1a5daa 46%,#124d96 82%);
+  linear-gradient(160deg,#2160b0,#1a5daa 46%,#124d96 82%);
   background-blend-mode:overlay,normal,normal,normal,normal;
   color:rgba(238,248,255,.95);margin:14px -14px;padding-left:28px;padding-right:28px;
   border-bottom:0;border-radius:20px;
   box-shadow:0 24px 54px rgba(6,11,26,.42),inset 0 1px 0 rgba(238,248,255,.28),inset 0 0 0 1px rgba(238,248,255,.10)}
-.idx-entry.plate .idx-num{color:rgba(238,248,255,.85)}
+.idx-entry.plate .idx-num{color:rgba(238,248,255,.96)}
 .idx-entry.plate h3,.idx-entry.plate h3 a{color:#ffffff}
-.idx-entry.plate .idx-when{color:rgba(238,248,255,.88)}
-.idx-entry.plate .idx-authors{color:rgba(238,248,255,.93)}
+.idx-entry.plate .idx-when{color:rgba(238,248,255,.96)}
+.idx-entry.plate .idx-authors{color:rgba(238,248,255,.96)}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
 .idx-entry.plate .idx-tags span{color:#ffffff;border-color:rgba(238,248,255,.45);background:rgba(238,248,255,.12)}
 /* plate buttons: the glass layer snapshots its backdrop at mount,

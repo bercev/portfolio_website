@@ -922,7 +922,55 @@ describe("loud plate text clears contrast at its brightest stop", () => {
       if (ratio < 4.5)
         violation(
           `plate stop #${hex[1]} holds plate text at ${ratio.toFixed(2)}:1 — prose washes out on the loud plane`,
-          "deepen the stop (top capped at #2568bd) or raise the plate text alpha until every stop clears 4.5:1",
+          "deepen the stop (top capped at #2160b0) or raise the plate text alpha until every stop clears 4.5:1",
+          "app/experimental/experimental.css",
+        );
+    }
+  });
+  it("plate small text clears 4.5:1 over the pooled top stop", () => {
+    /* Third surface 2026-12-21: body text cleared, but the small
+       plate text did not — num .85 (4.2:1), when .88 (4.4:1), and
+       the thread caption .72 at 2.7:1, top-right where the ice
+       pool burned brightest over the top stop. Model the worst
+       case: pool alpha composited over the top stop, caption
+       alpha over that. */
+    const pool = css.match(/radial-gradient\(560px 380px at 92% -6%,rgba\(203,234,251,([\d.]+)\)/);
+    const stop = css.match(/linear-gradient\(160deg,#([0-9a-f]{6})/i);
+    const cap = css.match(/\.idx-thread \.th-cap\{[^}]*color:rgba\(238,248,255,([\d.]+)\)/);
+    const small = [...css.matchAll(/\.idx-entry\.plate \.idx-(?:num|when|authors)\{color:rgba\(238,248,255,([\d.]+)\)\}/g)];
+    if (!pool || !stop || !cap || small.length < 3)
+      violation(
+        "plate pool/stop/caption/small-text alpha unparsable",
+        "keep pool rgba(203,234,251,a), top stop hex, .th-cap and plate num/when/authors rgba(238,248,255,a) explicit",
+        "app/experimental/experimental.css",
+      );
+    const lum = (r: number, g: number, b: number) => {
+      const f = (c: number) => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const base = [0, 2, 4].map((i) => parseInt(stop![1].slice(i, i + 2), 16));
+    const pa = parseFloat(pool![1]);
+    const pooled = [203, 234, 251].map((c, i) => c * pa + base[i] * (1 - pa));
+    const ratio = (a: number, bg: number[]) => {
+      const fg = [238, 248, 255].map((c, i) => c * a + bg[i] * (1 - a));
+      return (lum(fg[0], fg[1], fg[2]) + 0.05) / (lum(bg[0], bg[1], bg[2]) + 0.05);
+    };
+    const capRatio = ratio(parseFloat(cap![1]), pooled);
+    if (capRatio < 4.5)
+      violation(
+        `thread caption holds ${capRatio.toFixed(2)}:1 over the pooled plate top — 10.5px mono washes out where the ice pool burns brightest`,
+        "caption full ice, pool <= .12, top stop capped #2160b0 until the pooled caption clears 4.5:1",
+        "app/experimental/experimental.css",
+      );
+    for (const m of small) {
+      const r = ratio(parseFloat(m[1]), base);
+      if (r < 4.5)
+        violation(
+          `plate small text alpha ${m[1]} holds ${r.toFixed(2)}:1 at the top stop`,
+          "plate num/when/authors alpha >= .96 so small text clears 4.5:1 at the brightest stop",
           "app/experimental/experimental.css",
         );
     }
