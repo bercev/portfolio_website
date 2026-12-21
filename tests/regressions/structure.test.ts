@@ -3352,9 +3352,9 @@ describe("kicker separator rides with its segment", () => {
     const map = read("app/experimental/MapPage.tsx");
     const exp = read("app/experimental/Experimental.tsx");
     const ok =
-      map.includes('<span className="seg"> · {sel.kind}</span>') &&
-      map.includes('<span key={seg} className="seg"> · {seg}</span>') &&
-      exp.includes('<span key={seg} className="seg"> · {seg}</span>') &&
+      map.includes('{" "}<span className="seg">· {sel.kind}</span>') &&
+      map.includes('<span key={seg}> <span className="seg">· {seg}</span></span>') &&
+      exp.includes('<span key={seg}> <span className="seg">· {seg}</span></span>') &&
       !map.includes('> · <span className="seg">') &&
       !exp.includes('> · <span className="seg">');
     if (!ok)
