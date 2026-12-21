@@ -2062,6 +2062,28 @@ describe("wheel zoom releases the page scroll at its limits", () => {
   });
 });
 
+describe("reading prose wraps pretty, no single-word last lines", () => {
+  /* Mistake #75 (2026-12-21): Index prose ran greedy wrap, so
+     paragraphs ended on single-word last lines all over the
+     page — "scores.", "generation.", "role.", "paper.",
+     "back.", "resume." at 360/390, "generation." and
+     "Scholarship." even at 1440. text-wrap:pretty pulls a
+     word down; measured no new orphans at 360-1440. */
+  it("idx prose + panel bullets carry text-wrap:pretty", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      /\.idx-main p,\.idx-about,\.idx-close p,\.map-panel \.pb li\{text-wrap:pretty\}/.test(
+        css,
+      );
+    if (!ok)
+      violation(
+        "Index/panel prose back to greedy wrap — single-word last lines return",
+        "keep .idx-main p,.idx-about,.idx-close p,.map-panel .pb li{text-wrap:pretty} in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
 describe("hero stats labels stay readable on phone", () => {
   /* Mistake #34 (2026-12-20): fitting the 14-char stat labels on
      one line in a 71px cell at 320 forced 7.5px type (8.5px in
