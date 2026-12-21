@@ -2474,3 +2474,24 @@ describe("panel glass re-measures when the corner fade ends", () => {
       );
   });
 });
+
+describe("walker limbs are slate, not pale ice", () => {
+  /* Mistake #52 (2026-12-20): after the torso went slate (#48)
+     the arm stayed pale ice 140,178,226 — the palest limb on
+     the disc, a bare stick against the engraved cities beside
+     the descent panel (walker #48, third surface). Slate sleeve
+     between torso and trousers; ice kept to head + bubble. */
+  it("arm stroke is the slate sleeve and pale-ice arm is gone", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      src.includes("rgba(72,110,172,") &&
+      src.includes("rgba(78,118,184,") &&
+      !src.includes("rgba(140,178,226,");
+    if (!ok)
+      violation(
+        "walker arm back to pale ice, brightest limb against the engraved system",
+        "keep walker arm rgba(72,110,172) and legs rgba(78,118,184) in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
