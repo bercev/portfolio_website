@@ -2925,3 +2925,27 @@ describe("globe pill hover wakes the face, not just the border", () => {
       );
   });
 });
+
+describe("phone sheet prev/next titles land whole", () => {
+  /* Mistake #71 (2026-12-21): prev/next ellipsized entry names on
+     the phone sheet ("01.1 SkillOptimi… / 02.1 Orchestrad…" at 360;
+     UCSC Researcher + Course Assistant at 390 too) — the pair
+     needs 342px with idx vs a 290px footer at 360, and the phone
+     band's padding was silently overridden by the later
+     clear-glass pnav rule. Idx yields on phone (dots + kicker
+     carry position); .pfoot specificity keeps the slim padding. */
+  it("pnav-idx span hidden on phone, padding specificity held", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const page = read("app/experimental/MapPage.tsx");
+    const ok =
+      page.includes('className="pnav-idx"') &&
+      css.includes(".map-panel .pnav-idx{display:none}") &&
+      css.includes(".map-panel .pfoot .pnav button{font-size:10.5px;padding:9px 11px}");
+    if (!ok)
+      violation(
+        "phone sheet prev/next ellipsizing entry names again",
+        "keep the .pnav-idx span hidden in the phone band and the .pfoot-specificity pnav padding in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

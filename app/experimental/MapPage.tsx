@@ -4093,10 +4093,12 @@ export default function MapPage() {
             </div>
             <div className="pnav">
               <button type="button" onClick={() => prevNode && select(prevNode.id, true, -1)}>
-                ‹ {prevNode?.idx} {prevNode?.title}
+                ‹ <span className="pnav-idx">{prevNode?.idx} </span>
+                {prevNode?.title}
               </button>
               <button type="button" onClick={() => nextNode && select(nextNode.id, true, 1)}>
-                {nextNode?.idx} {nextNode?.title} ›
+                <span className="pnav-idx">{nextNode?.idx} </span>
+                {nextNode?.title} ›
               </button>
             </div>
             </div>
