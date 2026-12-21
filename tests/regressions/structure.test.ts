@@ -1362,10 +1362,11 @@ describe("calm chrome: no duplicate controls, one button family", () => {
        still showed the pre-slate solid-ice walker bubble and
        solid orbit packets (#53/#54) under heavy scanlines; the
        new capture is the current hero — slate packets/bubble,
-       clear-glass pills, final stat values. */
+       clear-glass pills, final stat values. Regenerated 2026-12-21
+       with the fewer/larger mini-city towers (#81). */
     const png = readFileSync(join(ROOT, "public/assets/og-experimental.png"));
     const hash = createHash("sha256").update(png).digest("hex");
-    if (hash !== "3981fa2f260f30e973ab3b6c5fd202140c3d3821ec035dc8e5a2cf9c80ab7b58")
+    if (hash !== "686b20367aacb74280e75113ffb390d8dfe1024868c45041d233ff0998f220d9")
       violation(
         "OG card changed without review — it may show deleted chrome (rail/dock/pill row/solid buttons) again",
         "capture the calm hero at 1200x630, inspect it (one nav, quiet links, no rail/dock/pills), then update the hash pin in structure.test.ts",
@@ -3148,6 +3149,24 @@ describe("panel traps Tab while open", () => {
       violation(
         "panel Tab escapes to the Index under the open panel again",
         "keep the selected-panel Tab cycle in MapPage.tsx (panelRef controls, wrap both ends)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("mini cities read as blocks, not rubble", () => {
+  /* Mistake #81 (2026-12-21): 23/17 towers per city merged into
+     rubble at hero scale and confetti on descent. Fewer, larger
+     towers (15/12, w .033-.053) let blocks/streets/signature read. */
+  it("tower count and footprint stay in the readable band", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("const count = n.tier === 1 ? 15 : 12;") &&
+      src.includes("w: 0.033 + rnd() * 0.02,");
+    if (!ok)
+      violation(
+        "mini cities back to rubble-density towers",
+        "keep 15/12 towers at w 0.033+rnd()*0.02 in MapPage.tsx CITIES",
         "app/experimental/MapPage.tsx",
       );
   });
