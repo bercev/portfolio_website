@@ -2638,3 +2638,26 @@ describe("NOW badge is azure wash, not solid azure", () => {
       );
   });
 });
+
+describe("BibTeX copy answers the press immediately", () => {
+  /* Mistake #59 (2026-12-20): the BibTeX label only swapped after
+     the clipboard write settled, and that write can sit pending
+     for seconds behind a permission prompt (measured 2.7s) — the
+     press read as dead, inviting a second click. The label says
+     "Copying" in the same paint and the write is raced at 800ms
+     so a hung promise falls back to the textarea path. */
+  it("Copying label precedes the raced clipboard write", () => {
+    const isl = stripComments(read("app/experimental/islands.tsx"));
+    const ok =
+      isl.includes('setLabel("Copying")') &&
+      isl.indexOf('setLabel("Copying")') < isl.indexOf("navigator.clipboard.writeText") &&
+      isl.includes("Promise.race") &&
+      isl.includes("clipboard timeout");
+    if (!ok)
+      violation(
+        "BibTeX press dead until the clipboard settles",
+        'keep setLabel("Copying") before the Promise.race clipboard write in islands.tsx',
+        "app/experimental/islands.tsx",
+      );
+  });
+});
