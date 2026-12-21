@@ -3041,3 +3041,24 @@ describe("hero stat labels break clean wherever they wrap", () => {
       );
   });
 });
+
+describe("desktop panel cap reclaims the dead band", () => {
+  /* Mistake #76 (2026-12-21): the desktop panel cap reserved
+     126px of chrome, leaving a 32px dead band under the nav
+     (panel top 102, nav bottom 70) while @GrokSet overflowed
+     28px at 1440x900 — Dataset chip sheared in the footer fade,
+     scroll forced for one chip row. Same dead band as the phone
+     sheet's #66, desktop surface. Cap 102 + 24px top padding. */
+  it("base .panel-scroll cap is 100dvh-102 with 24px top padding", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok = css.includes(
+      ".panel-scroll{border-radius:22px;padding:24px 30px 0;max-height:calc(100dvh - 102px)",
+    );
+    if (!ok)
+      violation(
+        "desktop panel dead band back — near-fit entry shears its tag chips again",
+        "keep base .panel-scroll padding:24px 30px 0 and max-height:calc(100dvh - 102px) in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

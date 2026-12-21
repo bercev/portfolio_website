@@ -207,8 +207,14 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel.open{opacity:1;transform:none;pointer-events:auto}
 .map-panel .panel-card[class]{background-color:rgba(25,36,64,.97) !important;box-shadow:0 24px 60px rgba(6,11,26,.28)}
 /* max-height cap keeps the grown card's top below the nav
-   (bottom 22 + cap 100dvh-126 -> top >= 104px) and absorbs the
-   near-fit overflow the old top-anchored cap scrolled for */
+   (bottom 22 + cap 100dvh-102 -> top >= 80px, nav bottom 70) and
+   absorbs the near-fit overflow the old top-anchored cap scrolled
+   for. The old 126 reserve left a 32px dead band under the nav
+   while @GrokSet overflowed 28px at 1440x900 — its Dataset chip
+   sheared in the footer fade and forced a scroll for one chip
+   row (the phone sheet's #66 dead band, desktop surface).
+   Cap 102 + 24px top padding reclaims 30; @GrokSet lands whole
+   at 1440x900 and SkillOptimizer at 1280x800 (regression #76). */
 /* no bottom padding: the sticky footer carries its own 24px and
    must sit flush on the card's bottom edge — with card padding
    under it, a measured 25px dead band of empty glass hung below
@@ -217,7 +223,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    counted as scrollable content. Padding, cap and overflow live
    on the inner .panel-scroll; the host is just the glass face */
 .panel-card{border-radius:22px}
-.panel-scroll{border-radius:22px;padding:30px 30px 0;max-height:calc(100dvh - 126px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
+.panel-scroll{border-radius:22px;padding:24px 30px 0;max-height:calc(100dvh - 102px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
 /* Kicker sized for the longest line, not the average: at 12px/.1em
    6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 10.5px/.05em
    fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */
