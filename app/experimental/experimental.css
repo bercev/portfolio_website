@@ -1229,7 +1229,7 @@ footer{border-top:0}
     width:min(202px,24vw);grid-template-columns:1fr 1fr}
   .hero-stats div{padding:8px 10px 6px}
   .hero-stats b{font-size:21px}
-  .hero-stats small{font-size:9.5px;margin-top:3px;letter-spacing:0;line-height:1.35;min-height:2.7em;text-wrap:balance}
+  .hero-stats small{font-size:9.5px;margin-top:3px;letter-spacing:0;line-height:1.35;min-height:2.7em;text-wrap:wrap}
 }
 /* narrow landscape: the slimmed role card (25vw) is ~185px at
    740 wide — the 21px role line ran past its frosted backing */
@@ -1245,21 +1245,20 @@ footer{border-top:0}
 
 /* Phone stats: fitting the 14-char labels on one line in a 71px
    cell at 320 forced 7.5px type — the only sub-9px text on the
-   hero, illegible at arm's length. Labels wrap instead, balanced,
+   hero, illegible at arm's length. Labels wrap instead, greedy,
    with two lines reserved for every cell so the row baseline
    stays even (RECALL@3/GPA sit on the same two-line block);
    9.5px is the floor. The taller row eats 14px of the 25px gap
-   to the role block above it — measured clear at 320x568. */
+   to the role block above it — measured clear at 320x568.
+   Greedy, not balance: balance strands the slash in
+   "students / qtr" ("STUDENTS" / "/ QTR", 8/5 chars preferred
+   over 10/3) at every width where the label wraps — 320-413
+   portrait and the short-landscape band alike; "STUDENTS /"
+   fits the narrowest 62px cell at 9.5px (57px). Neighbours
+   break the same either way. */
 @media (max-width:760px){
   .hero-stats div{padding:8px 4px}
-  .hero-stats small{letter-spacing:0;font-size:9.5px;line-height:1.35;min-height:2.7em;text-wrap:balance}
-}
-@media (max-width:340px){
-  /* balance strands the slash at 320: it prefers 8/5 chars
-     ("STUDENTS" / "/ QTR") over 10/3 even though "STUDENTS /"
-     fits the 62px cell at 9.5px (57px). Greedy wrap fills
-     line one; neighbours break the same either way. */
-  .hero-stats small{text-wrap:wrap}
+  .hero-stats small{letter-spacing:0;font-size:9.5px;line-height:1.35;min-height:2.7em;text-wrap:wrap}
 }
 
 @media (max-height:520px) and (min-width:700px) and (max-width:760px){
