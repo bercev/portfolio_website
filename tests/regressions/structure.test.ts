@@ -3280,3 +3280,24 @@ describe("print layout is paper geometry, not tablet bands", () => {
       );
   });
 });
+
+describe("zone flight dims bystanders, keeps its own pills", () => {
+  /* Mistake #86 (2026-12-21): goZone flew to the zone's signature
+     city but dimmed nothing — non-zone pills stayed full-loud and
+     the zone's own limb pill (SkillOptimizer, Research flight)
+     faded to .52, active zone weaker than bystanders. */
+  it("zone keep-set drives focusKeep/dimF and the limb-fade floor", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("const zoneKeep = !focusId && zoneRef.current") &&
+      src.includes(": zoneKeep;") &&
+      src.includes("zoneKeep ? 1 - clamp(dive / 0.75, 0, 1) * 0.58 : 0.72") &&
+      src.includes("(zoneKeep?.has(n.id) ? 0.1 : 0.25)");
+    if (!ok)
+      violation(
+        "zone flight hierarchy gone (bystanders full-loud, zone pill ghosted)",
+        "keep zoneKeep as the no-focus keep-set in MapPage.tsx with dive-ramped dimF and the 0.1 limb-fade floor for zone pills",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
