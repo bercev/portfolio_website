@@ -2859,3 +2859,24 @@ describe("colophon city dots are slate-ice, not white eyeballs", () => {
       );
   });
 });
+
+describe("menu social glass tint kills the ghost stats", () => {
+  /* Mistake #68 (2026-12-21): menu social CalmButtons at panel
+     tint .56 sat over the hero stats/cities — "+40% 4.0" ghosted
+     legibly inside the LinkedIn button at 768, city towers inside
+     GitHub/Email at 390 (#63 second surface). Tint .68, the calm
+     cap (#19), keeps refraction without readable ghosts. */
+  it("m-links CalmButtons tint 0.68", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const menu = src.slice(src.indexOf('className="m-links"'));
+    const ok =
+      (menu.slice(0, 900).match(/tint=\{0\.68\}/g) ?? []).length === 3 &&
+      !menu.slice(0, 900).includes("tint={0.56}");
+    if (!ok)
+      violation(
+        "hero stats ghost legibly inside menu social buttons again",
+        "keep the three .m-links CalmButtons at tint={0.68} in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
