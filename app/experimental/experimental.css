@@ -2784,3 +2784,49 @@ a.skip{padding:12px 18px}
   .mapsec::before{top:47%;width:84vw;height:84vw}
   .mapsec::after{top:47%;width:84vw;height:28vw}
 }
+
+/* Print layout, third pass: paper is ~794px wide, so print inherited
+   the tablet bands — cover/closing stacked single-column with the
+   portrait plate pushed to page 2 (page 1 half blank), the colophon
+   split into squeezed halves, entries break-inside:avoid leaving
+   half-page voids (12 pages), prose capped at 656px beside a ghost
+   numeral that does not print, the root print sheet's raw-URL
+   expansion bloating the Paper pill, and "Back to globe" printing
+   as a dead button. Paper gets its own two-column geometry at
+   print scale, full-width prose, pills print bare. */
+@media print{
+  @page{margin:14mm}
+  .idx-wrap{padding:0}
+  .idx-cover{grid-template-columns:1fr 290px;gap:34px;padding-top:10px}
+  .idx-cover-side{max-width:none}
+  .idx-name{font-size:58px;margin-top:14px}
+  .idx-role{font-size:21px;margin-top:14px}
+  .idx-about{font-size:14.5px;max-width:none}
+  .idx-linkrows{margin-top:18px}
+  .idx-linkrows a{padding:8px 6px}
+  pre.ascii{font-size:6.6px}
+  .idx-contents{margin-top:18px}
+  .idx-contents a{padding:8px 6px}
+  .idx-stats{margin-top:28px}
+  .idx-stat{padding:12px 14px 10px}
+  .idx-stat b{font-size:30px}
+  .idx-stat span{font-size:9.5px}
+  .idx-zone{padding-top:36px}
+  .idx-shead{break-after:avoid}
+  .idx-shead h2{font-size:40px}
+  .idx-entry{padding:20px 6px;break-inside:avoid}
+  .idx-linkrows a{grid-template-columns:64px 1fr auto;gap:10px}
+  .idx-linkrows a b{font-size:13.5px}
+  .col-globe-fig figcaption{font-size:9.5px}
+  .idx-entry h3{font-size:26px;break-after:avoid}
+  .idx-main p{max-width:none;font-size:14.5px}
+  .idx-skillcol li{font-size:14px;padding:6px 0}
+  .idx-fig{margin-top:12px}
+  .idx-fig pre{font-size:11px;line-height:1.5}
+  .idx-entry.plate{padding:16px 14px}
+  .idx-close{grid-template-columns:1fr 290px;gap:34px;padding-top:44px}
+  .idx-colophon{max-width:none;display:block}
+  .idx-links a,.idx-close-links a{text-decoration:none !important}
+  .idx-links a::after,.idx-close-links a::after{content:none !important}
+  footer a{display:none !important}
+}

@@ -3256,3 +3256,27 @@ describe("corner pill fade follows card overlap", () => {
       );
   });
 });
+
+describe("print layout is paper geometry, not tablet bands", () => {
+  /* Mistake #85 (2026-12-21): A4 print width (~794px) fell into the
+     max-width:920 tablet bands — cover stacked, portrait on page 2,
+     page 1 half blank, colophon squeezed in halves, entries
+     break-inside:avoid leaving half-page voids (12 pages), root
+     print URL expansion bloating the Paper pill, Back-to-globe
+     printing dead. */
+  it("print block sets two-column cover/close, flowing entries, bare pills", () => {
+    const css = read("app/experimental/experimental.css");
+    const ok =
+      css.includes(".idx-cover{grid-template-columns:1fr 290px;gap:34px;padding-top:10px}") &&
+      css.includes(".idx-close{grid-template-columns:1fr 290px;gap:34px;padding-top:44px}") &&
+      css.includes(".idx-entry{padding:20px 6px;break-inside:avoid}") &&
+      css.includes(".idx-links a::after,.idx-close-links a::after{content:none !important}") &&
+      css.includes("footer a{display:none !important}");
+    if (!ok)
+      violation(
+        "print fell back to tablet-band layout (half-blank pages, dead buttons)",
+        "keep the print geometry block at the end of experimental.css (290px side column, break-inside:auto, bare pills, no footer link)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
