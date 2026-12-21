@@ -3341,3 +3341,27 @@ describe("contact panel keeps its action stack in short windows", () => {
       );
   });
 });
+
+describe("kicker separator rides with its segment", () => {
+  /* Mistake #89 (2026-12-21): seg spans (#38/#73) kept phrases
+     whole but the " · " separator sat OUTSIDE the nowrap span, so
+     the phone-sheet wrap left it dangling at line end — "01.1 ·
+     PAPER ·" / "ICML 2026 · AIWILD WORKSHOP" at 360, same shape
+     waiting in the Index kicker at 320. */
+  it("panel + Index kickers put the separator inside the seg span", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const ok =
+      map.includes('<span className="seg"> · {sel.kind}</span>') &&
+      map.includes('<span key={seg} className="seg"> · {seg}</span>') &&
+      exp.includes('<span key={seg} className="seg"> · {seg}</span>') &&
+      !map.includes('> · <span className="seg">') &&
+      !exp.includes('> · <span className="seg">');
+    if (!ok)
+      violation(
+        "kicker separator dangling at line end again (360 sheet)",
+        "keep the separator inside the following .seg span in MapPage.tsx pk and Experimental.tsx idx-when, never as loose text before the span",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

@@ -4087,11 +4087,15 @@ export default function MapPage() {
               className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}`}>
             {/* kicker segments stay whole: on the phone sheet the
                 balanced wrap split phrases mid-thought ("ICML /
-                2026") — breaks land on the separators instead */}
+                2026") — breaks land on the separators instead.
+                The separator rides inside the following segment:
+                outside it, the wrap left it dangling at line end
+                ("01.1 · PAPER ·" / "ICML 2026 …" at 360) */}
             <div className="pk">
-              <b>{sel.idx}</b> · <span className="seg">{sel.kind}</span>
+              <b>{sel.idx}</b>
+              <span className="seg"> · {sel.kind}</span>
               {sel.when.split(" · ").map((seg) => (
-                <span key={seg}> · <span className="seg">{seg}</span></span>
+                <span key={seg} className="seg"> · {seg}</span>
               ))}
             </div>
             <h2>{sel.title}</h2>
