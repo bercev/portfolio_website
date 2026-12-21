@@ -781,12 +781,16 @@ describe("human bubbles carry visible dots", () => {
      with the fill: midnight on ice, ice on violet. */
   const src = stripComments(read("app/experimental/MapPage.tsx"));
   it("packet dots and keyline are conditional on the loud fill", () => {
-    if (!/loud\s*\?\s*`rgba\(220,242,255/.test(src) ||
-        !/:\s*`rgba\(16,21,43/.test(src) ||
-        !/loud \? "rgba\(220,242,255,\.9\)" : "rgba\(28,40,72/.test(src))
+    /* Since #53 the packet body is slate glass and the voice lives
+       in rim + dots: azure model, ice human — dots must stay
+       conditional on `loud` and bright against the slate body,
+       never body-coloured (the #16 empty-bubble mistake). */
+    if (!/loud \? `rgba\(\$\{LOUD\},\.85\)` : `rgba\(\$\{INK\},\.8\)`/.test(src) ||
+        !/loud\s*\n?\s*\? `rgba\(\$\{LOUD\},/.test(src) ||
+        !/: `rgba\(\$\{INK\},/.test(src))
       violation(
-        "human orbit packet dots/keyline ice-on-ice — bubble reads empty",
-        "flip dot + keyline color with `loud`: midnight rgba(16,21,43) dots on the ice human fill",
+        "human orbit packet dots/keyline lost against the slate body — bubble reads empty",
+        "keep rim + dots conditional on `loud`: azure LOUD model, ice INK human, on the slate packet body",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -2491,6 +2495,26 @@ describe("walker limbs are slate, not pale ice", () => {
       violation(
         "walker arm back to pale ice, brightest limb against the engraved system",
         "keep walker arm rgba(72,110,172) and legs rgba(78,118,184) in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("orbit packets are slate glass, voice in rim + dots", () => {
+  /* Mistake #53 (2026-12-20): packet bodies were solid ice/azure
+     — the brightest cartoon stickers on the hero against the
+     engraved cities and clear glass (walker #48 / satellite #49,
+     fourth surface). Slate body like the city pills; human/model
+     read moves to rim + typing dots. */
+  it("packet fill is slate, no solid INK/LOUD body", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      src.includes('loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.92)"') &&
+      !src.includes("loud ? `rgb(${LOUD})` : `rgb(${INK})`");
+    if (!ok)
+      violation(
+        "orbit packet bodies back to solid ice/azure stickers",
+        "keep slate packet fill rgba(29,64,124)/rgba(24,40,76) in drawOrbit in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
