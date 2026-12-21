@@ -4098,12 +4098,15 @@ export default function MapPage() {
                 2026") — breaks land on the separators instead.
                 The separator rides inside the following segment:
                 outside it, the wrap left it dangling at line end
-                ("01.1 · PAPER ·" / "ICML 2026 …" at 360) */}
+                ("01.1 · PAPER ·" / "ICML 2026 …" at 360). The
+                explicit {" "} keeps the break opportunity between
+                segments — inside the nowrap span it vanished and
+                the whole kicker ellipsized on one line. */}
             <div className="pk">
               <b>{sel.idx}</b>
-              <span className="seg"> · {sel.kind}</span>
+              {" "}<span className="seg">· {sel.kind}</span>
               {sel.when.split(" · ").map((seg) => (
-                <span key={seg} className="seg"> · {seg}</span>
+                <span key={seg}> <span className="seg">· {seg}</span></span>
               ))}
             </div>
             <h2>{sel.title}</h2>

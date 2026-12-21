@@ -199,7 +199,7 @@ function Entry({ n }: { n: MapNode }) {
         <div className="idx-when">
           <span className="seg">{n.kind}</span>
           {n.when.split(" · ").map((seg) => (
-            <span key={seg} className="seg"> · {seg}</span>
+            <span key={seg}> <span className="seg">· {seg}</span></span>
           ))}
         </div>
         {n.authors && (
