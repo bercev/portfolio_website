@@ -153,8 +153,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-node .gn-title{font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1}
 .globe-node.tier1 .gn-title{font-size:17.5px}
 .globe-node .gn-meta{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+/* NOW badge: azure wash + loud-hi text like the plate label's idx
+   chip — the solid azure fill was the brightest small object on
+   the hero pill and the Index title alike, a solid tinted button
+   in miniature against the clear-glass family */
 .globe-node .gn-now{font-family:var(--mono);font-size:10px;letter-spacing:.14em;font-weight:700;
-  color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:3px 8px}
+  color:var(--loud-hi);background:rgba(29,107,198,.22);
+  border:1px solid rgba(107,167,255,.5);border-radius:999px;padding:3px 8px}
 /* plate label: same glass face as every label (calm chrome order —
    no solid tinted buttons); emphasis is tier size, azure rim, glow */
 .globe-node.plate{border-color:rgba(107,167,255,.75);
@@ -531,7 +536,8 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   margin-left:.22em;vertical-align:.85em;display:inline-block}
 .idx-entry.plate h3 a i{color:rgba(238,248,255,.85)}
 .now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
-  color:var(--loud-ink);background:var(--loud);border-radius:999px;padding:4px 11px;font-weight:700}
+  color:var(--loud-hi);background:rgba(29,107,198,.22);
+  border:1px solid rgba(107,167,255,.5);border-radius:999px;padding:4px 11px;font-weight:700}
 .idx-when{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:8px}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}

@@ -2612,3 +2612,29 @@ describe("plate entry buttons are light-tint glass", () => {
       );
   });
 });
+
+describe("NOW badge is azure wash, not solid azure", () => {
+  /* Mistake #58 (2026-12-20): the NOW badge kept a solid azure
+     fill on both the globe pill and the Index title — the
+     brightest small object on each surface, a solid tinted
+     button in miniature against the clear-glass family. Same
+     azure wash + loud-hi text as the plate label's idx chip. */
+  it("gn-now and now-chip use the wash, no solid loud fill", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const gn = css.slice(css.indexOf(".globe-node .gn-now{"), css.indexOf(".globe-node .gn-now{") + 320);
+    const chip = css.slice(css.indexOf(".now-chip{"), css.indexOf(".now-chip{") + 340);
+    const ok =
+      gn.includes("background:rgba(29,107,198,.22)") &&
+      gn.includes("color:var(--loud-hi)") &&
+      !gn.includes("background:var(--loud)") &&
+      chip.includes("background:rgba(29,107,198,.22)") &&
+      chip.includes("color:var(--loud-hi)") &&
+      !chip.includes("background:var(--loud)");
+    if (!ok)
+      violation(
+        "NOW badge back to solid azure fill on pill/Index title",
+        "keep azure wash rgba(29,107,198,.22) + loud-hi text on .gn-now and .now-chip in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
