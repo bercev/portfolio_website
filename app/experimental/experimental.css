@@ -1383,8 +1383,13 @@ footer{border-top:0}
 .m-menu .m-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;
   padding:14px 2px 2px;border-top:1px solid var(--line)}
 .m-menu .m-links a{flex:1 1 40%;text-align:center;font-size:14.5px;
-  padding:11px 8px;border-radius:999px;background:rgba(203,234,251,.055)}
-.m-menu .m-links a:hover{background:rgba(203,234,251,.10)}
+  padding:11px 8px;border-radius:999px;height:auto;
+  /* CalmButton's fallback face, restated: .m-menu a above zeroes
+     background/border at higher specificity than its utilities */
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15)}
+/* No flat fill or hover wash: the CalmButton glass is the face,
+   hover/press is the family scale (.calm-btn). */
+.m-menu .m-links a:hover{background:none}
 .m-menu .m-foot{display:flex;align-items:center;gap:18px;margin-top:14px;
   padding:2px 12px 4px;font-family:var(--mono);font-size:11px;color:var(--muted)}
 /* Foot items never shrink-wrap: at 360 the flex row squeezed each

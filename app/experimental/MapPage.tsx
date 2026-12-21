@@ -3820,9 +3820,14 @@ export default function MapPage() {
               <span className="m-count">↓</span>
             </a>
             <div className="m-links">
-              <a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub ↗</a>
-              <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn ↗</a>
-              <a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email ↗</a>
+              {/* Clear glass like every other button (calm chrome):
+                  these three were the last flat-filled pills in the
+                  page — a solid slate wash that read as milky slabs
+                  against the menu glass at 390/768 while Resume,
+                  panel and Index actions all refract. */}
+              <CalmButton asChild size="md" tint={0.56}><a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub ↗</a></CalmButton>
+              <CalmButton asChild size="md" tint={0.56}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn ↗</a></CalmButton>
+              <CalmButton asChild size="md" tint={0.56}><a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email ↗</a></CalmButton>
             </div>
             <div className="m-foot" aria-hidden="true">
               <span><i className="dot-human" /> human</span>
