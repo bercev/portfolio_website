@@ -2358,7 +2358,13 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    printed plate, Overview spanning, so rows keep a full tap
    height instead of compressing to slivers. */
 @media (max-width:920px) and (max-height:640px){
-  .m-menu{height:calc(100dvh - 90px);max-height:calc(100dvh - 90px);
+  /* sheet meets the nav in short landscape: the base 8px gap
+     showed a bright sliver of the backdrop name between nav and
+     sheet (BERAT/ERCEVIK fragments at 740x360 and 844x390,
+     reading as a glitch strip), where portrait's gap shows only
+     dark field. Flush top, height reclaimed so the bottom
+     margin stays ~12px. */
+  .m-menu{top:calc(100% + 1px);height:calc(100dvh - 83px);max-height:calc(100dvh - 83px);
     padding:10px 12px}
   .m-menu>button,.m-menu>a{flex:1 1 0;min-height:0;align-items:center;
     padding:3px 12px;font-size:15.5px}

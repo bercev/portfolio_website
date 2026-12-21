@@ -1544,7 +1544,7 @@ describe("short-height panel keeps a reading window", () => {
       /@media \(min-width:700px\) and \(max-width:920px\) and \(max-height:520px\)\{([\s\S]*?)\n\}/,
     );
     const fitOk = !!fit &&
-      /\.m-menu\{height:calc\(100dvh - 90px\);max-height:calc\(100dvh - 90px\)/.test(fit[1]) &&
+      /\.m-menu\{top:calc\(100\% \+ 1px\);height:calc\(100dvh - 83px\);max-height:calc\(100dvh - 83px\)/.test(fit[1]) &&
       /\.m-menu>button,\.m-menu>a\{flex:1 1 0;min-height:0/.test(fit[1]) &&
       /\.m-menu \.m-links\{flex-wrap:nowrap/.test(fit[1]);
     const colsOk = !!cols &&
@@ -1553,7 +1553,7 @@ describe("short-height panel keeps a reading window", () => {
     if (!fitOk || !colsOk)
       violation(
         `short-height menu fit=${fitOk} cols=${colsOk} — the 545px sheet clips Contact/Index/links/legend inside the hero below ~635px height`,
-        "keep @media (max-width:920px) and (max-height:640px) .m-menu height/max-height calc(100dvh - 90px) with flex:1 rows + nowrap links, and the 700-920/max-height:520 two-column grid, in experimental.css",
+        "keep @media (max-width:920px) and (max-height:640px) .m-menu top:calc(100% + 1px) flush + height/max-height calc(100dvh - 83px) with flex:1 rows + nowrap links, and the 700-920/max-height:520 two-column grid, in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -2755,6 +2755,29 @@ describe("menu social links are clear glass, not flat pills", () => {
         "menu social links back to flat-filled pills",
         "render GitHub/LinkedIn/Email as CalmButton asChild in .m-links (MapPage.tsx) with no flat background in experimental.css",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("short-landscape menu sheet meets the nav", () => {
+  /* Mistake #65 (2026-12-20): the menu sheet's base 8px gap
+     under the nav showed a bright sliver of the backdrop name
+     in short landscape (BERAT/ERCEVIK fragments between nav and
+     sheet at 740x360 and 844x390, reading as a glitch strip),
+     where portrait's gap shows only dark field. The sheet sits
+     flush (top:calc(100% + 1px)) in the short band, height
+     reclaimed so the bottom margin stays ~12px. */
+  it("short band pins sheet top flush with reclaimed height", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const band = css.slice(css.indexOf("@media (max-width:920px) and (max-height:640px)"));
+    const ok =
+      band.slice(0, 420).includes(".m-menu{top:calc(100% + 1px)") &&
+      band.slice(0, 420).includes("height:calc(100dvh - 83px)");
+    if (!ok)
+      violation(
+        "short-landscape menu sheet gap shows the backdrop-name sliver again",
+        "keep .m-menu{top:calc(100% + 1px);height:calc(100dvh - 83px)} in the max-height:640px band of experimental.css",
+        "app/experimental/experimental.css",
       );
   });
 });
