@@ -3378,6 +3378,36 @@ export default function MapPage() {
     return () => window.removeEventListener("keydown", onTab);
   }, [menuOpen]);
 
+  /* The detail panel is modal for the keyboard too (menu trap
+     above, second surface): Tab past prev/next escaped into the
+     Index cover links three screens below, page scrolling away
+     under the still-open panel. Cycle Tab within the panel's
+     controls while it is open; Escape already exits and
+     restores pill focus. */
+  useEffect(() => {
+    if (!selected) return;
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const items = [
+        ...panel.querySelectorAll<HTMLElement>(
+          "a, button, input, textarea, select"),
+      ].filter((el) => el.getClientRects().length > 0 &&
+        !(el as HTMLButtonElement).disabled && el.tabIndex >= 0);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement;
+      if (e.shiftKey && (active === first || !items.includes(active))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (active === last || !items.includes(active))) {
+        e.preventDefault(); first.focus();
+      }
+    };
+    window.addEventListener("keydown", onTab);
+    return () => window.removeEventListener("keydown", onTab);
+  }, [selected]);
+
   useEffect(() => {
     if (!selected) return;
     const onScroll = () => {
