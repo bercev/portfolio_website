@@ -2532,10 +2532,15 @@ export default function MapPage() {
           (sy - baseline - 4 - hh) / -diry);
       }
       off = Math.max(off, clearOff);
-      /* phone edge inset: at 390 the SkillOptimizer pill clamped to
-         6px off the screen edge and read clipped against the bezel,
-         out of step with the 12px nav/rail margins; 12px on phone */
-      const edge = w < 760 ? 12 : 6;
+      /* edge inset matches the nav margin: at 390 the
+         SkillOptimizer pill clamped to 6px off the screen edge and
+         read clipped against the bezel, out of step with the 12px
+         phone margins — and the same 6px survived at tablet widths,
+         where the nav sits 14px in and limb pills (SkillOptimizer
+         at 768 home, Course Assistant/AI Discord in the 768/820/900
+         descent) pinned 8px proud of every other surface's margin,
+         reading clipped against the bezel. 12 phone, 14 above. */
+      const edge = w < 760 ? 12 : 14;
       const lx = clamp(sx + dirx * off, half + edge, w - half - edge);
       /* phone floor clears the role/stats/links stack with the pill's
          own half-height to spare (role top sits 262px off the bottom
@@ -2938,8 +2943,8 @@ export default function MapPage() {
       yieldCards(q);
       nameKeepOut(q);
       /* final edge clamp: declutter/keep-out slides could leave a
-         phone pill back at the bezel after the initial inset */
-      const edge = w < 760 ? 12 : 6;
+         pill back at the bezel after the initial inset */
+      const edge = w < 760 ? 12 : 14;
       q.lx = clamp(q.lx, q.half + edge, w - q.half - edge);
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there (near-side
