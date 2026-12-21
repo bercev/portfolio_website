@@ -547,6 +547,13 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-when .seg{white-space:nowrap}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
+/* pretty wrap on reading prose: greedy left single-word last
+   lines all over the Index ("scores.", "generation.", "role.",
+   "paper.", "back.", "resume." at 360/390; "generation." +
+   "Scholarship." even at 1440). Pretty pulls a word down to
+   keep the last line company; measured no new orphans at
+   360/390/768/1024/1440. Panel bullets share the rule. */
+.idx-main p,.idx-about,.idx-close p,.map-panel .pb li{text-wrap:pretty}
 .idx-main p{margin-top:12px;max-width:656px;font-size:16.5px}
 .idx-main p b{color:var(--ink)}
 .idx-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;max-width:656px} /* same column as prose: chips stay off the ghost numeral */
