@@ -3301,3 +3301,22 @@ describe("zone flight dims bystanders, keeps its own pills", () => {
       );
   });
 });
+
+describe("short narrow sheet footer coords yield, not shear", () => {
+  /* Mistake #87 (2026-12-21): at 320x568 the short-height two-row
+     footer put Paper/BibTeX (~196px) and coords (~79px) on one row
+     in a ~250px inner width — coords sheared at the sheet edge
+     ("16°N · 38", 17px past the footer). */
+  it("coords hide only in the short+narrow band when actions present", () => {
+    const css = read("app/experimental/experimental.css");
+    const ok =
+      css.includes("@media (max-height:640px) and (min-height:561px) and (max-width:356px)") &&
+      css.includes(".map-panel .pfoot:has(.plinks) .pmeta{display:none}");
+    if (!ok)
+      violation(
+        "sheet footer coords shearing at the edge again (320 short)",
+        "keep the short+narrow band in experimental.css hiding .pmeta when .plinks present (kicker + prev/next carry position)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
