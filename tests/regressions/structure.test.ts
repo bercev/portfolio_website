@@ -828,12 +828,14 @@ describe("human bubbles carry visible dots", () => {
         "app/experimental/experimental.css",
       );
   });
-  it("walker bubble dots are midnight on its ice fill", () => {
+  it("walker bubble dots are ice on its slate fill", () => {
+    /* Since #54 the walker bubble is slate glass like the packets;
+       dots flip to ice so they stay visible against the body. */
     const walker = src.slice(src.indexOf("const bw = H * 0.52"));
-    if (!/fillStyle = "rgba\(16,21,43/.test(walker.slice(0, 1600)))
+    if (!/fillStyle = `rgba\(\$\{INK\},\.95\)`/.test(walker.slice(0, 1600)))
       violation(
-        "walker bubble dots not midnight — ice-on-ice, bubble reads empty",
-        "set walker dot fillStyle to rgba(16,21,43,.9) on the rgb(INK) bubble",
+        "walker bubble dots lost against the slate body — bubble reads empty",
+        "set walker dot fillStyle to rgba(${INK},.95) on the slate bubble",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -2515,6 +2517,26 @@ describe("orbit packets are slate glass, voice in rim + dots", () => {
       violation(
         "orbit packet bodies back to solid ice/azure stickers",
         "keep slate packet fill rgba(29,64,124)/rgba(24,40,76) in drawOrbit in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("walker bubble is slate glass like the packets", () => {
+  /* Mistake #54 (2026-12-20): once the orbit packets went slate
+     (#53), the walker's solid ice hand bubble was the brightest
+     object beside the descent city. Same slate body, ice rim +
+     dots; ice kept to his head. */
+  it("walker bubble fill is slate, no solid INK body", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const walker = src.slice(src.indexOf("const bw = H * 0.52"), src.indexOf("const bw = H * 0.52") + 1600);
+    const ok =
+      walker.includes('ctx.fillStyle = "rgba(24,40,76,.94)"') &&
+      !walker.includes("ctx.fillStyle = `rgb(${INK})`");
+    if (!ok)
+      violation(
+        "walker bubble back to solid ice, brightest object beside the descent city",
+        "keep walker bubble slate fill rgba(24,40,76,.94) with ice rim + dots in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
