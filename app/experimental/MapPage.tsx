@@ -2519,7 +2519,15 @@ export default function MapPage() {
          half-readable ghost pills (GenPlay AI at every width) reading
          as smudges, not depth. Front size unchanged (z=1 → 1.08). */
       const scale = (0.66 + 0.42 * Math.pow(Math.max(0, p.z), 1.5)) * (h < 520 ? 0.72 : w < 760 ? 0.8 : 1);
-      const fadeT = clamp((p.z - (zoneKeep?.has(n.id) ? 0.1 : 0.25)) / 0.12, 0, 1);
+      /* the zone limb-fade floor (#86) widened this band until a
+         zone pill at the far limb sat at .12 opacity — UCSC
+         Researcher a legible smudge beside the role copy in the
+         Work flight, pointer-events already none. Floor the
+         ramp: below .22 of the band the pill is gone, above it
+         the remap keeps the crossing continuous (no pop), and
+         bystander dimming (dimF, applied after) is untouched. */
+      const fadeRaw = clamp((p.z - (zoneKeep?.has(n.id) ? 0.1 : 0.25)) / 0.12, 0, 1);
+      const fadeT = clamp((fadeRaw - 0.22) / 0.78, 0, 1);
       const op = fadeT * fadeT * (3 - 2 * fadeT) *
         (!focusKeep || focusKeep.has(n.id) ? 1 : dimF);
       let size = labelSize.current.get(n.id);
