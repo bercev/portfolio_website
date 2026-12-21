@@ -5,7 +5,7 @@
 import { useRef, useState } from "react";
 import { CalmButton } from "./CalmButton";
 
-export function BibButton({ bib }: { bib: string }) {
+export function BibButton({ bib, tint = 0.42 }: { bib: string; tint?: number }) {
   const [label, setLabel] = useState("BibTeX");
   const revert = useRef<ReturnType<typeof setTimeout> | null>(null);
   return (
@@ -14,7 +14,7 @@ export function BibButton({ bib }: { bib: string }) {
           frosted face behind it keeps the label readable. */}
       <CalmButton
         size="md"
-        tint={0.42}
+        tint={tint}
         onClick={async () => {
           // Clipboard API needs a secure context; fall back to a temporary
           // textarea so the button never silently does nothing.

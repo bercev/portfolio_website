@@ -2587,3 +2587,28 @@ describe("pill edge inset matches the nav margin", () => {
       );
   });
 });
+
+describe("plate entry buttons are light-tint glass", () => {
+  /* Mistake #57 (2026-12-20): Paper/BibTeX on the azure @GrokSet
+     plate ran the standard .42 midnight glass tint, which over
+     azure read as near-black solid pills — holes in the plate,
+     the one solid-button pair left in the Index after the
+     calm-chrome order. Plate buttons run tint .16 so the azure
+     shows through, with an ice rim at tag strength. */
+  it("plate link + BibTeX use tint 0.16, ice rim in CSS", () => {
+    const exp = stripComments(read("app/experimental/Experimental.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      exp.includes("tint={n.plate ? 0.16 : 0.42}") &&
+      exp.includes("<BibButton bib={n.bib} tint={n.plate ? 0.16 : 0.42} />") &&
+      css.includes(".idx-entry.plate .idx-links [data-glass-host]{border-color:rgba(238,248,255,.45);") &&
+      css.includes("background-color:rgba(238,248,255,.16) !important;") &&
+      css.includes(".idx-entry.plate .idx-links [data-glass-host] > canvas{display:none}");
+    if (!ok)
+      violation(
+        "plate Paper/BibTeX back to .42 tint, near-black solid pills on the azure plate",
+        "keep tint={n.plate ? 0.16 : 0.42} on plate link + BibButton and the ice rim in experimental.css",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
