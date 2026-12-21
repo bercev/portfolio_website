@@ -2566,3 +2566,24 @@ describe("finale bubbles are slate glass like the packets", () => {
       );
   });
 });
+
+describe("pill edge inset matches the nav margin", () => {
+  /* Mistake #56 (2026-12-20): the pill edge clamp kept a 6px inset
+     at tablet/desktop widths while the nav sits 14px in — limb
+     pills pinned 8px proud of every other margin and read clipped
+     against the bezel (SkillOptimizer at 768 home; Course
+     Assistant / AI Discord in the 768/820/900 descent). Both clamp
+     sites (initial placement + final post-declutter) carry 14. */
+  it("both edge clamps use 14 above phone, none use 6", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      (src.match(/const edge = w < 760 \? 12 : 14;/g) ?? []).length === 2 &&
+      !src.includes("const edge = w < 760 ? 12 : 6;");
+    if (!ok)
+      violation(
+        "pill edge inset back to 6px, limb pills clipped against the bezel at tablet widths",
+        "keep const edge = w < 760 ? 12 : 14 at both clamp sites in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
