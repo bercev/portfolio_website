@@ -2980,9 +2980,28 @@ export default function MapPage() {
       q.lx = clamp(q.lx, q.half + edge, w - q.half - edge);
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there (near-side
-         pills slide into the channel instead, clampTabletChannel) */
-      if (w >= 760 && q.z < 0.5 && q.ly > h - 225 && (q.lx < w * 0.32 || q.lx > w * 0.68))
-        q.op *= 0.18;
+         pills slide into the channel instead, clampTabletChannel).
+         Fade by actual overlap with the modelled corner rects, not
+         a crude zone: the flat 0.18 zone ghosted pills that were
+         clear of both cards (Course Assistant / UCSC Researcher at
+         0.18 beside the corners mid-drag, legible fragments over
+         the disc). Clear of a card = opaque; 56px of overlap =
+         gone; the ramp only shows while crossing the card edge. */
+      if (w >= 760 && h > 520 && q.z < 0.5) {
+        const inset = w >= 1680 ? Math.max(w * 0.04, w / 2 - 800) : w * 0.04;
+        const roleR = w > 920 ? inset + Math.min(308, w * 0.26)
+          : 18 + Math.min(252, w * 0.34);
+        const statsL = w - (w > 920 ? inset + Math.min(300, w * 0.26)
+          : 18 + Math.min(292, w * 0.38));
+        const roleTop = w > 920 ? h - 300 : h - 390;
+        const statsTop = w > 920 ? h - 260 : h - 360;
+        const depthL = q.ly + q.hh > roleTop
+          ? Math.min(q.lx + q.half, roleR) - Math.max(q.lx - q.half, 0) : 0;
+        const depthR = q.ly + q.hh > statsTop
+          ? Math.min(q.lx + q.half, w) - Math.max(q.lx - q.half, statsL) : 0;
+        const depth = Math.max(depthL, depthR, 0);
+        if (depth > 0) q.op *= 1 - clamp(depth / 56, 0, 1);
+      }
       /* declutter may have pushed a pill up into the nav band after
          its fade was computed — cap it there too */
       q.op = Math.min(q.op, navFade(q));
