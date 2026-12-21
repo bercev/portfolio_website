@@ -2370,17 +2370,19 @@ export default function MapPage() {
           hand[1] + ry2 * bw * 0.6 + uy * bh * 0.98);
         ctx.globalAlpha = fadeW;
         /* one unified path, fill then keyline (stroke-first halved
-           the outline and left the tail bare); dots midnight on the
-           ice fill — ice dots were invisible, bubble read empty */
+           the outline and left the tail bare). Slate glass body,
+           ice rim + dots — same family as the orbit packets (#53):
+           the solid ice bubble was the brightest object beside the
+           descent city once the packets went slate. */
         ctx.beginPath();
         ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh * 0.42);
         ctx.moveTo(-face * bw * 0.18, bh * 0.42);
         ctx.lineTo(-face * bw * 0.42, bh * 0.78);
         ctx.lineTo(face * bw * 0.05, bh * 0.42);
         ctx.closePath();
-        ctx.fillStyle = `rgb(${INK})`; ctx.fill();
-        ctx.strokeStyle = "rgba(28,40,72,.92)"; ctx.lineWidth = 2.2; ctx.stroke();
-        ctx.fillStyle = "rgba(16,21,43,.9)";
+        ctx.fillStyle = "rgba(24,40,76,.94)"; ctx.fill();
+        ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = `rgba(${INK},.95)`;
         for (const dx of [-0.26, 0, 0.26]) {
           ctx.beginPath(); ctx.arc(dx * bw, 0, Math.max(1.1, H * 0.045), 0, Math.PI * 2); ctx.fill();
         }
