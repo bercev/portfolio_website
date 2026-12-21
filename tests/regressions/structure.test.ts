@@ -3087,3 +3087,24 @@ describe("chrome text links wake with an underline draw", () => {
       );
   });
 });
+
+describe("press feedback on non-CalmButton controls", () => {
+  /* Mistake #78 (2026-12-21): CalmButtons scale .97 on press, but
+     globe pills, panel close, menu button and panel prev/next
+     answered with hover tint only — the press read as nothing
+     until the panel moved (#70/#77 immediate-feedback family).
+     Standalone scale property so pill JS transforms are untouched. */
+  it("pills/close/menu/pnav scale .97 on :active", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes(
+        ".globe-node:active,.pclose:active,.menu-btn:active,\n.map-panel .pnav button:active{scale:.97}",
+      ) && css.includes("scale .18s cubic-bezier(.2,.8,.2,1)");
+    if (!ok)
+      violation(
+        "press on pills/close/menu/pnav reading as dead again",
+        "keep the :active scale:.97 press feedback in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

@@ -2711,3 +2711,22 @@ a.skip{padding:12px 18px}
   .map-nav .links a.nav-index:focus-visible,.hero-social a:focus-visible{
     text-decoration:underline;text-underline-offset:4px}
 }
+
+/* Press feedback for the non-CalmButton controls (60fps pattern,
+   #70/#77 family): CalmButtons scale .97 on press, but the globe
+   pills, panel close, menu button and panel prev/next — the
+   controls a thumb actually presses — answered with hover tint
+   only, so the press itself read as nothing until the panel
+   moved. Same .97 press via the standalone scale property, which
+   multiplies the pills' JS-owned transform instead of fighting
+   it; release springs back on the same curve. */
+.globe-node{transition:border-color .2s,box-shadow .2s,filter .3s,scale .18s cubic-bezier(.2,.8,.2,1)}
+.globe-node:active,.pclose:active,.menu-btn:active,
+.map-panel .pnav button:active{scale:.97}
+.globe-node:active{transition:border-color .2s,box-shadow .2s,filter .3s,scale .08s cubic-bezier(.2,.8,.2,1)}
+.menu-btn{transition:scale .18s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){
+  .globe-node,.menu-btn{transition:none}
+  .globe-node:active,.pclose:active,.menu-btn:active,
+  .map-panel .pnav button:active{scale:1}
+}
