@@ -2174,6 +2174,21 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 @media (max-height:640px) and (min-height:561px) and (max-width:356px){
   .map-panel .pfoot:has(.plinks) .pmeta{display:none}
 }
+/* Contact in the short band: flex-wrap:nowrap above undid the
+   deliberate Send-full-row stack, so Send+GitHub+LinkedIn ran
+   ~387px in one row — LinkedIn offscreen at 390/360, and the
+   nowrap row's max-content blew the footer grid past the panel
+   at every width (next pill at x=1518 in a 1440 window, 846 at
+   768). Contact keeps its stack in short windows too: actions
+   full-width, coords under them, walk last. Landscape <=560
+   keeps the one-row wide sheet, where the trio fits. */
+@media (max-height:640px) and (min-height:561px){
+  .map-panel .pfoot:has(.plinks-contact){grid-template-columns:1fr}
+  .map-panel .plinks-contact{flex-wrap:wrap}
+  .map-panel .pfoot:has(.plinks-contact) .pmeta{grid-column:1;grid-row:2;
+    margin-top:10px;justify-self:stretch}
+  .map-panel .pfoot:has(.plinks-contact) .pnav{grid-row:3}
+}
 /* Landscape phones also spend their width: the 410px column left
    half the screen to the descended globe while the entry scrolled
    in a slit. The sheet widens (city stays visible left), rises to
