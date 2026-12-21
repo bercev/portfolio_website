@@ -301,6 +301,24 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* only while more content actually sits below the fold — on a
    short entry the ramp would wash the tags row for nothing */
 .map-panel.has-more .pfoot::before{opacity:1}
+/* The ramp alone fails when the cut lands on a line boundary:
+   @GrokSet at 1280x720 hid its whole third bullet + tags under
+   the footer with bullet two ending clean above it — the card
+   read finished, nothing saying "more" (overflow 178px; 130px
+   at 1366x768, bullet three sheared). A chevron chip straddling
+   the footer edge carries the cue the ramp cannot (Mobbin sheet
+   pattern, glyph only — no hint copy); panelMore already tracks
+   scroll, so it fades out at the end of the entry. */
+.map-panel .pfoot::after{content:"⌄";position:absolute;left:50%;top:0;z-index:3;
+  translate:-50% -50%;width:26px;height:16px;border-radius:999px;
+  background:#222a49;border:1px solid rgba(107,167,255,.45);
+  color:var(--loud-hi);font-size:14px;line-height:11px;text-align:center;
+  pointer-events:none;opacity:0;transition:opacity .25s ease}
+.map-panel.has-more .pfoot::after{opacity:1;animation:pfoot-bob 1.8s ease-in-out infinite}
+@keyframes pfoot-bob{0%,100%{translate:-50% -50%}50%{translate:-50% calc(-50% + 2px)}}
+@media (prefers-reduced-motion:reduce){
+  .map-panel.has-more .pfoot::after{animation:none}
+}
 .map-panel .pmeta{display:flex;align-items:center;justify-content:space-between;gap:14px;
   font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
   text-transform:uppercase;color:var(--muted);white-space:nowrap}
