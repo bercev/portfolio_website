@@ -2313,7 +2313,7 @@ export default function MapPage() {
         for (const { foot, knee } of legPts) {
           ctx.beginPath();
           ctx.moveTo(hip[0], hip[1]); ctx.lineTo(knee[0], knee[1]); ctx.lineTo(foot[0], foot[1]);
-          ctx.strokeStyle = `rgba(92,132,196,${0.95 * fadeW})`;
+          ctx.strokeStyle = `rgba(78,118,184,${0.95 * fadeW})`;
           ctx.lineWidth = Math.max(2, H * 0.1); ctx.stroke();
         }
         /* courier satchel behind the torso: without it he read as
@@ -2351,9 +2351,14 @@ export default function MapPage() {
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(scarf[0], scarf[1]);
         ctx.strokeStyle = `rgba(${LOUD},${0.9 * fadeW})`;
         ctx.lineWidth = Math.max(2, H * 0.07); ctx.stroke();
-        /* arm swinging opposite, carrying the message ahead */
+        /* arm swinging opposite, carrying the message ahead —
+           slate sleeve, not pale ice: at 140,178,226 the arm was
+           the palest limb on the disc after the torso went slate
+           (#48), a bare ice stick against the engraved cities.
+           Sleeve sits between torso and trousers; the ice bubble
+           in hand still carries the message read. */
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(hand[0], hand[1]);
-        ctx.strokeStyle = `rgba(140,178,226,${0.92 * fadeW})`;
+        ctx.strokeStyle = `rgba(72,110,172,${0.95 * fadeW})`;
         ctx.lineWidth = Math.max(2, H * 0.09); ctx.stroke();
         /* message bubble in hand */
         const bw = H * 0.52, bh = H * 0.36;
