@@ -3062,3 +3062,28 @@ describe("desktop panel cap reclaims the dead band", () => {
       );
   });
 });
+
+describe("chrome text links wake with an underline draw", () => {
+  /* Mistake #77 (2026-12-21): nav zone/Index links and the hero
+     social row only tinted colour on hover — rest/hover crops of
+     GITHUB at 1440 differed by brightness alone, the last control
+     family not answering the pointer (#70 pill wash family).
+     Loud-hi rule draws in via background-size on hover and
+     keyboard focus, reduced-motion instant. */
+  it("nav + social links draw a loud-hi underline on hover/focus", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes(
+        "background-image:linear-gradient(var(--loud-hi),var(--loud-hi))",
+      ) &&
+      css.includes(".hero-social a:hover{background-size:calc(100% - 24px) 2px}") &&
+      css.includes(".hero-social a:focus-visible{background-size:calc(100% - 24px) 2px}") &&
+      css.includes("background-size:calc(100% - 20px) 2px");
+    if (!ok)
+      violation(
+        "chrome text links back to colour-only hover (no underline wake)",
+        "keep the background-size underline draw for .map-nav .links and .hero-social a in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

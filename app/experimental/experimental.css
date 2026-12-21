@@ -2678,3 +2678,36 @@ a.skip{padding:12px 18px}
   .map-panel .ptags{margin-top:12px}
   .map-panel .pfoot{margin:16px -26px 0;padding:12px 26px 18px}
 }
+
+/* Chrome text links wake with an underline draw (60fps immediate-
+   feedback pattern, #70 family): nav zone/Index links and the hero
+   social row only tinted colour on hover — rest/hover crops of
+   GITHUB at 1440 differed by brightness alone, the last control
+   family not answering the pointer while pills wash, CalmButtons
+   scale and cover arrows nudge. A loud-hi rule draws in under the
+   label (background-size, so the active-zone dot ::after and the
+   JS-owned pill transforms are untouched), sized to the text box
+   inside the pill padding; keyboard focus draws it too. */
+.map-nav .links button,.map-nav .links a.nav-index,.hero-social a{
+  background-image:linear-gradient(var(--loud-hi),var(--loud-hi));
+  background-repeat:no-repeat;background-position:50% calc(100% - 7px);
+  background-size:0% 2px;
+  transition:color .18s ease,background-size .28s cubic-bezier(.2,.8,.2,1)}
+.hero-social a{background-position:50% calc(100% - 9px)}
+@media (hover:hover){
+  .map-nav .links button:hover,.map-nav .links a.nav-index:hover{
+    background-size:calc(100% - 20px) 2px}
+  .hero-social a:hover{background-size:calc(100% - 24px) 2px}
+}
+.map-nav .links button:focus-visible,.map-nav .links a.nav-index:focus-visible{
+  background-size:calc(100% - 20px) 2px}
+.hero-social a:focus-visible{background-size:calc(100% - 24px) 2px}
+@media (prefers-reduced-motion:reduce){
+  .map-nav .links button,.map-nav .links a.nav-index,.hero-social a{transition:none}
+}
+@media (forced-colors:active){
+  .map-nav .links button:hover,.map-nav .links a.nav-index:hover,
+  .hero-social a:hover,.map-nav .links button:focus-visible,
+  .map-nav .links a.nav-index:focus-visible,.hero-social a:focus-visible{
+    text-decoration:underline;text-underline-offset:4px}
+}
