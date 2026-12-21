@@ -642,9 +642,12 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .col-globe .cg-city-loud{fill:var(--loud-hi)}
 .col-globe .cg-city-back{fill:none;stroke:rgba(203,234,251,.35);stroke-width:1}
 .col-globe .cg-halo{fill:rgba(25,36,64,.72);stroke:rgba(92,161,255,.35);stroke-width:.8}
-.col-globe .cg-packet-h{fill:var(--ink)}
-.col-globe .cg-packet-m{fill:var(--loud-hi)}
-.col-globe .cg-packet-dot{fill:rgba(25,36,64,.92)}
+  /* slate glass like the hero packets (#53), voice in rim + dots;
+     print keeps its paper fills below */
+.col-globe .cg-packet-h{fill:rgba(24,40,76,.92);stroke:rgba(203,234,251,.8);stroke-width:1}
+.col-globe .cg-packet-m{fill:rgba(29,64,124,.92);stroke:rgba(107,167,255,.85);stroke-width:1}
+.cg-packet-h~.cg-packet-dot{fill:rgba(203,234,251,.9)}
+.cg-packet-m~.cg-packet-dot{fill:rgba(107,167,255,.95)}
 .col-globe-fig figcaption{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
   color:var(--muted);text-align:center;margin-top:2px}
 .idx-colophon dt{flex:1;display:flex;align-items:baseline;gap:12px}
@@ -2173,12 +2176,17 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .close-strand .cs-ground{stroke:rgba(203,234,251,.32);stroke-width:1.2}
   .close-strand .cs-arc{fill:none;stroke:rgba(203,234,251,.5);stroke-width:1.4;stroke-dasharray:2.5 5}
   .close-strand .cs-arc-back{stroke:rgba(107,167,255,.34)}
-  .close-strand .cs-bubble-h{fill:#eef8ff;stroke:rgba(203,234,251,.9);stroke-width:1.4}
-  .close-strand .cs-bubble-m{fill:#1d6bc6;stroke:rgba(107,167,255,.9);stroke-width:1.4}
-  .close-strand .cs-tail-h{fill:#eef8ff}
-  .close-strand .cs-tail-m{fill:#1d6bc6}
-  .close-strand .cs-dot-h{fill:#10152b}
-  .close-strand .cs-dot-m{fill:#eef8ff}
+  /* Slate glass bodies like the hero packets (#53) and walker
+     bubble (#54): once those went slate, this pair's solid
+     ice/azure fills were the brightest cartoon stickers on the
+     page, against the engraved colophon plate beside them.
+     Voice moves to rim + dots — ice human, azure model. */
+  .close-strand .cs-bubble-h{fill:rgba(24,40,76,.92);stroke:rgba(203,234,251,.8);stroke-width:1.4}
+  .close-strand .cs-bubble-m{fill:rgba(29,64,124,.92);stroke:rgba(107,167,255,.85);stroke-width:1.4}
+  .close-strand .cs-tail-h{fill:rgba(24,40,76,.92)}
+  .close-strand .cs-tail-m{fill:rgba(29,64,124,.92)}
+  .close-strand .cs-dot-h{fill:#cbeafb}
+  .close-strand .cs-dot-m{fill:#6ba7ff}
   .close-strand .cs-human{fill:var(--ink)}
   .close-strand .cs-model{fill:var(--loud-hi)}
   .close-strand .cs-packet{fill:var(--loud-hi)}

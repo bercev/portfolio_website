@@ -809,22 +809,20 @@ describe("human bubbles carry visible dots", () => {
         "app/experimental/experimental.css",
       );
   });
-  it("closing strand bubbles carry the ice/azure identity fills", () => {
-    /* Mistake #16, fourth surface (2026-12-18): the closing strand's
-       pair was the one human/model surface NOT wearing the identity
-       fills — human rgba(238,248,255,.1) and model rgba(29,107,198,.28)
-       both read as dark outlined pills with white dots, while the
-       legend, orbit packets, walker, plate thread and colophon all
-       say human = ice solid, model = azure solid. Fills solid, dots
-       flipped to match (midnight on ice, ice on azure). */
+  it("closing strand bubbles are slate glass, dots carry the voice", () => {
+    /* Mistake #16, fourth surface (2026-12-18) first made this pair
+       solid ice/azure to match the then-solid packets/walker; since
+       #53/#54 those went slate glass, so the invariant flipped with
+       them (#55): slate bodies, ice human / azure model in rim +
+       dots — dots bright against the slate, never body-coloured. */
     const css = stripComments(read("app/experimental/experimental.css"));
-    if (!/\.cs-bubble-h\{fill:#eef8ff/.test(css) ||
-        !/\.cs-bubble-m\{fill:#1d6bc6/.test(css) ||
-        !/\.cs-dot-h\{fill:#10152b/.test(css) ||
-        !/\.cs-dot-m\{fill:#eef8ff/.test(css))
+    if (!/\.cs-bubble-h\{fill:rgba\(24,40,76/.test(css) ||
+        !/\.cs-bubble-m\{fill:rgba\(29,64,124/.test(css) ||
+        !/\.cs-dot-h\{fill:#cbeafb/.test(css) ||
+        !/\.cs-dot-m\{fill:#6ba7ff/.test(css))
       violation(
-        "closing strand bubbles dark/translucent — the pair loses the ice-human/azure-model identity every other surface carries",
-        "set .cs-bubble-h fill #eef8ff with #10152b dots, .cs-bubble-m fill #1d6bc6 with #eef8ff dots",
+        "closing strand bubbles solid ice/azure again, or dots lost against the slate body",
+        "set .cs-bubble-h/.cs-bubble-m slate fills rgba(24,40,76)/rgba(29,64,124) with #cbeafb/#6ba7ff dots",
         "app/experimental/experimental.css",
       );
   });
@@ -2538,6 +2536,33 @@ describe("walker bubble is slate glass like the packets", () => {
         "walker bubble back to solid ice, brightest object beside the descent city",
         "keep walker bubble slate fill rgba(24,40,76,.94) with ice rim + dots in MapPage.tsx",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("finale bubbles are slate glass like the packets", () => {
+  /* Mistake #55 (2026-12-20): once the hero packets (#53) and
+     walker bubble (#54) went slate, the finale's closing-strand
+     pair and the colophon orbit packets kept solid ice/azure
+     bodies — the brightest cartoon stickers on the page against
+     the engraved colophon plate. Same slate bodies, voice in
+     rim + dots; print keeps its paper fills. */
+  it("strand + colophon packet fills are slate, no solid ice/azure body", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes(".cs-bubble-h{fill:rgba(24,40,76,.92)") &&
+      css.includes(".cs-bubble-m{fill:rgba(29,64,124,.92)") &&
+      css.includes(".cg-packet-h{fill:rgba(24,40,76,.92)") &&
+      css.includes(".cg-packet-m{fill:rgba(29,64,124,.92)") &&
+      !css.includes(".cs-bubble-h{fill:#eef8ff") &&
+      !css.includes(".cs-bubble-m{fill:#1d6bc6") &&
+      !css.includes(".cg-packet-h{fill:var(--ink)}") &&
+      !css.includes(".cg-packet-m{fill:var(--loud-hi)}");
+    if (!ok)
+      violation(
+        "finale bubbles back to solid ice/azure stickers beside the colophon plate",
+        "keep strand + colophon packet slate fills rgba(24,40,76)/rgba(29,64,124), voice in rim + dots, in experimental.css",
+        "app/experimental/experimental.css",
       );
   });
 });
