@@ -284,13 +284,18 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
         ) : (n.link || n.bib) && (
           <div className="idx-links">
             {n.link && (
-              <CalmButton asChild size="md" tint={0.42}>
+              /* On the azure plate the standard .42 midnight tint
+                 turned Paper/BibTeX into near-black solid pills —
+                 holes in the plate, the one solid-button pair left
+                 in the Index. Plate buttons run a light tint so
+                 the azure shows through the glass like the tags. */
+              <CalmButton asChild size="md" tint={n.plate ? 0.16 : 0.42}>
                 <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                   {n.link.label}
                 </a>
               </CalmButton>
             )}
-            {n.bib && <BibButton bib={n.bib} />}
+            {n.bib && <BibButton bib={n.bib} tint={n.plate ? 0.16 : 0.42} />}
           </div>
         )}
       </div>

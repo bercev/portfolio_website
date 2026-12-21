@@ -568,6 +568,16 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-entry.plate .idx-authors{color:rgba(238,248,255,.93)}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
 .idx-entry.plate .idx-tags span{color:#ffffff;border-color:rgba(238,248,255,.45);background:rgba(238,248,255,.12)}
+/* plate buttons: the glass layer snapshots its backdrop at mount,
+   when the plate is still below the fold — Paper/BibTeX carried a
+   frozen midnight snapshot and read as near-black solid pills on
+   the azure whatever the tint. Yield the snapshot canvas (the
+   reduced-transparency move) and give the face the tags' ice
+   wash + rim, so the azure shows through like every plate chip. */
+.idx-entry.plate .idx-links [data-glass-host]{border-color:rgba(238,248,255,.45);
+  background-color:rgba(238,248,255,.16) !important;
+  box-shadow:inset 0 1px 0 rgba(238,248,255,.35),0 8px 20px rgba(6,11,26,.22)}
+.idx-entry.plate .idx-links [data-glass-host] > canvas{display:none}
 .idx-entry.plate .idx-fig figcaption{color:rgba(238,248,255,.8)}
 /* entry response: the ghost numeral and entry number wake up under
    the pointer (and on keyboard focus within), so the long Index
