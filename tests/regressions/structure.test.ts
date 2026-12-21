@@ -2066,7 +2066,7 @@ describe("hero stats labels stay readable on phone", () => {
   /* Mistake #34 (2026-12-20): fitting the 14-char stat labels on
      one line in a 71px cell at 320 forced 7.5px type (8.5px in
      short landscape) — the only sub-9px text on the hero.
-     Labels wrap balanced with two lines reserved per cell at a
+     Labels wrap greedy with two lines reserved per cell at a
      9.5px floor instead; no hero-stats label rule may go below
      it or re-impose nowrap. */
   it("phone + short-landscape stat labels are >=9.5px, wrapped, two lines reserved", () => {
@@ -2080,7 +2080,7 @@ describe("hero stats labels stay readable on phone", () => {
     if (!ok)
       violation(
         "hero stats labels shrink below 9.5px (or nowrap) to fit one line on phone — illegible 7.5px type",
-        "keep .hero-stats small at font-size:9.5px with text-wrap:balance and min-height:2.7em in the <=760px and short-landscape blocks of experimental.css; never nowrap",
+        "keep .hero-stats small at font-size:9.5px with text-wrap:wrap and min-height:2.7em in the <=760px and short-landscape blocks of experimental.css; never nowrap",
         "app/experimental/experimental.css",
       );
   });
@@ -2996,19 +2996,25 @@ describe("index kicker segments stay whole", () => {
   });
 });
 
-describe("hero stat labels break clean at 320", () => {
+describe("hero stat labels break clean wherever they wrap", () => {
   /* Mistake #74 (2026-12-21): the phone band's text-wrap:balance
-     stranded the slash in "students / qtr" at 320 — balance
-     prefers 8/5 chars ("STUDENTS" / "/ QTR") over 10/3 even
-     though "STUDENTS /" fits the 62px cell at 9.5px (57px).
-     Greedy wrap under 340px fills line one. */
-  it("340px band un-balances hero-stats small", () => {
+     stranded the slash in "students / qtr" — balance prefers
+     8/5 chars ("STUDENTS" / "/ QTR") over 10/3 even though
+     "STUDENTS /" fits the 62px cell at 9.5px (57px). The first
+     fix only un-balanced <=340px, but the label wraps (and the
+     slash strands) at 360/390 portrait and across the whole
+     short-landscape band too. Both wrapping bands run greedy;
+     no hero-stats label rule may balance. */
+  it("both wrapping bands un-balance hero-stats small", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
-    const ok = css.includes(".hero-stats small{text-wrap:wrap}");
+    const ok =
+      !/\.hero-stats small\{[^}]*text-wrap:balance/.test(css) &&
+      (css.match(/\.hero-stats small\{[^}]*min-height:2\.7em[^}]*text-wrap:wrap/g) || [])
+        .length >= 2;
     if (!ok)
       violation(
-        "hero stat label stranding its slash at 320 again",
-        "keep the max-width:340px .hero-stats small text-wrap:wrap rule after the phone stats band in experimental.css",
+        "hero stat label stranding its slash again (balance at 360/390 or short landscape)",
+        "keep text-wrap:wrap (never balance) on .hero-stats small in both the <=760px phone band and the short-landscape band of experimental.css",
         "app/experimental/experimental.css",
       );
   });
