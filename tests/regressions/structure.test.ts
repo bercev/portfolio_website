@@ -2708,3 +2708,26 @@ describe("contact panel actions are live, not dead chips", () => {
       );
   });
 });
+
+describe("walker head and cap sit in the slate family", () => {
+  /* Mistake #62 (2026-12-20): torso, limbs and bubble went slate
+     (#48/#52/#54) but the head stayed a full-INK white disc under
+     a loud-azure cap — the brightest small object on the hero, a
+     cartoon head on an engraved figure. Slate-ice face, deep-shade
+     cap; the scarf keeps the one loud accent. */
+  it("head fill is slate-ice, cap/brim deep shade, no INK head", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const head = src.slice(src.indexOf("const head = P("), src.indexOf("const head = P(") + 1400);
+    const ok =
+      head.includes("rgba(148,182,226,") &&
+      !head.includes("rgba(${INK},${0.96") &&
+      head.includes("rgba(18,77,150,${fadeW})") &&
+      !head.includes("rgba(29,107,198,${fadeW})");
+    if (!ok)
+      violation(
+        "walker white-disc head / loud-azure cap back on the hero",
+        "keep head rgba(148,182,226) and cap/brim rgba(18,77,150) in MapPage.tsx; loud azure stays on the scarf only",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
