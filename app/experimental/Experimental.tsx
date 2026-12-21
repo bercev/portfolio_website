@@ -193,11 +193,13 @@ function Entry({ n }: { n: MapNode }) {
         {/* kicker segments stay whole like the panel's (#38): at
             320 the plain line split phrases mid-thought ("TEAM /
             OF 5", "AIWILD / WORKSHOP") — breaks land on the
-            separators instead */}
+            separators instead, and the separator rides inside
+            the following segment so it never dangles at line
+            end (panel kicker, 360 sheet) */}
         <div className="idx-when">
           <span className="seg">{n.kind}</span>
           {n.when.split(" · ").map((seg) => (
-            <span key={seg}> · <span className="seg">{seg}</span></span>
+            <span key={seg} className="seg"> · {seg}</span>
           ))}
         </div>
         {n.authors && (
