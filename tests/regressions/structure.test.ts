@@ -3320,3 +3320,24 @@ describe("short narrow sheet footer coords yield, not shear", () => {
       );
   });
 });
+
+describe("contact panel keeps its action stack in short windows", () => {
+  /* Mistake #88 (2026-12-21): the short-height footer's
+     flex-wrap:nowrap undid the contact stack (#61) — Send+GitHub+
+     LinkedIn ran ~387px in one row, LinkedIn offscreen at 390/360
+     and the nowrap max-content blew the footer grid past the panel
+     at every width (next pill x=1518 at 1440, 846 at 768). */
+  it("short band restacks contact actions full-width", () => {
+    const css = read("app/experimental/experimental.css");
+    const ok =
+      css.includes(".map-panel .pfoot:has(.plinks-contact){grid-template-columns:1fr}") &&
+      css.includes(".map-panel .plinks-contact{flex-wrap:wrap}") &&
+      css.includes(".map-panel .pfoot:has(.plinks-contact) .pnav{grid-row:3}");
+    if (!ok)
+      violation(
+        "contact footer blowing out of the panel in short windows again",
+        "keep the short-band contact restack in experimental.css (1fr footer grid, wrapped plinks-contact, walk on row 3)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
