@@ -2902,3 +2902,26 @@ describe("panel glass tint kills the refraction streak", () => {
       );
   });
 });
+
+describe("globe pill hover wakes the face, not just the border", () => {
+  /* Mistake #70 (2026-12-21): pill hover only moved border-color
+     .16 -> .42 with the face gradient unchanged — rest/hover crops
+     of Course Assistant at 1440 were near-identical, the one
+     control family that did not answer the pointer (60fps
+     immediate-feedback pattern). Hover/focus now lift the face
+     with an inset azure wash + glow ring and wake the idx chip. */
+  it("hover face wash + glow + chip wake in CSS", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes("inset 0 0 0 999px rgba(107,167,255,.1)") &&
+      css.includes("0 0 22px rgba(29,107,198,.38)") &&
+      css.includes(".globe-node:hover .gn-idx") &&
+      !css.includes(".globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.42)}");
+    if (!ok)
+      violation(
+        "globe pill hover back to a border-only whisper",
+        "keep the .globe-node:hover inset wash, azure glow and .gn-idx wake in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
