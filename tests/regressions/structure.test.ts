@@ -2661,3 +2661,27 @@ describe("BibTeX copy answers the press immediately", () => {
       );
   });
 });
+
+describe("short-height panel type compacts", () => {
+  /* Mistake #60 (2026-12-20): the phone panel leading compaction
+     was width-banded (max-width:760), so the wide landscape sheet
+     at 844x390 kept desktop air and @GrokSet's second bullet sat
+     halved in the footer fade ramp at rest. Height-banded
+     compaction mirrors the phone sheet. */
+  it("max-height:560 panel block compacts title/leading/padding", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const at = css.lastIndexOf("@media (max-height:560px)");
+    const block = css.slice(at, at + 520);
+    const ok =
+      at > 0 &&
+      block.includes(".panel-scroll{padding:20px 26px 0}") &&
+      block.includes(".map-panel h2{font-size:28px") &&
+      block.includes(".map-panel .pb{line-height:1.55");
+    if (!ok)
+      violation(
+        "landscape panel bullet halved in the footer fade at rest",
+        "keep the max-height:560 panel compaction (20px padding, 28px title, 1.55 leading) at the end of experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
