@@ -2735,3 +2735,26 @@ describe("walker head and cap sit in the slate family", () => {
       );
   });
 });
+
+describe("menu social links are clear glass, not flat pills", () => {
+  /* Mistake #63 (2026-12-20): the phone/tablet menu's GitHub/
+     LinkedIn/Email were the last flat-filled pills on the page —
+     a solid slate wash reading as milky slabs against the menu
+     glass at 390/768, while Resume, panel and Index actions all
+     refract through CalmButton (calm-chrome family, #19/#47/#57). */
+  it("m-links render CalmButtons with no flat fill in CSS", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const menu = src.slice(src.indexOf('className="m-links"'));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      (menu.slice(0, 900).match(/CalmButton asChild/g) ?? []).length === 3 &&
+      !css.includes(".m-links a{flex:1 1 40%;text-align:center;font-size:14.5px;\n  padding:11px 8px;border-radius:999px;background:rgba(203,234,251,.055)}") &&
+      css.includes(".m-menu .m-links a:hover{background:none}");
+    if (!ok)
+      violation(
+        "menu social links back to flat-filled pills",
+        "render GitHub/LinkedIn/Email as CalmButton asChild in .m-links (MapPage.tsx) with no flat background in experimental.css",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
