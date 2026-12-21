@@ -1357,10 +1357,15 @@ describe("calm chrome: no duplicate controls, one button family", () => {
        deleted 2026-12-17, on the page's most-shared surface. A
        PNG cannot be source-scanned, so the reviewed capture is
        hash-pinned: regenerating the card must update this pin in
-       the same commit, after looking at the new capture. */
+       the same commit, after looking at the new capture.
+       Regenerated 2026-12-20 (second surface): the pinned card
+       still showed the pre-slate solid-ice walker bubble and
+       solid orbit packets (#53/#54) under heavy scanlines; the
+       new capture is the current hero — slate packets/bubble,
+       clear-glass pills, final stat values. */
     const png = readFileSync(join(ROOT, "public/assets/og-experimental.png"));
     const hash = createHash("sha256").update(png).digest("hex");
-    if (hash !== "dff511839de3c74982d8b2e16e69ffd77c84fb024c1bf1f86b2fe7da227c67f8")
+    if (hash !== "3981fa2f260f30e973ab3b6c5fd202140c3d3821ec035dc8e5a2cf9c80ab7b58")
       violation(
         "OG card changed without review — it may show deleted chrome (rail/dock/pill row/solid buttons) again",
         "capture the calm hero at 1200x630, inspect it (one nav, quiet links, no rail/dock/pills), then update the hash pin in structure.test.ts",
