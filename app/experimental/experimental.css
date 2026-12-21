@@ -553,6 +553,14 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap;max-width:656px}
 .idx-fig{margin-top:20px}
 .idx-fig pre{font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto}
+.idx-fig .fig-narrow{display:none}
+/* plate figure narrow band: 54-char line (414px) clips its %
+   labels off the 254px plate at 360; the 18-cell rendering at
+   11.5px is ~247px, whole at 360 (regression #72) */
+@media (max-width:560px){
+  .idx-fig .fig-wide{display:none}
+  .idx-fig .fig-narrow{display:block;font-size:11.5px}
+}
 /* loud plate entry: the ethereal field in miniature — ice light
    pooling top-right behind the thread, blue loud through the
    middle, midnight anchoring the foot, grain + dither dots over

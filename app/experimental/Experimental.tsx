@@ -257,8 +257,14 @@ function Entry({ n }: { n: MapNode }) {
         )}
         {n.plate && (
           <figure className="idx-fig">
-            <pre aria-hidden="true">{`LIKES    ▓▓▓▓▓▓▓▓······························  −8.3%
+            <pre className="fig-wide" aria-hidden="true">{`LIKES    ▓▓▓▓▓▓▓▓······························  −8.3%
 REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
+            {/* narrow rendering: the 54-char line is 414px at 12.5px
+                mono vs a 254px plate at 360 — the −8.3%/−37.5%
+                labels sat off-plate behind overflow-x:auto. Same
+                ratio (8.3/37.5 ≈ 4/18 cells), labels on-plate. */}
+            <pre className="fig-narrow" aria-hidden="true">{`LIKES    ▓▓▓▓··············  −8.3%
+REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
             <figcaption>Fig. 01.2 — Grok posts vs. comparison, engagement difference</figcaption>
           </figure>
         )}

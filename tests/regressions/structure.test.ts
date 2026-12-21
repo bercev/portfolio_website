@@ -2949,3 +2949,28 @@ describe("phone sheet prev/next titles land whole", () => {
       );
   });
 });
+
+describe("plate figure labels stay on-plate on phone", () => {
+  /* Mistake #72 (2026-12-21): the @GrokSet plate's ASCII bar
+     figure is a 54-char line, 414px at 12.5px mono, in a 254px
+     plate at 360 — the -8.3%/-37.5% labels sat off-plate behind
+     overflow-x:auto, bars running to the edge with no scale.
+     An 18-cell narrow rendering (same 8.3/37.5 ratio) swaps in
+     under 560px. */
+  it("fig-narrow rendering swaps in under 560px", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const page = read("app/experimental/Experimental.tsx");
+    const ok =
+      page.includes('className="fig-narrow"') &&
+      page.includes('className="fig-wide"') &&
+      css.includes(".idx-fig .fig-narrow{display:none}") &&
+      css.includes(".idx-fig .fig-wide{display:none}") &&
+      css.includes(".idx-fig .fig-narrow{display:block;font-size:11.5px}");
+    if (!ok)
+      violation(
+        "plate figure % labels clipped off the phone plate again",
+        "keep the fig-wide/fig-narrow pair in Experimental.tsx and the 560px swap in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
