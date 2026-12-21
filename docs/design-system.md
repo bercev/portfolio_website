@@ -95,7 +95,7 @@ from frost blur, not milky tint; rim whiteness stays faint.
 |---|---|---|
 | Nav shell | 0.40 | 18 |
 | Phone menu | 0.50 | 20 |
-| Detail panel | 0.56 | 22 |
+| Detail panel | 0.68 | 22 |
 | Buttons (`CalmButton`) | 0.42 | — |
 
 All surfaces: `optics={{ borderAlpha: 0.1, outlineAlpha: 0.04,
