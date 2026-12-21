@@ -242,6 +242,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    margin — the footer's own padding sets the gap — and a bottom
    margin so the meta row reads as a separate register */
 .map-panel .plinks{display:flex;gap:10px;align-items:center;margin:0 0 16px;flex-wrap:wrap}
+/* contact actions: Send + GitHub + LinkedIn cannot share the
+   panel row at the 44px touch floor, so the primary takes its
+   own full row and the pair sits under it — a deliberate stack,
+   not a 2+1 wrap with LinkedIn orphaned */
+.map-panel .plinks-contact>*:first-child{flex:1 1 100%}
 /* Footer face is warm paper, not the card's declared white: the
    glass tint warms the card face to cream, so an opaque white
    footer read as a stark band pasted across the sheet's bottom. */
