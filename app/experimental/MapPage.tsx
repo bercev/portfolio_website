@@ -3999,7 +3999,7 @@ export default function MapPage() {
         onPointerCancel={onSheetUp}
       >
         {sel && (
-          <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
+          <GlassCard live tint={0.68} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
             <div className="sheet-grab" aria-hidden="true"><i /></div>
             <button type="button" ref={closeBtnRef} className="pclose" aria-label="Close panel" onClick={(e) => {
               const closingId = selectedRef.current;

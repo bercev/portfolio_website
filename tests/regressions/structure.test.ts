@@ -2880,3 +2880,25 @@ describe("menu social glass tint kills the ghost stats", () => {
       );
   });
 });
+
+describe("panel glass tint kills the refraction streak", () => {
+  /* Mistake #69 (2026-12-21): detail panel at tint .56 over the
+     descended disc — the bright arc/city behind it refracted as a
+     vertical azure streak and a glowing blob through the reading
+     surface at 1440/1024/820, competing with the prose (#68 second
+     surface). Tint .68, the calm cap (#19), keeps the liquid rim
+     without a readable streak. */
+  it("panel-card GlassCard tint 0.68", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const panel = src.slice(src.indexOf('className="panel-card"') - 200);
+    const ok =
+      panel.slice(0, 260).includes("tint={0.68}") &&
+      !panel.slice(0, 260).includes("tint={0.56}");
+    if (!ok)
+      violation(
+        "bright disc streaks refract through the panel prose again",
+        "keep the .panel-card GlassCard at tint={0.68} in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
