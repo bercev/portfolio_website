@@ -659,10 +659,14 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .col-globe .cg-grat{fill:none;stroke:rgba(203,234,251,.14);stroke-width:.8}
 .col-globe .cg-dot{fill:rgba(203,234,251,.78)}
 .col-globe .cg-orbit{fill:none;stroke:rgba(92,161,255,.5);stroke-width:1.2;stroke-dasharray:5 5}
-.col-globe .cg-city{fill:var(--ink);stroke:rgba(25,36,64,.9);stroke-width:1.1}
+/* city dots slate-ice like the walker head (#62): full-ink white
+   discs in dark .72 halos read as eyeballs on the plate, the
+   brightest marks on the colophon; halo softened so the dot sits
+   on the dotted disc instead of punching a hole in it */
+.col-globe .cg-city{fill:rgb(148,182,226);stroke:rgba(25,36,64,.9);stroke-width:1.1}
 .col-globe .cg-city-loud{fill:var(--loud-hi)}
 .col-globe .cg-city-back{fill:none;stroke:rgba(203,234,251,.35);stroke-width:1}
-.col-globe .cg-halo{fill:rgba(25,36,64,.72);stroke:rgba(92,161,255,.35);stroke-width:.8}
+.col-globe .cg-halo{fill:rgba(25,36,64,.38);stroke:rgba(92,161,255,.35);stroke-width:.8}
   /* slate glass like the hero packets (#53), voice in rim + dots;
      print keeps its paper fills below */
 .col-globe .cg-packet-h{fill:rgba(24,40,76,.92);stroke:rgba(203,234,251,.8);stroke-width:1}

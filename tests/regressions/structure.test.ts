@@ -2838,3 +2838,24 @@ describe("phone sheet cap reclaims the dead band", () => {
       );
   });
 });
+
+describe("colophon city dots are slate-ice, not white eyeballs", () => {
+  /* Mistake #67 (2026-12-21): colophon city dots were full-ink
+     white discs (fill:var(--ink)) inside dark .72-alpha halos —
+     eyeballs punched into the dotted plate, brightest marks on
+     the colophon (walker #48/#62 family, seventh surface).
+     Slate-ice 148,182,226 like the walker head; halo .38. */
+  it("cg-city fill slate-ice, halo softened", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes(".col-globe .cg-city{fill:rgb(148,182,226)") &&
+      !css.includes(".col-globe .cg-city{fill:var(--ink)") &&
+      css.includes(".col-globe .cg-halo{fill:rgba(25,36,64,.38)");
+    if (!ok)
+      violation(
+        "colophon city dots back to white eyeballs in dark halos",
+        "keep .cg-city fill rgb(148,182,226) and .cg-halo fill rgba(25,36,64,.38) in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
