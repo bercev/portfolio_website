@@ -2586,3 +2586,20 @@ a.skip{padding:12px 18px}
 @media (max-width:400px){
   .m-menu .m-foot{gap:10px;padding-inline:4px;font-size:10px}
 }
+
+/* Short-height panel type compacts like the phone sheet: the
+   phone leading fix was banded max-width:760, so the wide
+   landscape sheet (844x390) kept desktop air — 35px title, 30px
+   top padding, 1.62 leading — and @GrokSet's second bullet sat
+   halved and ghosted in the footer fade ramp at rest, the exact
+   read the phone fix removed. Same compaction, height-banded:
+   bullet lands whole above the ramp, type stays 16px. */
+@media (max-height:560px){
+  .panel-scroll{padding:20px 26px 0}
+  .map-panel h2{font-size:28px;margin-top:8px}
+  .map-panel .pauthors{line-height:1.5;margin-top:8px}
+  .map-panel .pb{line-height:1.55;margin-top:12px}
+  .map-panel .pb li{margin-bottom:8px}
+  .map-panel .ptags{margin-top:12px}
+  .map-panel .pfoot{margin:16px -26px 0;padding:12px 26px 18px}
+}
