@@ -810,7 +810,15 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   /* phone sheet: coords + 14 dots is the row; the zone words yield
      (the kicker's 01.2 and the dot grouping already carry it) */
   .map-panel .pmeta-zone{display:none}
-  .map-panel .pnav button{font-size:10.5px;padding:9px 8px}
+  /* phone prev/next: the idx yields so titles land whole — the
+     longest pair (UCSC Researcher + Course Assistant) needs 342px
+     with idx at 10.5px mono vs a 290px footer at 360 (320 at 390),
+     ellipsizing both names; without idx it needs ~274. The dots
+     and kicker already carry position. Selector carries .pfoot so
+     the padding beats the later clear-glass pnav rule (10px 13px),
+     which silently overrode this band's padding (regression #71). */
+  .map-panel .pfoot .pnav button{font-size:10.5px;padding:9px 11px}
+  .map-panel .pnav-idx{display:none}
   .idx-wrap{padding:0 18px 30px}
   .idx-stats{grid-template-columns:repeat(2,1fr)}
   .idx-stat:nth-child(3){border-left:0}
