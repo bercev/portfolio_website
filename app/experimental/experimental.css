@@ -1254,6 +1254,13 @@ footer{border-top:0}
   .hero-stats div{padding:8px 4px}
   .hero-stats small{letter-spacing:0;font-size:9.5px;line-height:1.35;min-height:2.7em;text-wrap:balance}
 }
+@media (max-width:340px){
+  /* balance strands the slash at 320: it prefers 8/5 chars
+     ("STUDENTS" / "/ QTR") over 10/3 even though "STUDENTS /"
+     fits the 62px cell at 9.5px (57px). Greedy wrap fills
+     line one; neighbours break the same either way. */
+  .hero-stats small{text-wrap:wrap}
+}
 
 @media (max-height:520px) and (min-width:700px) and (max-width:760px){
   /* below 761px the intermediate-width frosted backing stops, but

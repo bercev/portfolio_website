@@ -2995,3 +2995,21 @@ describe("index kicker segments stay whole", () => {
       );
   });
 });
+
+describe("hero stat labels break clean at 320", () => {
+  /* Mistake #74 (2026-12-21): the phone band's text-wrap:balance
+     stranded the slash in "students / qtr" at 320 — balance
+     prefers 8/5 chars ("STUDENTS" / "/ QTR") over 10/3 even
+     though "STUDENTS /" fits the 62px cell at 9.5px (57px).
+     Greedy wrap under 340px fills line one. */
+  it("340px band un-balances hero-stats small", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok = css.includes(".hero-stats small{text-wrap:wrap}");
+    if (!ok)
+      violation(
+        "hero stat label stranding its slash at 320 again",
+        "keep the max-width:340px .hero-stats small text-wrap:wrap rule after the phone stats band in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
