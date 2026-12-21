@@ -3171,3 +3171,24 @@ describe("mini cities read as blocks, not rubble", () => {
       );
   });
 });
+
+describe("corner pill fade follows card overlap", () => {
+  /* Mistake #82 (2026-12-21): the far-side corner fade was a flat
+     0.18 inside a crude zone (lx < .32w / > .68w, ly > h-225), so
+     pills clear of both corner cards ghosted at 0.18 mid-drag —
+     Course Assistant / UCSC Researcher legible fragments beside
+     the role/stats corners at 1440. Fade by modelled card overlap. */
+  it("no flat 0.18 corner zone; overlap-depth ramp instead", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      !src.includes("q.op *= 0.18") &&
+      src.includes("const depth = Math.max(depthL, depthR, 0);") &&
+      src.includes("if (depth > 0) q.op *= 1 - clamp(depth / 56, 0, 1);");
+    if (!ok)
+      violation(
+        "corner pills ghosting at flat 0.18 clear of the cards again",
+        "keep the overlap-depth corner fade in MapPage.tsx (clear = opaque, 56px overlap = gone)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
