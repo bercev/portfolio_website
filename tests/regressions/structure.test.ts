@@ -3365,3 +3365,23 @@ describe("kicker separator rides with its segment", () => {
       );
   });
 });
+
+describe("limb fade floors out instead of ghosting", () => {
+  /* Mistake #90 (2026-12-21): the zone limb-fade floor (#86)
+     widened the fade band until a far-limb zone pill sat at .12
+     opacity — UCSC Researcher a legible smudge beside the role
+     copy in the Work flight at 1440, already pointer-events
+     none. Same ghost family as #82's flat corner zone. */
+  it("fade ramp is floored at .22 with a continuous remap", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("const fadeRaw = clamp((p.z - (zoneKeep?.has(n.id) ? 0.1 : 0.25)) / 0.12, 0, 1);") &&
+      src.includes("const fadeT = clamp((fadeRaw - 0.22) / 0.78, 0, 1);");
+    if (!ok)
+      violation(
+        "limb pill ghosting at ~.12 opacity again (Work flight)",
+        "keep the fadeRaw floor remap in MapPage.tsx ((fadeRaw - 0.22) / 0.78) so sub-.22 pills are gone, not smudges",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
