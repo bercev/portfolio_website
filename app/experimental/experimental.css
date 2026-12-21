@@ -1957,7 +1957,19 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   border-color:rgba(203,234,251,.16);
   box-shadow:0 10px 26px rgba(3,6,16,.42),0 2px 6px rgba(3,6,16,.32),inset 0 1px 0 rgba(203,234,251,.12);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.42)}
+/* Pill hover wake: border .16 -> .42 alone left rest and hover
+   near-identical in side-by-side crops (face unchanged) — the one
+   control family whose press target did not answer the pointer
+   (60fps immediate-feedback pattern; CalmButtons scale, Index
+   entries wake skyline/numeral). Face lifts via inset wash (box-
+   shadow transitions, gradient stops do not), azure glow ring,
+   idx chip wakes to the plate wash. Transform stays JS-owned. */
+.globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.55);
+  box-shadow:0 14px 34px rgba(3,6,16,.46),0 0 0 1px rgba(107,167,255,.35),0 0 22px rgba(29,107,198,.38),inset 0 1px 0 rgba(203,234,251,.3),inset 0 0 0 999px rgba(107,167,255,.1)}
+.globe-node:hover .gn-idx,.globe-node:focus-visible .gn-idx{color:var(--loud-hi);background:rgba(29,107,198,.3);border-color:rgba(107,167,255,.55)}
+.globe-node:hover .gn-meta,.globe-node:focus-visible .gn-meta{color:var(--body)}
+.globe-node .gn-idx,.globe-node .gn-meta{transition:color .2s,background .2s,border-color .2s}
+@media (prefers-reduced-motion:reduce){.globe-node .gn-idx,.globe-node .gn-meta{transition:none}}
 /* Pill touch target: the visual pill is depth-scaled (front ~32px
    desktop, 25-32px phone, 25-33px short landscape) — under the
    44px shipped-app floor (Mobbin/60fps) on the surface a thumb
