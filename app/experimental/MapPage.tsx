@@ -857,11 +857,12 @@ export default function MapPage() {
         ctx.globalAlpha = (front ? 0.96 : 0.4) * panelFade(px2, 17 * sc) *
           cornerFade(px2, py2, 17 * sc) * edgeFade(px2, 17 * sc);
         /* speech-bubble packet: rounded body + tail, typing dots.
-           One unified path with a cream keyline + soft shadow: the
-           bare ink/green blobs merged into the dot field and read
-           as ink spots, not messages. Dots type in sequence (the
-           research subject, mid-sentence); reduced-motion holds
-           them still and even. */
+           Slate glass body like the city pills, voice colour moved
+           to rim + dots: solid ice/azure bodies were the brightest
+           cartoon stickers on the hero against the engraved cities
+           and clear glass (walker #48 / satellite #49, fourth
+           surface). Dots type in sequence (the research subject,
+           mid-sentence); reduced-motion holds them still and even. */
         ctx.shadowColor = "rgba(6,11,26,.35)";
         ctx.shadowBlur = 5;
         ctx.shadowOffsetY = 2.5;
@@ -869,22 +870,20 @@ export default function MapPage() {
         ctx.roundRect(-15, -9.5, 30, 19, 8.5);
         ctx.moveTo(-4.5, 8.5); ctx.lineTo(1, 15); ctx.lineTo(5.5, 8.5);
         ctx.closePath();
-        ctx.fillStyle = loud ? `rgb(${LOUD})` : `rgb(${INK})`;
+        ctx.fillStyle = loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.92)";
         ctx.fill();
         ctx.shadowColor = "transparent";
-        /* keyline + dots flip with the fill: ice on the blue model
-           bubble, midnight on the ice human bubble — ice-on-ice left
-           every human packet blank and keyline-less, reading as an
-           empty blob next to the dotted model packets */
-        ctx.strokeStyle = loud ? "rgba(220,242,255,.9)" : "rgba(28,40,72,.85)";
-        ctx.lineWidth = 1.6;
+        /* rim + dots carry the voice: ice human, azure model —
+           the legend read survives without the solid fill */
+        ctx.strokeStyle = loud ? `rgba(${LOUD},.85)` : `rgba(${INK},.8)`;
+        ctx.lineWidth = 1.4;
         ctx.stroke();
         for (let d = 0; d < 3; d++) {
           const tp = reduced.current ? 0.75
             : 0.5 + 0.5 * Math.sin(now / 340 - d * 1.15 + i * 2.1);
           ctx.fillStyle = loud
-            ? `rgba(220,242,255,${0.45 + 0.55 * tp})`
-            : `rgba(16,21,43,${0.45 + 0.55 * tp})`;
+            ? `rgba(${LOUD},${0.5 + 0.5 * tp})`
+            : `rgba(${INK},${0.5 + 0.5 * tp})`;
           ctx.beginPath();
           ctx.arc(-7.5 + d * 7.5, -1.6 * tp, 2 + 0.7 * tp, 0, Math.PI * 2);
           ctx.fill();
