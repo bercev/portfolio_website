@@ -16,11 +16,25 @@ export function BibButton({ bib, tint = 0.42 }: { bib: string; tint?: number }) 
         size="md"
         tint={tint}
         onClick={async () => {
+          /* Immediate feedback (60fps pattern): the clipboard write
+             can sit pending for seconds behind a permission prompt
+             (measured 2.7s), and the label only swapped after it
+             settled — the press read as dead and invited a second
+             click. Say "Copying" in the same paint, and race the
+             write so a hung promise falls back instead of hanging
+             the label with it. */
+          if (revert.current) clearTimeout(revert.current);
+          setLabel("Copying");
           // Clipboard API needs a secure context; fall back to a temporary
           // textarea so the button never silently does nothing.
           let ok = false;
           try {
-            await navigator.clipboard.writeText(bib);
+            await Promise.race([
+              navigator.clipboard.writeText(bib),
+              new Promise((_, reject) =>
+                setTimeout(() => reject(new Error("clipboard timeout")), 800),
+              ),
+            ]);
             ok = true;
           } catch {
             const ta = document.createElement("textarea");
@@ -44,7 +58,7 @@ export function BibButton({ bib, tint = 0.42 }: { bib: string; tint?: number }) 
       </CalmButton>
       {/* The label swap is visual only; announce the result too. */}
       <span className="sr" role="status">
-        {label === "BibTeX" ? "" : label === "Copied" ? "BibTeX copied to clipboard" : "Copy failed"}
+        {label === "BibTeX" || label === "Copying" ? "" : label === "Copied" ? "BibTeX copied to clipboard" : "Copy failed"}
       </span>
     </>
   );
