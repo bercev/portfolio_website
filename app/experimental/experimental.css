@@ -2162,6 +2162,18 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-panel .pmeta-zone{display:none}
   .map-panel .pdots{display:none}
 }
+/* Short AND narrow (320x568): the two-row footer puts Paper/BibTeX
+   (~196px) and the coords (~79px) on one row in a ~250px inner
+   width — the coords sheared at the sheet edge ("16°N · 38",
+   17px past the footer). The row needs 357px of viewport, so
+   under that the coords yield like the zone words and dots
+   already do in this band; the kicker and prev/next carry
+   position. Entries without action buttons keep their coords
+   row under the walk, and at <=560 tall the meta row returns
+   full-width below (next block), so this band stops at 561. */
+@media (max-height:640px) and (min-height:561px) and (max-width:356px){
+  .map-panel .pfoot:has(.plinks) .pmeta{display:none}
+}
 /* Landscape phones also spend their width: the 410px column left
    half the screen to the descended globe while the entry scrolled
    in a slit. The sheet widens (city stays visible left), rises to
