@@ -3999,9 +3999,15 @@ export default function MapPage() {
                 <li key={i} dangerouslySetInnerHTML={{ __html: b }} />
               ))}
             </ul>
-            <div className="ptags">
-              {sel.tags.map((t) => <span key={t}>{t}</span>)}
-            </div>
+            {/* Contact's tags name the GitHub/LinkedIn the footer
+                buttons open — dead chips duplicating live controls.
+                The Index entry dropped them for the same reason;
+                the panel kept them (finale dedupe, second surface). */}
+            {sel.id !== "contact" && (
+              <div className="ptags">
+                {sel.tags.map((t) => <span key={t}>{t}</span>)}
+              </div>
+            )}
             </div>
             {/* sticky footer: the entry's actions first, then where it
                 sits (globe coordinates + place in the 14-entry Index,
@@ -4021,6 +4027,18 @@ export default function MapPage() {
                   </CalmButton>
                 )}
                 {sel.bib && <BibButton bib={sel.bib} />}
+                {sel.id === "contact" && (
+                  <>
+                    {/* no Resume here: it lives once, in the nav
+                        above the panel (calm chrome #19) */}
+                    <CalmButton asChild size="md" tint={0.42}>
+                      <a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a>
+                    </CalmButton>
+                    <CalmButton asChild size="md" tint={0.42}>
+                      <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a>
+                    </CalmButton>
+                  </>
+                )}
               </div>
             )}
             <div className="pmeta" aria-hidden="true">

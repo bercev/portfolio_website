@@ -2685,3 +2685,26 @@ describe("short-height panel type compacts", () => {
       );
   });
 });
+
+describe("contact panel actions are live, not dead chips", () => {
+  /* Mistake #61 (2026-12-20): the Index contact entry dropped its
+     GitHub/LinkedIn tag chips (dead chips duplicating the live
+     buttons below), but the globe panel kept them — "GitHub ·
+     bercev" chips that look tappable and do nothing, with only
+     Send a message live in the footer. */
+  it("panel suppresses contact tags and links GitHub/LinkedIn", () => {
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const panel = src.slice(src.indexOf('className="panel-scroll"'));
+    const ok =
+      panel.includes('sel.id !== "contact"') &&
+      panel.includes('sel.id === "contact"') &&
+      panel.includes("href={GITHUB_HREF}") &&
+      panel.includes("href={LINKEDIN_HREF}");
+    if (!ok)
+      violation(
+        "contact panel back to dead GitHub/LinkedIn chips",
+        'suppress ptags for sel.id === "contact" and render GitHub/LinkedIn CalmButtons in the panel footer (MapPage.tsx)',
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
