@@ -3651,7 +3651,18 @@ export default function MapPage() {
         const closingId = selectedRef.current;
         select(null, false); goHome(1000); restorePillFocus(closingId);
       }
-      else if (t.closest(".mapsec") && e.key.startsWith("Arrow")) {
+      /* Arrows also belong to the hero when focus sits on <body>
+         and the hero still occupies the viewport: a deep-link
+         landing (#99) and a finished drag both leave focus there,
+         so the panel walk / globe rotation were dead keys until
+         the reader clicked something first (measured: ArrowRight
+         on a #grokset landing never left the entry). Scrolled
+         into the Index, body-focus arrows keep native scrolling —
+         same hero-occupancy gate as the zoom keys above. */
+      else if (e.key.startsWith("Arrow") &&
+               (t.closest(".mapsec") ||
+                (t === document.body &&
+                 (secRef.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight * 0.35))) {
         e.preventDefault();
         lastInteract.current = performance.now();
         /* Panel open, arrows belong to the panel (60fps pattern):
