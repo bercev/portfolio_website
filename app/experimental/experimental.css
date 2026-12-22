@@ -444,7 +444,10 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-contents small{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .idx-contents i{font-style:normal;color:var(--accent);text-align:right}
 .idx-stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:48px}
-.idx-stat{padding:18px 20px 16px}
+/* min-width:0 — grid items default to min-content, so at 320 the
+   first stat column blew out to 166px and pushed the second to
+   x=323, past the viewport (unequal columns, padding eaten) */
+.idx-stat{padding:18px 20px 16px;min-width:0}
 .idx-stat+.idx-stat{border-left:1px solid var(--line)}
 .idx-stat b{display:block;font-size:40px;font-weight:800;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums}
 .idx-stat span{font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;line-height:1.55;display:block;margin-top:6px}
