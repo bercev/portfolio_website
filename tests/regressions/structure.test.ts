@@ -3578,3 +3578,20 @@ describe("panel copy-link affordance", () => {
       );
   });
 });
+
+describe("index stats grid blowout at 320", () => {
+  /* Mistake #101 (2026-12-21): .idx-stat had no min-width:0, so
+     grid items sized to min-content — at 320 the first column blew
+     out to 166px and pushed the second stat to x=323, past the
+     viewport, columns visibly unequal (166/139). */
+  it("idx-stat can shrink below min-content", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    if (!css.includes(".idx-stat{padding:18px 20px 16px;min-width:0}"))
+      violation(
+        "index stats columns blow out past the viewport at 320 (grid min-content sizing)",
+        "keep min-width:0 on .idx-stat in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
