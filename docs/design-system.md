@@ -191,6 +191,14 @@ surfaces under ice text).
   fields both entries have — differing rows azure, shared ice,
   missing rows omitted. Bead tap / Esc / timeout unpins; phone
   splits inside the existing sheet; reduced motion instant.
+- Sinter the powder (swarm wave 8, 2026-12-22): dither dots are
+  loose powder; sustained attention on a city (600ms hover/focus
+  dwell panel-closed, or a PIN hold) fuses grains under it into a
+  solid disc with midnight grain-boundary hairlines, azure hot
+  cooling to ice, sphere-anchored (rotates/occludes), capped at 4
+  discs, relaxing back to powder within ~3min. Ferrofluid pool +
+  satellite droplets deleted; spikes stay. Drag/SHAKE cancel
+  heating; reduced motion: no disc; no Index mark, no copy.
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
 - Anchor arrival is marked: a targeted zone head rule/numeral go
