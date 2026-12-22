@@ -2909,3 +2909,18 @@ a.skip{padding:12px 18px}
 @media (prefers-reduced-motion:reduce){.plink-copy{transition:none}.plink-copy:active{scale:1}}
 @media (forced-colors:active){.plink-copy{color:ButtonText}}
 @media print{.plink-copy{display:none !important}}
+
+/* Narrow nav: brand + Resume + menu need ~307px at their phone
+   sizes, but the nav pill is 292px wide at 320 (312 at 340) — the
+   menu button overflowed the pill and sheared at the bezel
+   (272-322 in a 320 viewport, measured 2026-12-21), and at 340 it
+   still ate the pill's right padding. Under 360 the three controls
+   compact together — slimmer brand/resume padding, menu at its
+   44px floor — so the row fits its pill with slack to distribute.
+   360+ is unchanged (the row exactly fits there). */
+@media (max-width:359px){
+  .map-nav nav{padding:0 6px 0 8px;gap:8px}
+  .map-nav .brand{padding-inline:6px}
+  .map-nav .links a.nav-resume{padding-inline:14px}
+  .map-nav .menu-btn{min-width:44px;padding-inline:0}
+}
