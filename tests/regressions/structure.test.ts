@@ -1589,15 +1589,15 @@ describe("short-height panel keeps a reading window", () => {
     const foldOk = !!fold &&
       /\.map-panel \.pfoot\{display:grid/.test(fold[1]) &&
       /\.map-panel \.pmeta\{grid-column:2;grid-row:1/.test(fold[1]) &&
-      /\.map-panel \.pnav\{grid-column:1\/-1;grid-row:2/.test(fold[1]);
+      /\.map-panel \.pchips\{grid-column:1\/-1;grid-row:2/.test(fold[1]);
     const wideOk = !!wide &&
-      /\.map-panel \.pnav\{grid-column:2;grid-row:1/.test(wide[1]) &&
+      /\.map-panel \.pchips\{grid-column:2;grid-row:1/.test(wide[1]) &&
       /width:min\(600px,calc\(100vw - 28px\)\)/.test(wide[1]) &&
       /max-height:calc\(100dvh - 86px\)/.test(wide[1]);
     if (!foldOk || !wideOk)
       violation(
         `short-height panel fold=${foldOk} widen=${wideOk} — the 173px stacked footer eats the reading window in landscape/short windows`,
-        "keep @media (max-height:640px) two-row pfoot grid (plinks/pnav row 1, pmeta row 2) and @media (max-height:560px) width:min(600px,100vw-28px) + card max-height:calc(100dvh - 86px) in experimental.css",
+        "keep @media (max-height:640px) two-row pfoot grid (plinks/chips row 1, pmeta row 2) and @media (max-height:560px) width:min(600px,100vw-28px) + card max-height:calc(100dvh - 86px) in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -1940,14 +1940,14 @@ describe("pill touch target clears the 44px floor", () => {
     const ok =
       /md: "h-11 /.test(btn) &&
       /\.pclose::after\{content:"";position:absolute;inset:-3px/.test(css) &&
-      /\.map-panel \.pnav button\{min-height:44px\}/.test(css) &&
+      /\.map-panel \.pchip\{min-height:44px\}/.test(css) &&
       /\.m-menu \.m-links a\{min-height:44px/.test(css) &&
       /\.hero-social a\{padding-block:12px\}/.test(css) &&
       /a\.skip\{padding:12px 18px\}/.test(css);
     if (!ok)
       violation(
         "chrome control under the 44px touch floor (close 38, prev/next 39-40, md buttons 40, social 41/31)",
-        "keep CalmButton md h-11, .pclose::after inset:-3px, pnav/menu-link min-height:44px, social padding-block:12px, skip padding:12px 18px",
+        "keep CalmButton md h-11, .pclose::after inset:-3px, chip/menu-link min-height:44px, social padding-block:12px, skip padding:12px 18px",
         "app/experimental/experimental.css",
       );
   });
@@ -2463,23 +2463,23 @@ describe("city ground plane clips to the planet disc", () => {
   });
 });
 
-describe("panel prev/next are clear glass, not solid navy", () => {
+describe("panel chips are clear glass, not solid navy", () => {
   /* Mistake #47 (2026-12-20): prev/next carried an opaque .96 navy
      gradient (and an .85 base under it) while Paper/BibTeX above
      them are clear glass — the one solid-tinted button pair left
      after the 2026-12-17 calm-chrome order, reading as a different
      control family in the same footer. */
-  it("every pnav button background alpha <= 0.42", () => {
+  it("every pchip background alpha <= 0.42", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
-    const rules = [...css.matchAll(/\.map-panel \.pnav button(?::hover)?\{[^}]*\}/g)]
+    const rules = [...css.matchAll(/\.map-panel \.pchip(?::hover)?\{[^}]*\}/g)]
       .map((m) => m[0]).filter((r) => r.includes("background"));
     const alphas = rules.flatMap((r) =>
       [...r.matchAll(/rgba\([^)]*,\s*([\d.]+)\)/g)].map((m) => parseFloat(m[1])));
     const ok = rules.length >= 2 && alphas.length > 0 && alphas.every((a) => a <= 0.42);
     if (!ok)
       violation(
-        "panel prev/next back to solid navy while panel actions are clear glass",
-        "keep .map-panel .pnav button backgrounds at clear-glass alpha <= 0.42 in experimental.css",
+        "panel chips back to solid navy while panel actions are clear glass",
+        "keep .map-panel .pchip backgrounds at clear-glass alpha <= 0.42 in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -3016,25 +3016,24 @@ describe("globe pill hover wakes the face, not just the border", () => {
   });
 });
 
-describe("phone sheet prev/next titles land whole", () => {
-  /* Mistake #71 (2026-12-21): prev/next ellipsized entry names on
-     the phone sheet ("01.1 SkillOptimi… / 02.1 Orchestrad…" at 360;
-     UCSC Researcher + Course Assistant at 390 too) — the pair
-     needs 342px with idx vs a 290px footer at 360, and the phone
-     band's padding was silently overridden by the later
-     clear-glass pnav rule. Idx yields on phone (dots + kicker
-     carry position); .pfoot specificity keeps the slim padding. */
-  it("pnav-idx span hidden on phone, padding specificity held", () => {
+describe("phone sheet chips fit their thirds", () => {
+  /* Mistake #71 (2026-12-21) was prev/next ellipsizing on the
+     phone sheet; the TOP-K chips that replaced them are three
+     equal thirds (~80px at 320), so the invariant moves: slim
+     phone padding/type via .pfoot specificity, ellipsis inside
+     the chip, never footer overflow. */
+  it("phone chip padding specificity held, title ellipsizes in-chip", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const page = read("app/experimental/MapPage.tsx");
     const ok =
-      page.includes('className="pnav-idx"') &&
-      css.includes(".map-panel .pnav-idx{display:none}") &&
-      css.includes(".map-panel .pfoot .pnav button{font-size:10.5px;padding:9px 11px}");
+      page.includes('className="pchip-title"') &&
+      css.includes(".map-panel .pfoot .pchip{font-size:11.5px;padding:8px 9px}") &&
+      css.includes(".map-panel .pchip{flex:1 1 0;min-width:0;min-height:44px") &&
+      css.includes(".map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}");
     if (!ok)
       violation(
-        "phone sheet prev/next ellipsizing entry names again",
-        "keep the .pnav-idx span hidden in the phone band and the .pfoot-specificity pnav padding in experimental.css",
+        "phone sheet chips overflowing the footer or losing the 44px floor",
+        "keep .pfoot-specificity phone chip padding, flex:1 1 0 + min-width:0 thirds, in-chip title ellipsis in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -3164,15 +3163,15 @@ describe("press feedback on non-CalmButton controls", () => {
      answered with hover tint only — the press read as nothing
      until the panel moved (#70/#77 immediate-feedback family).
      Standalone scale property so pill JS transforms are untouched. */
-  it("pills/close/menu/pnav scale .97 on :active", () => {
+  it("pills/close/menu/chips scale .97 on :active", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       css.includes(
-        ".globe-node:active,.pclose:active,.menu-btn:active,\n.map-panel .pnav button:active{scale:.97}",
+        ".globe-node:active,.pclose:active,.menu-btn:active,\n.map-panel .pchip:active{scale:.97}",
       ) && css.includes("scale .18s cubic-bezier(.2,.8,.2,1)");
     if (!ok)
       violation(
-        "press on pills/close/menu/pnav reading as dead again",
+        "press on pills/close/menu/chips reading as dead again",
         "keep the :active scale:.97 press feedback in experimental.css",
         "app/experimental/experimental.css",
       );
@@ -3337,7 +3336,7 @@ describe("contact panel keeps its action stack in short windows", () => {
     const ok =
       css.includes(".map-panel .pfoot:has(.plinks-contact){grid-template-columns:1fr}") &&
       css.includes(".map-panel .plinks-contact{flex-wrap:wrap}") &&
-      css.includes(".map-panel .pfoot:has(.plinks-contact) .pnav{grid-row:3}");
+      css.includes(".map-panel .pfoot:has(.plinks-contact) .pchips{grid-row:3}");
     if (!ok)
       violation(
         "contact footer blowing out of the panel in short windows again",
@@ -3710,22 +3709,23 @@ describe("index kicker two rows under 360", () => {
 describe("next-token prediction arcs stay predicted, not real", () => {
   /* Swarm slice (2026-12-22): dwell prediction could creep into
      clutter or read as real routes — cap count/alpha, gate it
-     off drag/panel/menu, and keep labels/percentages out. */
-  it("3-arc cap, alpha caps, dwell + drag/panel/menu gates, no % labels", () => {
+     off panel/menu, keep labels/percentages out. Wave 2: the
+     scorer learns and spin temperature flattens rank alphas
+     while dragging (arcs may show mid-drag, flattened — never
+     sharper than the dwell ranks, never a numeric readout). */
+  it("3-arc cap, alpha caps, dwell + panel/menu gates, no % labels", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
-      map.includes("function predictTargets(id: string): string[]") &&
-      map.includes("out.length < 3") &&
+      map.includes("function predictTargets(id: string, learn?: LearnState): string[]") &&
       map.includes("const alphas = [0.55, 0.28, 0.16]") &&
       map.includes("dwellMs >= 600") &&
       map.includes("!selectedRef.current && !menuOpenRef.current") &&
-      map.includes("pointers.current.size === 0") &&
       map.includes("dashPhase") &&
-      !/predict[^}]*%/.test(map.slice(map.indexOf("next-token prediction:"), map.indexOf("next-token prediction:") + 1600));
+      !/predict[^}]*%/.test(map.slice(map.indexOf("next-token prediction: after"), map.indexOf("next-token prediction: after") + 2600));
     if (!ok)
       violation(
         "next-token prediction arcs uncapped, ungated, or labelled",
-        "keep predictTargets capped at 3 real relations, alphas [0.55, 0.28, 0.16], 600ms dwell, drag/panel/menu gates, dashed march, no percentage labels in MapPage.tsx",
+        "keep predictTargets capped at 3 real relations, alphas [0.55, 0.28, 0.16], 600ms dwell, panel/menu gates, dashed march, no percentage labels in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -3753,6 +3753,86 @@ describe("index strand braid stays in the gutter", () => {
         "index strand escaping the gutter or surviving print/forced-colors",
         "keep .idx-strand aria-hidden in the 78px gutter, alphas .35/.45, hidden <=920px, in print, and in forced-colors (Experimental.tsx + experimental.css)",
         "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("top-k chips replace prev/next, rank only", () => {
+  /* Swarm wave 2 (2026-12-22): the panel footer prev/next pair
+     is deleted; up to three clear-glass chips from the learned
+     predictTargets(selected) walk the panel instead. Rank bar
+     width encodes rank only — percentages/logits/temperature
+     readouts are fake precision on a measurement researcher's
+     site and stay out. Hero gains zero elements. */
+  it("chips from predictTargets, prev/next gone, no numeric readout", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const chipJsx = map.slice(map.indexOf('className="pchips"'),
+      map.indexOf("</aside>"));
+    const ok =
+      map.includes("const chipTargets = sel ? predictTargets(sel.id, learnState) : [];") &&
+      !map.includes("prevNode") && !map.includes("nextNode") &&
+      !map.includes('className="pnav"') && !css.includes(".pnav") &&
+      chipJsx.includes("aria-label={`Open ${n.title}`}") &&
+      chipJsx.includes("pchip-bar rank${i}") &&
+      !chipJsx.includes("%") && !/logit|p\(next\)|T\s*=/.test(chipJsx) &&
+      css.includes(".map-panel .pchip-bar.rank0 i{width:100%}") &&
+      css.includes(".map-panel .pchip-bar.rank1 i{width:55%;opacity:.65}") &&
+      css.includes(".map-panel .pchip-bar.rank2 i{width:30%;opacity:.4}");
+    if (!ok)
+      violation(
+        "panel footer prev/next restored, chips detached from predictTargets, or a numeric readout in the chips",
+        "keep TOP-K chips = predictTargets(sel.id, learnState) with title + rank bar (100/55/30) only, no prev/next footer, no %/logit/T readout in MapPage.tsx + experimental.css",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("planet learns session-only, clamped, epsilon third", () => {
+  /* Swarm wave 2: committed clicks train relation weights
+     (chosen up, unchosen predictions down), decaying toward the
+     prior, clamped, session-only — no storage, no persistence.
+     Third slot is epsilon: least-visited real relation, so the
+     planet cannot converge into a filter bubble. */
+  it("learnStep gradient + clamp + decay + epsilon, no storage", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("function learnStep(learn: LearnState, from: string | null, to: string, now: number)") &&
+      map.includes("const delta = c.id === to ? eta * (1 - p)") &&
+      map.includes("predicted.includes(c.id) ? -eta * p : 0") &&
+      map.includes("clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2)") &&
+      map.includes("Math.pow(0.5, (now - learn.decayedAt) / 240000)") &&
+      map.includes("/* epsilon slot: least-visited remaining real relation */") &&
+      map.includes("learnStep(learn.current, selectedRef.current ?? learn.current.last,") &&
+      !map.includes("localStorage") && !map.includes("sessionStorage");
+    if (!ok)
+      violation(
+        "learned weights unclamped, persisted, or epsilon slot learned away",
+        "keep learnStep session-only (no local/sessionStorage), weights clamped [-0.9, 1.2], decay half-life 240000ms toward prior, epsilon = least-visited relation in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("spin temperature flattens ranks, never displayed", () => {
+  /* Swarm wave 2: temperature is invisible physics — fast drag
+     flattens prediction rank alphas toward their mean, release
+     re-sharpens while the loop stays busy; reduced motion pins
+     it at zero. No readout element anywhere. */
+  it("flatten formula, reduced pin, settle busy, no readout", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const render = map.slice(map.indexOf("const chipTargets"));
+    const ok =
+      map.includes("const tempTarget = reduced.current ? 0 : clamp(speed / 0.016, 0, 1);") &&
+      map.includes("const shown = flat.map((a) => a + (mean - a) * spinTemp.current * 0.85);") &&
+      map.includes("spinTemp.current > 0.04 ? predict.current.id : null") &&
+      map.includes("if (!reduced.current && spinTemp.current > 0.01 &&") &&
+      !render.includes("spinTemp");
+    if (!ok)
+      violation(
+        "spin temperature displayed, unpinned under reduced motion, or ranks not flattening/re-sharpening",
+        "keep spinTemp physics-only in MapPage.tsx: reduced pins 0, alphas flatten toward mean by spinTemp*0.85, loop busy while cooling, never rendered",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

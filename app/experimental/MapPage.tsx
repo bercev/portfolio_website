@@ -23,7 +23,8 @@ import {
 } from "./data";
 
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
-/* Panel prev/next follows the printed Index numbering, not layout order. */
+/* Index order is the printed numbering, not layout order —
+   arrow-key walks and prediction relations follow it. */
 const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
 const zoneOf = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
 
@@ -65,21 +66,89 @@ for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
 /* Next-token navigation (swarm, 2026-12-22): dwell on a city and
    the globe predicts where the conversation goes next — up to
    three dashed arcs to its real relations only (cross-link
-   partner, next in zone, Index successor), rank by alpha/width,
+   partner, zone neighbour, Index successor), rank by alpha/width,
    no labels, no percentages. Dashed = predicted, solid = real;
-   that distinction is the whole legibility. */
-function predictTargets(id: string): string[] {
+   that distinction is the whole legibility.
+   THE PLANET LEARNS (swarm wave 2): the same scorer feeds the
+   panel's TOP-K chips (which replaced prev/next — net chrome
+   deletion). Committing a chip/city click is the evaluation in
+   SkillOptimizer's propose/evaluate/revise loop: the chosen
+   relation's weight rises, the unchosen predictions fall, all
+   clamped and decaying toward the relation prior, session-only
+   (no storage — a fresh planet every visit). The third slot is
+   epsilon exploration: the least-visited real relation, never
+   learned away, so the planet cannot narrow into the dampening
+   filter bubble @GrokSet measured. Rank is the only display:
+   no percentages, logits, or temperature readout anywhere. */
+interface LearnState {
+  weights: Map<string, number>;
+  visits: Map<string, number>;
+  updates: number;
+  last: string | null;
+  decayedAt: number;
+}
+function relationCandidates(id: string): { id: string; prior: number }[] {
   const n = byId[id];
   if (!n) return [];
-  const out: string[] = [];
-  const push = (t?: string) => {
-    if (t && t !== id && !out.includes(t) && out.length < 3) out.push(t);
+  const best = new Map<string, number>();
+  const push = (t: string | undefined, prior: number) => {
+    if (t && t !== id) best.set(t, Math.max(best.get(t) ?? 0, prior));
   };
-  for (const [a, b] of LINKS) push(a === id ? b : b === id ? a : undefined);
+  for (const [a, b] of LINKS) push(a === id ? b : b === id ? a : undefined, 1);
   const zone = ORDERED.filter((m) => m.zone === n.zone);
-  push(zone[(zone.findIndex((m) => m.id === id) + 1) % zone.length]?.id);
-  push(ORDERED[(ORDERED.findIndex((m) => m.id === id) + 1) % ORDERED.length]?.id);
-  return out;
+  const zi = zone.findIndex((m) => m.id === id);
+  push(zone[(zi + 1) % zone.length]?.id, 0.6);
+  push(zone[(zi - 1 + zone.length) % zone.length]?.id, 0.45);
+  const oi = ORDERED.findIndex((m) => m.id === id);
+  push(ORDERED[(oi + 1) % ORDERED.length]?.id, 0.4);
+  push(ORDERED[(oi - 1 + ORDERED.length) % ORDERED.length]?.id, 0.28);
+  return [...best].map(([cid, prior]) => ({ id: cid, prior }));
+}
+function predictTargets(id: string, learn?: LearnState): string[] {
+  const scored = relationCandidates(id)
+    .map((c) => ({ ...c, score: c.prior + (learn?.weights.get(`${id}>${c.id}`) ?? 0) }))
+    .sort((a, b) => b.score - a.score || b.prior - a.prior);
+  if (scored.length <= 2) return scored.map((c) => c.id);
+  const top = scored.slice(0, 2);
+  /* epsilon slot: least-visited remaining real relation */
+  const epsilon = scored.slice(2).sort((a, b) =>
+    (learn?.visits.get(a.id) ?? 0) - (learn?.visits.get(b.id) ?? 0) ||
+    b.score - a.score)[0];
+  return [...top.map((c) => c.id), epsilon.id];
+}
+/* One gradient step, exaggerated early so the first corrections
+   visibly reorder the next prediction, then settling. Weights
+   decay toward the prior (half-life ~4 min) and stay clamped. */
+function learnStep(learn: LearnState, from: string | null, to: string, now: number) {
+  if (learn.decayedAt) {
+    const decay = Math.pow(0.5, (now - learn.decayedAt) / 240000);
+    for (const [k, w] of learn.weights) {
+      const next = w * decay;
+      if (Math.abs(next) < 0.001) learn.weights.delete(k);
+      else learn.weights.set(k, next);
+    }
+  }
+  learn.decayedAt = now;
+  learn.visits.set(to, (learn.visits.get(to) ?? 0) + 1);
+  learn.last = to;
+  if (!from || from === to) return;
+  const predicted = predictTargets(from, learn);
+  const pool = relationCandidates(from);
+  if (!pool.some((c) => c.id === to)) pool.push({ id: to, prior: 0.1 });
+  const scores = pool.map((c) => c.prior + (learn.weights.get(`${from}>${c.id}`) ?? 0));
+  const peak = Math.max(...scores);
+  const exps = scores.map((v) => Math.exp(v - peak));
+  const total = exps.reduce((a, b) => a + b, 0);
+  const eta = learn.updates < 3 ? 0.55 - learn.updates * 0.1 : 0.22;
+  pool.forEach((c, i) => {
+    const p = exps[i] / total;
+    const delta = c.id === to ? eta * (1 - p)
+      : predicted.includes(c.id) ? -eta * p : 0;
+    if (!delta) return;
+    const key = `${from}>${c.id}`;
+    learn.weights.set(key, clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2));
+  });
+  learn.updates += 1;
 }
 
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
@@ -310,7 +379,7 @@ export default function MapPage() {
   const [hover, setHover] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
-  /* Panel walk direction: prev/next arrivals slide from the side
+  /* Panel walk direction: chip/arrow arrivals slide from the side
      they were walked toward; a direct city click lands from below. */
   const [panelDir, setPanelDir] = useState<-1 | 0 | 1>(0);
   const panelRef = useRef<HTMLElement>(null);
@@ -394,7 +463,7 @@ export default function MapPage() {
     spawnGhost(pending.id, pending.origin, panelHeadRect());
   }, [selected, panelHeadRect, spawnGhost]);
   /* Panel height continuity (60fps reference, second surface of
-     mistake #26): walking prev/next swaps entries of very
+     mistake #26): walking between entries swaps entries of very
      different heights (@GrokSet's sheet is 688px at 390x844,
      Orchestrade's 488px) and the sheet's top edge teleported
      200px in one frame while the body slid — the exit pop's
@@ -463,6 +532,18 @@ export default function MapPage() {
   /* next-token prediction dwell: its own timer, never the
      ferrofluid dwell ref (that one tracks pointer stillness) */
   const predict = useRef({ id: null as string | null, since: 0, lastPulse: 0 });
+  /* Session-only learned relation weights (see learnStep) and the
+     invisible spin temperature: fast dragging flattens the
+     prediction rank alphas toward equal, release re-sharpens.
+     Neither is ever displayed as a number. */
+  const [learnState, setLearnState] = useState<LearnState>(() => ({
+    weights: new Map(), visits: new Map(), updates: 0, last: null, decayedAt: 0,
+  }));
+  const learn = useRef(learnState);
+  const spinTemp = useRef(0);
+  /* A committed chip unmounts (its entry is now open); focus lands
+     on the new first chip so keyboard walks keep their place. */
+  const chipFocus = useRef(false);
   // Canvas loop reads selection/hover from refs; sync after render.
   useEffect(() => { selectedRef.current = selected; }, [selected]);
   useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
@@ -471,7 +552,7 @@ export default function MapPage() {
     predict.current = { id: hover, since: performance.now(), lastPulse: 0 };
   }, [hover]);
   /* A new entry starts at its title: the card is one scroll
-     container across selections, so walking prev/next from a
+     container across selections, so walking between entries from a
      scrolled long entry landed mid-body with the title above
      the fold and only the sticky footer to orient by. */
   useEffect(() => {
@@ -494,7 +575,7 @@ export default function MapPage() {
      so the re-snapshot still caught "+40%" inside Paper
      (mistake #15, eighth surface). Measure when the fade
      actually ends (transitionend on the stats corner), with the
-     700ms timer for prev/next walks (corners already gone, no
+     700ms timer for chip walks (corners already gone, no
      transition fires) and a late fallback if the event is lost. */
   useEffect(() => {
     if (!selected) return;
@@ -1574,35 +1655,50 @@ export default function MapPage() {
 
     /* next-token prediction: after a 600ms dwell on a city (hover
        or keyboard focus), up to three dashed arcs bloom to its
-       real relations — cross-link partner loudest, then zone
-       neighbour, then Index successor. Never at rest, never
-       during drag/pinch, never under the panel or menu; alphas
-       stay visibly below the lit solid cross-links (0.8–0.95)
-       so predicted never reads as real. One sampled pulse rides
-       the top arc every 2.5s; reduced motion gets static dashes. */
+       real relations, ranked by the learned scorer — cross-link
+       partner loudest at the prior, reordered by the visitor's
+       own committed clicks. Never at rest, never under the panel
+       or menu; alphas stay visibly below the lit solid
+       cross-links (0.8–0.95) so predicted never reads as real.
+       Temperature is invisible physics: spin the globe fast and
+       the rank alphas flatten toward equal (the model is unsure
+       while the world moves); release and they re-sharpen as it
+       settles. Reduced motion pins the temperature at zero and
+       gets static dashes — order still learns, nothing pulses. */
     {
-      const pid = hoverRef.current;
+      const speed = Math.hypot(vel.current.yaw, vel.current.pitch);
+      const tempTarget = reduced.current ? 0 : clamp(speed / 0.016, 0, 1);
+      spinTemp.current += (tempTarget - spinTemp.current) *
+        (tempTarget > spinTemp.current ? 0.4 : 0.025);
+      if (spinTemp.current < 0.001) spinTemp.current = 0;
+      const pid = hoverRef.current ??
+        (spinTemp.current > 0.04 ? predict.current.id : null);
       const dwellMs = now - predict.current.since;
-      if (pid && predict.current.id === pid && dwellMs >= 600 &&
-          !selectedRef.current && !menuOpenRef.current &&
-          pointers.current.size === 0) {
-        const ramp = clamp((dwellMs - 600) / 300, 0, 1);
+      if (pid && predict.current.id === pid &&
+          (dwellMs >= 600 || spinTemp.current > 0.04) &&
+          !selectedRef.current && !menuOpenRef.current) {
+        const ramp = spinTemp.current > 0.04 ? 1
+          : clamp((dwellMs - 600) / 300, 0, 1);
         const alphas = [0.55, 0.28, 0.16];
-        const targets = predictTargets(pid);
+        const targets = predictTargets(pid, learn.current);
+        const flat = alphas.slice(0, targets.length);
+        const mean = flat.reduce((a, b) => a + b, 0) / Math.max(1, flat.length);
+        const shown = flat.map((a) => a + (mean - a) * spinTemp.current * 0.85);
         targets.forEach((tid, i) => {
           drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false },
-            i === 0 ? LOUD : INK, alphas[i] * ramp, i === 0 ? 1.8 : 1.2, 0,
+            i === 0 ? LOUD : INK, shown[i] * ramp, i === 0 ? 1.8 : 1.2, 0,
             reduced.current ? 0 : Math.floor(now / 110) % 6);
           const p = project(NODE_VEC[tid]);
           if (p.z > 0.05) {
             ctx.beginPath();
             ctx.arc(cx + p.x * R, cy - p.y * R, 5.5, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(${i === 0 ? LOUD : INK},${alphas[i] * ramp * clamp(p.z * 2, 0, 1)})`;
+            ctx.strokeStyle = `rgba(${i === 0 ? LOUD : INK},${shown[i] * ramp * clamp(p.z * 2, 0, 1)})`;
             ctx.lineWidth = 1.2;
             ctx.stroke();
           }
         });
         if (!reduced.current && ramp >= 1 && targets.length &&
+            pointers.current.size === 0 &&
             now - predict.current.lastPulse >= 2500) {
           predict.current.lastPulse = now;
           pulses.current.push({
@@ -3270,6 +3366,10 @@ export default function MapPage() {
          prediction would freeze mid-frame (reduced: static) */
       if (!reduced.current && hoverRef.current && !selectedRef.current &&
           pointers.current.size === 0) busy = true;
+      /* spin temperature cooling after release: keep drawing so
+         the prediction ranks visibly re-sharpen as it settles */
+      if (!reduced.current && spinTemp.current > 0.01 &&
+          !selectedRef.current) busy = true;
       /* orbital conversation keeps turning while the hero is live;
          freezes for panel/focus/reduced-motion so the loop can
          still idle-stop */
@@ -3460,6 +3560,15 @@ export default function MapPage() {
     }
     window.clearTimeout(exitTimer.current);
     setExitId(null);
+    /* CORRECT: a committed chip/city click trains the scorer —
+       chosen relation up, unchosen predictions down. Deep-link
+       opens are not a choice and train nothing. */
+    if (deepLinkOpen.current) learn.current.last = id;
+    else {
+      learnStep(learn.current, selectedRef.current ?? learn.current.last,
+        id, performance.now());
+      setLearnState({ ...learn.current });
+    }
     /* pill -> panel header continuity on a fresh open (desktop;
        the phone sheet rises from the bottom edge instead) */
     if (!selectedRef.current && origin && window.innerWidth > 760)
@@ -3493,8 +3602,8 @@ export default function MapPage() {
      from the landed city while the panel stayed open, and Escape
      dropped focus to <body> when the panel unmounted. Closing by
      keyboard returns focus to the entry's pill (flight suppressed,
-     above); mouse/touch closes leave focus alone. Prev/next walks
-     keep focus on the walk button — only a fresh open moves it. */
+     above); mouse/touch closes leave focus alone. Chip walks
+     keep focus on the chips — only a fresh open moves it. */
   const restorePillFocus = useCallback((id: string | null) => {
     if (!id) return;
     const pill = labelRefs.current.get(id);
@@ -3507,7 +3616,11 @@ export default function MapPage() {
   useEffect(() => {
     const was = prevSelected.current;
     prevSelected.current = selected;
-    if (!was && selected && !deepLinkOpen.current)
+    if (chipFocus.current && selected) {
+      chipFocus.current = false;
+      panelRef.current?.querySelector<HTMLElement>(".pchip")
+        ?.focus({ preventScroll: true });
+    } else if (!was && selected && !deepLinkOpen.current)
       closeBtnRef.current?.focus({ preventScroll: true });
     deepLinkOpen.current = false;
   }, [selected]);
@@ -3515,7 +3628,7 @@ export default function MapPage() {
   /* Deep-linkable entries (Mobbin shipped-app pattern): the open
      panel owns the URL hash (#grokset), so a specific paper/role
      can be shared and a reload lands back on its city, descended.
-     replaceState only — prev/next walks and open/close must not
+     replaceState only — chip walks and open/close must not
      spam history entries the Back button then has to chew through.
      Closing clears the hash only when it still names an entry, so
      an Index anchor (#idx-…, #index) clicked under the open panel
@@ -3551,7 +3664,7 @@ export default function MapPage() {
      sheet and the entry panel live inside the hero, so scrolling
      the page left them behind — menu open at 390, one wheel notch
      scrolled to the Index cover with the sheet stranded in the
-     hero and no visible close; panel open, Tab past prev/next
+     hero and no visible close; panel open, Tab past the chips
      walked into the cover links and scrolled the landed card
      away, descent zoom still engaged on return. The menu is a
      modal sheet: lock page scroll while it is open, banded to
@@ -3755,8 +3868,7 @@ export default function MapPage() {
         e.preventDefault();
         lastInteract.current = performance.now();
         /* Panel open, arrows belong to the panel (60fps pattern):
-           Left/Right walk the prev/next entry order the footer
-           buttons show, Up/Down scroll the entry — rotating the
+           Left/Right walk the Index entry order, Up/Down scroll the entry — rotating the
            globe behind the card (the old behaviour) moved the one
            thing the reader was not looking at, and the panel body
            had no keyboard scroll at all. Focus stays where it is
@@ -4036,8 +4148,10 @@ export default function MapPage() {
 
   const sel = selected ? byId[selected] : exitId ? byId[exitId] : null;
   const selIdx = sel ? ORDERED.indexOf(sel) : -1;
-  const prevNode = sel ? ORDERED[(selIdx - 1 + ORDERED.length) % ORDERED.length] : null;
-  const nextNode = sel ? ORDERED[(selIdx + 1) % ORDERED.length] : null;
+  /* TOP-K chips: the learned prediction for the open entry,
+     replacing the prev/next footer buttons (net chrome deletion).
+     Title + rank bar only — rank is honest, decimals are not. */
+  const chipTargets = sel ? predictTargets(sel.id, learnState) : [];
 
   const railItems = [
     { id: "overview", num: "00", label: "Overview", count: "" },
@@ -4346,7 +4460,7 @@ export default function MapPage() {
             </div>
             {/* sticky footer: the entry's actions first, then where it
                 sits (globe coordinates + place in the 14-entry Index,
-                dots grouped by zone), then the prev/next walk — one
+                dots grouped by zone), then the prediction chips — one
                 pinned unit. The actions live IN the footer, not above
                 it: on the phone sheet long entries overflow the card
                 and the Paper/BibTeX row sat hidden behind the sticky
@@ -4391,15 +4505,34 @@ export default function MapPage() {
                 ))}
               </span>
             </div>
-            <div className="pnav">
-              <button type="button" onClick={() => prevNode && select(prevNode.id, true, -1)}>
-                ‹ <span className="pnav-idx">{prevNode?.idx} </span>
-                {prevNode?.title}
-              </button>
-              <button type="button" onClick={() => nextNode && select(nextNode.id, true, 1)}>
-                <span className="pnav-idx">{nextNode?.idx} </span>
-                {nextNode?.title} ›
-              </button>
+            <div className="pchips">
+              {chipTargets.map((tid, i) => {
+                const n = byId[tid];
+                return (
+                  <button
+                    key={tid}
+                    type="button"
+                    className="pchip"
+                    title={n.title}
+                    aria-label={`Open ${n.title}`}
+                    onClick={(e) => {
+                      chipFocus.current = true;
+                      /* the chip travels into the panel header,
+                         same continuity ghost as a pill open */
+                      if (window.innerWidth > 760) {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        spawnGhost(tid,
+                          { x: r.left, y: r.top, w: r.width, h: r.height },
+                          panelHeadRect());
+                      }
+                      select(tid, true, ORDERED.indexOf(n) >= selIdx ? 1 : -1);
+                    }}
+                  >
+                    <span className="pchip-title">{n.title}</span>
+                    <span className={`pchip-bar rank${i}`} aria-hidden="true"><i /></span>
+                  </button>
+                );
+              })}
             </div>
             </div>
           </div>

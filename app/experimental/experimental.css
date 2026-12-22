@@ -196,7 +196,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-coords b{color:var(--ink);font-weight:500}
 
 /* detail panel — Liquid Glass, near-opaque face (stacked-panel lesson).
-   Bottom-anchored (2026-12-19): top-anchored, the prev/next footer
+   Bottom-anchored (2026-12-19): top-anchored, the chip footer
    rode the height FLIP between entries (@GrokSet 744px -> Orchestrade
    538px at 1440x900) — a repeated next-click landed where the button
    had been, on the globe, and closed the panel. Anchored to the foot
@@ -265,7 +265,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* Footer face is warm paper, not the card's declared white: the
    glass tint warms the card face to cream, so an opaque white
    footer read as a stark band pasted across the sheet's bottom. */
-/* The footer (actions + meta + prev/next) sticks to the card's bottom
+/* The footer (actions + meta + chips) sticks to the card's bottom
    edge: long entries overflow the card on phone (and short desktop
    windows) and the nav row sat below the fold with no scroll cue —
    the rounded corner read as "finished". Sticky keeps the actions
@@ -338,16 +338,24 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pdots i{width:5px;height:5px;border-radius:50%;background:rgba(203,234,251,.22)}
 .map-panel .pdots i.gap{margin-left:4px}
 .map-panel .pdots i.on{width:8px;height:8px;background:var(--loud-hi)}
-.map-panel .pnav{margin-top:14px;display:flex;justify-content:space-between;gap:6px}
-/* Prev/next sized to content, not capped at half each: the 48% cap
-   ellipsized most titles by a character or two ("02.1 Orchestrade…")
-   while the other side sat half-empty. At 11px the longest pair
-   (UCSC Researcher + Course Assistant) fits the panel whole;
-   min-width:0 keeps ellipsis as the guard if it ever doesn't. */
-.map-panel .pnav button{font-family:var(--mono);font-size:11px;letter-spacing:0;color:var(--muted);cursor:pointer;
-  padding:9px 9px;border:1px solid var(--line);border-radius:999px;background:none;transition:.2s;min-width:0;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.map-panel .pnav button:hover{color:var(--ink);border-color:var(--ink)}
+.map-panel .pchips{margin-top:14px;display:flex;gap:6px}
+/* TOP-K chips (swarm wave 2): up to three clear-glass predictions
+   replace the prev/next pair — title + rank bar only, rank by bar
+   width (100/55/30), no numbers. Equal thirds, min-width:0 so a
+   long title ellipsizes inside its chip instead of blowing the
+   footer out at 320; 44px floor like every chrome control. */
+.map-panel .pchip{flex:1 1 0;min-width:0;min-height:44px;display:flex;flex-direction:column;
+  justify-content:center;gap:6px;text-align:left;font:inherit;font-size:12.5px;font-weight:600;
+  letter-spacing:0;color:var(--muted);cursor:pointer;padding:8px 11px;
+  border:1px solid var(--line);border-radius:14px;background:none;transition:.2s}
+.map-panel .pchip:hover{color:var(--ink);border-color:var(--ink)}
+.map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-panel .pchip-bar{display:block;height:3px;border-radius:999px;
+  background:rgba(203,234,251,.14);overflow:hidden}
+.map-panel .pchip-bar i{display:block;height:100%;border-radius:999px;background:var(--loud-hi)}
+.map-panel .pchip-bar.rank0 i{width:100%}
+.map-panel .pchip-bar.rank1 i{width:55%;opacity:.65}
+.map-panel .pchip-bar.rank2 i{width:30%;opacity:.4}
 .pclose{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;cursor:pointer;z-index:2;
   border:1px solid var(--line2);color:var(--muted);font-size:16px;transition:.2s;background:rgba(22,31,56,.75)}
 .pclose:hover{color:var(--ink);border-color:var(--ink)}
@@ -889,15 +897,12 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   /* phone sheet: coords + 14 dots is the row; the zone words yield
      (the kicker's 01.2 and the dot grouping already carry it) */
   .map-panel .pmeta-zone{display:none}
-  /* phone prev/next: the idx yields so titles land whole — the
-     longest pair (UCSC Researcher + Course Assistant) needs 342px
-     with idx at 10.5px mono vs a 290px footer at 360 (320 at 390),
-     ellipsizing both names; without idx it needs ~274. The dots
-     and kicker already carry position. Selector carries .pfoot so
-     the padding beats the later clear-glass pnav rule (10px 13px),
-     which silently overrode this band's padding (regression #71). */
-  .map-panel .pfoot .pnav button{font-size:10.5px;padding:9px 11px}
-  .map-panel .pnav-idx{display:none}
+  /* phone chips: three equal thirds of a 252px footer at 320 is
+     ~80px a chip — slimmer padding and type keep the title the
+     widest part; ellipsis (with the full name in aria-label/title)
+     is the guard, never overflow. Selector carries .pfoot so the
+     padding beats the later clear-glass chip rule. */
+  .map-panel .pfoot .pchip{font-size:11.5px;padding:8px 9px}
   .idx-wrap{padding:0 18px 30px}
   .idx-stats{grid-template-columns:repeat(2,1fr)}
   .idx-stat:nth-child(3){border-left:0}
@@ -1165,8 +1170,8 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .globe-node .gn-idx{border:0}
 .hero-stats div:nth-child(even),.hero-stats div:nth-child(n+3){border:0}.map-coords{border:0}
 .map-panel .ptags span{border:0;background:rgba(203,234,251,.07)}
-.map-panel .pnav{border-top:0}
-.map-panel .pnav button{border:1px solid var(--line);background:rgba(203,234,251,.07);color:var(--body)}
+.map-panel .pchips{border-top:0}
+.map-panel .pchip{border:1px solid var(--line);background:rgba(203,234,251,.07);color:var(--body)}
 .pclose{border:0}
 .idx-linkrows{border-top:0;margin-top:34px}
 .idx-linkrows a{border-bottom:0;padding:14px 10px;border-radius:10px}
@@ -1458,22 +1463,20 @@ footer{border-top:0}
   .globe-name,.globe-name .cy{background:none;color:CanvasText}
 }
 
-/* Panel footer walk: prev/next are clear glass like Paper/BibTeX
-   above them (calm-chrome order) — the old opaque navy gradient
-   was the one solid-tinted button pair left in the footer and
-   read as a different control family. Ink text + hover lift carry
-   the emphasis; inactive progress dots step up so the 14-entry
-   walk is countable at a glance. */
-.map-panel .pnav button{color:var(--body);font-weight:600;
+/* Panel footer chips: clear glass like Paper/BibTeX above them
+   (calm-chrome order) — never a solid tinted button family in
+   the footer. Ink text + hover lift carry the emphasis; inactive
+   progress dots step up so the 14-entry walk is countable. */
+.map-panel .pchip{color:var(--body);font-weight:600;
   background:linear-gradient(180deg,rgba(203,234,251,.11),rgba(203,234,251,.05));
   box-shadow:0 6px 16px rgba(3,6,16,.35),inset 0 1px 0 rgba(203,234,251,.28);
-  padding:10px 13px;transition:color .2s,box-shadow .2s,transform .2s}
-.map-panel .pnav button:hover{color:var(--ink);transform:translateY(-1px);
+  transition:color .2s,box-shadow .2s,transform .2s}
+.map-panel .pchip:hover{color:var(--ink);transform:translateY(-1px);
   box-shadow:0 10px 22px rgba(3,6,16,.5),inset 0 1px 0 rgba(203,234,251,.34)}
 .map-panel .pdots i{background:rgba(203,234,251,.38)}
 @media (prefers-reduced-motion: reduce){
-  .map-panel .pnav button{transition:none}
-  .map-panel .pnav button:hover{transform:none}
+  .map-panel .pchip{transition:none}
+  .map-panel .pchip:hover{transform:none}
 }
 
 /* Phone menu as Index contents plate: numbered rows with dotted
@@ -2189,13 +2192,13 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   outline-offset:2px;box-shadow:0 0 0 5px rgba(107,167,255,.16)}
 @media (prefers-reduced-motion:reduce){.hero-social{transition:none}}
 
-/* Short-height panel: the sticky footer (actions + meta + prev/next
+/* Short-height panel: the sticky footer (actions + meta + chips
    stacked) is 173px — at 844x390 that was 59% of the 294px card, so
    the sheet showed kicker + title + footer with the authors and
    bullets entirely under the footer face (11px of authors visible,
    measured 2026-12-17); at 740x360 and 1280x600 the body window
    was 0–48px. In short windows the footer folds to two rows —
-   actions left, prev/next right, meta slim underneath — and the
+   actions left, chips right, meta slim underneath — and the
    head compacts, returning ~90px to the reading window. The
    footer face stays opaque and the fade ramp keeps its shape
    (regression #15); only the row geometry changes. */
@@ -2210,8 +2213,8 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
     align-items:center;column-gap:14px;margin:14px -22px 0;padding:10px 22px 14px}
   .map-panel .plinks{grid-column:1;grid-row:1;margin:0;flex-wrap:nowrap}
   .map-panel .pmeta{grid-column:2;grid-row:1;margin:0;justify-self:end}
-  .map-panel .pnav{grid-column:1/-1;grid-row:2;margin-top:8px}
-  .map-panel .pfoot:not(:has(.plinks)) .pnav{grid-row:1;margin:0}
+  .map-panel .pchips{grid-column:1/-1;grid-row:2;margin-top:8px}
+  .map-panel .pfoot:not(:has(.plinks)) .pchips{grid-row:1;margin:0}
   .map-panel .pfoot:not(:has(.plinks)) .pmeta{grid-column:1/-1;grid-row:2;margin-top:8px;justify-self:stretch}
   .map-panel .pmeta-zone{display:none}
   .map-panel .pdots{display:none}
@@ -2221,7 +2224,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    width — the coords sheared at the sheet edge ("16°N · 38",
    17px past the footer). The row needs 357px of viewport, so
    under that the coords yield like the zone words and dots
-   already do in this band; the kicker and prev/next carry
+   already do in this band; the kicker and chips carry
    position. Entries without action buttons keep their coords
    row under the walk, and at <=560 tall the meta row returns
    full-width below (next block), so this band stops at 561. */
@@ -2241,7 +2244,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-panel .plinks-contact{flex-wrap:wrap}
   .map-panel .pfoot:has(.plinks-contact) .pmeta{grid-column:1;grid-row:2;
     margin-top:10px;justify-self:stretch}
-  .map-panel .pfoot:has(.plinks-contact) .pnav{grid-row:3}
+  .map-panel .pfoot:has(.plinks-contact) .pchips{grid-row:3}
 }
 /* Landscape phones also spend their width: the 410px column left
    half the screen to the descended globe while the entry scrolled
@@ -2251,11 +2254,10 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .map-panel{top:72px;right:14px;left:auto;bottom:auto;
     width:min(600px,calc(100vw - 28px))}
   .panel-scroll{max-height:calc(100dvh - 86px)}
-  /* the wide sheet fits actions + prev/next on one row (554px
-     inner: plinks ~196 + pnav ~285, titles whole); meta + dots
-     return below. At 540 the prev/next titles ellipsized. */
+  /* the wide sheet fits actions + chips on one row (554px inner); meta + dots
+     return below.  */
   .map-panel .pfoot{grid-template-columns:auto minmax(0,1fr)}
-  .map-panel .pnav{grid-column:2;grid-row:1;margin:0;justify-content:flex-end}
+  .map-panel .pchips{grid-column:2;grid-row:1;margin:0}
   .map-panel .pmeta{grid-column:1/-1;grid-row:2;margin-top:8px;justify-self:stretch}
   .map-panel .pdots{display:inline-flex}
 }
@@ -2653,14 +2655,14 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 /* Chrome hit floor (mistake #30, second surface): the pill fix gave
    globe labels a 44px hit area, but the rest of the chrome never
    got it — measured 2026-12-19 at 1440/390: panel close 38x38,
-   prev/next 39-40 tall, menu link pills ~39, social links 41
+   footer controls 39-40 tall, menu link pills ~39, social links 41
    (31 in short landscape), skip link ~41, brand 43 on phone.
    Mobbin/60fps shipped-app floor is 44. Visuals stay calm: the
    close circle keeps its 38px face under an invisible extension
    like the pills; text links grow padding and shift their anchor
    by the same 2px so the baseline does not move. */
 .pclose::after{content:"";position:absolute;inset:-3px;border-radius:50%}
-.map-panel .pnav button{min-height:44px}
+.map-panel .pchip{min-height:44px}
 .m-menu>button,.m-menu>a{min-height:44px}
 .m-menu .m-links a{min-height:44px;display:flex;align-items:center;justify-content:center}
 a.skip{padding:12px 18px}
@@ -2826,13 +2828,13 @@ a.skip{padding:12px 18px}
    it; release springs back on the same curve. */
 .globe-node{transition:border-color .2s,box-shadow .2s,filter .3s,scale .18s cubic-bezier(.2,.8,.2,1)}
 .globe-node:active,.pclose:active,.menu-btn:active,
-.map-panel .pnav button:active{scale:.97}
+.map-panel .pchip:active{scale:.97}
 .globe-node:active{transition:border-color .2s,box-shadow .2s,filter .3s,scale .08s cubic-bezier(.2,.8,.2,1)}
 .menu-btn{transition:scale .18s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-reduced-motion:reduce){
   .globe-node,.menu-btn{transition:none}
   .globe-node:active,.pclose:active,.menu-btn:active,
-  .map-panel .pnav button:active{scale:1}
+  .map-panel .pchip:active{scale:1}
 }
 
 /* Forced-colors planet outline: the canvas yields (#24) and the
