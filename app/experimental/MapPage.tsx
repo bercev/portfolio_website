@@ -2529,6 +2529,16 @@ export default function MapPage() {
        .8*7.8vh font to the baseline, +4 clearance, + pill
        half-height. */
     const landFloor = (hh: number) => Math.max(104, 76 + h * 0.078 * 0.8 + hh);
+    /* cursor parallax translates the whole globe layer -7px*par.x
+       (CSS .globe-layer), pills included, but the edge clamps below
+       modelled layer coords as viewport coords — with the cursor
+       parked right, a pill clamped to the 12px phone inset sat 9px
+       off the bezel (measured Retention/SkillOptimizer at 390/320
+       after a drag; Orchestrade 10px on the right with the cursor
+       left, 768 pills 12px vs the 14px inset). Shift every clamp
+       bound by +7*par.x so the inset holds in viewport space; the
+       pill still rides the layer and stays on its city. */
+    const parShift = par.current.x * 7;
     const placed: Placed[] = [];
     for (const n of NODES) {
       const el = labelRefs.current.get(n.id);
@@ -2645,7 +2655,7 @@ export default function MapPage() {
          descent) pinned 8px proud of every other surface's margin,
          reading clipped against the bezel. 12 phone, 14 above. */
       const edge = w < 760 ? 12 : 14;
-      const lx = clamp(sx + dirx * off, half + edge, w - half - edge);
+      const lx = clamp(sx + dirx * off, half + edge + parShift, w - half - edge + parShift);
       /* phone floor clears the role/stats/links stack with the pill's
          own half-height to spare (role top sits 262px off the bottom
          at 390x844; a 268 reserve centred pills on its top edge), not
@@ -3015,8 +3025,8 @@ export default function MapPage() {
              sideways is the shallower escape, take it */
           if (w < 760 && overlapX < overlapY) {
             const dir = A.lx <= B.lx ? -1 : 1;
-            A.lx = clamp(A.lx + dir * (overlapX / 2 + 1), A.half + 12, w - A.half - 12);
-            B.lx = clamp(B.lx - dir * (overlapX / 2 + 1), B.half + 12, w - B.half - 12);
+            A.lx = clamp(A.lx + dir * (overlapX / 2 + 1), A.half + 12 + parShift, w - A.half - 12 + parShift);
+            B.lx = clamp(B.lx - dir * (overlapX / 2 + 1), B.half + 12 + parShift, w - B.half - 12 + parShift);
             continue;
           }
           const [up, down] = A.ly <= B.ly ? [A, B] : [B, A];
@@ -3049,7 +3059,7 @@ export default function MapPage() {
       /* final edge clamp: declutter/keep-out slides could leave a
          pill back at the bezel after the initial inset */
       const edge = w < 760 ? 12 : 14;
-      q.lx = clamp(q.lx, q.half + edge, w - q.half - edge);
+      q.lx = clamp(q.lx, q.half + edge + parShift, w - q.half - edge + parShift);
       /* a far-side label drifting behind the stats/role corners read
          as clutter under the pills — fade it out there (near-side
          pills slide into the channel instead, clampTabletChannel).
