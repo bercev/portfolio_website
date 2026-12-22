@@ -4210,21 +4210,31 @@ export default function MapPage() {
             <div className="panel-scroll">
             <div key={sel.id}
               className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}`}>
-            {/* kicker segments stay whole: on the phone sheet the
-                balanced wrap split phrases mid-thought ("ICML /
-                2026") — breaks land on the separators instead.
-                The separator rides inside the following segment:
-                outside it, the wrap left it dangling at line end
-                ("01.1 · PAPER ·" / "ICML 2026 …" at 360). The
-                explicit {" "} keeps the break opportunity between
-                segments — inside the nowrap span it vanished and
-                the whole kicker ellipsized on one line. */}
+            {/* Kicker is two deliberate rows, not a wrapped line:
+                idx · kind beside COPY LINK/close, then the when
+                segments full-width under it. The one-line kicker
+                was sized to fit (10.5px/.05em, longest 294px in a
+                348px row) until the copy-link reserve (#100)
+                cut the row to 216px — 10 of 14 kickers wrapped,
+                every second line opening on a stranded separator
+                ("01.2 · PAPER" / "· ARXIV · FEBRUARY 2026" at
+                1440). Segments stay whole (#38/#89): the first
+                when segment carries no separator, later ones
+                keep theirs inside the seg span. */}
             <div className="pk">
-              <b>{sel.idx}</b>
-              {" "}<span className="seg">· {sel.kind}</span>
-              {sel.when.split(" · ").map((seg) => (
-                <span key={seg}> <span className="seg">· {seg}</span></span>
-              ))}
+              <span className="pk-top">
+                <b>{sel.idx}</b>
+                {" "}<span className="seg">· {sel.kind}</span>
+              </span>
+              <span className="pk-when">
+                {sel.when.split(" · ").map((seg, i) =>
+                  i === 0 ? (
+                    <span key={seg} className="seg">{seg}</span>
+                  ) : (
+                    <span key={seg}> <span className="seg">· {seg}</span></span>
+                  ),
+                )}
+              </span>
             </div>
             <h2>{sel.title}</h2>
             {sel.authors && (
