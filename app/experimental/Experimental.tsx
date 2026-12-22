@@ -11,7 +11,7 @@ import { BibButton } from "./islands";
 // component into the page chunk (136KB -> 260KB raw).
 import { CalmButton } from "./CalmButton";
 import {
-  EMAIL, EMAIL_HREF, GITHUB_HREF, LINKEDIN_HREF, NODES, PORTRAIT,
+  EMAIL, EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES, PORTRAIT,
   RESUME_HREF, SKILLS, STATS, ZONES, type MapNode,
 } from "./data";
 
@@ -174,9 +174,34 @@ function MeridianPlate({ lat, lon }: { lat: number; lon: number }) {
   );
 }
 
+/* The Strand (swarm, 2026-12-22): the plate's two-voice thread
+   escapes its specimen box and braids down the Index gutter —
+   ice human, azure model, crossing through every entry, knotting
+   at each entry border so segments join into one conversation.
+   Entries with a real cross-link (LINKS) wear a double-ring node:
+   the braid jumps there, the way the globe arcs do. Static,
+   aria-hidden, no JS; the plate thread already teaches the
+   language, so no legend and no copy. */
+function Strand({ id }: { id: string }) {
+  const linked = LINKS.some(([a, b]) => a === id || b === id);
+  return (
+    <svg className="idx-strand" aria-hidden="true" viewBox="0 0 18 100"
+      preserveAspectRatio="none">
+      <path className="strand-h" fill="none" vectorEffect="non-scaling-stroke"
+        d="M9 0 C16 8 16 17 9 25 C2 33 2 42 9 50 C16 58 16 67 9 75 C2 83 2 92 9 100" />
+      <path className="strand-m" fill="none" vectorEffect="non-scaling-stroke"
+        d="M9 0 C2 8 2 17 9 25 C16 33 16 42 9 50 C2 58 2 67 9 75 C16 83 16 92 9 100" />
+      {linked && <circle className="strand-link" cx="9" cy="50" r="4.6"
+        vectorEffect="non-scaling-stroke" />}
+    </svg>
+  );
+}
+
 function Entry({ n }: { n: MapNode }) {
   return (
     <article className={`idx-entry${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
+      <Strand id={n.id} />
+      <span className="idx-strand-dot" aria-hidden="true" />
       <div className="idx-num">{n.idx}</div>
       <div className="idx-main">
         <h3>

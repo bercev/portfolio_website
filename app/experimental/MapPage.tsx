@@ -62,6 +62,26 @@ for (const z of ZONES) {
 }
 for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
 
+/* Next-token navigation (swarm, 2026-12-22): dwell on a city and
+   the globe predicts where the conversation goes next — up to
+   three dashed arcs to its real relations only (cross-link
+   partner, next in zone, Index successor), rank by alpha/width,
+   no labels, no percentages. Dashed = predicted, solid = real;
+   that distinction is the whole legibility. */
+function predictTargets(id: string): string[] {
+  const n = byId[id];
+  if (!n) return [];
+  const out: string[] = [];
+  const push = (t?: string) => {
+    if (t && t !== id && !out.includes(t) && out.length < 3) out.push(t);
+  };
+  for (const [a, b] of LINKS) push(a === id ? b : b === id ? a : undefined);
+  const zone = ORDERED.filter((m) => m.zone === n.zone);
+  push(zone[(zone.findIndex((m) => m.id === id) + 1) % zone.length]?.id);
+  push(ORDERED[(ORDERED.findIndex((m) => m.id === id) + 1) % ORDERED.length]?.id);
+  return out;
+}
+
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
    wrapped on the globe. A deterministic pseudo-continent field (sum of
    spherical sines) makes some regions dense/dark like landmass and
@@ -439,9 +459,17 @@ export default function MapPage() {
   const [dragging, setDragging] = useState(false);
   const selectedRef = useRef<string | null>(null);
   const hoverRef = useRef<string | null>(null);
+  const menuOpenRef = useRef(false);
+  /* next-token prediction dwell: its own timer, never the
+     ferrofluid dwell ref (that one tracks pointer stillness) */
+  const predict = useRef({ id: null as string | null, since: 0, lastPulse: 0 });
   // Canvas loop reads selection/hover from refs; sync after render.
   useEffect(() => { selectedRef.current = selected; }, [selected]);
-  useEffect(() => { hoverRef.current = hover; }, [hover]);
+  useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
+  useEffect(() => {
+    hoverRef.current = hover;
+    predict.current = { id: hover, since: performance.now(), lastPulse: 0 };
+  }, [hover]);
   /* A new entry starts at its title: the card is one scroll
      container across selections, so walking prev/next from a
      scrolled long entry landed mid-body with the title above
@@ -1086,7 +1114,8 @@ export default function MapPage() {
         z: (a.z * ka + b.z * kb) * lift,
       };
     };
-    const drawArc = (arc: Arc, rgb: string, alpha: number, width: number, off: number) => {
+    const drawArc = (arc: Arc, rgb: string, alpha: number, width: number, off: number,
+      dashPhase: number | null = null) => {
       const A = NODE_VEC[arc.a], B = NODE_VEC[arc.b];
       /* third-party city plazas: a strand bound elsewhere used to
          slash straight through the centred @GrokSet city at home
@@ -1107,6 +1136,12 @@ export default function MapPage() {
         const liftR = R * (off ? 1 + off : 1);
         const sx = cx + p.x * liftR, sy = cy - p.y * liftR;
         if (p.z <= -0.02) { prev = null; continue; }
+        /* predicted arcs march in dashes (phase advances with
+           time); real arcs pass dashPhase null and stay solid */
+        if (prev && dashPhase !== null && (i + dashPhase) % 6 >= 3.5) {
+          prev = { x: sx, y: sy };
+          continue;
+        }
         if (prev) {
           const mx = (sx + prev.x) / 2, my = (sy + prev.y) / 2;
           let clear = 1;
@@ -1534,6 +1569,47 @@ export default function MapPage() {
         }
       } else {
         drawArc(arc, lit ? LOUD : INK, lit ? 0.65 : 0.26 * arcDim, lit ? 1.8 : 1.2, 0);
+      }
+    }
+
+    /* next-token prediction: after a 600ms dwell on a city (hover
+       or keyboard focus), up to three dashed arcs bloom to its
+       real relations — cross-link partner loudest, then zone
+       neighbour, then Index successor. Never at rest, never
+       during drag/pinch, never under the panel or menu; alphas
+       stay visibly below the lit solid cross-links (0.8–0.95)
+       so predicted never reads as real. One sampled pulse rides
+       the top arc every 2.5s; reduced motion gets static dashes. */
+    {
+      const pid = hoverRef.current;
+      const dwellMs = now - predict.current.since;
+      if (pid && predict.current.id === pid && dwellMs >= 600 &&
+          !selectedRef.current && !menuOpenRef.current &&
+          pointers.current.size === 0) {
+        const ramp = clamp((dwellMs - 600) / 300, 0, 1);
+        const alphas = [0.55, 0.28, 0.16];
+        const targets = predictTargets(pid);
+        targets.forEach((tid, i) => {
+          drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false },
+            i === 0 ? LOUD : INK, alphas[i] * ramp, i === 0 ? 1.8 : 1.2, 0,
+            reduced.current ? 0 : Math.floor(now / 110) % 6);
+          const p = project(NODE_VEC[tid]);
+          if (p.z > 0.05) {
+            ctx.beginPath();
+            ctx.arc(cx + p.x * R, cy - p.y * R, 5.5, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(${i === 0 ? LOUD : INK},${alphas[i] * ramp * clamp(p.z * 2, 0, 1)})`;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+        });
+        if (!reduced.current && ramp >= 1 && targets.length &&
+            now - predict.current.lastPulse >= 2500) {
+          predict.current.lastPulse = now;
+          pulses.current.push({
+            arc: { id: `predict>${targets[0]}`, a: pid, b: targets[0], cross: false },
+            t: 0, v: 0.007, loud: true,
+          });
+        }
       }
     }
 
@@ -3189,6 +3265,11 @@ export default function MapPage() {
         busy = true;
       }
       if (pulses.current.length) busy = true;
+      /* next-token dashes march while a city is dwelled on;
+         keyboard focus freezes the orbit, so without this the
+         prediction would freeze mid-frame (reduced: static) */
+      if (!reduced.current && hoverRef.current && !selectedRef.current &&
+          pointers.current.size === 0) busy = true;
       /* orbital conversation keeps turning while the hero is live;
          freezes for panel/focus/reduced-motion so the loop can
          still idle-stop */
@@ -3261,6 +3342,14 @@ export default function MapPage() {
   }, [draw, project]);
 
   useEffect(() => { kickRef.current = kick; }, [kick]);
+
+  /* next-token dwell wake: keyboard focus / reduced motion can
+     idle-stop the loop before the 600ms dwell lands */
+  useEffect(() => {
+    if (!hover) return;
+    const t = setTimeout(() => kick(), 650);
+    return () => clearTimeout(t);
+  }, [hover, kick]);
 
   /* Keep the frame-cost caches current: RO fires on resize,
      orientation change, breakpoint band changes and webfont swap
