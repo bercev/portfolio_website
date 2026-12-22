@@ -4010,3 +4010,55 @@ describe("prune the chips, negative reward, fenced gesture", () => {
       );
   });
 });
+
+describe("elastic turn-taking, two bodies, no docking timer", () => {
+  /* Swarm wave 6 (2026-12-22): @GrokSet dampening as momentum —
+     six packets + 9s docking timer deleted for two opposite-
+     direction bodies (ice human, azure model) colliding with
+     1D elastic equations, restitution 0.55, model mass 2.5 so
+     the human rebounds slower each exchange. Drag friction
+     couples yaw velocity into the human body; docking burst
+     only on a collision near a front-facing city; reduced
+     motion parks both (loop gate unchanged); no trails/squash/
+     sound/labels/numbers. */
+  it("physics constants, elastic step, timer and six-packets deleted", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("const TURN_HUMAN_MASS = 1;") &&
+      map.includes("const TURN_MODEL_MASS = 2.5;") &&
+      map.includes("const TURN_RESTITUTION = 0.55;") &&
+      map.includes("const TURN_SEP = 0.16;") &&
+      map.includes("function turnStep(h: TurnBody, m: TurnBody, drive: number): boolean") &&
+      map.includes("TURN_MODEL_MASS * e * (m.vel - h.vel)) / (TURN_HUMAN_MASS + TURN_MODEL_MASS)") &&
+      map.includes("if (d * rel >= 0) return false;") &&
+      map.includes("const bodies = [orbit.current.human, orbit.current.model];") &&
+      map.includes("for (let i = 0; i < 2; i++) {") &&
+      !map.includes("dockCycle") &&
+      !map.includes("dockBell") &&
+      !map.includes("(i / 6) * Math.PI * 2") &&
+      !map.includes("performance.now() / 9000");
+    if (!ok)
+      violation(
+        "turn-taking physics drifted or docking timer / six packets restored",
+        "keep TURN masses 1/2.5, restitution 0.55, TURN_SEP 0.16, elastic turnStep with separating guard, exactly two bodies, and no dockCycle/dockBell/9000 timer in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("drag coupling bounded, collision-only docking, no readout copy", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const render = map.slice(map.indexOf('className={`map-view'));
+    const ok =
+      map.includes("const drive = clamp(vel.current.yaw, -0.022, 0.022) * 0.004;") &&
+      map.includes("if (turnStep(orbit.current.human, orbit.current.model, drive)) {") &&
+      map.includes("let best: string | null = null, bestD = R * 0.55;") &&
+      map.includes("if (best) burstRef.current(best);") &&
+      map.includes("h.vel = clamp(h.vel + drive, -0.006, 0.006);") &&
+      !/collide|dampen|momentum/i.test(render);
+    if (!ok)
+      violation(
+        "drag coupling unbounded, docking off-collision, or turn-taking readout copy added",
+        "keep drive = clamp(vel.yaw, -0.022, 0.022) * 0.004 into turnStep, burst only for the nearest front city within 0.55R of a collision, human vel clamped 0.006, no collide/dampen/momentum copy in the rendered hero",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

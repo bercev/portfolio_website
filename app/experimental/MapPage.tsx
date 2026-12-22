@@ -237,6 +237,56 @@ function chipShares(id: string, targets: string[], learn: LearnState): number[] 
   return exps.map((v) => v / total);
 }
 
+/* ELASTIC TURN-TAKING (swarm wave 6, 2026-12-22): @GrokSet's
+   dampening finding — human turns shrink as the model takes
+   over — as literal momentum on the conversation ring. The six
+   identical packets and the 9s docking timer are deleted; two
+   bodies remain, ice human travelling one way, azure model the
+   other, colliding with real 1D elastic equations and
+   restitution < 1. The model is heavier, so the human packet
+   rebounds slower at every exchange and the ring drifts
+   model-dominated; a weak bounded drive re-energizes both over
+   ~a minute so a fresh conversation eventually starts. Drag
+   friction couples globe yaw velocity into the human body — a
+   deliberate flick brings the next collision sooner, naive
+   spins just spin. Docking (the city burst) happens only when
+   a collision lands near a front-facing city. No trails,
+   squash, sound, labels or numbers: mass is never a readout.
+   Reduced motion parks both bodies static. */
+const TURN_HUMAN_MASS = 1;
+const TURN_MODEL_MASS = 2.5;
+const TURN_RESTITUTION = 0.55;
+const TURN_SEP = 0.16;
+const TURN_HUMAN_HOME = 0.0032;
+const TURN_MODEL_HOME = 0.00224;
+interface TurnBody { ang: number; vel: number }
+function turnStep(h: TurnBody, m: TurnBody, drive: number): boolean {
+  h.vel = clamp(h.vel + drive, -0.006, 0.006);
+  m.vel = clamp(m.vel, -0.005, 0.005);
+  /* weak bounded re-energizing toward home speed, sign kept */
+  h.vel += ((h.vel < 0 ? -TURN_HUMAN_HOME : TURN_HUMAN_HOME) - h.vel) * 0.0002;
+  m.vel += ((m.vel < 0 ? -TURN_MODEL_HOME : TURN_MODEL_HOME) - m.vel) * 0.0002;
+  h.ang += h.vel;
+  m.ang += m.vel;
+  let d = (h.ang - m.ang) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  if (Math.abs(d) >= TURN_SEP) return false;
+  const rel = h.vel - m.vel;
+  if (d * rel >= 0) return false; /* separating, not colliding */
+  const e = TURN_RESTITUTION;
+  const hv = (TURN_HUMAN_MASS * h.vel + TURN_MODEL_MASS * m.vel +
+    TURN_MODEL_MASS * e * (m.vel - h.vel)) / (TURN_HUMAN_MASS + TURN_MODEL_MASS);
+  const mv = (TURN_HUMAN_MASS * h.vel + TURN_MODEL_MASS * m.vel +
+    TURN_HUMAN_MASS * e * (h.vel - m.vel)) / (TURN_HUMAN_MASS + TURN_MODEL_MASS);
+  h.vel = hv;
+  m.vel = mv;
+  const push = (TURN_SEP - Math.abs(d)) / 2 * (d < 0 ? -1 : 1);
+  h.ang += push;
+  m.ang -= push;
+  return true;
+}
+
 /* SHAKE TO RESAMPLE (swarm wave 4, 2026-12-22): TOP-K shows the
    prediction and CORRECT reweights it — shaking the planet while
    dragging resamples from that same distribution, temperature
@@ -838,10 +888,15 @@ export default function MapPage() {
   const par = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const diveShown = useRef(0);
   /* Inventions (2026-12-14 "go that extra step"):
-     - orbital conversation: message packets orbit the globe on a
-       tilted ring, one periodically docking at a city;
+     - orbital conversation: two message bodies (ice human,
+       azure model) orbit opposite ways and collide elastically,
+       the human rebounding slower each exchange (wave 6);
      - cities rise when hovered/selected; click = descent. */
-  const orbit = useRef({ ang: 0.6, dockCycle: -1 });
+  const orbit = useRef({
+    ang: 0.6,
+    human: { ang: 0.6, vel: TURN_HUMAN_HOME } as TurnBody,
+    model: { ang: 2.2, vel: -TURN_MODEL_HOME } as TurnBody,
+  });
   const dwell = useRef({ x: -9999, y: -9999, since: 0 });
   const cityGrow = useRef<Record<string, number>>({});
   /* phone-sheet pill fade (mistake #15, eighth surface): 1 = pills
@@ -1126,11 +1181,10 @@ export default function MapPage() {
        body gradient + rim light below, not a radial bloom. */
 
     /* ORBITAL CONVERSATION — his research literally orbiting his
-       world: a tilted ring carrying human (ink) / model (green)
-       message packets as satellites. Back half drawn before the
-       sphere, front half after the cities, so packets pass behind
-       and in front of the planet. One packet periodically leaves
-       the ring, docks at a city (tether + arc burst), and returns. */
+       world: a tilted ring carrying two bodies, ice human and
+       azure model, travelling opposite directions and colliding
+       elastically (ELASTIC TURN-TAKING, wave 6). Back half drawn
+       before the sphere, front half after the cities. */
     const orbitTilt = -0.28;
     const orbitPoint = (t: number, off = 0) => {
       const rx = R * (w < 760 ? 1.07 : 1.24) + off, ry = R * (w < 760 ? 0.3 : 0.36) + off * 0.4;
@@ -1155,31 +1209,15 @@ export default function MapPage() {
           ctx.stroke();
         }
       }
-      /* docking target for packet 0 */
-      const cycle = Math.floor(now / 9000);
-      const dockNode = ORDERED[((cycle % ORDERED.length) + ORDERED.length) % ORDERED.length];
-      const dockP = project(NODE_VEC[dockNode.id]);
-      const phase = (now % 9000) / 9000;
-      const dockBell = reduced.current || dockP.z < 0.32 ? 0
-        : Math.exp(-((phase - 0.5) ** 2) / (2 * 0.09 * 0.09));
-      for (let i = 0; i < 6; i++) {
-        const t = orbit.current.ang + (i / 6) * Math.PI * 2;
+      /* two bodies only: ice human, azure model, opposite
+         directions, elastic collisions (turnStep) */
+      const bodies = [orbit.current.human, orbit.current.model];
+      for (let i = 0; i < 2; i++) {
+        const t = bodies[i].ang;
         const pos = orbitPoint(t);
         if ((pos.depth >= 0) !== front) continue;
         let px2 = pos.x, py2 = pos.y;
-        const loud = i % 2 === 1;
-        if (i === 0 && dockBell > 0.02 && front) {
-          const tx2 = cx + dockP.x * R, ty2 = cy - dockP.y * R - R * 0.09;
-          px2 += (tx2 - px2) * dockBell;
-          py2 += (ty2 - py2) * dockBell;
-          ctx.save();
-          ctx.setLineDash([3, 5]);
-          ctx.beginPath(); ctx.moveTo(px2, py2); ctx.lineTo(cx + dockP.x * R, cy - dockP.y * R);
-          ctx.strokeStyle = `rgba(${LOUD},${0.55 * dockBell})`;
-          ctx.lineWidth = 1.3;
-          ctx.stroke();
-          ctx.restore();
-        }
+        const loud = i === 1;
         /* shake rattle: packets loosen from the ring as the
            temperature builds, harder per reversal */
         if (shakeLevel > 0) {
@@ -3585,12 +3623,25 @@ export default function MapPage() {
           !selectedRef.current && !focusWithin.current) {
         orbit.current.ang += 0.0016;
         busy = true;
-        const cycle = Math.floor(performance.now() / 9000);
-        const phase = (performance.now() % 9000) / 9000;
-        if (phase > 0.46 && phase < 0.56 && orbit.current.dockCycle !== cycle) {
-          orbit.current.dockCycle = cycle;
-          const dn = ORDERED[((cycle % ORDERED.length) + ORDERED.length) % ORDERED.length];
-          if (project(NODE_VEC[dn.id]).z > 0.32) burstRef.current(dn.id);
+        /* drag friction couples yaw velocity into the human
+           body; docking only when a collision lands near a
+           front-facing city — no timer anywhere */
+        const drive = clamp(vel.current.yaw, -0.022, 0.022) * 0.004;
+        if (turnStep(orbit.current.human, orbit.current.model, drive)) {
+          const { w, cx, cy, R } = geom();
+          const t = orbit.current.human.ang;
+          const rx = R * (w < 760 ? 1.07 : 1.24), ry = R * (w < 760 ? 0.3 : 0.36);
+          const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry;
+          const px = cx + ex * Math.cos(-0.28) - ey * Math.sin(-0.28);
+          const py = cy + ex * Math.sin(-0.28) + ey * Math.cos(-0.28);
+          let best: string | null = null, bestD = R * 0.55;
+          for (const n of ORDERED) {
+            const pr = project(NODE_VEC[n.id]);
+            if (pr.z <= 0.32) continue;
+            const dd = Math.hypot(cx + pr.x * R - px, cy - pr.y * R - py);
+            if (dd < bestD) { bestD = dd; best = n.id; }
+          }
+          if (best) burstRef.current(best);
         }
       }
       if (!reduced.current && shake.current.level > 0) busy = true;
@@ -3651,7 +3702,7 @@ export default function MapPage() {
       }
     };
     rafId.current = requestAnimationFrame(step);
-  }, [draw, project]);
+  }, [draw, project, geom]);
 
   useEffect(() => { kickRef.current = kick; }, [kick]);
 
