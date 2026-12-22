@@ -2024,11 +2024,20 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 }
 [data-glass-host][class]{border-color:rgba(203,234,251,.08)}
 .map-panel .panel-card[class]{background-color:rgba(25,36,64,.70) !important}
+/* Pill face legibility (2026-12-21): the calm .78/.72 face over
+   the bright north limb let the 90°W graticule label and the
+   city towers print through SkillOptimizer's pill, washing its
+   10.5px PAPER meta to ~3.5:1 at 1024/1280/1440/1920 home (the
+   #21/#83 print-through family, label surface). Face deepens to
+   .86/.82/.86 with frost blur 10 -> 14 carrying the rest; meta
+   ink lifts muted -> #b7c4e8 (still under the title, over the
+   limb). Modelled worst case (150,190,230 limb): meta ~6.3:1. */
 .globe-node{
-  background:linear-gradient(180deg,rgba(36,52,92,.78),rgba(25,36,64,.72) 40%,rgba(20,29,54,.78));
+  background:linear-gradient(180deg,rgba(36,52,92,.86),rgba(25,36,64,.82) 40%,rgba(20,29,54,.86));
   border-color:rgba(203,234,251,.16);
   box-shadow:0 10px 26px rgba(3,6,16,.42),0 2px 6px rgba(3,6,16,.32),inset 0 1px 0 rgba(203,234,251,.12);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.globe-node .gn-meta{color:#b7c4e8}
 /* Pill hover wake: border .16 -> .42 alone left rest and hover
    near-identical in side-by-side crops (face unchanged) — the one
    control family whose press target did not answer the pointer
