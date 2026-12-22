@@ -3435,3 +3435,26 @@ describe("limb towers sink under the backdrop name", () => {
       );
   });
 });
+
+describe("pill face legibility over the bright limb", () => {
+  /* Mistake #95 (2026-12-21): the calm .78/.72 pill face over the
+     bright north limb let the 90°W graticule label and city
+     towers print through SkillOptimizer's pill, washing its
+     10.5px PAPER meta to ~3.5:1 at 1024/1280/1440/1920 home
+     (#21/#83 print-through family, label surface). */
+  it("pill face .86/.82/.86, frost blur 14, meta ink #b7c4e8", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes(
+        "background:linear-gradient(180deg,rgba(36,52,92,.86),rgba(25,36,64,.82) 40%,rgba(20,29,54,.86))",
+      ) &&
+      css.includes("backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}") &&
+      css.includes(".globe-node .gn-meta{color:#b7c4e8}");
+    if (!ok)
+      violation(
+        "pill meta washed out over the bright limb again (PAPER ~3.5:1, graticule through the face)",
+        "keep the .globe-node face at .86/.82/.86 with blur(14px) frost and .gn-meta ink #b7c4e8 in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
