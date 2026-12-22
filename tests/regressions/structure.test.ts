@@ -3385,3 +3385,24 @@ describe("limb fade floors out instead of ghosting", () => {
       );
   });
 });
+
+describe("social row joins the load-in", () => {
+  /* Mistake #91 (2026-12-21): the staggered load-in covered the
+     globe, name, corners, nav and coords — but not .hero-social,
+     so first paint was an empty field with GITHUB / LINKEDIN /
+     EMAIL floating alone over their clearing ellipse for ~1s
+     while everything else was backwards-filled invisible. The
+     comment even promised "corners/links/chrome rise". */
+  it("hero-social rises after stats, before nav; reduced motion exempt", () => {
+    const css = read("app/experimental/experimental.css");
+    const ok =
+      css.includes(".hero-social{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.31s backwards}") &&
+      css.includes(".hero-stats,.hero-social,.map-nav,.map-coords{animation:none}");
+    if (!ok)
+      violation(
+        "social row floating alone on first paint again",
+        "keep .hero-social on unslop-rise 1.31s backwards in experimental.css and in the reduced-motion animation:none list",
+        "app/experimental/experimental.css",
+      );
+  });
+});

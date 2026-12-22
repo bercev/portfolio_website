@@ -1184,7 +1184,14 @@ footer{border-top:0}
 /* Tip 9: staggered load-in, stall on the headline. Globe settles,
    name arcs in and holds the eye, then corners/links/chrome rise.
    Backwards fill only — no-JS and post-animation states are the
-   plain page; reduced-motion gets everything at once. */
+   plain page; reduced-motion gets everything at once. The social
+   row is part of "links": it was the one hero element with no
+   load-in, so first paint was an empty field with GITHUB /
+   LINKEDIN / EMAIL floating alone over their clearing ellipse
+   for ~1s while everything else was still backwards-filled
+   invisible (measured 2026-12-21). It rises after the stats,
+   before the nav; `translate` in unslop-rise composes with the
+   row's translateX(-50%) centring instead of overriding it. */
 @keyframes unslop-globe{from{opacity:0}to{opacity:1}}
 @keyframes unslop-name{
   0%{opacity:0;transform:translate(calc(-50% + var(--par-x,0)*11px),calc(-47% + var(--par-y,0)*8px)) scale(.985)}
@@ -1196,8 +1203,9 @@ footer{border-top:0}
 .globe-name{animation:unslop-name 1.25s cubic-bezier(.2,.8,.2,1) .3s backwards}
 .hero-roleblock{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.05s backwards}
 .hero-stats{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.18s backwards}
+.hero-social{animation:unslop-rise .8s cubic-bezier(.2,.8,.2,1) 1.31s backwards}
 .map-nav{animation:unslop-fade .7s ease-out 1.45s backwards}.map-coords{animation:unslop-fade .7s ease-out 1.58s backwards}
-@media (prefers-reduced-motion: reduce){.globe-layer,.globe-name,.hero-roleblock,.hero-stats,.map-nav,.map-coords{animation:none}
+@media (prefers-reduced-motion: reduce){.globe-layer,.globe-name,.hero-roleblock,.hero-stats,.hero-social,.map-nav,.map-coords{animation:none}
 }
 .map-panel .pfoot{border-top:0}
 @media (max-width:760px){.hero-roleblock{bottom:224px}}
