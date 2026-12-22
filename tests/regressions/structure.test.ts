@@ -3365,7 +3365,7 @@ describe("kicker separator rides with its segment", () => {
     if (!ok)
       violation(
         "kicker separator dangling at line end again (360 sheet)",
-        "keep the separator inside the following .seg span in MapPage.tsx pk and Experimental.tsx idx-when, never as loose text before the span",
+        "keep the separator inside the following .seg span in MapPage.tsx pk (kind + later when segments; first when segment carries none, #105) and Experimental.tsx idx-when, never as loose text before the span",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -3569,11 +3569,11 @@ describe("panel copy-link affordance", () => {
       islands.includes("Link copied to clipboard") &&
       src.includes("<CopyLinkButton key={sel.id} id={sel.id} />") &&
       css.includes(".plink-copy{position:absolute;top:13px;right:62px;z-index:2;min-height:44px") &&
-      css.includes(".map-panel .pk{padding-right:132px;white-space:normal;text-wrap:balance}");
+      css.includes(".map-panel .pk-top{padding-right:132px;white-space:nowrap}");
     if (!ok)
       violation(
         "deep-linkable entry with no way to copy its link from the panel (phone has no address bar)",
-        "keep CopyLinkButton beside the panel close button copying origin+pathname+#id, 44px target, kicker reserve 132px",
+        "keep CopyLinkButton beside the panel close button copying origin+pathname+#id, 44px target, kicker top-row reserve 132px",
         "app/experimental/islands.tsx",
       );
   });
@@ -3653,6 +3653,32 @@ describe("colophon caption holds one line under 390", () => {
         "colophon caption orphan-wrapping under 390px (fixed mono size in a narrow plate)",
         "keep the max-width:389px caption band (font-size min(10.5px,2.9vw), letter-spacing .04em) in experimental.css",
         "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("panel kicker is two deliberate rows", () => {
+  /* Mistake #105 (2026-12-21): the copy-link reserve (#100) cut
+     the one-line kicker row from 348px to 216px at desktop, so
+     10 of 14 kickers wrapped with the second line opening on a
+     stranded separator ("01.2 · PAPER" / "· ARXIV · FEBRUARY
+     2026" at 1440; #89's dangling separator, other end). */
+  it("pk splits idx/kind and when rows, neither wraps", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      map.includes('<span className="pk-top">') &&
+      map.includes('<span className="pk-when">') &&
+      map.includes('<span key={seg} className="seg">{seg}</span>') &&
+      css.includes(".map-panel .pk{display:flex;flex-direction:column;gap:2px") &&
+      css.includes(".map-panel .pk-top{padding-right:132px;white-space:nowrap}") &&
+      css.includes(".map-panel .pk-when{white-space:nowrap}") &&
+      !css.includes(".map-panel .pk{padding-right:132px");
+    if (!ok)
+      violation(
+        "panel kicker wrapping with a stranded separator again",
+        "keep the two-row pk (pk-top idx/kind with 132px reserve, pk-when full-width, first when segment separator-free) in MapPage.tsx + experimental.css",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

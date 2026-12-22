@@ -224,10 +224,14 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    on the inner .panel-scroll; the host is just the glass face */
 .panel-card{border-radius:22px}
 .panel-scroll{border-radius:22px;padding:24px 30px 0;max-height:calc(100dvh - 102px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
-/* Kicker sized for the longest line, not the average: at 12px/.1em
-   6 of 14 entries wrapped ("…DEC / 2026" alone on line two). 10.5px/.05em
-   fits the longest, Vitae's "03.1 · Project · Jan – Jun 2026 · team of 5". */
-.map-panel .pk{padding-right:36px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Kicker: two deliberate rows (idx · kind, then when) at
+   10.5px/.05em — the longest when row ("ICML 2026 · AIWILD
+   WORKSHOP", ~185px) and longest top row with its copy-link
+   reserve ("04.1 · EDUCATION" ~109px + 132px) both fit the
+   250px row at 320, so neither row ever wraps or ellipsizes. */
+.map-panel .pk{display:flex;flex-direction:column;gap:2px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.map-panel .pk-top{padding-right:132px;white-space:nowrap}
+.map-panel .pk-when{white-space:nowrap}
 .map-panel .pk b{color:var(--ink)}
 .map-panel .pk .seg{white-space:nowrap}
 .map-panel h2{font-size:35px;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
@@ -861,9 +865,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
      near-fit entries land whole (regression #66). */
   .panel-scroll{max-height:calc(100dvh - 104px);padding:24px 22px 0}
   .map-panel h2{font-size:29px}
-  /* phone sheet is too narrow for the longest kickers on one line —
-     wrap balanced instead of ellipsizing the date away */
-  .map-panel .pk{white-space:normal;text-wrap:balance}
   .map-panel .pfoot{margin:18px -22px 0;padding:12px 22px 20px}
   /* phone sheet: coords + 14 dots is the row; the zone words yield
      (the kicker's 01.2 and the dot grouping already carry it) */
@@ -2901,11 +2902,9 @@ a.skip{padding:12px 18px}
   color:var(--muted);transition:color .18s ease,scale .18s cubic-bezier(.2,.8,.2,1)}
 .plink-copy:hover{color:var(--ink)}
 .plink-copy:active{scale:.97;transition:color .18s ease,scale .08s cubic-bezier(.2,.8,.2,1)}
-/* the kicker reserves the copy-link + close width so its wrap never
-   runs under either control; with that reserve the longest desktop
-   kickers ellipsized ("AIW…"), so the phone sheet's balanced wrap
-   at the separators applies at every width now */
-.map-panel .pk{padding-right:132px;white-space:normal;text-wrap:balance}
+/* the kicker's top row reserves the copy-link + close width
+   (132px, in the base .pk-top rule) so idx · kind never runs
+   under either control; the when row below is full-width */
 @media (prefers-reduced-motion:reduce){.plink-copy{transition:none}.plink-copy:active{scale:1}}
 @media (forced-colors:active){.plink-copy{color:ButtonText}}
 @media print{.plink-copy{display:none !important}}
