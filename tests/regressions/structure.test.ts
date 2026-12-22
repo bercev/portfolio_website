@@ -3406,3 +3406,27 @@ describe("social row joins the load-in", () => {
       );
   });
 });
+
+describe("limb towers sink under the backdrop name", () => {
+  /* Mistake #92 (2026-12-21): sixteenth surface of #13 — the pills
+     shelf clear of BERAT's T / ERCEVIK's E, but the limb cities
+     stood over the letters (UC Santa Cruz towers eating the E
+     lower stem at 1024/1440/1920, SkillOptimizer grazing the T
+     foot). Towers intruding into either word zone in the cap band
+     sink + fade by intrusion depth; focus/descent exempt. */
+  it("tower nameK sink+fade mirrors nameKeepOut geometry", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("let nameK = 0;") &&
+      src.includes("nameK = clamp(depth / 28, 0, 1) * (1 - dive);") &&
+      src.includes("hScale *= 1 - 0.55 * nameK;") &&
+      src.includes("(1 - 0.72 * nameK)") &&
+      src.includes("!isFocus && selectedRef.current !== n.id");
+    if (!ok)
+      violation(
+        "limb city towers fragmenting the backdrop name again",
+        "keep the per-tower nameK sink (0.55) + fade (0.72) keyed to the nameKeepOut word zones/cap band in MapPage.tsx, focus/selected exempt",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

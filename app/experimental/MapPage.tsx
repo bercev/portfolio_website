@@ -1810,9 +1810,48 @@ export default function MapPage() {
         .sort((a, b) => a.p.z - b.p.z);
       for (const { t, p } of towers) {
         const bx = cx + p.x * R, by = cy - p.y * R;
-        const hScale = (0.24 + 0.76 * clamp(p.z * 1.6, 0, 1)) * (1 + 0.24 * grow);
-        const top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
-        const tx = cx + top.x * R, ty = cy - top.y * R;
+        let hScale = (0.24 + 0.76 * clamp(p.z * 1.6, 0, 1)) * (1 + 0.24 * grow);
+        let top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
+        let tx = cx + top.x * R, ty = cy - top.y * R;
+        /* backdrop-name keep-out, sixteenth surface of mistake #13:
+           the pills shelf clear of the inner letters, but the limb
+           cities themselves stood over them — UC Santa Cruz towers
+           ate ERCEVIK's E lower stem at 1024/1440/1920 and
+           SkillOptimizer's grazed BERAT's T foot, the skyline
+           fragmenting the word the pills were shelved to protect.
+           A tower intruding into either word zone inside the cap
+           band (geometry mirrors nameKeepOut) sinks toward its base
+           and fades by intrusion depth, so rotation slides the
+           skyline under the letters instead of through them.
+           Focused/selected city exempt — descent ghosts the name
+           itself (--dive), and the sink eases out with the dive. */
+        let nameK = 0;
+        if (!isFocus && selectedRef.current !== n.id && h > 520 &&
+            w >= 761 && !(w < 921 && w / h < 0.9)) {
+          const font = w <= 1100 ? w * 0.07 : w * 0.083;
+          const baseline = Math.max(76, h * 0.09) + font * 0.87;
+          const capTop = baseline - font * 0.72;
+          const vOver = Math.min(Math.max(by, ty), baseline) -
+            Math.max(Math.min(by, ty), capTop);
+          if (vOver > 0) {
+            const halfW = Math.max(3, t.w * R * (0.45 + 0.55 * p.z)) * 0.5;
+            const x0 = Math.min(bx, tx) - halfW, x1 = Math.max(bx, tx) + halfW;
+            const zones: [number, number][] = [
+              [w * (w <= 1100 ? 0.15 : 0.1), w * (w <= 1100 ? 0.404 : 0.381)],
+              [w * (w <= 1100 ? 0.648 : 0.606), w * 0.98],
+            ];
+            let depth = 0;
+            for (const [z0, z1] of zones)
+              depth = Math.max(depth,
+                Math.min(Math.min(x1, z1) - Math.max(x0, z0), vOver));
+            nameK = clamp(depth / 28, 0, 1) * (1 - dive);
+          }
+        }
+        if (nameK > 0) {
+          hScale *= 1 - 0.55 * nameK;
+          top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
+          tx = cx + top.x * R; ty = cy - top.y * R;
+        }
         const depth = 0.45 + 0.55 * p.z;
         const wpx = Math.max(3, t.w * R * depth);
         let px = -(ty - by), py = tx - bx;
@@ -1826,7 +1865,7 @@ export default function MapPage() {
            dissolves over its own z band; front cities (z > .19)
            are unchanged. */
         const alpha = (0.6 + 0.4 * p.z) * fade *
-          clamp((p.z - 0.015) / 0.17, 0, 1);
+          clamp((p.z - 0.015) / 0.17, 0, 1) * (1 - 0.72 * nameK);
         /* two-tone front: sunlit left half, shaded right half, dark
            side face, pale roof — the tower reads as a solid with
            light on it, not a flat bar */
