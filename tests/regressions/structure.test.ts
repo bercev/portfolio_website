@@ -3021,19 +3021,23 @@ describe("phone sheet chips fit their thirds", () => {
      phone sheet; the TOP-K chips that replaced them are three
      equal thirds (~80px at 320), so the invariant moves: slim
      phone padding/type via .pfoot specificity, ellipsis inside
-     the chip, never footer overflow. */
+     the chip, never footer overflow. Wave 5 PRUNE supersedes
+     equal thirds with softmax-share widths on a label-width
+     basis — labels keep their full width while they fit. */
   it("phone chip padding specificity held, title ellipsizes in-chip", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const page = read("app/experimental/MapPage.tsx");
     const ok =
       page.includes('className="pchip-title"') &&
       css.includes(".map-panel .pfoot .pchip{font-size:11.5px;padding:8px 9px}") &&
-      css.includes(".map-panel .pchip{flex:1 1 0;min-width:0;min-height:44px") &&
+      css.includes(".map-panel .pchip{flex:1 1 auto;min-width:0;min-height:44px") &&
+      css.includes("touch-action:pan-y") &&
+      css.includes(".map-panel .pchips:has(>.pchip:nth-child(3)) .pchip{max-width:45%}") &&
       css.includes(".map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}");
     if (!ok)
       violation(
         "phone sheet chips overflowing the footer or losing the 44px floor",
-        "keep .pfoot-specificity phone chip padding, flex:1 1 0 + min-width:0 thirds, in-chip title ellipsis in experimental.css",
+        "keep .pfoot-specificity phone chip padding, flex:1 1 auto (label-width basis) + min-width:0, touch-action:pan-y, 45% cap at three chips, in-chip title ellipsis in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -3770,10 +3774,11 @@ describe("top-k chips replace prev/next, rank only", () => {
     const chipJsx = map.slice(map.indexOf('className="pchips"'),
       map.indexOf("</aside>"));
     const ok =
-      map.includes("const chipTargets = sel ? predictTargets(sel.id, learnState) : [];") &&
+      map.includes("? predictTargets(sel.id, learnState)") &&
+      map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
       !map.includes("prevNode") && !map.includes("nextNode") &&
       !map.includes('className="pnav"') && !css.includes(".pnav") &&
-      chipJsx.includes("aria-label={`Open ${n.title}`}") &&
+      chipJsx.includes("aria-label={`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}") &&
       chipJsx.includes("pchip-bar rank${i}") &&
       !chipJsx.includes("%") && !/logit|p\(next\)|T\s*=/.test(chipJsx) &&
       css.includes(".map-panel .pchip-bar.rank0 i{width:100%}") &&
@@ -3942,6 +3947,65 @@ describe("shake to resample, gated, pulse deleted", () => {
       violation(
         "double-click pulse restored, jitter under reduced motion, or shake hint copy/chrome added",
         "keep the ferrofluid pulse deleted (no onDoubleClick/wave/waveAmpAt), shakeLevel pinned 0 under reduced motion with packet rattle + arc wobble only, and no shake copy in the rendered hero in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("prune the chips, negative reward, fenced gesture", () => {
+  /* Swarm wave 5 (2026-12-22): swipe a TOP-K chip sideways to
+     prune it — negative CORRECT delta reusing the pick step,
+     excluded until panel close/SHAKE, survivors renormalize by
+     softmax share, pruned arc withers to the 0.16 floor. Fences:
+     tap still picks, short drag springs back, vertical-first
+     axis-locks to sheet scroll/dismiss, last chip unprunable,
+     zero new chrome/hint copy. */
+  it("negative delta reuses correctStep, exclusion + SHAKE/close clear, last-chip guard", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("function correctStep(learn: LearnState): number") &&
+      map.includes("const eta = correctStep(learn);") &&
+      map.includes("function pruneStep(learn: LearnState, from: string, to: string, now: number)") &&
+      map.includes("const delta = -correctStep(learn) * (1 - p);") &&
+      map.includes("learn.weights.set(key, clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2));") &&
+      map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
+      map.includes("function chipShares(id: string, targets: string[], learn: LearnState): number[]") &&
+      map.includes("flexGrow: chipShare[i] ?? 1,") &&
+      (map.match(/prunedRef\.current = new Set\(\);/g) ?? []).length >= 3 &&
+      map.includes("if (targets.length <= 1 || !targets.includes(to)) return false;") &&
+      map.includes("pruneAnim.current = reduced.current") &&
+      map.includes(": 0.16;");
+    if (!ok)
+      violation(
+        "prune delta invented/sign-flipped, exclusion or clear paths broken, last chip prunable",
+        "keep pruneStep delta = -correctStep(learn) * (1 - p) at the [-0.9, 1.2] clamp, pruned relations filtered from chipTargets, prunedRef cleared on panel close + fresh open + SHAKE, last-chip guard targets.length <= 1, arc wither to 0.16 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("gesture thresholds, axis lock, keyboard prune, no new chrome/copy", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const chipJsx = map.slice(map.indexOf('className="pchips"'),
+      map.indexOf("</aside>"));
+    const ok =
+      map.includes("const PRUNE_COMMIT_PX = 56;") &&
+      map.includes("const PRUNE_FLICK_PX = 40;") &&
+      map.includes("const PRUNE_FLICK_V = 0.5;") &&
+      map.includes("const PRUNE_AXIS_PX = 12;") &&
+      map.includes("g.axis = Math.abs(dy) > Math.abs(dx) ? \"y\" : \"x\";") &&
+      map.includes("Math.abs(dx) >= PRUNE_COMMIT_PX") &&
+      map.includes("Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(g.vx) >= PRUNE_FLICK_V") &&
+      map.includes("if (suppressChipClick.current) {") &&
+      map.includes("if (chipFlying.current) { suppressChipClick.current = true; return; }") &&
+      map.includes('e.key === "Delete" || e.key === "Backspace"') &&
+      map.includes("commitPrune(tid, 1, true);") &&
+      css.includes("touch-action:pan-y") &&
+      css.includes("flex-grow .45s cubic-bezier(.22,1,.36,1)") &&
+      !/undo|swipe to|drag to/i.test(chipJsx.replace(/aria-label=\{`[^`]*`\}/, ""));
+    if (!ok)
+      violation(
+        "prune gesture thresholds/axis lock drifted, keyboard path gone, or hint/undo chrome added",
+        "keep PRUNE_COMMIT_PX 56 / PRUNE_FLICK_PX 40 at PRUNE_FLICK_V 0.5 / PRUNE_AXIS_PX 12 axis lock, click suppression after drag, Delete/Backspace commitPrune, touch-action:pan-y, no visible hint or undo copy in the chip footer",
         "app/experimental/MapPage.tsx",
       );
   });
