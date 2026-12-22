@@ -565,6 +565,26 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-num,.idx-main{position:relative;z-index:1}
 .idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
 .idx-num{font-family:var(--mono);font-size:13px;color:var(--dim);padding-top:8px}
+/* The Strand: two-voice braid in the 18px gutter between numeral
+   and prose (14 pad + 64 num = 78), full entry height, knots at
+   both borders so entries join into one conversation. Alphas
+   capped under the prose; wakes on hover/focus like the meridian
+   plate. Node dot sits beside the numeral (38 pad + 8 + ~8). */
+.idx-strand{position:absolute;left:78px;top:0;width:18px;height:100%;
+  pointer-events:none;opacity:.8;transition:opacity .35s ease}
+.idx-strand .strand-h{stroke:rgba(203,234,251,.35);stroke-width:1.2}
+.idx-strand .strand-m{stroke:rgba(92,161,255,.45);stroke-width:1.5}
+.idx-strand .strand-link{fill:none;stroke:rgba(107,167,255,.25);stroke-width:1.2}
+.idx-entry.plate .idx-strand .strand-h{stroke:rgba(238,248,255,.55)}
+.idx-entry.plate .idx-strand .strand-m{stroke:rgba(16,21,43,.45)}
+.idx-entry.plate .idx-strand .strand-link{stroke:rgba(238,248,255,.4)}
+.idx-strand-dot{position:absolute;left:84px;top:51px;width:6px;height:6px;
+  border-radius:50%;background:var(--loud-hi);pointer-events:none}
+.idx-entry.plate .idx-strand-dot{background:#ffffff}
+@media (hover:hover){.idx-entry:hover .idx-strand{opacity:1}}
+.idx-entry:focus-within .idx-strand{opacity:1}
+@media (prefers-reduced-motion:reduce){.idx-strand{transition:none}}
+@media (max-width:920px){.idx-strand,.idx-strand-dot{display:none}}
 .idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
 .idx-entry h3 a{color:var(--ink)}
 .idx-entry h3 a:hover{color:var(--accent)}
@@ -960,7 +980,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 /* Forced colors (Windows High Contrast): canvas/SVG decoration is exempt
    from forcing and would stay coloured under forced text. Drop it, give
    surfaces plain Canvas faces. The Index below carries all content. */
-@media (forced-colors: active){[data-glass-host] > canvas,.dither,.strands,.map-vignette,.idx-ghost{display:none !important}
+@media (forced-colors: active){[data-glass-host] > canvas,.dither,.strands,.map-vignette,.idx-ghost,.idx-strand,.idx-strand-dot{display:none !important}
   [data-glass-host],[data-glass-host][data-glass-ready]{
     background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;
     box-shadow:none !important;backdrop-filter:none !important}
@@ -2876,6 +2896,7 @@ a.skip{padding:12px 18px}
   .idx-shead{break-after:avoid}
   .idx-shead h2{font-size:40px}
   .idx-entry{padding:20px 6px;break-inside:avoid}
+  .idx-strand,.idx-strand-dot{display:none}
   .idx-linkrows a{grid-template-columns:64px 1fr auto;gap:10px}
   .idx-linkrows a b{font-size:13.5px}
   .col-globe-fig figcaption{font-size:9.5px}

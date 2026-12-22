@@ -47,7 +47,9 @@ Rules:
   (green channel > red) or they read purple.
 - Human = ice solid, model = azure solid, everywhere the
   conversation appears (legend, orbit packets, walker, plate
-  thread, closing strand). Dots flip: midnight on ice, ice on azure.
+  thread, closing strand, Index gutter braid). Dots flip: midnight on ice, ice on azure.
+- Solid arc = real relation; dashed arc = predicted next token
+  (dwell-only, max 3, alphas 0.55/0.28/0.16, no labels).
 - Text on loud fills is `--loud-ink` (`#ffffff`); loud-plane body
   text holds ≥ 4.5:1 at the brightest gradient stop (check #23).
 
@@ -146,6 +148,9 @@ surfaces under ice text).
   azure, a targeted entry (`#idx-*` deep link) gets a gutter tick
   and wakes its ghost numeral like hover; static under reduced
   motion, CanvasText in forced colors, never printed.
+- Index gutter carries the two-voice strand braid (ice/azure,
+  knots at entry borders, double-ring node on cross-linked
+  entries); static, aria-hidden, gone <=920px/print/forced-colors.
 - Index plates (ghost numeral, zone heads, colophon) rise on a
   CSS view timeline as they enter; prose never animates.
   Reduced motion / unsupported / print get the static plate.

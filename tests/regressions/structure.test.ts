@@ -3706,3 +3706,53 @@ describe("index kicker two rows under 360", () => {
       );
   });
 });
+
+describe("next-token prediction arcs stay predicted, not real", () => {
+  /* Swarm slice (2026-12-22): dwell prediction could creep into
+     clutter or read as real routes — cap count/alpha, gate it
+     off drag/panel/menu, and keep labels/percentages out. */
+  it("3-arc cap, alpha caps, dwell + drag/panel/menu gates, no % labels", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("function predictTargets(id: string): string[]") &&
+      map.includes("out.length < 3") &&
+      map.includes("const alphas = [0.55, 0.28, 0.16]") &&
+      map.includes("dwellMs >= 600") &&
+      map.includes("!selectedRef.current && !menuOpenRef.current") &&
+      map.includes("pointers.current.size === 0") &&
+      map.includes("dashPhase") &&
+      !/predict[^}]*%/.test(map.slice(map.indexOf("next-token prediction:"), map.indexOf("next-token prediction:") + 1600));
+    if (!ok)
+      violation(
+        "next-token prediction arcs uncapped, ungated, or labelled",
+        "keep predictTargets capped at 3 real relations, alphas [0.55, 0.28, 0.16], 600ms dwell, drag/panel/menu gates, dashed march, no percentage labels in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("index strand braid stays in the gutter", () => {
+  /* Swarm slice (2026-12-22): the two-voice braid must stay
+     decorative, gutter-only, and gone where the gutter collapses
+     or paper/forced-colors take over. */
+  it("aria-hidden, pointer-events none, alpha caps, <=920/print/forced-colors off", () => {
+    const page = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      page.includes('<svg className="idx-strand" aria-hidden="true"') &&
+      page.includes("LINKS.some(([a, b]) => a === id || b === id)") &&
+      css.includes(".idx-strand{position:absolute;left:78px;top:0;width:18px;height:100%;") &&
+      css.includes("pointer-events:none;opacity:.8") &&
+      css.includes(".idx-strand .strand-h{stroke:rgba(203,234,251,.35);stroke-width:1.2}") &&
+      css.includes(".idx-strand .strand-m{stroke:rgba(92,161,255,.45);stroke-width:1.5}") &&
+      css.includes("@media (max-width:920px){.idx-strand,.idx-strand-dot{display:none}}") &&
+      css.includes(".idx-strand,.idx-strand-dot{display:none}") &&
+      css.includes(".idx-ghost,.idx-strand,.idx-strand-dot{display:none !important}");
+    if (!ok)
+      violation(
+        "index strand escaping the gutter or surviving print/forced-colors",
+        "keep .idx-strand aria-hidden in the 78px gutter, alphas .35/.45, hidden <=920px, in print, and in forced-colors (Experimental.tsx + experimental.css)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
