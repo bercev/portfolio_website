@@ -4157,3 +4157,49 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
       );
   });
 });
+
+describe("backchannel, energy only from a person, drip deleted", () => {
+  /* Swarm wave 9 (2026-12-22): ELASTIC's fake re-energizing
+     lerp deleted for sign-preserving floors; ocean double-tap
+     (or B) boosts the human body, model yields. Naive drags/
+     single taps/city taps/panel-open taps must never boost,
+     and no copy may grow around the verb. */
+  it("drip deleted, floors/boost constants, brightness tracks momentum", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      !map.includes("* 0.0002") &&
+      map.includes("const TURN_HUMAN_FLOOR = 0.12, TURN_MODEL_FLOOR = 0.55;") &&
+      map.includes("const BACK_BOOST = 0.18, BACK_YIELD = 0.96;") &&
+      map.includes("function backchannelBoost(h: TurnBody, m: TurnBody)") &&
+      map.includes("Math.abs(h.vel) + BACK_BOOST * TURN_HUMAN_HOME") &&
+      map.includes("turnFloor(h, TURN_HUMAN_HOME, TURN_HUMAN_FLOOR);") &&
+      map.includes("turnFloor(m, TURN_MODEL_HOME, TURN_MODEL_FLOOR);") &&
+      map.includes("0.45 + 0.55 * clamp(Math.abs(bodies[0].vel) / TURN_HUMAN_HOME, 0, 1)");
+    if (!ok)
+      violation(
+        "re-energizing drip restored, floors/boost drifted, or human brightness decoupled from momentum",
+        "keep no * 0.0002 toward-home term, TURN floors 0.12/0.55, BACK_BOOST 0.18 / BACK_YIELD 0.96 capped at home, brightness 0.45+0.55*velocity ratio in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("ocean fence, panel/pin disarm, keyboard, no copy, pan-y kept", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const render = map.slice(map.indexOf('className={`map-view'));
+    const ok =
+      map.includes("const BACK_TAP_MS = 250, BACK_TAP_PX = 10, BACK_GAP_MS = 320;") &&
+      map.includes("const BACK_NEAR_PX = 48, BACK_CITY_PX = 24, BACK_RATE_MS = 900;") &&
+      map.includes("e.timeStamp - press.downAt < BACK_TAP_MS") &&
+      map.includes("!selectedRef.current && !pinnedRef.current &&") &&
+      map.includes("e.clientX > r.left - BACK_CITY_PX") &&
+      map.includes('e.key === "b" || e.key === "B"') &&
+      css.includes(".map-view{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:pan-y;z-index:1}") &&
+      !/backchannel|encourage|mm-hmm/i.test(render);
+    if (!ok)
+      violation(
+        "backchannel fence/disarm dropped, keyboard path lost, scroll touch-action changed, or verb copy added",
+        "keep BACK_TAP 250ms/10px, GAP 320ms, NEAR 48px, CITY fence 24px, RATE 900ms, panel/pin/compare/menu disarm, B key hero-gated, .map-view touch-action:pan-y (#33), no backchannel/encourage copy in the rendered hero",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

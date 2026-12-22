@@ -301,8 +301,13 @@ function compareRows(a: MapNode, b: MapNode): CompareRow[] {
    other, colliding with real 1D elastic equations and
    restitution < 1. The model is heavier, so the human packet
    rebounds slower at every exchange and the ring drifts
-   model-dominated; a weak bounded drive re-energizes both over
-   ~a minute so a fresh conversation eventually starts. Drag
+   model-dominated. Energy enters only from a person (wave 9
+   BACKCHANNEL below): the fake re-energizing drip is deleted,
+   sign-preserving floors keep the quiet state alive, and a
+   double-tap on open ocean is the visitor's backchannel —
+   the human packet brightens and regains speed, the model
+   yields a sliver. An untouched page slowly goes quiet;
+   that calm is the finding. Drag
    friction couples globe yaw velocity into the human body — a
    deliberate flick brings the next collision sooner, naive
    spins just spin. Docking (the city burst) happens only when
@@ -315,13 +320,30 @@ const TURN_RESTITUTION = 0.55;
 const TURN_SEP = 0.16;
 const TURN_HUMAN_HOME = 0.0032;
 const TURN_MODEL_HOME = 0.00224;
+/* BACKCHANNEL (swarm wave 9, 2026-12-22): ocean double-tap
+   thresholds + boost math. Floors are clamps, not a drip —
+   no term pulls velocity toward home. */
+const TURN_HUMAN_FLOOR = 0.12, TURN_MODEL_FLOOR = 0.55;
+const BACK_BOOST = 0.18, BACK_YIELD = 0.96;
+const BACK_TAP_MS = 250, BACK_TAP_PX = 10, BACK_GAP_MS = 320;
+const BACK_NEAR_PX = 48, BACK_CITY_PX = 24, BACK_RATE_MS = 900;
+function turnFloor(b: TurnBody, home: number, frac: number) {
+  const floor = home * frac;
+  if (Math.abs(b.vel) < floor) b.vel = (b.vel < 0 ? -1 : 1) * floor;
+}
+function backchannelBoost(h: TurnBody, m: TurnBody) {
+  const sign = h.vel < 0 ? -1 : 1;
+  h.vel = sign * Math.min(TURN_HUMAN_HOME,
+    Math.abs(h.vel) + BACK_BOOST * TURN_HUMAN_HOME);
+  m.vel *= BACK_YIELD;
+  turnFloor(m, TURN_MODEL_HOME, TURN_MODEL_FLOOR);
+}
 interface TurnBody { ang: number; vel: number }
 function turnStep(h: TurnBody, m: TurnBody, drive: number): boolean {
   h.vel = clamp(h.vel + drive, -0.006, 0.006);
   m.vel = clamp(m.vel, -0.005, 0.005);
-  /* weak bounded re-energizing toward home speed, sign kept */
-  h.vel += ((h.vel < 0 ? -TURN_HUMAN_HOME : TURN_HUMAN_HOME) - h.vel) * 0.0002;
-  m.vel += ((m.vel < 0 ? -TURN_MODEL_HOME : TURN_MODEL_HOME) - m.vel) * 0.0002;
+  turnFloor(h, TURN_HUMAN_HOME, TURN_HUMAN_FLOOR);
+  turnFloor(m, TURN_MODEL_HOME, TURN_MODEL_FLOOR);
   h.ang += h.vel;
   m.ang += m.vel;
   let d = (h.ang - m.ang) % (Math.PI * 2);
@@ -337,6 +359,8 @@ function turnStep(h: TurnBody, m: TurnBody, drive: number): boolean {
     TURN_HUMAN_MASS * e * (h.vel - m.vel)) / (TURN_HUMAN_MASS + TURN_MODEL_MASS);
   h.vel = hv;
   m.vel = mv;
+  turnFloor(h, TURN_HUMAN_HOME, TURN_HUMAN_FLOOR);
+  turnFloor(m, TURN_MODEL_HOME, TURN_MODEL_FLOOR);
   const push = (TURN_SEP - Math.abs(d)) / 2 * (d < 0 ? -1 : 1);
   h.ang += push;
   m.ang -= push;
@@ -966,6 +990,13 @@ export default function MapPage() {
     model: { ang: 2.2, vel: -TURN_MODEL_HOME } as TurnBody,
   });
   const dwell = useRef({ x: -9999, y: -9999, since: 0 });
+  /* backchannel gesture state + ripple field (wave 9) */
+  const back = useRef({
+    press: null as { id: number; x: number; y: number; downAt: number } | null,
+    lastTap: null as { x: number; y: number; upAt: number } | null,
+    lastBoost: 0, datasetAt: 0,
+  });
+  const ripples = useRef<{ x: number; y: number; start: number }[]>([]);
   const sinter = useRef({ discs: new Map<string, SinterDisc>(),
     active: null as string | null, heatAt: 0, last: 0, busy: false });
   const cityGrow = useRef<Record<string, number>>({});
@@ -1336,7 +1367,12 @@ export default function MapPage() {
         ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45) +
           (shakeLevel > 0 ? Math.sin(now / 44 + i * 2.1) * 0.05 * shakeLevel : 0));
         ctx.scale(sc, sc);
-        ctx.globalAlpha = (front ? 0.96 : 0.4) * panelFade(px2, 17 * sc) *
+        /* human packet brightness tracks its momentum: quiet
+           after exchanges, bright when encouraged (wave 9) */
+        const energy = i === 0
+          ? 0.45 + 0.55 * clamp(Math.abs(bodies[0].vel) / TURN_HUMAN_HOME, 0, 1)
+          : 1;
+        ctx.globalAlpha = (front ? 0.96 : 0.4) * energy * panelFade(px2, 17 * sc) *
           cornerFade(px2, py2, 17 * sc) * edgeFade(px2, 17 * sc);
         /* speech-bubble packet: rounded body + tail, typing dots.
            Slate glass body like the city pills, voice colour moved
@@ -2040,6 +2076,18 @@ export default function MapPage() {
           ctx.fill();
         }
       }
+    }
+
+    /* backchannel ripples: ice ring expanding from the tap,
+       600ms ease-out; reduced motion never spawns one */
+    ripples.current = ripples.current.filter((r) => now - r.start < 600);
+    for (const r of ripples.current) {
+      const t = (now - r.start) / 600, ease = 1 - (1 - t) * (1 - t);
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 8 + ease * 72, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${INK},${0.55 * (1 - t)})`;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
     }
 
     /* terminator shading, lower-right — deepened for midnight: the
@@ -3699,6 +3747,18 @@ export default function MapPage() {
         }
       }
       if (!reduced.current && shake.current.level > 0) busy = true;
+      if (ripples.current.length) busy = true;
+      /* gate-only sim readout, throttled, no visible chrome */
+      if (performance.now() - back.current.datasetAt > 250) {
+        back.current.datasetAt = performance.now();
+        const cv = canvasRef.current;
+        if (cv) {
+          cv.dataset.turnHuman =
+            (Math.abs(orbit.current.human.vel) / TURN_HUMAN_HOME).toFixed(3);
+          cv.dataset.turnModel =
+            (Math.abs(orbit.current.model.vel) / TURN_MODEL_HOME).toFixed(3);
+        }
+      }
       if (sinter.current.busy) busy = true; /* heating a disc */
       /* arc wither after a prune: keep drawing until it lands on
          the alpha floor, then the panel loop idle-stops again */
@@ -4255,6 +4315,15 @@ export default function MapPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const encourage = useCallback((x: number, y: number) => {
+    backchannelBoost(orbit.current.human, orbit.current.model);
+    back.current.lastBoost = performance.now();
+    if (!reduced.current) {
+      const r = viewRef.current?.getBoundingClientRect();
+      if (r) ripples.current.push({ x: x - r.left, y: y - r.top, start: performance.now() });
+    }
+    kick();
+  }, [kick]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -4281,6 +4350,13 @@ export default function MapPage() {
          focus sits on <body> and the keys must keep working. */
       else if ((e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0") &&
                (secRef.current?.getBoundingClientRect().bottom ?? 0) <= window.innerHeight * 0.35) return;
+      else if ((e.key === "b" || e.key === "B") && !e.repeat &&
+               !selectedRef.current && !pinnedRef.current && !menuOpenRef.current &&
+               (secRef.current?.getBoundingClientRect().bottom ?? 0) >
+                 window.innerHeight * 0.35) {
+        const r = viewRef.current?.getBoundingClientRect();
+        if (r) encourage(r.left + r.width / 2, r.top + r.height / 2);
+      }
       else if ((e.key === "p" || e.key === "P") && !e.repeat) {
         const pill = (t.closest(".globe-node") as HTMLElement | null)
           ?.dataset.node;
@@ -4336,7 +4412,7 @@ export default function MapPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry]);
+  }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage]);
 
 
 
@@ -4424,6 +4500,12 @@ export default function MapPage() {
       };
       setPinHoldId(pillId);
     } else if (pointers.current.size > 1) cancelHold();
+    /* backchannel arms only on a fresh single-pointer ocean
+       press; pill/chrome presses never record a tap */
+    back.current.press = !onPill && e.isPrimary && e.button === 0 &&
+      pointers.current.size === 1
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY, downAt: e.timeStamp }
+      : null;
     dragMoved.current = 0;
     vel.current = { yaw: 0, pitch: 0 };
     cancelAnimationFrame(anim.current);
@@ -4523,6 +4605,36 @@ export default function MapPage() {
   };
   const endPointer = (e: React.PointerEvent) => {
     cancelHold();
+    /* backchannel: two short stationary ocean taps, fenced
+       from cities/panel/pin/compare/menu; anything else voids
+       the sequence and the tap keeps its old meaning */
+    {
+      const press = back.current.press;
+      back.current.press = null;
+      const tapOk = press && press.id === e.pointerId &&
+        e.timeStamp - press.downAt < BACK_TAP_MS &&
+        Math.hypot(e.clientX - press.x, e.clientY - press.y) < BACK_TAP_PX &&
+        !selectedRef.current && !pinnedRef.current &&
+        !compareRef.current && !menuOpenRef.current &&
+        ![...document.querySelectorAll(".globe-node")].some((el) => {
+          const r = el.getBoundingClientRect();
+          return e.clientX > r.left - BACK_CITY_PX &&
+            e.clientX < r.right + BACK_CITY_PX &&
+            e.clientY > r.top - BACK_CITY_PX &&
+            e.clientY < r.bottom + BACK_CITY_PX;
+        });
+      if (tapOk) {
+        const prev = back.current.lastTap;
+        if (prev && press.downAt - prev.upAt <= BACK_GAP_MS &&
+            Math.hypot(e.clientX - prev.x, e.clientY - prev.y) <= BACK_NEAR_PX &&
+            performance.now() - back.current.lastBoost >= BACK_RATE_MS) {
+          back.current.lastTap = null;
+          encourage(e.clientX, e.clientY);
+        } else {
+          back.current.lastTap = { x: e.clientX, y: e.clientY, upAt: e.timeStamp };
+        }
+      } else back.current.lastTap = null;
+    }
     shake.current.level = 0;
     shake.current.reversals = [];
     shake.current.armed = false;
