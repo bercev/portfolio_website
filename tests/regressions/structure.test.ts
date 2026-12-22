@@ -3508,3 +3508,22 @@ describe("pill edge inset holds under cursor parallax", () => {
       );
   });
 });
+
+describe("contact action pair fills its row", () => {
+  /* Mistake #98 (2026-12-21): the contact stack (#61) gave Send
+     a full row but GitHub/LinkedIn hugged content under it,
+     leaving ~40% of the second row dead beside LinkedIn at 1440
+     — the deliberate stack read unfinished. */
+  it("plinks-contact pair flexes 1 1 0 under the full-row primary", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes(".map-panel .plinks-contact>*:first-child{flex:1 1 100%}") &&
+      css.includes(".map-panel .plinks-contact>*:not(:first-child){flex:1 1 0}");
+    if (!ok)
+      violation(
+        "contact GitHub/LinkedIn pair hugging content with dead row beside it under full-width Send",
+        "keep .plinks-contact>*:not(:first-child){flex:1 1 0} in experimental.css so the pair splits the row evenly",
+        "app/experimental/experimental.css",
+      );
+  });
+});
