@@ -199,6 +199,13 @@ surfaces under ice text).
   discs, relaxing back to powder within ~3min. Ferrofluid pool +
   satellite droplets deleted; spikes stay. Drag/SHAKE cancel
   heating; reduced motion: no disc; no Index mark, no copy.
+- Backchannel (swarm wave 9, 2026-12-22): energy enters the
+  conversation ring only from a person — ELASTIC's
+  re-energizing drip deleted for sign-preserving floors
+  (human 0.12x, model 0.55x home); ocean double-tap or B
+  boosts human +0.18x home (capped), model yields x0.96,
+  ice ripple from the tap, human packet brightness tracks
+  momentum. Untouched page goes quiet; no copy.
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
 - Anchor arrival is marked: a targeted zone head rule/numeral go
