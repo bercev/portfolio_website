@@ -2892,13 +2892,13 @@ describe("ferrofluid cones are dark liquid, not bright bowties", () => {
       !cone.slice(0, 420).includes("rgba(${INK},${ink * 0.95})") &&
       src.includes("spike > 0.55") &&
       src.includes("if (spike > 0.045)") &&
-      src.includes("rgba(${INK},${0.18 * fCap})") &&
+      !src.includes("poolR") && /* pool+sheen deleted wave 8 (#117) */
       src.includes("lift * 0.34 + 0.6") &&
       src.includes("const lean = fStr > 0.01 ? 0.28 : 0");
     if (!ok)
       violation(
         "ferrofluid cones back to bright bowties in a pale glow",
-        "keep deep-azure cone body rgba(18,77,150), ice tip spike > 0.55, cone threshold spike > 0.045, pool sheen 0.18, half-width cap lift * 0.34 + 0.6, lean 0.28 in MapPage.tsx",
+        "keep deep-azure cone body rgba(18,77,150), ice tip spike > 0.55, cone threshold spike > 0.045, pool deleted (no poolR, wave 8), half-width cap lift * 0.34 + 0.6, lean 0.28 in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -4110,6 +4110,49 @@ describe("pin then compare, stationary hold, footer replaced", () => {
       violation(
         "compare footer duplicated, prune unfenced while pinned, invented/missing-field rows, or new compare chrome/copy added",
         "keep one .pchips footer switched by pfoot-compare, prune fenced while pinned, compareRows both-fields filter, aria-hidden bead, azure diff / ice same rows, no visible compare/pin button or hint copy",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("sinter the powder, dwell-fused discs, pool deleted", () => {
+  /* Swarm wave 8 (2026-12-22): sustained attention fuses dither
+     grains under a city into a solid disc; naive drags/taps must
+     never fuse, the ferrofluid pool/droplets stay deleted, and
+     no chrome/copy may grow around the material change. */
+  it("dwell/hold gates, panel-closed initiation, drag/shake/reduced fences", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;") &&
+      map.includes("const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;") &&
+      map.includes("if (!reduced.current && shakeLevel === 0) { const hold = holdRef.current;") &&
+      map.includes("src = hold.id; heatAt = hold.since + SINTER_HOLD_MS;") &&
+      map.includes("hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0") &&
+      map.includes("heatAt = predict.current.since + SINTER_DWELL_MS;") &&
+      map.includes("sn.active && sn.discs.has(sn.active)") &&
+      map.includes("if (sinter.current.busy) busy = true;");
+    if (!ok)
+      violation(
+        "sinter dwell gate lowered, panel-open initiation, or drag/shake/reduced fence dropped",
+        "keep SINTER_DWELL_MS 600 / HOLD 250 / RAMP 1150, hover initiation panel+menu-closed with no pointers, PIN-hold initiation, continuation only for a disc already heating, shakeLevel/reduced fences in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("pool/droplets deleted, grain-boundary cells, cap + relax, no copy", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const render = map.slice(map.indexOf('className={`map-view'));
+    const ok =
+      !map.includes("poolR") &&
+      !map.includes("satellite droplets beading") &&
+      map.includes("if (sn.discs.size > SINTER_MAX)") &&
+      map.includes("oldest.relaxMs = Math.min(oldest.relaxMs, now - oldest.lastHeat + 4000);") &&
+      map.includes("const cosEdge = Math.cos(SINTER_RADIUS * (0.8 + 0.4 * d.jitter));") &&
+      map.includes("ctx.strokeStyle = `rgba(16,21,43,${0.8 * grain})`;") &&
+      !/sinter|fused disc|powder/i.test(render);
+    if (!ok)
+      violation(
+        "ferrofluid pool/droplets restored, disc cap/relax dropped, grain boundaries smoothed, or sinter copy added",
+        "keep poolR and satellite droplets deleted, SINTER_MAX cap with oldest relaxing first, jittered-edge grain cells with midnight hairline strokes, no sinter/powder copy in the rendered hero",
         "app/experimental/MapPage.tsx",
       );
   });

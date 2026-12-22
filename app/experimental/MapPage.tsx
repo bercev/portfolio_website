@@ -257,6 +257,18 @@ function chipShares(id: string, targets: string[], learn: LearnState): number[] 
 const PIN_HOLD_MS = 500;
 const PIN_MOVE_PX = 8;
 const PIN_LIFE_MS = 6000;
+
+/* SINTER THE POWDER (swarm wave 8, 2026-12-22): dither dots are
+   loose powder; sustained attention on a city (600ms hover/focus
+   dwell or a PIN hold) fuses grains under it into a solid disc
+   with midnight grain-boundary hairlines, azure hot cooling to
+   ice, sphere-anchored, capped, relaxing to powder in ~3min.
+   Ferrofluid pool + droplets deleted; spikes stay. No new discs
+   panel/menu-open (heating disc finishes under pin/descent);
+   drag/SHAKE cancel; reduced motion: no disc. */
+const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;
+const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;
+interface SinterDisc { heat: number; born: number; lastHeat: number; relaxMs: number }
 const stripHtml = (h: string) => h
   .replace(/<[^>]+>/g, "")
   .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
@@ -818,7 +830,7 @@ export default function MapPage() {
   const compareRef = useRef<string | null>(null);
   const pinTimer = useRef(0);
   const holdRef = useRef<{
-    id: string; pointerId: number; x: number; y: number; timer: number;
+    id: string; pointerId: number; x: number; y: number; timer: number; since: number;
   } | null>(null);
   // Canvas loop reads selection/hover from refs; sync after render.
   useEffect(() => { selectedRef.current = selected; }, [selected]);
@@ -954,6 +966,8 @@ export default function MapPage() {
     model: { ang: 2.2, vel: -TURN_MODEL_HOME } as TurnBody,
   });
   const dwell = useRef({ x: -9999, y: -9999, since: 0 });
+  const sinter = useRef({ discs: new Map<string, SinterDisc>(),
+    active: null as string | null, heatAt: 0, last: 0, busy: false });
   const cityGrow = useRef<Record<string, number>>({});
   /* phone-sheet pill fade (mistake #15, eighth surface): 1 = pills
      live, 0 = sheet open. Lerped in the motion loop like cityGrow. */
@@ -1139,6 +1153,40 @@ export default function MapPage() {
       shake.current.level = 0;
     const shakeLevel = reduced.current ? 0 : shake.current.level;
     const fX = ferro.current.x, fY = ferro.current.y;
+
+    /* sinter heating: attention only; relaxation timestamp-derived (snap on wake, idle-stop safe) */
+    const sn = sinter.current;
+    const sdt = Math.min(250, Math.max(0, now - sn.last)); sn.last = now;
+    let src: string | null = null, heatAt = 0;
+    if (!reduced.current && shakeLevel === 0) { const hold = holdRef.current;
+      if (hold && !selectedRef.current) { src = hold.id; heatAt = hold.since + SINTER_HOLD_MS; }
+      else if (hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0) {
+        src = hoverRef.current; heatAt = predict.current.since + SINTER_DWELL_MS;
+      } else if (sn.active && sn.discs.has(sn.active) &&
+          (pinnedRef.current === sn.active || selectedRef.current === sn.active)) { src = sn.active; heatAt = sn.heatAt; }
+    }
+    sn.active = src; if (src) sn.heatAt = heatAt;
+    if (src && now >= heatAt) {
+      let disc = sn.discs.get(src);
+      if (!disc) {
+        disc = { heat: 0, born: now, lastHeat: now, relaxMs: SINTER_RELAX_MS };
+        sn.discs.set(src, disc);
+        if (sn.discs.size > SINTER_MAX) { /* oldest relaxes first */
+          let oldest: SinterDisc | null = null;
+          for (const [id, d] of sn.discs)
+            if (id !== src && (!oldest || d.born < oldest.born)) oldest = d;
+          if (oldest) oldest.relaxMs = Math.min(oldest.relaxMs, now - oldest.lastHeat + 4000); }
+      }
+      disc.heat = clamp(disc.heat + sdt / SINTER_RAMP_MS, 0, 1); disc.lastHeat = now; disc.relaxMs = SINTER_RELAX_MS;
+    }
+    const fused: { v: Vec; eff: number; temp: number }[] = []; sn.busy = false;
+    for (const [id, disc] of sn.discs) {
+      const age = now - disc.lastHeat;
+      const eff = disc.heat * (age < 15000 ? 1 : clamp(1 - (age - 15000) / Math.max(1, disc.relaxMs - 15000), 0, 1));
+      if (eff < 0.02 && id !== src) { sn.discs.delete(id); continue; }
+      const heating = id === src && now >= heatAt;
+      if (heating && disc.heat < 1) sn.busy = true;       fused.push({ v: NODE_VEC[id], eff, temp: heating ? clamp(disc.heat * 1.4, 0, 1) : clamp(1 - age / 1200, 0, 1) });
+    }
 
     /* star dust in the paper — deep space behind the planet, the
        name plane and the orbit ring live in it. Deterministic
@@ -1575,85 +1623,6 @@ export default function MapPage() {
       ctx.stroke();
     }
 
-    /* ferrofluid pool at the magnet: spikes alone left the hover
-       reading as scattered dashes wherever the dot field is sparse
-       (ocean) — a shallow liquid pool gathering under the pointer
-       is what sells the surface tension, spikes rising out of it.
-       Translucent ink, well under the crest alpha, so tips and
-       city windows stay readable through it. Drawn BEFORE the dot
-       pass: painted after it, the translucent pool washed over
-       the spike bases and the whole gather read as a faint glow
-       with pale dashes; under the dots the cones stand out of
-       the pool with their ink intact. */
-    if (fStr > 0.01) {
-      /* pool gathers in loud blue under the cones — ice and
-         deep-blue pools both vanished on the mid-blue wash.
-         At 0.07R with a solid ice crescent it still read as a
-         faint grey disc beside sparse ocean dashes, not liquid:
-         the pool now spans the cone cluster, lies foreshortened
-         on the surface, and sheds satellite droplets at its edge
-         (deterministic golden-angle ring, trembling with dwell)
-         so the magnet visibly gathers fluid even where the dot
-         field is too sparse to spike. */
-      const fCap = Math.min(1, fStr);
-      const poolR = R * 0.11 * (0.7 + 0.3 * fCap) * (1 + dwellF * 0.12);
-      /* the pool lies ON the surface: foreshorten it along the
-         radial direction by the local facing factor, like the
-         city plazas — a screen-space circle read as a bubble
-         lens floating over the disc, not liquid on it */
-      const mdx = fX - cx, mdy = fY - cy;
-      const mDist = Math.hypot(mdx, mdy);
-      const facing = Math.sqrt(Math.max(0.08, 1 - (mDist / R) ** 2));
-      ctx.save();
-      ctx.translate(fX, fY);
-      ctx.rotate(Math.atan2(mdy, mdx));
-      ctx.scale(Math.max(0.32, facing), 1);
-      /* deep azure, darker than the lit wash it gathers on: the
-         loud-hi pool read as a pale glow hole at the magnet with
-         the cones bursting out of empty light (1440 hover crop).
-         Ferrofluid is a dark glossy mound — deep centre, loud
-         mid-ring where the surface turns, then out. */
-      const pool = ctx.createRadialGradient(0, 0, poolR * 0.08, 0, 0, poolR);
-      pool.addColorStop(0, `rgba(10,38,84,${0.72 * fCap})`);
-      pool.addColorStop(0.45, `rgba(18,77,150,${0.58 * fCap})`);
-      pool.addColorStop(0.8, `rgba(${LOUD},${0.13 * fCap})`);
-      pool.addColorStop(1, `rgba(${LOUD},0)`);
-      ctx.beginPath();
-      ctx.arc(0, 0, poolR, 0, Math.PI * 2);
-      ctx.fillStyle = pool;
-      ctx.fill();
-      /* specular sheen NW of centre, same sun as the cities —
-         the gloss that makes the mound liquid, not a stain */
-      const sheen = ctx.createRadialGradient(
-        -poolR * 0.34, -poolR * 0.4, 0, -poolR * 0.34, -poolR * 0.4, poolR * 0.52);
-      sheen.addColorStop(0, `rgba(${INK},${0.18 * fCap})`);
-      sheen.addColorStop(1, `rgba(${INK},0)`);
-      ctx.beginPath();
-      ctx.arc(0, 0, poolR, 0, Math.PI * 2);
-      ctx.fillStyle = sheen;
-      ctx.fill();
-      /* no rim, no gloss arc: both read as a bubble/clock at
-         hover scale — the gradient edge + beading droplets
-         carry the surface tension on their own */
-      ctx.restore();
-      /* satellite droplets beading around the gather */
-      for (let i = 0; i < 14; i++) {
-        const ang = i * 2.39996 + 0.7;
-        const hash = ((Math.sin(i * 91.7) * 24634.63) % 1 + 1) % 1;
-        const rr = poolR * (0.92 + hash * 0.36)
-          * (1 + dwellF * 0.05 * Math.sin(now * 0.017 + i * 2.4));
-        const dr = (1.9 + hash * 3.2) * fCap * (0.75 + dwellF * 0.45);
-        if (dr < 0.5) continue;
-        ctx.beginPath();
-        ctx.arc(fX + Math.cos(ang) * rr, fY + Math.sin(ang) * rr, dr, 0, Math.PI * 2);
-        ctx.fillStyle = hash > 0.72
-          ? `rgba(${INK},${0.65 * fCap})`
-          : `rgba(${LOUD},${0.85 * fCap})`;
-        ctx.fill();
-      }
-    }
-
-
     /* dither dots — the sphere's surface, landmass-dense. Near the
        pointer they rise into ferrofluid spikes: displaced along the
        local surface normal (screen-outward from centre), pulled a
@@ -1844,6 +1813,35 @@ export default function MapPage() {
           : `rgba(${LOUD},${ink})`;
         ctx.fill();
       } else {
+        /* fused grain: solid irregular cells, midnight hairline
+           boundaries (never a radial gradient); sphere-anchored */
+        let grain = 0, gtemp = 0;
+        if (fused.length) {
+          const cosEdge = Math.cos(SINTER_RADIUS * (0.8 + 0.4 * d.jitter));
+          for (const f of fused) {
+            const cos = d.x * f.v.x + d.y * f.v.y + d.z * f.v.z;
+            if (cos <= cosEdge) continue;
+            const g = f.eff * clamp((cos - cosEdge) / (1 - cosEdge) * 1.7, 0, 1);
+            if (g > grain) { grain = g; gtemp = f.temp; }
+          }
+        }
+        if (grain > 0.22) {
+          const cellR = R * 0.029 * (0.72 + 0.55 * d.jitter) * Math.sqrt(grain) * (0.55 + 0.45 * p.z);
+          const mix = (hot: number, cool: number) => Math.round(cool + (hot - cool) * gtemp);
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const ang = d.jitter * 6.283 + i * 1.047;
+            const rr = cellR * (0.82 + 0.3 * Math.abs(Math.sin(i * 2.39 + d.jitter * 17)));
+            const vx = sx0 + Math.cos(ang) * rr, vy = sy0 + Math.sin(ang) * rr;
+            if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = `rgba(${mix(29, 150)},${mix(107, 198)},${mix(198, 242)},${0.88 * grain})`;
+          ctx.fill(); ctx.strokeStyle = `rgba(16,21,43,${0.8 * grain})`;
+          ctx.lineWidth = 1; ctx.stroke();
+          ctx.beginPath(); ctx.arc(sx0, sy0, Math.max(1, rad * 0.7), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${INK},${0.45 * grain})`; ctx.fill(); continue;
+        }
         ctx.beginPath();
         ctx.arc(sx0, sy0, rad, 0, Math.PI * 2);
         /* deepest landmass takes a green-black tint, tying the
@@ -3701,6 +3699,7 @@ export default function MapPage() {
         }
       }
       if (!reduced.current && shake.current.level > 0) busy = true;
+      if (sinter.current.busy) busy = true; /* heating a disc */
       /* arc wither after a prune: keep drawing until it lands on
          the alpha floor, then the panel loop idle-stops again */
       if (pruneAnim.current &&
@@ -4421,7 +4420,7 @@ export default function MapPage() {
       }, PIN_HOLD_MS);
       holdRef.current = {
         id: pillId, pointerId: e.pointerId,
-        x: e.clientX, y: e.clientY, timer,
+        x: e.clientX, y: e.clientY, timer, since: performance.now(),
       };
       setPinHoldId(pillId);
     } else if (pointers.current.size > 1) cancelHold();
