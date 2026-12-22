@@ -2887,3 +2887,22 @@ a.skip{padding:12px 18px}
   .idx-links a::after,.idx-close-links a::after{content:none !important}
   footer a{display:none !important}
 }
+
+/* Panel copy-link: quiet mono text button left of the close button
+   (hero-social text-link family, not another pill — calm chrome).
+   44px tall so the thumb target clears the same floor as the pills;
+   centred on the close button's axis (top 16 + 38/2 = 35). */
+.plink-copy{position:absolute;top:13px;right:62px;z-index:2;min-height:44px;
+  display:inline-flex;align-items:center;padding:0 8px;background:none;border:0;cursor:pointer;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);transition:color .18s ease,scale .18s cubic-bezier(.2,.8,.2,1)}
+.plink-copy:hover{color:var(--ink)}
+.plink-copy:active{scale:.97;transition:color .18s ease,scale .08s cubic-bezier(.2,.8,.2,1)}
+/* the kicker reserves the copy-link + close width so its wrap never
+   runs under either control; with that reserve the longest desktop
+   kickers ellipsized ("AIW…"), so the phone sheet's balanced wrap
+   at the separators applies at every width now */
+.map-panel .pk{padding-right:132px;white-space:normal;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){.plink-copy{transition:none}.plink-copy:active{scale:1}}
+@media (forced-colors:active){.plink-copy{color:ButtonText}}
+@media print{.plink-copy{display:none !important}}

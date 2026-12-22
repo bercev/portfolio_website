@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CalmButton } from "./CalmButton";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
-import { BibButton } from "./islands";
+import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
   RESUME_HREF, STATS, ZONES, type MapNode, type ZoneId,
@@ -4190,6 +4190,7 @@ export default function MapPage() {
                  leaves focus where the pointer put it */
               if (e.detail === 0) restorePillFocus(closingId);
             }}>✕</button>
+            <CopyLinkButton key={sel.id} id={sel.id} />
             {/* inner scroller, not the glass host: the liquid-glass
                 canvas bleeds ~11px past the card on every side, and
                 as a scroll container the host counted that bleed as
