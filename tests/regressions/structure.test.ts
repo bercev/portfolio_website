@@ -1553,19 +1553,22 @@ describe("corner keep-out covers near-side pills", () => {
      still the dial-tick model — closest-side shrinks to the row's
      short axis, so a city rotated to the south limb printed its
      towers through LINKEDIN while the corners beside it were
-     already cleared. The row needs the same explicit ellipse. */
+     already cleared. The row needs the same explicit ellipse.
+     Mistake #94 (2026-12-21): .86 centre still let a bright
+     south-limb tower print through LINKEDIN after a drag at
+     1440 — deepened to .96/.78, ellipse 56% 62%. */
   it("social row clearing is an explicit ellipse, not closest-side", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const band = css.match(
       /@media \(min-width:761px\)\{\s*\.hero-social::before\{([^}]*)\}/,
     );
     const ok = !!band &&
-      /radial-gradient\(54% 58% at 50% 50%,rgba\(7,12,28,\.8[0-9]\),rgba\(7,12,28,\.5[0-9]\) 55%,rgba\(7,12,28,0\) 80%\)/.test(band[1]) &&
+      /radial-gradient\(56% 62% at 50% 50%,rgba\(7,12,28,\.9[0-9]\),rgba\(7,12,28,\.7[0-9]\) 55%,rgba\(7,12,28,0\) 82%\)/.test(band[1]) &&
       !/closest-side/.test(band[1]);
     if (!ok)
       violation(
         "social row clearing is closest-side — a south-limb city prints its towers through LINKEDIN",
-        "give .hero-social::before the corner recipe: inset:-30px -72px, radial-gradient(54% 58% at 50% 50%,rgba(7,12,28,.86),rgba(7,12,28,.55) 55%,rgba(7,12,28,0) 80%) + glyph halo in experimental.css",
+        "give .hero-social::before the corner recipe: inset:-30px -72px, radial-gradient(56% 62% at 50% 50%,rgba(7,12,28,.96),rgba(7,12,28,.78) 55%,rgba(7,12,28,0) 82%) + glyph halo in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -3043,7 +3046,9 @@ describe("plate figure labels stay on-plate on phone", () => {
      plate at 360 — the -8.3%/-37.5% labels sat off-plate behind
      overflow-x:auto, bars running to the edge with no scale.
      An 18-cell narrow rendering (same 8.3/37.5 ratio) swaps in
-     under 560px. */
+     under 560px. Mistake #93 (2026-12-21): its fixed 11.5px
+     still sheared the labels at 320/340 (242px line in a
+     214/234px plate) — size tracks 3.05vw under the 11.5 cap. */
   it("fig-narrow rendering swaps in under 560px", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const page = read("app/experimental/Experimental.tsx");
@@ -3052,7 +3057,7 @@ describe("plate figure labels stay on-plate on phone", () => {
       page.includes('className="fig-wide"') &&
       css.includes(".idx-fig .fig-narrow{display:none}") &&
       css.includes(".idx-fig .fig-wide{display:none}") &&
-      css.includes(".idx-fig .fig-narrow{display:block;font-size:11.5px}");
+      css.includes(".idx-fig .fig-narrow{display:block;font-size:min(11.5px,3.05vw)}");
     if (!ok)
       violation(
         "plate figure % labels clipped off the phone plate again",

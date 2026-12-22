@@ -588,10 +588,15 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-fig .fig-narrow{display:none}
 /* plate figure narrow band: 54-char line (414px) clips its %
    labels off the 254px plate at 360; the 18-cell rendering at
-   11.5px is ~247px, whole at 360 (regression #72) */
+   11.5px is ~247px, whole at 360 (regression #72). But 11.5px
+   fixed still sheared the labels at 320/340 (35-char line 242px
+   in a 214/234px plate, "-8"/"-3" at the edge) — the size now
+   tracks the viewport under the cap: 3.05vw is 9.8px at 320
+   (~205px line, whole), reaching 11.5px only at ~377px where
+   the plate is wide enough for it (regression #93). */
 @media (max-width:560px){
   .idx-fig .fig-wide{display:none}
-  .idx-fig .fig-narrow{display:block;font-size:11.5px}
+  .idx-fig .fig-narrow{display:block;font-size:min(11.5px,3.05vw)}
 }
 /* loud plate entry: the ethereal field in miniature — ice light
    pooling top-right behind the thread, blue loud through the
@@ -2067,10 +2072,13 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    third surface — the bare corners got the explicit-ellipse
    recipe 2026-12-18, the row itself never did). Same recipe here:
    explicit ellipse reaching past both ends, deep enough for lit
-   towers, fading out well inside its box so no slab edge shows. */
+   towers, fading out well inside its box so no slab edge shows.
+   Deepened 2026-12-21 (#94): at .86 centre a bright south-limb
+   tower still printed through LINKEDIN after a drag at 1440 —
+   .96/.78 with a slightly larger ellipse, same fade-out. */
 @media (min-width:761px){
   .hero-social::before{content:"";position:absolute;inset:-30px -72px;z-index:-1;
-    background:radial-gradient(54% 58% at 50% 50%,rgba(7,12,28,.86),rgba(7,12,28,.55) 55%,rgba(7,12,28,0) 80%);
+    background:radial-gradient(56% 62% at 50% 50%,rgba(7,12,28,.96),rgba(7,12,28,.78) 55%,rgba(7,12,28,0) 82%);
     pointer-events:none}
   .hero-social a{text-shadow:0 0 14px rgba(7,12,28,.92),0 2px 7px rgba(7,12,28,.85)}
 }
@@ -2114,7 +2122,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 }
 @media (max-height:520px) and (min-width:700px) and (max-width:760px){
   .hero-social::before{content:"";position:absolute;inset:-30px -72px;z-index:-1;
-    background:radial-gradient(54% 58% at 50% 50%,rgba(7,12,28,.86),rgba(7,12,28,.55) 55%,rgba(7,12,28,0) 80%);
+    background:radial-gradient(56% 62% at 50% 50%,rgba(7,12,28,.96),rgba(7,12,28,.78) 55%,rgba(7,12,28,0) 82%);
     pointer-events:none}
   .hero-social a{text-shadow:0 0 14px rgba(7,12,28,.92),0 2px 7px rgba(7,12,28,.85)}
 }
