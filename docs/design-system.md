@@ -171,6 +171,16 @@ surfaces under ice text).
   reversal so the verb teaches itself — no hint copy, no new
   chrome. Reduced motion keeps the sample, kills the jitter.
   The double-click ferrofluid pulse is deleted (spent here).
+- Prune the chips (swarm wave 5, 2026-12-22): swipe a TOP-K chip
+  sideways (>=56px, or >=40px flick at >=0.5px/ms; vertical-first
+  axis-locks to sheet scroll/dismiss, short drags spring back,
+  tap still picks) to tear it off — negative CORRECT delta
+  reusing the pick step at equal magnitude, excluded until panel
+  close or SHAKE (resample reopens), weight persists. Survivor
+  widths carry softmax share on a label-width basis (45% cap at
+  three chips, one fills the footer, last chip unprunable);
+  pruned arc withers to the 0.16 alpha floor behind the panel.
+  Delete/Backspace prunes a focused chip; no hint/undo chrome.
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
 - Anchor arrival is marked: a targeted zone head rule/numeral go

@@ -139,10 +139,14 @@ function predictTargets(id: string, learn?: LearnState): string[] {
     b.score - a.score)[0];
   return [...top.map((c) => c.id), epsilon.id];
 }
-/* One gradient step, exaggerated early so the first corrections
-   visibly reorder the next prediction, then settling. Weights
-   decay toward the prior (half-life ~4 min) and stay clamped. */
-function learnStep(learn: LearnState, from: string | null, to: string, now: number) {
+/* The one CORRECT step size, shared by the positive pick below
+   and the negative prune update (swarm wave 5) — a prune is the
+   same evaluation with the sign flipped, never a second invented
+   magnitude. */
+function correctStep(learn: LearnState): number {
+  return learn.updates < 3 ? 0.55 - learn.updates * 0.1 : 0.22;
+}
+function decayWeights(learn: LearnState, now: number) {
   if (learn.decayedAt) {
     const decay = Math.pow(0.5, (now - learn.decayedAt) / 240000);
     for (const [k, w] of learn.weights) {
@@ -152,6 +156,12 @@ function learnStep(learn: LearnState, from: string | null, to: string, now: numb
     }
   }
   learn.decayedAt = now;
+}
+/* One gradient step, exaggerated early so the first corrections
+   visibly reorder the next prediction, then settling. Weights
+   decay toward the prior (half-life ~4 min) and stay clamped. */
+function learnStep(learn: LearnState, from: string | null, to: string, now: number) {
+  decayWeights(learn, now);
   learn.visits.set(to, (learn.visits.get(to) ?? 0) + 1);
   learn.last = to;
   if (!from || from === to) return;
@@ -162,7 +172,7 @@ function learnStep(learn: LearnState, from: string | null, to: string, now: numb
   const peak = Math.max(...scores);
   const exps = scores.map((v) => Math.exp(v - peak));
   const total = exps.reduce((a, b) => a + b, 0);
-  const eta = learn.updates < 3 ? 0.55 - learn.updates * 0.1 : 0.22;
+  const eta = correctStep(learn);
   pool.forEach((c, i) => {
     const p = exps[i] / total;
     const delta = c.id === to ? eta * (1 - p)
@@ -172,6 +182,59 @@ function learnStep(learn: LearnState, from: string | null, to: string, now: numb
     learn.weights.set(key, clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2));
   });
   learn.updates += 1;
+}
+
+/* PRUNE THE CHIPS (swarm wave 5, 2026-12-22): swipe a TOP-K chip
+   sideways and it tears off — the first negative signal in a
+   system that only learned from positive picks. The pruned
+   relation takes the mirror of the pick update: delta =
+   -correctStep * (1 - p) at the same clamp floor, so prune and
+   pick are one evaluation read both ways (LightGBM pruning:
+   low-gain splits out, mass redistributes over what remains).
+   Survivors renormalize visibly — chip widths carry their
+   softmax share of the surviving set (chipShares), order and
+   rank bars re-rank, the pruned prediction arc withers to the
+   existing 0.16 alpha floor behind the panel. The pruned set is
+   session/panel-scoped: panel close or SHAKE clears it (shake
+   resamples the field open), the negative weight persists.
+   The last surviving chip cannot be pruned — the distribution
+   never collapses to nothing. Gesture fences: tap still picks,
+   8-40px springs back, commit at >=56px or a >=40px flick at
+   >=0.5px/ms, and a vertical-first move (|dy|>|dx| inside the
+   first 12px) axis-locks out to sheet scroll/dismiss so the
+   phone sheet is exactly as safe as before. No new chrome, no
+   hint copy; Delete/Backspace on a focused chip is the same
+   prune through the keyboard. */
+const PRUNE_COMMIT_PX = 56;
+const PRUNE_FLICK_PX = 40;
+const PRUNE_FLICK_V = 0.5;
+const PRUNE_AXIS_PX = 12;
+function pruneStep(learn: LearnState, from: string, to: string, now: number) {
+  decayWeights(learn, now);
+  const pool = relationCandidates(from);
+  const hit = pool.findIndex((c) => c.id === to);
+  if (hit < 0) return;
+  const scores = pool.map((c) => c.prior + (learn.weights.get(`${from}>${c.id}`) ?? 0));
+  const peak = Math.max(...scores);
+  const exps = scores.map((v) => Math.exp(v - peak));
+  const p = exps[hit] / exps.reduce((a, b) => a + b, 0);
+  const delta = -correctStep(learn) * (1 - p);
+  const key = `${from}>${to}`;
+  learn.weights.set(key, clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2));
+  learn.updates += 1;
+}
+/* Softmax share of each surviving chip over the surviving set —
+   the renormalized distribution the widths draw. Same scores
+   (relation prior + CORRECT weight) as every other surface. */
+function chipShares(id: string, targets: string[], learn: LearnState): number[] {
+  const pool = relationCandidates(id);
+  const scores = targets.map((tid) =>
+    (pool.find((c) => c.id === tid)?.prior ?? 0.1) +
+    (learn.weights.get(`${id}>${tid}`) ?? 0));
+  const peak = Math.max(...scores);
+  const exps = scores.map((v) => Math.exp(v - peak));
+  const total = exps.reduce((a, b) => a + b, 0);
+  return exps.map((v) => v / total);
 }
 
 /* SHAKE TO RESAMPLE (swarm wave 4, 2026-12-22): TOP-K shows the
@@ -635,6 +698,22 @@ export default function MapPage() {
   /* A committed chip unmounts (its entry is now open); focus lands
      on the new first chip so keyboard walks keep their place. */
   const chipFocus = useRef(false);
+  /* Pruned relations (`from>to`) for the open panel + the chip
+     swipe gesture. prunedRef mirrors state for the canvas arc
+     wither; chipDrag renders the finger-following / fly-out
+     transform, chipGesture is the pointer bookkeeping. */
+  const [pruned, setPruned] = useState<ReadonlySet<string>>(new Set());
+  const prunedRef = useRef<ReadonlySet<string>>(pruned);
+  const [chipDrag, setChipDrag] = useState<
+    { id: string; dx: number; phase: "drag" | "fly" } | null>(null);
+  const chipGesture = useRef<{
+    id: string; pointerId: number; x0: number; y0: number;
+    axis: "pending" | "x" | "y"; lastX: number; lastT: number; vx: number;
+  } | null>(null);
+  const suppressChipClick = useRef(false);
+  const chipFlying = useRef(false);
+  const pruneTimer = useRef(0);
+  const pruneAnim = useRef<{ key: string; from: number; start: number } | null>(null);
   // Canvas loop reads selection/hover from refs; sync after render.
   useEffect(() => { selectedRef.current = selected; }, [selected]);
   useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
@@ -1761,8 +1840,9 @@ export default function MapPage() {
        or keyboard focus), up to three dashed arcs bloom to its
        real relations, ranked by the learned scorer — cross-link
        partner loudest at the prior, reordered by the visitor's
-       own committed clicks. Never at rest, never under the panel
-       or menu; alphas stay visibly below the lit solid
+       own committed clicks. Never at rest or under the menu;
+       panel-open they stand static behind the card so a pruned
+       arc withers in view. Alphas stay visibly below the lit solid
        cross-links (0.8–0.95) so predicted never reads as real.
        Temperature is invisible physics: spin the globe fast and
        the rank alphas flatten toward equal (the model is unsure
@@ -1775,42 +1855,63 @@ export default function MapPage() {
       spinTemp.current += (tempTarget - spinTemp.current) *
         (tempTarget > spinTemp.current ? 0.4 : 0.025);
       if (spinTemp.current < 0.001) spinTemp.current = 0;
-      const pid = hoverRef.current ??
+      /* Panel open, the same prediction stands behind the card
+         (static dashes — the loop still idle-stops) so a pruned
+         chip's arc can wither to the alpha floor where the eye
+         can see it; survivors re-rank into the freed alphas. */
+      const panelPid = selectedRef.current;
+      const pid = panelPid ?? hoverRef.current ??
         (spinTemp.current > 0.04 ? predict.current.id : null) ??
         (shakeLevel > 0 ? learn.current.last : null);
       const dwellMs = now - predict.current.since;
-      if (pid && (predict.current.id === pid || shakeLevel > 0) &&
-          (dwellMs >= 600 || spinTemp.current > 0.04 || shakeLevel > 0) &&
-          !selectedRef.current && !menuOpenRef.current) {
-        const ramp = spinTemp.current > 0.04 || shakeLevel > 0 ? 1
+      if (pid && !menuOpenRef.current && (panelPid ||
+          ((predict.current.id === pid || shakeLevel > 0) &&
+          (dwellMs >= 600 || spinTemp.current > 0.04 || shakeLevel > 0)))) {
+        const ramp = panelPid || spinTemp.current > 0.04 || shakeLevel > 0 ? 1
           : clamp((dwellMs - 600) / 300, 0, 1);
         const alphas = [0.55, 0.28, 0.16];
         const targets = predictTargets(pid, learn.current);
-        const flat = alphas.slice(0, targets.length);
+        const survivors = targets.filter(
+          (tid) => !prunedRef.current.has(`${pid}>${tid}`));
+        const flat = alphas.slice(0, survivors.length);
         const mean = flat.reduce((a, b) => a + b, 0) / Math.max(1, flat.length);
         const shown = flat.map((a) => a + (mean - a) * spinTemp.current * 0.85);
+        let rank = 0;
         targets.forEach((tid, i) => {
+          const key = `${pid}>${tid}`;
+          let alpha: number;
+          if (prunedRef.current.has(key)) {
+            const anim = pruneAnim.current;
+            alpha = anim && anim.key === key && !reduced.current
+              ? anim.from + (0.16 - anim.from) *
+                clamp((now - anim.start) / 450, 0, 1)
+              : 0.16;
+          } else {
+            alpha = shown[rank] ?? 0.16;
+            rank += 1;
+          }
+          const loud = !prunedRef.current.has(key) && rank === 1;
           /* shake wobble: the predicted strands tremble off their
              lift as reversals stack — temperature made visible */
           drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false },
-            i === 0 ? LOUD : INK, shown[i] * ramp, i === 0 ? 1.8 : 1.2,
+            loud ? LOUD : INK, alpha * ramp, loud ? 1.8 : 1.2,
             shakeLevel > 0 ? Math.sin(now / 42 + i * 1.7) * 0.008 * shakeLevel : 0,
-            reduced.current ? 0 : Math.floor(now / 110) % 6);
+            reduced.current || panelPid ? 0 : Math.floor(now / 110) % 6);
           const p = project(NODE_VEC[tid]);
           if (p.z > 0.05) {
             ctx.beginPath();
             ctx.arc(cx + p.x * R, cy - p.y * R, 5.5, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(${i === 0 ? LOUD : INK},${shown[i] * ramp * clamp(p.z * 2, 0, 1)})`;
+            ctx.strokeStyle = `rgba(${loud ? LOUD : INK},${alpha * ramp * clamp(p.z * 2, 0, 1)})`;
             ctx.lineWidth = 1.2;
             ctx.stroke();
           }
         });
-        if (!reduced.current && ramp >= 1 && targets.length &&
+        if (!reduced.current && !panelPid && ramp >= 1 && survivors.length &&
             pointers.current.size === 0 &&
             now - predict.current.lastPulse >= 2500) {
           predict.current.lastPulse = now;
           pulses.current.push({
-            arc: { id: `predict>${targets[0]}`, a: pid, b: targets[0], cross: false },
+            arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false },
             t: 0, v: 0.007, loud: true,
           });
         }
@@ -3493,6 +3594,10 @@ export default function MapPage() {
         }
       }
       if (!reduced.current && shake.current.level > 0) busy = true;
+      /* arc wither after a prune: keep drawing until it lands on
+         the alpha floor, then the panel loop idle-stops again */
+      if (pruneAnim.current &&
+          performance.now() - pruneAnim.current.start < 500) busy = true;
       /* keep drawing while the phone-sheet pill fade (updated in
          draw) is still travelling, so it lands instead of freezing
          mid-fade when the loop idle-stops */
@@ -3657,6 +3762,20 @@ export default function MapPage() {
         }
       }
       skipExit.current = false;
+      /* panel close clears the prune set — the negative weight
+         persists, the exclusion does not. Canvas clears now (a
+         hover prediction after close must not wither); chip
+         state clears after the exit render so a pruned chip
+         never reappears inside the leaving card. */
+      window.clearTimeout(pruneTimer.current);
+      chipFlying.current = false;
+      setChipDrag(null);
+      chipGesture.current = null;
+      pruneAnim.current = null;
+      prunedRef.current = new Set();
+      window.setTimeout(() => {
+        if (!selectedRef.current) setPruned(new Set());
+      }, 650);
       setSelected(null);
       selectedRef.current = null;
       /* ascent: closing the panel pulls back out to orbit */
@@ -3668,6 +3787,12 @@ export default function MapPage() {
     window.clearTimeout(exitTimer.current);
     setExitId(null);
     const wasOpen = !!selectedRef.current;
+    if (!wasOpen) {
+      /* a fresh panel starts with the full candidate set */
+      prunedRef.current = new Set();
+      setPruned(new Set());
+      pruneAnim.current = null;
+    }
     /* CORRECT: a committed chip/city click trains the scorer —
        chosen relation up, unchosen predictions down. Deep-link
        opens are not a choice and train nothing. */
@@ -4165,6 +4290,12 @@ export default function MapPage() {
       const count = shakeFeed(shake.current, e.clientX, e.timeStamp);
       shake.current.level = Math.min(count, 2);
       if (count >= 3) {
+        /* resample is the way back from a pruned distribution:
+           the exclusion set clears before the draw (the negative
+           weights stay in the scores being sampled) */
+        prunedRef.current = new Set();
+        setPruned(new Set());
+        pruneAnim.current = null;
         const context = hoverRef.current ?? learn.current.last;
         shake.current = { dir: 0, extreme: e.clientX, reversals: [], level: 0, armed: false };
         pointers.current.clear();
@@ -4311,6 +4442,101 @@ export default function MapPage() {
     }
   };
 
+  /* ---------- prune the chips (swarm wave 5) ----------
+     One commit path for swipe and Delete/Backspace: fly the chip
+     out (instant under reduced motion), apply the negative
+     CORRECT step, exclude the relation until close/SHAKE, and
+     let survivors spring to their renormalized shares. The last
+     surviving chip is unprunable. */
+  const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean) => {
+    const from = selectedRef.current;
+    if (!from || chipFlying.current) return false;
+    const targets = predictTargets(from, learn.current)
+      .filter((tid) => !prunedRef.current.has(`${from}>${tid}`));
+    /* last-chip guard: the distribution never collapses to zero */
+    if (targets.length <= 1 || !targets.includes(to)) return false;
+    if (viaKeyboard) {
+      /* focus the next surviving chip before this one unmounts —
+         never body, never the leaving chip */
+      const chips = panelRef.current?.querySelectorAll<HTMLElement>(".pchip");
+      const idx = targets.indexOf(to);
+      chips?.[idx + 1 < targets.length ? idx + 1 : idx - 1]
+        ?.focus({ preventScroll: true });
+    }
+    const apply = () => {
+      if (selectedRef.current !== from) return;
+      const key = `${from}>${to}`;
+      const rankAlpha = [0.55, 0.28, 0.16][targets.indexOf(to)] ?? 0.16;
+      pruneStep(learn.current, from, to, performance.now());
+      setLearnState({ ...learn.current });
+      const next = new Set(prunedRef.current);
+      next.add(key);
+      prunedRef.current = next;
+      setPruned(next);
+      pruneAnim.current = reduced.current
+        ? null : { key, from: rankAlpha, start: performance.now() };
+      chipFlying.current = false;
+      setChipDrag(null);
+      kick();
+    };
+    if (reduced.current) { apply(); return true; }
+    chipFlying.current = true;
+    setChipDrag({ id: to, dx: dir * 190, phase: "fly" });
+    window.clearTimeout(pruneTimer.current);
+    pruneTimer.current = window.setTimeout(apply, 190);
+    return true;
+  };
+  const onChipDown = (tid: string) => (e: React.PointerEvent) => {
+    if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    /* a swipe begun during the fly-out is still a swipe, never
+       a pick when its click lands */
+    if (chipFlying.current) { suppressChipClick.current = true; return; }
+    suppressChipClick.current = false;
+    chipGesture.current = {
+      id: tid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY,
+      axis: "pending", lastX: e.clientX, lastT: e.timeStamp, vx: 0,
+    };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+  };
+  const onChipMove = (e: React.PointerEvent) => {
+    const g = chipGesture.current;
+    if (!g || g.pointerId !== e.pointerId) return;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (g.axis === "pending" &&
+        Math.max(Math.abs(dx), Math.abs(dy)) >= PRUNE_AXIS_PX) {
+      /* axis lock inside the first 12px: vertical-first belongs
+         to sheet scroll/dismiss, never to prune */
+      g.axis = Math.abs(dy) > Math.abs(dx) ? "y" : "x";
+      if (g.axis === "y") { setChipDrag(null); return; }
+    }
+    if (g.axis !== "x") return;
+    const dt = Math.max(1, e.timeStamp - g.lastT);
+    g.vx = g.vx * 0.6 + ((e.clientX - g.lastX) / dt) * 0.4;
+    g.lastX = e.clientX;
+    g.lastT = e.timeStamp;
+    setChipDrag({ id: g.id, dx, phase: "drag" });
+  };
+  const onChipUp = (e: React.PointerEvent) => {
+    const g = chipGesture.current;
+    if (!g || g.pointerId !== e.pointerId) return;
+    chipGesture.current = null;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 8)
+      suppressChipClick.current = true;
+    const commit = g.axis === "x" &&
+      (Math.abs(dx) >= PRUNE_COMMIT_PX ||
+        (Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(g.vx) >= PRUNE_FLICK_V));
+    if (!commit || !commitPrune(g.id, dx >= 0 ? 1 : -1, false))
+      setChipDrag(null); /* springs back unpruned (incl. last chip) */
+  };
+  const onChipCancel = (e: React.PointerEvent) => {
+    const g = chipGesture.current;
+    if (!g || g.pointerId !== e.pointerId) return;
+    chipGesture.current = null;
+    suppressChipClick.current = true;
+    setChipDrag(null);
+  };
+
   /* union, not hover || selected — see the canvas focusKeep note:
      a bystander sliding under a still cursor during descent must
      not saturate-dim the selected pill */
@@ -4330,7 +4556,11 @@ export default function MapPage() {
   /* TOP-K chips: the learned prediction for the open entry,
      replacing the prev/next footer buttons (net chrome deletion).
      Title + rank bar only — rank is honest, decimals are not. */
-  const chipTargets = sel ? predictTargets(sel.id, learnState) : [];
+  const chipTargets = sel
+    ? predictTargets(sel.id, learnState)
+        .filter((tid) => !pruned.has(`${sel.id}>${tid}`))
+    : [];
+  const chipShare = sel ? chipShares(sel.id, chipTargets, learnState) : [];
 
   const railItems = [
     { id: "overview", num: "00", label: "Overview", count: "" },
@@ -4685,8 +4915,33 @@ export default function MapPage() {
                     type="button"
                     className="pchip"
                     title={n.title}
-                    aria-label={`Open ${n.title}`}
+                    aria-label={`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
+                    style={{
+                      flexGrow: chipShare[i] ?? 1,
+                      ...(chipDrag?.id === tid ? {
+                        transform: `translateX(${chipDrag.dx}px)`,
+                        opacity: chipDrag.phase === "fly" ? 0 : 1,
+                        transition: chipDrag.phase === "fly"
+                          ? "transform .19s ease-in, opacity .19s ease-in"
+                          : "none",
+                      } : null),
+                    }}
+                    onPointerDown={onChipDown(tid)}
+                    onPointerMove={onChipMove}
+                    onPointerUp={onChipUp}
+                    onPointerCancel={onChipCancel}
+                    onKeyDown={(e) => {
+                      if (e.key === "Delete" || e.key === "Backspace") {
+                        e.preventDefault();
+                        commitPrune(tid, 1, true);
+                      }
+                    }}
                     onClick={(e) => {
+                      /* a swipe/short drag is not a pick */
+                      if (suppressChipClick.current) {
+                        suppressChipClick.current = false;
+                        return;
+                      }
                       chipFocus.current = true;
                       /* the chip travels into the panel header,
                          same continuity ghost as a pill open */

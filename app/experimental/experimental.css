@@ -341,12 +341,23 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pchips{margin-top:14px;display:flex;gap:6px}
 /* TOP-K chips (swarm wave 2): up to three clear-glass predictions
    replace the prev/next pair — title + rank bar only, rank by bar
-   width (100/55/30), no numbers. Equal thirds, min-width:0 so a
-   long title ellipsizes inside its chip instead of blowing the
-   footer out at 320; 44px floor like every chrome control. */
-.map-panel .pchip{flex:1 1 0;min-width:0;min-height:44px;display:flex;flex-direction:column;
-  justify-content:center;gap:6px;text-align:left;font:inherit;font-size:12.5px;font-weight:600;
-  letter-spacing:0;color:var(--muted);cursor:pointer;padding:8px 11px;
+   width (100/55/30), no numbers. PRUNE (wave 5): widths carry
+   each survivor's softmax share — flex-basis is the label's own
+   width (min-width:0 only as the overflow guard), flex-grow is
+   set inline to the share, so surplus footer distributes by
+   probability and no label truncates while the labels fit the
+   footer at all (11.5px/9px chip type at every width: at
+   12.5px/11px the Algoverse triple's labels alone overflowed
+   the desktop footer and ellipsized); with three chips none
+   may pass 45% of it, two
+   renormalize across the whole footer, one fills it. Swipe is
+   horizontal-only: touch-action pan-y hands vertical drags to
+   sheet scroll/dismiss. 44px floor like every chrome control. */
+.map-panel .pchips:has(>.pchip:nth-child(3)) .pchip{max-width:45%}
+.map-panel .pchip{flex:1 1 auto;min-width:0;min-height:44px;display:flex;flex-direction:column;
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  justify-content:center;gap:6px;text-align:left;font:inherit;font-size:11.5px;font-weight:600;
+  letter-spacing:0;color:var(--muted);cursor:pointer;padding:8px 9px;
   border:1px solid var(--line);border-radius:14px;background:none;transition:.2s}
 .map-panel .pchip:hover{color:var(--ink);border-color:var(--ink)}
 .map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1470,7 +1481,10 @@ footer{border-top:0}
 .map-panel .pchip{color:var(--body);font-weight:600;
   background:linear-gradient(180deg,rgba(203,234,251,.11),rgba(203,234,251,.05));
   box-shadow:0 6px 16px rgba(3,6,16,.35),inset 0 1px 0 rgba(203,234,251,.28);
-  transition:color .2s,box-shadow .2s,transform .2s}
+  /* flex-grow spring: survivors settle to renormalized shares;
+     transform springs a short swipe back unpruned */
+  transition:color .2s,box-shadow .2s,transform .38s cubic-bezier(.22,1,.36,1),
+    flex-grow .45s cubic-bezier(.22,1,.36,1),opacity .2s}
 .map-panel .pchip:hover{color:var(--ink);transform:translateY(-1px);
   box-shadow:0 10px 22px rgba(3,6,16,.5),inset 0 1px 0 rgba(203,234,251,.34)}
 .map-panel .pdots i{background:rgba(203,234,251,.38)}
