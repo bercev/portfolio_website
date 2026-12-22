@@ -237,6 +237,50 @@ function chipShares(id: string, targets: string[], learn: LearnState): number[] 
   return exps.map((v) => v / total);
 }
 
+/* PIN, THEN COMPARE (swarm wave 7, 2026-12-22): Orchestrade is
+   merge-conflict tooling — two versions held side by side — and
+   SkillOptimizer evolves variants against each other, yet the
+   panel forced open-close-open. Press-and-hold a city stationary
+   (>=500ms, <8px movement — a drag moves past 8px long before
+   500ms, so naive spins/clicks cannot pin; a naive long-press
+   only pins and self-expires) and the ferrofluid dwell-grow
+   fills into a solid ice bead. While pinned the TOP-K footer is
+   REPLACED by compare candidates (same chips, prune fenced off,
+   zero new chrome/copy); tapping a second distinct city/chip
+   splits the panel into two columns of only the fields BOTH
+   entries actually have — differing rows azure, shared rows ice,
+   missing-on-either rows omitted, nothing invented. The 6s life
+   is the window to pick the second entry; once split, the bead
+   stays until bead tap / Esc / panel close. Keyboard: focus a
+   pill (or with a panel open), P pins, focus + Enter compares.
+   Reduced motion: instant bead/split, same thresholds. */
+const PIN_HOLD_MS = 500;
+const PIN_MOVE_PX = 8;
+const PIN_LIFE_MS = 6000;
+const stripHtml = (h: string) => h
+  .replace(/<[^>]+>/g, "")
+  .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
+interface CompareRow { a: string; b: string; same: boolean }
+function compareRows(a: MapNode, b: MapNode): CompareRow[] {
+  const rows: [string | undefined, string | undefined][] = [
+    [a.when, b.when],
+    [`${zoneOf(a.zone).num} ${zoneOf(a.zone).label}`,
+     `${zoneOf(b.zone).num} ${zoneOf(b.zone).label}`],
+    [a.kind, b.kind],
+    [a.meta[0] ? stripHtml(a.meta[0]) : undefined,
+     b.meta[0] ? stripHtml(b.meta[0]) : undefined],
+    [a.meta[1] ? stripHtml(a.meta[1]) : undefined,
+     b.meta[1] ? stripHtml(b.meta[1]) : undefined],
+    [a.tags.length ? a.tags.join(" \u00b7 ") : undefined,
+     b.tags.length ? b.tags.join(" \u00b7 ") : undefined],
+    [a.authors ? stripHtml(a.authors) : undefined,
+     b.authors ? stripHtml(b.authors) : undefined],
+  ];
+  return rows
+    .filter((r): r is [string, string] => !!r[0] && !!r[1])
+    .map(([x, y]) => ({ a: x, b: y, same: x === y }));
+}
+
 /* ELASTIC TURN-TAKING (swarm wave 6, 2026-12-22): @GrokSet's
    dampening finding — human turns shrink as the model takes
    over — as literal momentum on the conversation ring. The six
@@ -764,6 +808,18 @@ export default function MapPage() {
   const chipFlying = useRef(false);
   const pruneTimer = useRef(0);
   const pruneAnim = useRef<{ key: string; from: number; start: number } | null>(null);
+  /* PIN, THEN COMPARE (swarm wave 7): pinned entry + optional
+     second entry; pinHoldId is the city currently filling its
+     bead under a stationary press. Refs mirror for handlers. */
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [compareId, setCompareId] = useState<string | null>(null);
+  const [pinHoldId, setPinHoldId] = useState<string | null>(null);
+  const pinnedRef = useRef<string | null>(null);
+  const compareRef = useRef<string | null>(null);
+  const pinTimer = useRef(0);
+  const holdRef = useRef<{
+    id: string; pointerId: number; x: number; y: number; timer: number;
+  } | null>(null);
   // Canvas loop reads selection/hover from refs; sync after render.
   useEffect(() => { selectedRef.current = selected; }, [selected]);
   useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
@@ -3824,6 +3880,12 @@ export default function MapPage() {
       chipGesture.current = null;
       pruneAnim.current = null;
       prunedRef.current = new Set();
+      /* no pin persistence across panel close (wave 7 fence) */
+      window.clearTimeout(pinTimer.current);
+      pinnedRef.current = null;
+      compareRef.current = null;
+      setPinnedId(null);
+      setCompareId(null);
       window.setTimeout(() => {
         if (!selectedRef.current) setPruned(new Set());
       }, 650);
@@ -3837,6 +3899,16 @@ export default function MapPage() {
     }
     window.clearTimeout(exitTimer.current);
     setExitId(null);
+    /* navigating to a third entry (arrows, deep link) leaves the
+       pin behind; pinEntry selects the pinned entry itself, and
+       completeCompare never routes through select() */
+    if (pinnedRef.current && pinnedRef.current !== id) {
+      window.clearTimeout(pinTimer.current);
+      pinnedRef.current = null;
+      compareRef.current = null;
+      setPinnedId(null);
+      setCompareId(null);
+    }
     const wasOpen = !!selectedRef.current;
     if (!wasOpen) {
       /* a fresh panel starts with the full candidate set */
@@ -3906,6 +3978,54 @@ export default function MapPage() {
       });
     }
   }, [burst, flyTo, kick, panelHeadRect, spawnGhost]);
+
+  /* ---------- pin, then compare (swarm wave 7) ---------- */
+  const clearPin = useCallback(() => {
+    window.clearTimeout(pinTimer.current);
+    pinnedRef.current = null;
+    compareRef.current = null;
+    setPinnedId(null);
+    setCompareId(null);
+    kick();
+  }, [kick]);
+  const armPinExpiry = useCallback((id: string) => {
+    window.clearTimeout(pinTimer.current);
+    /* 6s to pick the second entry, then the bead self-expires */
+    pinTimer.current = window.setTimeout(() => {
+      if (pinnedRef.current === id && !compareRef.current) clearPin();
+    }, PIN_LIFE_MS);
+  }, [clearPin]);
+  const pinEntry = useCallback((id: string) => {
+    pinnedRef.current = id;
+    compareRef.current = null;
+    setPinnedId(id);
+    setCompareId(null);
+    armPinExpiry(id);
+    if (selectedRef.current !== id) select(id);
+    else kick();
+  }, [armPinExpiry, kick, select]);
+  const completeCompare = useCallback((id: string) => {
+    const pinned = pinnedRef.current;
+    /* compare requires a second DISTINCT tap — the pinned city
+       itself unpins (pill click), it never compares to itself */
+    if (!pinned || id === pinned) return false;
+    window.clearTimeout(pinTimer.current);
+    compareRef.current = id;
+    setCompareId(id);
+    /* a committed second pick trains the scorer like any pick */
+    learnStep(learn.current, pinned, id, performance.now());
+    setLearnState({ ...learn.current });
+    burst(id);
+    lastInteract.current = performance.now();
+    kick();
+    return true;
+  }, [burst, kick]);
+  const cancelHold = useCallback(() => {
+    if (!holdRef.current) return;
+    window.clearTimeout(holdRef.current.timer);
+    holdRef.current = null;
+    setPinHoldId(null);
+  }, []);
 
   /* Keyboard focus lifecycle: opening the panel moves focus to its
      close button — left on the pill, the next Tab walked the
@@ -4141,7 +4261,11 @@ export default function MapPage() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement;
       if (t.closest("input,textarea,select")) return;
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && pinnedRef.current) {
+        /* Esc unpins first; the panel stays open */
+        clearPin();
+      }
+      else if (e.key === "Escape") {
         const closingId = selectedRef.current;
         select(null);
         if (closingId) restorePillFocus(closingId);
@@ -4158,6 +4282,15 @@ export default function MapPage() {
          focus sits on <body> and the keys must keep working. */
       else if ((e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0") &&
                (secRef.current?.getBoundingClientRect().bottom ?? 0) <= window.innerHeight * 0.35) return;
+      else if ((e.key === "p" || e.key === "P") && !e.repeat) {
+        const pill = (t.closest(".globe-node") as HTMLElement | null)
+          ?.dataset.node;
+        const target = pill ?? selectedRef.current;
+        if (target) {
+          if (pinnedRef.current === target) clearPin();
+          else pinEntry(target);
+        }
+      }
       else if (e.key === "+" || e.key === "=") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom * 1.25, 520);
       else if (e.key === "-") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom / 1.25, 520);
       else if (e.key === "0") {
@@ -4204,7 +4337,7 @@ export default function MapPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flyTo, goHome, select, restorePillFocus]);
+  }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry]);
 
 
 
@@ -4272,6 +4405,26 @@ export default function MapPage() {
         !selectedRef.current && !menuOpenRef.current,
     };
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    /* pin hold arms only on a fresh single-pointer stationary
+       press on a pill; a second finger (pinch) cancels it */
+    const pillId = (e.target as HTMLElement)
+      .closest<HTMLElement>(".globe-node")?.dataset.node;
+    if (pillId && e.isPrimary && e.button === 0 &&
+        pointers.current.size === 1 && !menuOpenRef.current) {
+      cancelHold();
+      const timer = window.setTimeout(() => {
+        holdRef.current = null;
+        setPinHoldId(null);
+        suppressPillClick.current = true;
+        if (pinnedRef.current === pillId) clearPin();
+        else pinEntry(pillId);
+      }, PIN_HOLD_MS);
+      holdRef.current = {
+        id: pillId, pointerId: e.pointerId,
+        x: e.clientX, y: e.clientY, timer,
+      };
+      setPinHoldId(pillId);
+    } else if (pointers.current.size > 1) cancelHold();
     dragMoved.current = 0;
     vel.current = { yaw: 0, pitch: 0 };
     cancelAnimationFrame(anim.current);
@@ -4279,6 +4432,12 @@ export default function MapPage() {
     kick();
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    /* movement-cancel: >=8px from the press point and the pin
+       timer dies — a drag can never also be a stationary hold */
+    const hold = holdRef.current;
+    if (hold && hold.pointerId === e.pointerId &&
+        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= PIN_MOVE_PX)
+      cancelHold();
     const view = viewRef.current;
     if (view) {
       const r = view.getBoundingClientRect();
@@ -4364,6 +4523,7 @@ export default function MapPage() {
     draw();
   };
   const endPointer = (e: React.PointerEvent) => {
+    cancelHold();
     shake.current.level = 0;
     shake.current.reversals = [];
     shake.current.armed = false;
@@ -4374,7 +4534,21 @@ export default function MapPage() {
     setDragging(false);
     lastInteract.current = performance.now();
     if (wasDrag) suppressPillClick.current = true;
-    if (!wasDrag && !(e.target as HTMLElement).closest("a,button")) select(null);
+    /* a pin hold descends the globe under the still-held finger:
+       the pill slides away, so the release lands on empty globe
+       and must not read as a tap-to-close (wave 7). The suppress
+       flag is the evidence a hold/drag owned this release; if no
+       pill is under it, no pill click is coming to consume the
+       flag, so clear it here instead of eating the next tap. */
+    if (!wasDrag && !suppressPillClick.current &&
+        !(e.target as HTMLElement).closest("a,button")) select(null);
+    else if (suppressPillClick.current &&
+        !(e.target as HTMLElement).closest(".globe-node"))
+      suppressPillClick.current = false;
+    /* the bead's 6s life runs from release, not from the hold
+       completing under a still-held finger (descent included) */
+    if (pinnedRef.current && !compareRef.current)
+      armPinExpiry(pinnedRef.current);
     kick(); /* inertia + idle rotation resume through the loop */
   };
   /* Scroll takeover (touch-action:pan-y) fires pointercancel, not
@@ -4385,6 +4559,8 @@ export default function MapPage() {
      pointer; it never selects, and velocity dies with the gesture
      so inertia does not spin the planet under the departing page. */
   const cancelPointer = (e: React.PointerEvent) => {
+    cancelHold();
+    suppressPillClick.current = false; /* no click follows a cancel */
     shake.current.level = 0;
     shake.current.reversals = [];
     shake.current.armed = false;
@@ -4501,7 +4677,9 @@ export default function MapPage() {
      surviving chip is unprunable. */
   const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean) => {
     const from = selectedRef.current;
-    if (!from || chipFlying.current) return false;
+    /* while pinned the footer is compare candidates, not TOP-K:
+       prune is fenced off until unpin */
+    if (!from || chipFlying.current || pinnedRef.current) return false;
     const targets = predictTargets(from, learn.current)
       .filter((tid) => !prunedRef.current.has(`${from}>${tid}`));
     /* last-chip guard: the distribution never collapses to zero */
@@ -4538,6 +4716,7 @@ export default function MapPage() {
     return true;
   };
   const onChipDown = (tid: string) => (e: React.PointerEvent) => {
+    if (pinnedRef.current) return;
     if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
     /* a swipe begun during the fly-out is still a swipe, never
        a pick when its click lands */
@@ -4736,7 +4915,8 @@ export default function MapPage() {
             key={n.id}
             ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
             type="button"
-            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
+            data-node={n.id}
+            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
             aria-label={`${n.title} — ${n.kind}, ${n.when}`}
             aria-pressed={selected === n.id}
             onClick={(e) => {
@@ -4747,9 +4927,14 @@ export default function MapPage() {
                 return;
               }
               interacted.current = true;
+              /* pinned: a second distinct city completes the
+                 compare; tapping the bead city unpins */
+              if (pinnedRef.current === n.id) { clearPin(); return; }
+              if (pinnedRef.current && completeCompare(n.id)) return;
               const r = e.currentTarget.getBoundingClientRect();
               select(n.id, true, 0, { x: r.left, y: r.top, w: r.width, h: r.height });
             }}
+            onContextMenu={(e) => e.preventDefault()}
             onPointerEnter={() => { setHover(n.id); burst(n.id); kick(); }}
             onPointerLeave={() => setHover(null)}
             onFocus={() => {
@@ -4772,6 +4957,9 @@ export default function MapPage() {
             <span className="gn-title">{n.title}</span>
             {n.now && <span className="gn-now">NOW</span>}
             {n.tier === 1 && !n.now && <span className="gn-meta">{n.kind}</span>}
+            {(pinHoldId === n.id || pinnedId === n.id) && (
+              <span className="pin-bead" aria-hidden="true" />
+            )}
           </button>
         ))}
         </div>
@@ -4863,8 +5051,25 @@ export default function MapPage() {
                 content — every fit entry scrolled 11px down and 9px
                 sideways, and the near-fit grow chased the phantom */}
             <div className="panel-scroll">
-            <div key={sel.id}
+            <div key={compareId ? `${sel.id}+${compareId}` : sel.id}
               className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}`}>
+            {compareId && pinnedId === sel.id ? (
+              /* split panel: two columns, only fields both entries
+                 have, differing azure / shared ice (wave 7) */
+              <div className="pcmp"
+                aria-label={`${sel.title} and ${byId[compareId].title}`}>
+                <div className="pcmp-head">
+                  <span><small>{sel.idx}</small><h2>{sel.title}</h2></span>
+                  <span><small>{byId[compareId].idx}</small><h2>{byId[compareId].title}</h2></span>
+                </div>
+                {compareRows(sel, byId[compareId]).map((r, i) => (
+                  <div key={i} className={`pcmp-row ${r.same ? "same" : "diff"}`}>
+                    <span>{r.a}</span>
+                    <span>{r.b}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (<>
             {/* Kicker is two deliberate rows, not a wrapped line:
                 idx · kind beside COPY LINK/close, then the when
                 segments full-width under it. The one-line kicker
@@ -4909,6 +5114,7 @@ export default function MapPage() {
                 {sel.tags.map((t) => <span key={t}>{t}</span>)}
               </div>
             )}
+            </>)}
             </div>
             {/* sticky footer: the entry's actions first, then where it
                 sits (globe coordinates + place in the 14-entry Index,
@@ -4917,7 +5123,7 @@ export default function MapPage() {
                 it: on the phone sheet long entries overflow the card
                 and the Paper/BibTeX row sat hidden behind the sticky
                 footer, clipped at the viewport's bottom edge. */}
-            <div className="pfoot">
+            <div className={`pfoot${pinnedId ? " pfoot-compare" : ""}`}>
             {(sel.link || sel.bib) && (
               <div className={`plinks${sel.id === "contact" ? " plinks-contact" : ""}`}>
                 {sel.link && (
@@ -4966,7 +5172,9 @@ export default function MapPage() {
                     type="button"
                     className="pchip"
                     title={n.title}
-                    aria-label={`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
+                    aria-label={pinnedId
+                      ? `Compare ${byId[pinnedId].title} with ${n.title}`
+                      : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
                     style={{
                       flexGrow: chipShare[i] ?? 1,
                       ...(chipDrag?.id === tid ? {
@@ -4982,6 +5190,7 @@ export default function MapPage() {
                     onPointerUp={onChipUp}
                     onPointerCancel={onChipCancel}
                     onKeyDown={(e) => {
+                      if (pinnedRef.current) return;
                       if (e.key === "Delete" || e.key === "Backspace") {
                         e.preventDefault();
                         commitPrune(tid, 1, true);
@@ -4993,6 +5202,8 @@ export default function MapPage() {
                         suppressChipClick.current = false;
                         return;
                       }
+                      /* pinned: the chip is a compare candidate */
+                      if (pinnedRef.current && completeCompare(tid)) return;
                       chipFocus.current = true;
                       /* the chip travels into the panel header,
                          same continuity ghost as a pill open */

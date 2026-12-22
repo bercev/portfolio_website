@@ -367,6 +367,53 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pchip-bar.rank0 i{width:100%}
 .map-panel .pchip-bar.rank1 i{width:55%;opacity:.65}
 .map-panel .pchip-bar.rank2 i{width:30%;opacity:.4}
+/* PIN, THEN COMPARE (swarm wave 7): the bead is the only new
+   object and it lives inside the existing pill — solid ice,
+   azure rim, fills over the 500ms stationary hold, then spends
+   its 6s window shrinking toward expiry; a completed split
+   holds it solid. No new chrome, no copy. */
+.globe-node{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.globe-node .pin-bead{position:absolute;right:-6px;top:-6px;width:15px;height:15px;
+  border-radius:50%;background:#cbeafb;border:2px solid var(--loud);
+  box-shadow:0 0 0 3px rgba(107,167,255,.25),0 4px 10px rgba(3,6,16,.45);
+  pointer-events:none;z-index:2}
+.globe-node.pinning{border-color:var(--loud-hi)}
+.globe-node.pinning .pin-bead{animation:pin-fill .5s linear both}
+@keyframes pin-fill{from{transform:scale(.15);opacity:.3}to{transform:scale(1);opacity:1}}
+.globe-node.pinned .pin-bead{animation:pin-life 6s linear both}
+@keyframes pin-life{0%,70%{transform:scale(1);opacity:1}100%{transform:scale(.72);opacity:.55}}
+.globe-node.pinned.comparing .pin-bead{animation:none}
+/* while pinned the same footer chips are compare candidates:
+   azure rim + ice bead dot, footer replaced never duplicated */
+.map-panel .pfoot-compare .pchip{border-color:rgba(107,167,255,.55);color:var(--body)}
+.map-panel .pfoot-compare .pchip-title::before{content:"";display:inline-block;
+  width:7px;height:7px;border-radius:50%;background:#cbeafb;
+  margin-right:7px;vertical-align:1px}
+/* split panel: two columns inside the existing card/sheet,
+   differing rows azure, shared rows ice, hairline centre seam */
+.map-panel .pcmp{animation:pcmp-in .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes pcmp-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.map-panel .pcmp-head{display:grid;grid-template-columns:1fr 1fr}
+.map-panel .pcmp-head>span{min-width:0;padding-right:14px}
+.map-panel .pcmp-head>span+span{border-left:1px solid var(--line);padding:0 0 0 14px}
+.map-panel .pcmp-head small{font-family:var(--mono);font-size:10.5px;font-weight:700;
+  letter-spacing:.05em;color:var(--accent)}
+.map-panel .pcmp-head h2{font-size:21px;margin-top:4px;overflow-wrap:break-word}
+.map-panel .pcmp-row{display:grid;grid-template-columns:1fr 1fr;
+  border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.map-panel .pcmp-row>span{min-width:0;padding-right:14px;
+  font-size:14.5px;line-height:1.5;overflow-wrap:break-word}
+.map-panel .pcmp-row>span+span{border-left:1px solid var(--line);padding:0 0 0 14px}
+.map-panel .pcmp-row.diff>span{color:var(--loud-hi)}
+.map-panel .pcmp-row.same>span{color:#cbeafb}
+@media (max-width:760px){
+  .map-panel .pcmp-head h2{font-size:18px}
+  .map-panel .pcmp-row>span{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .globe-node .pin-bead{animation:none}
+  .map-panel .pcmp{animation:none}
+}
 .pclose{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;cursor:pointer;z-index:2;
   border:1px solid var(--line2);color:var(--muted);font-size:16px;transition:.2s;background:rgba(22,31,56,.75)}
 .pclose:hover{color:var(--ink);border-color:var(--ink)}
