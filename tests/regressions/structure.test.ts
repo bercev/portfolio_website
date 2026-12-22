@@ -1966,7 +1966,7 @@ describe("panel and menu keep keyboard focus", () => {
   it("focus moves into the panel on open and back to the pill on keyboard close", () => {
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ok =
-      /if \(!was && selected\)\s*closeBtnRef\.current\?\.focus/.test(src) &&
+      /if \(!was && selected && !deepLinkOpen\.current\)\s*closeBtnRef\.current\?\.focus/.test(src) &&
       /suppressFocusFly\.current = true;\s*pill\.focus/.test(src) &&
       /if \(suppressFocusFly\.current \|\| selectedRef\.current \|\|\s*pointers\.current\.size > 0\) return;/.test(src) &&
       /if \(closingId\) restorePillFocus\(closingId\);/.test(src) &&
@@ -3524,6 +3524,32 @@ describe("contact action pair fills its row", () => {
         "contact GitHub/LinkedIn pair hugging content with dead row beside it under full-width Send",
         "keep .plinks-contact>*:not(:first-child){flex:1 1 0} in experimental.css so the pair splits the row evenly",
         "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("panel entries are deep-linkable", () => {
+  /* Gap #99 (2026-12-21): the open panel owned no URL — a specific
+     paper/role could not be shared, and a reload always landed on
+     the home view with the panel closed. The hash now names the
+     open entry (#grokset), replaceState only so walks/open-close
+     never spam history, and closing clears it only when it still
+     names an entry (Index anchors survive). */
+  it("hash syncs to the open entry, restores on load, intro yields", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes('window.history.replaceState(null, "", `#${selected}`)') &&
+      src.includes("if (cur && byId[cur])") &&
+      src.includes("const openFromHash = () => {") &&
+      src.includes('window.addEventListener("hashchange", openFromHash)') &&
+      src.includes("!byId[window.location.hash.slice(1)]") &&
+      src.includes("!deepLinkOpen.current") &&
+      !src.includes("history.pushState");
+    if (!ok)
+      violation(
+        "open panel with no shareable URL / reload losing the entry, or history spam from pushState walks",
+        "keep replaceState hash sync + openFromHash restore + intro/focus yield for deep links in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

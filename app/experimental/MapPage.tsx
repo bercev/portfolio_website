@@ -300,6 +300,10 @@ export default function MapPage() {
      restore or it fights the ascent back to orbit. */
   const suppressFocusFly = useRef(false);
   const prevSelected = useRef<string | null>(null);
+  /* Deep-link open (shared #entry URL): the panel arrives without a
+     pill press, so the focus-to-close move below must not fire —
+     landing on a shared link should not steal keyboard focus. */
+  const deepLinkOpen = useRef(false);
   /* Panel exit (reel 23, Mobbin/60fps continuity): closing used to
      unmount the entry in the same frame, so the sheet popped out
      of existence while its CSS exit transition played on an empty
@@ -3414,9 +3418,45 @@ export default function MapPage() {
   useEffect(() => {
     const was = prevSelected.current;
     prevSelected.current = selected;
-    if (!was && selected)
+    if (!was && selected && !deepLinkOpen.current)
       closeBtnRef.current?.focus({ preventScroll: true });
+    deepLinkOpen.current = false;
   }, [selected]);
+
+  /* Deep-linkable entries (Mobbin shipped-app pattern): the open
+     panel owns the URL hash (#grokset), so a specific paper/role
+     can be shared and a reload lands back on its city, descended.
+     replaceState only — prev/next walks and open/close must not
+     spam history entries the Back button then has to chew through.
+     Closing clears the hash only when it still names an entry, so
+     an Index anchor (#idx-…, #index) clicked under the open panel
+     is never clobbered. (No tab-title sync: Next reasserts the
+     metadata title after hydration and overwrites manual sets.) */
+  const hashSyncReady = useRef(false);
+  useEffect(() => {
+    if (!hashSyncReady.current) { hashSyncReady.current = true; return; }
+    const cur = window.location.hash.slice(1);
+    if (selected) {
+      if (cur !== selected)
+        window.history.replaceState(null, "", `#${selected}`);
+    } else if (cur && byId[cur]) {
+      window.history.replaceState(
+        null, "", window.location.pathname + window.location.search);
+    }
+  }, [selected]);
+
+  useEffect(() => {
+    const openFromHash = () => {
+      const id = window.location.hash.slice(1);
+      if (id && byId[id] && id !== selectedRef.current) {
+        deepLinkOpen.current = true;
+        select(id);
+      }
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, [select]);
 
   /* Overlay scroll discipline (Mobbin sheet pattern): the menu
      sheet and the entry panel live inside the hero, so scrolling
@@ -3550,8 +3590,11 @@ export default function MapPage() {
     mq.addEventListener("change", onMq);
     lastInteract.current = performance.now();
     draw();
-    /* intro: settle in from a slightly turned, closer globe */
-    if (!reduced.current) {
+    /* intro: settle in from a slightly turned, closer globe — but a
+       deep-linked entry is already descending to its city; the
+       intro flight would override that landing and strand the open
+       panel over the home view. */
+    if (!reduced.current && !byId[window.location.hash.slice(1)]) {
       rot.current = { yaw: HOME.yaw - 0.55, pitch: HOME.pitch + 0.18, zoom: 0.86 };
       draw();
       requestAnimationFrame(() => flyTo(HOME.yaw, HOME.pitch, HOME.zoom, 1500));
