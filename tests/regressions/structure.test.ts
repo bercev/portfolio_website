@@ -3595,3 +3595,24 @@ describe("index stats grid blowout at 320", () => {
   });
 });
 
+describe("arrow keys from body focus on the hero", () => {
+  /* Mistake #102 (2026-12-21): the arrow handler required focus
+     inside .mapsec, but a deep-link landing (#99) and a finished
+     drag both leave focus on <body> — ArrowRight on a #grokset
+     landing never walked the panel, arrows after a drag never
+     rotated. Body-focus arrows belong to the hero while it still
+     occupies the viewport; in the Index they keep native scroll. */
+  it("body-focus arrows reach the hero behind the occupancy gate", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes('t === document.body') &&
+      src.includes("getBoundingClientRect().bottom ?? 0) > window.innerHeight * 0.35") &&
+      !src.includes('t.closest(".mapsec") && e.key.startsWith("Arrow")');
+    if (!ok)
+      violation(
+        "arrow keys dead after deep-link landing / drag (focus on body, handler scoped to .mapsec)",
+        "keep the body-focus + hero-occupancy gate on the arrow handler in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
