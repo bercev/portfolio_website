@@ -3637,3 +3637,22 @@ describe("nav row fits its pill under 360", () => {
       );
   });
 });
+
+describe("colophon caption holds one line under 390", () => {
+  /* Mistake #104 (2026-12-21): fixed 10.5px mono at .1em tracking
+     needs ~301px, plate inner width is 252px at 320 — caption
+     wrapped with "cities." orphaned on a second centred line at
+     320/340/360 (h=35 vs 17 at 390). Fig-narrow #93 family. */
+  it("caption size tracks the plate under 390px", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes("@media (max-width:389px)") &&
+      css.includes(".col-globe-fig figcaption{font-size:min(10.5px,2.9vw);letter-spacing:.04em}");
+    if (!ok)
+      violation(
+        "colophon caption orphan-wrapping under 390px (fixed mono size in a narrow plate)",
+        "keep the max-width:389px caption band (font-size min(10.5px,2.9vw), letter-spacing .04em) in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});

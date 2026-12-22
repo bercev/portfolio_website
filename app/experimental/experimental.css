@@ -2924,3 +2924,16 @@ a.skip{padding:12px 18px}
   .map-nav .links a.nav-resume{padding-inline:14px}
   .map-nav .menu-btn{min-width:44px;padding-inline:0}
 }
+
+/* Colophon caption tracks the plate under 390: fixed 10.5px mono
+   at .1em tracking needs ~301px for "Fig. 06 — The globe, at
+   rest. 14 cities.", but the plate inner width is 252px at 320
+   (272 at 340, 292 at 360) — the caption wrapped with "cities."
+   orphaned on a second centred line at every phone width below
+   390 (measured h=35 vs 17 at 390, 2026-12-21; fig-narrow #93
+   family, fixed mono size in a narrow plate). Size scales with
+   the viewport and tracking tightens so the caption holds one
+   line; 390+ unchanged. */
+@media (max-width:389px){
+  .col-globe-fig figcaption{font-size:min(10.5px,2.9vw);letter-spacing:.04em}
+}
