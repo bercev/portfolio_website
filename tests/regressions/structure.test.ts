@@ -3616,3 +3616,24 @@ describe("arrow keys from body focus on the hero", () => {
       );
   });
 });
+
+describe("nav row fits its pill under 360", () => {
+  /* Mistake #103 (2026-12-21): brand + Resume + menu need ~307px
+     at phone sizes, but the nav pill is 292px at 320 — the menu
+     button overflowed the pill and sheared at the bezel
+     (272-322 in a 320 viewport); at 340 it ate the right padding. */
+  it("compact nav band under 360px", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes("@media (max-width:359px)") &&
+      css.includes(".map-nav nav{padding:0 6px 0 8px;gap:8px}") &&
+      css.includes(".map-nav .links a.nav-resume{padding-inline:14px}") &&
+      css.includes(".map-nav .menu-btn{min-width:44px;padding-inline:0}");
+    if (!ok)
+      violation(
+        "menu button overflowing the nav pill / shearing at the bezel under 360px",
+        "keep the max-width:359px compact nav band (slimmer brand/Resume padding, menu at 44px floor) in experimental.css",
+        "app/experimental/experimental.css",
+      );
+  });
+});
