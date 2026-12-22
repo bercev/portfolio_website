@@ -3778,7 +3778,7 @@ describe("top-k chips replace prev/next, rank only", () => {
       map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
       !map.includes("prevNode") && !map.includes("nextNode") &&
       !map.includes('className="pnav"') && !css.includes(".pnav") &&
-      chipJsx.includes("aria-label={`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}") &&
+      chipJsx.includes("`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`") &&
       chipJsx.includes("pchip-bar rank${i}") &&
       !chipJsx.includes("%") && !/logit|p\(next\)|T\s*=/.test(chipJsx) &&
       css.includes(".map-panel .pchip-bar.rank0 i{width:100%}") &&
@@ -4058,6 +4058,58 @@ describe("elastic turn-taking, two bodies, no docking timer", () => {
       violation(
         "drag coupling unbounded, docking off-collision, or turn-taking readout copy added",
         "keep drive = clamp(vel.yaw, -0.022, 0.022) * 0.004 into turnStep, burst only for the nearest front city within 0.55R of a collision, human vel clamped 0.006, no collide/dampen/momentum copy in the rendered hero",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("pin then compare, stationary hold, footer replaced", () => {
+  /* Swarm wave 7 (2026-12-22): hold a city >=500ms stationary
+     (<8px) to pin an ice bead (6s window, keyboard P), TOP-K
+     footer replaced by compare candidates, second distinct tap
+     splits the panel into two columns of shared fields only.
+     Naive drags/clicks must never complete a compare; no new
+     chrome or hint copy may grow around the verb. */
+  it("hold threshold, movement-cancel, life, second-distinct-tap guard", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("const PIN_HOLD_MS = 500;") &&
+      map.includes("const PIN_MOVE_PX = 8;") &&
+      map.includes("const PIN_LIFE_MS = 6000;") &&
+      map.includes("}, PIN_HOLD_MS);") &&
+      map.includes(
+        "Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= PIN_MOVE_PX") &&
+      map.includes("}, PIN_LIFE_MS);") &&
+      map.includes("if (!pinned || id === pinned) return false;") &&
+      map.includes("if (pinnedRef.current === n.id) { clearPin(); return; }") &&
+      map.includes("if (pinnedRef.current && completeCompare(n.id)) return;") &&
+      map.includes("if (pinnedRef.current && completeCompare(tid)) return;") &&
+      map.includes('e.key === "p" || e.key === "P"') &&
+      map.includes('if (e.key === "Escape" && pinnedRef.current)') &&
+      map.includes("if (!wasDrag && !suppressPillClick.current &&");
+    if (!ok)
+      violation(
+        "pin hold/movement/life thresholds drifted, movement-cancel dropped, or compare no longer requires a second distinct tap",
+        "keep PIN_HOLD_MS 500 / PIN_MOVE_PX 8 movement-cancel / PIN_LIFE_MS 6000, completeCompare distinct-tap guard, pill+chip compare intercepts, P to pin, Escape unpins first in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("footer replaced not duplicated, shared-fields-only rows, no new chrome", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      (map.match(/className="pchips"/g) ?? []).length === 1 &&
+      map.includes('className={`pfoot${pinnedId ? " pfoot-compare" : ""}`}') &&
+      map.includes("if (!from || chipFlying.current || pinnedRef.current) return false;") &&
+      map.includes(".filter((r): r is [string, string] => !!r[0] && !!r[1])") &&
+      map.includes('className="pin-bead" aria-hidden="true"') &&
+      css.includes(".map-panel .pcmp-row.diff>span{color:var(--loud-hi)}") &&
+      css.includes(".map-panel .pcmp-row.same>span{color:#cbeafb}") &&
+      !/>\s*(Compare|Pin|Hold to|Press and hold)\s*</.test(map);
+    if (!ok)
+      violation(
+        "compare footer duplicated, prune unfenced while pinned, invented/missing-field rows, or new compare chrome/copy added",
+        "keep one .pchips footer switched by pfoot-compare, prune fenced while pinned, compareRows both-fields filter, aria-hidden bead, azure diff / ice same rows, no visible compare/pin button or hint copy",
         "app/experimental/MapPage.tsx",
       );
   });

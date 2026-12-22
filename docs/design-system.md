@@ -181,6 +181,16 @@ surfaces under ice text).
   three chips, one fills the footer, last chip unprunable);
   pruned arc withers to the 0.16 alpha floor behind the panel.
   Delete/Backspace prunes a focused chip; no hint/undo chrome.
+- Pin, then compare (swarm wave 7, 2026-12-22): press-and-hold a
+  city >=500ms stationary (<8px movement; drags cancel) and the
+  dwell-grow fills into a solid ice bead (6s window to pick the
+  second entry; keyboard P pins the focused/selected city). While
+  pinned the TOP-K footer is replaced by compare candidates (same
+  chips, prune fenced, azure rim + bead dot); a second distinct
+  city/chip tap splits the panel into two columns of only the
+  fields both entries have — differing rows azure, shared ice,
+  missing rows omitted. Bead tap / Esc / timeout unpins; phone
+  splits inside the existing sheet; reduced motion instant.
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
 - Anchor arrival is marked: a targeted zone head rule/numeral go
