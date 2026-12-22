@@ -3553,3 +3553,28 @@ describe("panel entries are deep-linkable", () => {
       );
   });
 });
+
+describe("panel copy-link affordance", () => {
+  /* Gap #100 (2026-12-21): entries became deep-linkable (#99) but
+     nothing on the panel could grab the link — on a phone there is
+     no visible address bar to copy from, so the shareable URL was
+     unreachable where sharing actually happens. */
+  it("copy-link button copies origin+path+#id at a 44px target", () => {
+    const islands = read("app/experimental/islands.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      islands.includes("export function CopyLinkButton") &&
+      islands.includes("`${window.location.origin}${window.location.pathname}#${id}`") &&
+      islands.includes("Link copied to clipboard") &&
+      src.includes("<CopyLinkButton key={sel.id} id={sel.id} />") &&
+      css.includes(".plink-copy{position:absolute;top:13px;right:62px;z-index:2;min-height:44px") &&
+      css.includes(".map-panel .pk{padding-right:132px;white-space:normal;text-wrap:balance}");
+    if (!ok)
+      violation(
+        "deep-linkable entry with no way to copy its link from the panel (phone has no address bar)",
+        "keep CopyLinkButton beside the panel close button copying origin+pathname+#id, 44px target, kicker reserve 132px",
+        "app/experimental/islands.tsx",
+      );
+  });
+});
