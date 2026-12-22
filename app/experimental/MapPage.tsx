@@ -174,6 +174,68 @@ function learnStep(learn: LearnState, from: string | null, to: string, now: numb
   learn.updates += 1;
 }
 
+/* SHAKE TO RESAMPLE (swarm wave 4, 2026-12-22): TOP-K shows the
+   prediction and CORRECT reweights it — shaking the planet while
+   dragging resamples from that same distribution, temperature
+   spike and all. Three horizontal direction reversals, each a
+   >=44px excursion back from the swing extreme, inside 900ms =
+   shake. Unidirectional spin drags contain zero reversals by
+   construction, so naive use can never trigger it. Progressive
+   feedback while the gesture builds: prediction arcs wobble and
+   orbital packets rattle, harder with each reversal — the verb
+   teaches itself mid-gesture, zero hint copy, zero new chrome.
+   The sample is a plain softmax draw over the REAL session
+   scores (relation prior + CORRECT weight for the hovered/last
+   entry's candidates; with no context yet, every entry scored by
+   its aggregated incoming session weight — uniform on a fresh
+   planet). No invented probabilities, no readout. The sampled
+   city opens through select(), so the descent/panel commit and
+   its reward are the same path as a click. Fences: panel or
+   menu open = no shake; pinch cancels; reduced motion keeps the
+   sample (a deliberate navigation gesture) but kills the jitter.
+   This slice deletes the double-click ferrofluid pulse — a
+   decorative wave with no data — to pay for the verb. */
+const SHAKE_EXCURSION = 44;
+const SHAKE_WINDOW = 900;
+interface ShakeState { dir: -1 | 0 | 1; extreme: number; reversals: number[] }
+function shakeFeed(sh: ShakeState, x: number, now: number): number {
+  if (sh.dir === 0) {
+    if (Math.abs(x - sh.extreme) >= SHAKE_EXCURSION) {
+      sh.dir = x > sh.extreme ? 1 : -1;
+      sh.extreme = x;
+    }
+  } else if ((x - sh.extreme) * sh.dir > 0) {
+    sh.extreme = x;
+  } else if ((sh.extreme - x) * sh.dir >= SHAKE_EXCURSION) {
+    sh.dir = (sh.dir * -1) as -1 | 1;
+    sh.extreme = x;
+    sh.reversals.push(now);
+  }
+  sh.reversals = sh.reversals.filter((t) => now - t <= SHAKE_WINDOW);
+  return sh.reversals.length;
+}
+function sampleEntry(learn: LearnState, context: string | null, rand: number): string {
+  const pool = context && byId[context]
+    ? relationCandidates(context).map((c) => ({
+        id: c.id,
+        score: c.prior + (learn.weights.get(`${context}>${c.id}`) ?? 0),
+      }))
+    : ORDERED.map((n) => ({
+        id: n.id,
+        score: [...learn.weights]
+          .filter(([k]) => k.endsWith(`>${n.id}`))
+          .reduce((a, [, w]) => a + w, 0),
+      }));
+  const peak = Math.max(...pool.map((c) => c.score));
+  const exps = pool.map((c) => Math.exp(c.score - peak));
+  let r = rand * exps.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) {
+    r -= exps[i];
+    if (r <= 0) return pool[i].id;
+  }
+  return pool[pool.length - 1].id;
+}
+
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
    wrapped on the globe. A deterministic pseudo-continent field (sum of
    spherical sines) makes some regions dense/dark like landmass and
@@ -564,6 +626,12 @@ export default function MapPage() {
   }));
   const learn = useRef(learnState);
   const spinTemp = useRef(0);
+  /* Shake-to-resample detector + feedback level (reversals in the
+     current window, 0-2 while building; 3 commits and resets).
+     Level lives only while the pointer is down. */
+  const shake = useRef<ShakeState & { level: number; armed: boolean }>({
+    dir: 0, extreme: 0, reversals: [], level: 0, armed: false,
+  });
   /* A committed chip unmounts (its entry is now open); focus lands
      on the new first chip so keyboard walks keep their place. */
   const chipFocus = useRef(false);
@@ -693,11 +761,8 @@ export default function MapPage() {
   /* Inventions (2026-12-14 "go that extra step"):
      - orbital conversation: message packets orbit the globe on a
        tilted ring, one periodically docking at a city;
-     - ferrofluid pulse: double-click sends a magnetic wave across
-       the surface, windows flicker as it passes;
      - cities rise when hovered/selected; click = descent. */
   const orbit = useRef({ ang: 0.6, dockCycle: -1 });
-  const wave = useRef({ x: 0, y: 0, t0: -1e9 });
   const dwell = useRef({ x: -9999, y: -9999, since: 0 });
   const cityGrow = useRef<Record<string, number>>({});
   /* phone-sheet pill fade (mistake #15, eighth surface): 1 = pills
@@ -875,15 +940,14 @@ export default function MapPage() {
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
         (now - pointer.current.t < 2600 ? 1 : 0);
     const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.35 * dwellF);
-    const waveAge = now - wave.current.t0;
-    const waveOn = !reduced.current && waveAge < 1500;
-    const waveFront = waveAge * 0.62;
-    const waveAmpAt = (x: number, y: number) => {
-      if (!waveOn) return 0;
-      const d = Math.hypot(x - wave.current.x, y - wave.current.y);
-      const g = Math.exp(-((d - waveFront) ** 2) / (2 * 52 * 52));
-      return g * (1 - waveAge / 1500);
-    };
+    /* shake feedback level: reversals still inside the window;
+       holding still past it lets the rattle die (the detector
+       state itself is filtered on the next move). Reduced motion
+       never jitters. */
+    if (shake.current.reversals.length &&
+        now - shake.current.reversals[shake.current.reversals.length - 1] > SHAKE_WINDOW)
+      shake.current.level = 0;
+    const shakeLevel = reduced.current ? 0 : shake.current.level;
     const fX = ferro.current.x, fY = ferro.current.y;
 
     /* star dust in the paper — deep space behind the planet, the
@@ -1037,12 +1101,19 @@ export default function MapPage() {
           ctx.stroke();
           ctx.restore();
         }
+        /* shake rattle: packets loosen from the ring as the
+           temperature builds, harder per reversal */
+        if (shakeLevel > 0) {
+          px2 += Math.sin(now / 36 + i * 2.39) * shakeLevel * 1.7;
+          py2 += Math.cos(now / 31 + i * 1.71) * shakeLevel * 1.3;
+        }
         const sc = (0.72 + 0.4 * Math.max(0, pos.depth)) * (w < 760 ? 0.8 : 1);
         const ahead = orbitPoint(t + 0.05);
         const tang = Math.atan2(ahead.y - pos.y, ahead.x - pos.x);
         ctx.save();
         ctx.translate(px2, py2);
-        ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
+        ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45) +
+          (shakeLevel > 0 ? Math.sin(now / 44 + i * 2.1) * 0.05 * shakeLevel : 0));
         ctx.scale(sc, sc);
         ctx.globalAlpha = (front ? 0.96 : 0.4) * panelFade(px2, 17 * sc) *
           cornerFade(px2, py2, 17 * sc) * edgeFade(px2, 17 * sc);
@@ -1486,7 +1557,7 @@ export default function MapPage() {
         * hole;
       const rad = radRaw / Math.sqrt(1 + (radRaw / 4.6) ** 2);
       a *= 0.3 + 0.7 * limb;
-      let spike = waveAmpAt(sx0, sy0) * 0.95;
+      let spike = 0;
       if (fStr > 0.01) {
         const dx = sx0 - fX, dy = sy0 - fY;
         const dist = Math.hypot(dx, dy);
@@ -1540,7 +1611,7 @@ export default function MapPage() {
            descent zoom (2026-12-20 crop) — field lines converge
            in 3D, but in screen space a spike's silhouette is its
            rise off the surface (the outward normal), tipped a
-           little toward the magnet. Wave keeps pure normal. */
+           little toward the magnet. */
         const lean = fStr > 0.01 ? 0.28 : 0;
         const dirx = ux * (1 - lean) + (mdx / ml) * lean;
         const diry = uy * (1 - lean) + (mdy / ml) * lean;
@@ -1625,20 +1696,6 @@ export default function MapPage() {
       }
     }
 
-    /* magnetic pulse ring expanding across the surface */
-    if (waveOn) {
-      ctx.beginPath();
-      ctx.arc(wave.current.x, wave.current.y, waveFront, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${LOUD},${0.5 * (1 - waveAge / 1500)})`;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(wave.current.x, wave.current.y, Math.max(0, waveFront - 26), 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(${INK},${0.3 * (1 - waveAge / 1500)})`;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-    }
-
     /* conversation currents — the southern ocean was the one empty
        hemisphere (every city sits north). Three dashed streamlines
        circulate there: human ink running west, model green running
@@ -1719,12 +1776,13 @@ export default function MapPage() {
         (tempTarget > spinTemp.current ? 0.4 : 0.025);
       if (spinTemp.current < 0.001) spinTemp.current = 0;
       const pid = hoverRef.current ??
-        (spinTemp.current > 0.04 ? predict.current.id : null);
+        (spinTemp.current > 0.04 ? predict.current.id : null) ??
+        (shakeLevel > 0 ? learn.current.last : null);
       const dwellMs = now - predict.current.since;
-      if (pid && predict.current.id === pid &&
-          (dwellMs >= 600 || spinTemp.current > 0.04) &&
+      if (pid && (predict.current.id === pid || shakeLevel > 0) &&
+          (dwellMs >= 600 || spinTemp.current > 0.04 || shakeLevel > 0) &&
           !selectedRef.current && !menuOpenRef.current) {
-        const ramp = spinTemp.current > 0.04 ? 1
+        const ramp = spinTemp.current > 0.04 || shakeLevel > 0 ? 1
           : clamp((dwellMs - 600) / 300, 0, 1);
         const alphas = [0.55, 0.28, 0.16];
         const targets = predictTargets(pid, learn.current);
@@ -1732,8 +1790,11 @@ export default function MapPage() {
         const mean = flat.reduce((a, b) => a + b, 0) / Math.max(1, flat.length);
         const shown = flat.map((a) => a + (mean - a) * spinTemp.current * 0.85);
         targets.forEach((tid, i) => {
+          /* shake wobble: the predicted strands tremble off their
+             lift as reversals stack — temperature made visible */
           drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false },
-            i === 0 ? LOUD : INK, shown[i] * ramp, i === 0 ? 1.8 : 1.2, 0,
+            i === 0 ? LOUD : INK, shown[i] * ramp, i === 0 ? 1.8 : 1.2,
+            shakeLevel > 0 ? Math.sin(now / 42 + i * 1.7) * 0.008 * shakeLevel : 0,
             reduced.current ? 0 : Math.floor(now / 110) % 6);
           const p = project(NODE_VEC[tid]);
           if (p.z > 0.05) {
@@ -1913,7 +1974,6 @@ export default function MapPage() {
     for (const { n, p: cp } of cityOrder) {
       const isFocus = focusId === n.id;
       const grow = cityGrow.current[n.id] || 0;
-      const cityWave = waveAmpAt(cx + cp.x * R, cy - cp.y * R);
       /* limb sink: towers stand along the normal, so a city near
          the limb throws its skyline OUTSIDE the disc silhouette —
          at full fade/height the plate city read as a saturated
@@ -2482,7 +2542,7 @@ export default function MapPage() {
                   : `rgba(203,234,251,${0.78 * alpha * flick})`
                 : hsh > 0.78
                   ? `rgba(140,191,255,${0.95 * alpha * flick})`
-                  : `rgba(${150 + Math.round(hsh * 53)},${205 + Math.round(hsh * 29)},251,${0.9 * alpha * flick * (1 + cityWave)})`;
+                  : `rgba(${150 + Math.round(hsh * 53)},${205 + Math.round(hsh * 29)},251,${0.9 * alpha * flick})`;
               ctx.beginPath();
               ctx.moveTo(wx - pux - aux, wy - puy - auy);
               ctx.lineTo(wx + pux - aux, wy + puy - auy);
@@ -3432,7 +3492,7 @@ export default function MapPage() {
           if (project(NODE_VEC[dn.id]).z > 0.32) burstRef.current(dn.id);
         }
       }
-      if (!reduced.current && performance.now() - wave.current.t0 < 1500) busy = true;
+      if (!reduced.current && shake.current.level > 0) busy = true;
       /* keep drawing while the phone-sheet pill fade (updated in
          draw) is still travelling, so it lands instead of freezing
          mid-fade when the loop idle-stops */
@@ -4028,6 +4088,13 @@ export default function MapPage() {
     if (!onPill) {
       try { viewRef.current?.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
     }
+    /* shake arms only on a fresh single-pointer drag with the
+       panel and menu closed; a second finger (pinch) disarms it */
+    shake.current = {
+      dir: 0, extreme: e.clientX, reversals: [], level: 0,
+      armed: pointers.current.size === 0 &&
+        !selectedRef.current && !menuOpenRef.current,
+    };
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragMoved.current = 0;
     vel.current = { yaw: 0, pitch: 0 };
@@ -4064,6 +4131,9 @@ export default function MapPage() {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     lastInteract.current = performance.now();
     if (pointers.current.size === 2) {
+      shake.current.armed = false;
+      shake.current.level = 0;
+      shake.current.reversals = [];
       const [a, b] = [...pointers.current.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (lastPinch.current)
@@ -4081,9 +4151,40 @@ export default function MapPage() {
     rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
     vel.current.yaw = clamp(vel.current.yaw * 0.55 + dyaw * 0.45, -0.022, 0.022);
     vel.current.pitch = clamp(vel.current.pitch * 0.55 + dpitch * 0.45, -0.02, 0.02);
+    /* shake-to-resample: feed the reversal detector; panel/menu
+       opening mid-drag (or a pinch) disarms it. On the third
+       reversal inside the window, sample from the real session
+       weights and commit through select() — descent, panel and
+       reward exactly as a click. The drag ends here: pointers
+       clear so the still-held finger cannot fight the descent,
+       and the release click is suppressed. */
+    if (shake.current.armed && !selectedRef.current && !menuOpenRef.current) {
+      /* event timestamps, not handler time: jank between the
+         finger moving and this handler running must not stretch
+         the reversal window */
+      const count = shakeFeed(shake.current, e.clientX, e.timeStamp);
+      shake.current.level = Math.min(count, 2);
+      if (count >= 3) {
+        const context = hoverRef.current ?? learn.current.last;
+        shake.current = { dir: 0, extreme: e.clientX, reversals: [], level: 0, armed: false };
+        pointers.current.clear();
+        lastPinch.current = 0;
+        vel.current = { yaw: 0, pitch: 0 };
+        suppressPillClick.current = true;
+        setDragging(false);
+        select(sampleEntry(learn.current, context, Math.random()));
+        return;
+      }
+    } else if (shake.current.level > 0) {
+      shake.current.level = 0;
+      shake.current.reversals = [];
+    }
     draw();
   };
   const endPointer = (e: React.PointerEvent) => {
+    shake.current.level = 0;
+    shake.current.reversals = [];
+    shake.current.armed = false;
     const wasDrag = dragMoved.current > 6;
     pointers.current.delete(e.pointerId);
     lastPinch.current = 0;
@@ -4102,6 +4203,9 @@ export default function MapPage() {
      pointer; it never selects, and velocity dies with the gesture
      so inertia does not spin the planet under the departing page. */
   const cancelPointer = (e: React.PointerEvent) => {
+    shake.current.level = 0;
+    shake.current.reversals = [];
+    shake.current.armed = false;
     pointers.current.delete(e.pointerId);
     lastPinch.current = 0;
     if (pointers.current.size) return;
@@ -4340,14 +4444,6 @@ export default function MapPage() {
         onPointerMove={onPointerMove}
         onPointerUp={endPointer}
         onPointerCancel={cancelPointer}
-        onDoubleClick={(e) => {
-          if ((e.target as HTMLElement).closest("a,button") || reduced.current) return;
-          const r = viewRef.current?.getBoundingClientRect();
-          if (!r) return;
-          wave.current = { x: e.clientX - r.left, y: e.clientY - r.top, t0: performance.now() };
-          lastInteract.current = performance.now();
-          kick();
-        }}
         onPointerEnter={() => { hoverGlobe.current = true; }}
         onPointerLeave={() => { hoverGlobe.current = false; ferro.current.target = 0; par.current.tx = 0; par.current.ty = 0; lastInteract.current = performance.now(); kick(); }}
       >
