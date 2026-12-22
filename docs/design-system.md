@@ -161,6 +161,16 @@ surfaces under ice text).
   dwell prediction arcs. Spin temperature is invisible physics:
   fast dragging flattens arc rank alphas toward equal, release
   re-sharpens; reduced motion pins it (order still learns).
+- Shake to resample (swarm wave 4, 2026-12-22): three horizontal
+  drag reversals (>=44px excursions inside 900ms) while spinning
+  the globe draw a weighted sample from the real CORRECT/TOP-K
+  session weights and open the sampled city through the normal
+  descent/panel commit (reward included). Unidirectional drags
+  can never trigger it; panel/menu open and pinch disarm it;
+  prediction arcs wobble and orbital packets rattle harder per
+  reversal so the verb teaches itself — no hint copy, no new
+  chrome. Reduced motion keeps the sample, kills the jitter.
+  The double-click ferrofluid pulse is deleted (spent here).
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
 - Anchor arrival is marked: a targeted zone head rule/numeral go

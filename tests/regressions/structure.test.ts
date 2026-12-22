@@ -3889,3 +3889,60 @@ describe("gather lean only on globe->panel commit, fenced", () => {
       );
   });
 });
+
+describe("shake to resample, gated, pulse deleted", () => {
+  /* Swarm wave 4 (2026-12-22): shaking the globe mid-drag (3
+     horizontal reversals, >=44px excursions, 900ms window)
+     resamples from the real CORRECT/TOP-K session weights and
+     opens the sampled city. Unidirectional drags hold zero
+     reversals structurally. Fences: panel/menu open = no shake,
+     pinch disarms, reduced motion samples without jitter, zero
+     hint copy/chrome. The double-click ferrofluid pulse is
+     deleted to pay for the verb — exactly one wave may spend
+     that deletion, and it is spent here. */
+  it("detector thresholds, real-weight sampler, commit through select", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("const SHAKE_EXCURSION = 44;") &&
+      map.includes("const SHAKE_WINDOW = 900;") &&
+      map.includes("function shakeFeed(sh: ShakeState, x: number, now: number): number") &&
+      map.includes("(sh.extreme - x) * sh.dir >= SHAKE_EXCURSION") &&
+      map.includes("sh.reversals = sh.reversals.filter((t) => now - t <= SHAKE_WINDOW);") &&
+      map.includes("function sampleEntry(learn: LearnState, context: string | null, rand: number): string") &&
+      map.includes("relationCandidates(context).map((c) => ({") &&
+      map.includes("score: c.prior + (learn.weights.get(`${context}>${c.id}`) ?? 0),") &&
+      map.includes(".filter(([k]) => k.endsWith(`>${n.id}`))") &&
+      map.includes("armed: pointers.current.size === 0 &&") &&
+      map.includes("!selectedRef.current && !menuOpenRef.current,") &&
+      map.includes("if (shake.current.armed && !selectedRef.current && !menuOpenRef.current) {") &&
+      map.includes("const count = shakeFeed(shake.current, e.clientX, e.timeStamp);") &&
+      map.includes("if (count >= 3) {") &&
+      map.includes("select(sampleEntry(learn.current, context, Math.random()));") &&
+      (map.match(/shake\.current\.armed = false/g) ?? []).length >= 3;
+    if (!ok)
+      violation(
+        "shake detector/sampler ungated or sampling invented weights",
+        "keep SHAKE_EXCURSION 44 + SHAKE_WINDOW 900, shakeFeed reversals, sampleEntry over relationCandidates prior + learn.weights (context) or aggregated incoming weights (no context), armed only single-pointer with panel/menu closed, commit via select(sampleEntry(...)) in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("dblclick pulse deleted, jitter fenced, no hint copy", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const render = map.slice(map.indexOf('className={`map-view'));
+    const ok =
+      !map.includes("onDoubleClick") &&
+      !map.includes("wave.current") &&
+      !map.includes("waveAmpAt") &&
+      !map.includes("cityWave") &&
+      map.includes("const shakeLevel = reduced.current ? 0 : shake.current.level;") &&
+      map.includes("px2 += Math.sin(now / 36 + i * 2.39) * shakeLevel * 1.7;") &&
+      map.includes("shakeLevel > 0 ? Math.sin(now / 42 + i * 1.7) * 0.008 * shakeLevel : 0,") &&
+      !/shake/i.test(render);
+    if (!ok)
+      violation(
+        "double-click pulse restored, jitter under reduced motion, or shake hint copy/chrome added",
+        "keep the ferrofluid pulse deleted (no onDoubleClick/wave/waveAmpAt), shakeLevel pinned 0 under reduced motion with packet rattle + arc wobble only, and no shake copy in the rendered hero in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
