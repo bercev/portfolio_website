@@ -3458,3 +3458,28 @@ describe("pill face legibility over the bright limb", () => {
       );
   });
 });
+
+describe("hover never outranks selection in the focus hierarchy", () => {
+  /* Mistake #96 (2026-12-21): focusId was hover || selected in
+     both the canvas keep-set and the React dimNodes memo, so
+     clicking SkillOptimizer and holding the mouse still let the
+     Say hello pill slide under the cursor during descent —
+     hover stole the keep-set and the selected pill dimmed to
+     bystander opacity .4 (measured) beside its own open panel,
+     while Say hello sat full-loud. */
+  it("focusKeep and dimNodes union hover + selected with neighbours", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("const focusIds = [hoverRef.current, selectedRef.current]") &&
+      src.includes("focusIds.flatMap((id) => [id, ...LINKS.flatMap") &&
+      src.includes("const lit = focusIds.some((id) => arc.a === id || arc.b === id);") &&
+      src.includes("const ids = [hover, selected].filter((id): id is string => !!id);") &&
+      !src.includes("const focusId = hover || selected;");
+    if (!ok)
+      violation(
+        "selected pill dimming to bystander .4 when a hovered pill slides under a still cursor",
+        "keep the focus keep-set as the union of hover and selected (canvas focusIds + React dimNodes ids) in MapPage.tsx, never hover || selected",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

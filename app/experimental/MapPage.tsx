@@ -649,9 +649,19 @@ export default function MapPage() {
       ? new Set(NODES.filter((n) => n.zone === zoneRef.current)
           .map((n) => n.id))
       : null;
-    const focusKeep = focusId
-      ? new Set([focusId, ...LINKS.flatMap(([a, b]) =>
-          a === focusId ? [b] : b === focusId ? [a] : [])])
+    /* hover must not outrank selection (2026-12-21): focusId was
+       hover || selected, so clicking SkillOptimizer and holding
+       the mouse still let the Say hello pill slide under the
+       cursor during descent — hover stole the keep-set and the
+       SELECTED pill dimmed to bystander .4 while Say hello sat
+       full-loud beside its own open panel. The keep-set is the
+       union of hover and selected (each with neighbours); true
+       bystanders still recede at dimF. */
+    const focusIds = [hoverRef.current, selectedRef.current]
+      .filter((id): id is string => !!id);
+    const focusKeep = focusIds.length
+      ? new Set(focusIds.flatMap((id) => [id, ...LINKS.flatMap(([a, b]) =>
+          a === id ? [b] : b === id ? [a] : [])]))
       : zoneKeep;
     const dimF = selectedRef.current ? 0.4
       : zoneKeep ? 1 - clamp(dive / 0.75, 0, 1) * 0.58 : 0.72;
@@ -1503,7 +1513,7 @@ export default function MapPage() {
        and a small ring where each route lands on its city. Plain
        zone arcs stay hairlines. */
     for (const arc of ARCS) {
-      const lit = focusId && (arc.a === focusId || arc.b === focusId);
+      const lit = focusIds.some((id) => arc.a === id || arc.b === id);
       const arcDim = !focusId || lit ? 1 : dimF;
       if (arc.cross) {
         drawArc(arc, LOUD, (lit ? 0.14 : 0.07) * arcDim, lit ? 6 : 4.5, 0);
@@ -3857,16 +3867,19 @@ export default function MapPage() {
     }
   };
 
-  const focusId = hover || selected;
+  /* union, not hover || selected — see the canvas focusKeep note:
+     a bystander sliding under a still cursor during descent must
+     not saturate-dim the selected pill */
   const dimNodes = useMemo(() => {
-    if (!focusId) return null;
-    const keep = new Set([focusId]);
+    const ids = [hover, selected].filter((id): id is string => !!id);
+    if (!ids.length) return null;
+    const keep = new Set(ids);
     for (const [a, b] of LINKS) {
-      if (a === focusId) keep.add(b);
-      if (b === focusId) keep.add(a);
+      if (ids.includes(a)) keep.add(b);
+      if (ids.includes(b)) keep.add(a);
     }
     return keep;
-  }, [focusId]);
+  }, [hover, selected]);
 
   const sel = selected ? byId[selected] : exitId ? byId[exitId] : null;
   const selIdx = sel ? ORDERED.indexOf(sel) : -1;
