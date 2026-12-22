@@ -3483,3 +3483,28 @@ describe("hover never outranks selection in the focus hierarchy", () => {
       );
   });
 });
+
+describe("pill edge inset holds under cursor parallax", () => {
+  /* Mistake #97 (2026-12-21): cursor parallax translates the
+     globe layer -7px*par.x, pills included, but the pill edge
+     clamps modelled layer coords as viewport coords — cursor
+     parked right, a pill clamped to the 12px phone inset sat 9px
+     off the bezel (Retention/SkillOptimizer measured at 390/320
+     after a drag; Orchestrade 10px right with cursor left, 768
+     pills 12px vs the 14px inset). #56 second surface. */
+  it("every pill x-clamp bound shifts by parShift = par.x * 7", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("const parShift = par.current.x * 7;") &&
+      src.includes("half + edge + parShift, w - half - edge + parShift") &&
+      src.includes("A.half + 12 + parShift, w - A.half - 12 + parShift") &&
+      src.includes("B.half + 12 + parShift, w - B.half - 12 + parShift") &&
+      src.includes("q.half + edge + parShift, w - q.half - edge + parShift");
+    if (!ok)
+      violation(
+        "limb pill reading clipped against the bezel when the cursor parks at a screen edge (parallax eats the inset)",
+        "shift every pill edge-clamp bound by parShift (par.current.x * 7) in MapPage.tsx so the 12/14px inset holds in viewport space",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
