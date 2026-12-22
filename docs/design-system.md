@@ -79,7 +79,7 @@ Rules:
   (18px sides ≤760px). Prose caps end before the ghost numeral
   gutter (check #17).
 - Panel: desktop card `min(410px, 100vw - 44px)`, bottom 22px
-  (footer never moves on the prev/next walk), right 22px,
+  (footer never moves on a chip walk), right 22px,
   inner padding 30px; phone bottom sheet inset
   12px sides / 14px bottom, padding 22px.
 - Radius: pills/chips `999px`; panel card 22px; plates 16–18px;
@@ -122,7 +122,7 @@ surfaces under ice text).
 - Nav is first in DOM/tab order (check #20).
 - Every chrome control clears a 44px hit floor (check #30):
   CalmButton md is 44 tall, panel close keeps its 38px face under
-  an invisible extension, prev/next and menu pills min-height 44,
+  an invisible extension, panel chips and menu pills min-height 44,
   social/skip links padded to the floor without moving baselines.
 
 ## Motion
@@ -136,12 +136,23 @@ surfaces under ice text).
   settle, flick/drag past threshold dismisses into ascent.
 - Desktop open/close continuity: the clicked pill travels into
   the panel header (ghost), and back to the pill on close; the
-  card keeps its own slide/fade. Prev/next arrivals slide from
-  the walked direction; direct-click text lands staggered after
-  the dive settles.
+  card keeps its own slide/fade. Chip arrivals slide from the
+  walked direction (the chip ghosts into the header); direct-
+  click text lands staggered after the dive settles.
 - Panel keyboard: focus lands on close, Escape returns it to the
-  pill; Left/Right walk prev/next entries, Up/Down scroll the
+  pill; Left/Right walk Index entries, Up/Down scroll the
   entry — arrows never rotate the globe behind the open panel.
+- Panel footer is TOP-K chips, not prev/next (swarm wave 2,
+  2026-12-22): up to three clear-glass chips = the learned
+  prediction for the open entry, title + rank bar (100/55/30)
+  only — no percentages, logits, or temperature readout, ever.
+  Committed chip/city clicks train session-only relation
+  weights (chosen up, unchosen down, clamped, decaying to the
+  prior; nothing stored); the third chip is epsilon exploration
+  (least-visited real relation). The same scorer ranks the
+  dwell prediction arcs. Spin temperature is invisible physics:
+  fast dragging flattens arc rank alphas toward equal, release
+  re-sharpens; reduced motion pins it (order still learns).
 - Descent atmosphere rides `--dive` (0 at home zoom, 1 by 1.16):
   backdrop name ghosts/lifts/parts, vignette closes in.
 - Anchor arrival is marked: a targeted zone head rule/numeral go
