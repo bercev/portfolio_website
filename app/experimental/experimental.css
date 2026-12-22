@@ -251,8 +251,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* contact actions: Send + GitHub + LinkedIn cannot share the
    panel row at the 44px touch floor, so the primary takes its
    own full row and the pair sits under it — a deliberate stack,
-   not a 2+1 wrap with LinkedIn orphaned */
+   not a 2+1 wrap with LinkedIn orphaned. The pair splits the
+   row evenly: hugging content left ~40% of the row dead beside
+   LinkedIn under the full-width Send at 1440, the stack reading
+   unfinished on its second row. */
 .map-panel .plinks-contact>*:first-child{flex:1 1 100%}
+.map-panel .plinks-contact>*:not(:first-child){flex:1 1 0}
+
 /* Footer face is warm paper, not the card's declared white: the
    glass tint warms the card face to cream, so an opaque white
    footer read as a stark band pasted across the sheet's bottom. */
