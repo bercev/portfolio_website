@@ -134,6 +134,14 @@ surfaces under ice text).
 - Phone panel is a bottom sheet: grabber + header drag,
   rubber-band above the resting edge, velocity-aware spring
   settle, flick/drag past threshold dismisses into ascent.
+- Panel arrival lean (swarm wave 3, 2026-12-22): a fresh
+  globe->panel pill commit leans the page toward the pressed
+  city (vendored `gatherPage`, warmed 200ms into the 600ms
+  prediction dwell) and lets go with one ripple under the
+  ghost/descent. Fenced: panel-walk, deep-link and
+  reduced-motion arrivals skip it, `canGather()` guards it,
+  its picture is the canvas world only (text chrome skipped, labels never double); any failure is the
+  current arrival unchanged. Idle hero pixel-identical.
 - Desktop open/close continuity: the clicked pill travels into
   the panel header (ghost), and back to the pill on close; the
   card keeps its own slide/fade. Chip arrivals slide from the
