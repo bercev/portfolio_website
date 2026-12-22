@@ -3836,3 +3836,56 @@ describe("spin temperature flattens ranks, never displayed", () => {
       );
   });
 });
+
+describe("gather lean only on globe->panel commit, fenced", () => {
+  /* Swarm wave 3 (2026-12-22): the vendored Liquid Glass
+     gatherPage lean answers a fresh pill commit only. Fences:
+     warmLean inside the 600ms prediction dwell, gather only
+     with a pill origin opening from closed, panel-walk /
+     deep-link / reduced-motion skipped, canGather() guard,
+     panel+ghost out of the picture, vendored files untouched
+     (manifest #5), no sweepPage/pullPage creep. */
+  it("warm in dwell, gather fenced to fresh commit, guards present", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes('import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";') &&
+      map.includes("const gatherSkip = (el: Element) =>") &&
+      map.includes('"map-panel", "pill-ghost", "globe-node", "globe-name"') &&
+      map.includes("GATHER_SKIP.some((c) => el.classList.contains(c))") &&
+      map.includes("const wasOpen = !!selectedRef.current;") &&
+      map.includes("if (origin && !wasOpen && !deepLinkOpen.current && !reduced.current) {") &&
+      map.includes("if (canGather())\n            gatherPage(") &&
+      map.includes("if (selectedRef.current !== id || reduced.current) return;") &&
+      map.includes("keep: panelRef.current ?? undefined,") &&
+      map.includes("skip: gatherSkip,") &&
+      !map.includes("sweepPage") && !map.includes("pullPage") &&
+      !map.includes("leanPage");
+    if (!ok)
+      violation(
+        "gather lean unfenced (panel-walk/deep-link/reduced-motion) or panel in its picture",
+        "keep gatherPage behind origin && !wasOpen && !deepLinkOpen.current && !reduced.current with canGather(), gatherSkip for .map-panel/.pill-ghost, keep: panelRef in MapPage.tsx; no sweepPage/pullPage/leanPage",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("warmLean only inside the prediction dwell, never at rest", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const hoverFx = map.slice(map.indexOf("hoverRef.current = hover;"),
+      map.indexOf("/* A new entry starts at its title"));
+    const ok =
+      hoverFx.includes("predict.current = { id: hover, since: performance.now(), lastPulse: 0 };") &&
+      hoverFx.includes("if (!hover || selectedRef.current || menuOpenRef.current ||") &&
+      hoverFx.includes("hoverRef.current !== hover || selectedRef.current ||") &&
+      hoverFx.includes("pointers.current.size > 0) return;") &&
+      hoverFx.includes("if (canGather())\n          warmLean(") &&
+      hoverFx.includes("}, 200);") &&
+      hoverFx.includes("return () => window.clearTimeout(t);") &&
+      (map.match(/warmLean\(/g) ?? []).length === 1 &&
+      (map.match(/gatherPage\(/g) ?? []).length === 1;
+    if (!ok)
+      violation(
+        "warmLean outside the dwell or gather called from a second site",
+        "keep exactly one warmLean (200ms into hover/focus dwell, panel/menu/reduced/drag gated, timer cleared) and one gatherPage call site in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

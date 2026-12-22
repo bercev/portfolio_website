@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CalmButton } from "./CalmButton";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
+import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
@@ -23,6 +24,28 @@ import {
 } from "./data";
 
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
+
+/* Panel arrival lean (swarm wave 3, 2026-12-22 — Liquid Glass
+   gather + 60fps shared-element): on a globe->panel commit the
+   globe surface leans in toward the pressed city and lets go
+   with one ripple while the pill ghost travels into the panel
+   header. The gather picture carries the canvas world only:
+   every text surface (pills, backdrop name, corners, nav,
+   coords, arriving panel, ghost) is skipped, so the displaced
+   picture can never double a label against its live original
+   mid-descent — first capture showed exactly that smear with
+   pills/name in the picture. The panel is also the gather's
+   `keep` element, so the picture never paints over the card.
+   Span caps at 320 so the lean stays a local material answer,
+   not a whole-screen warp. */
+const GATHER_SKIP = [
+  "map-panel", "pill-ghost", "globe-node", "globe-name",
+  "hero-corner", "hero-social", "map-coords", "map-nav",
+];
+const gatherSkip = (el: Element) =>
+  GATHER_SKIP.some((c) => el.classList.contains(c));
+const gatherSpan = () =>
+  Math.min(320, Math.max(220, window.innerWidth * 0.55));
 /* Index order is the printed numbering, not layout order —
    arrow-key walks and prediction relations follow it. */
 const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
@@ -550,6 +573,30 @@ export default function MapPage() {
   useEffect(() => {
     hoverRef.current = hover;
     predict.current = { id: hover, since: performance.now(), lastPulse: 0 };
+    /* Warm the arrival lean inside the 600ms prediction dwell:
+       200ms into a deliberate hover/focus (casual pill crossings
+       never pay for it), make the gather field, program, picture
+       storage and fonts ahead of the click, so the commit lean
+       starts fresh instead of compiling on the press. Nothing
+       is put on the page; idle hero stays pixel-identical. */
+    if (!hover || selectedRef.current || menuOpenRef.current ||
+        reduced.current) return;
+    const t = window.setTimeout(() => {
+      if (hoverRef.current !== hover || selectedRef.current ||
+          menuOpenRef.current || reduced.current ||
+          pointers.current.size > 0) return;
+      const pill = labelRefs.current.get(hover);
+      if (!pill) return;
+      const r = pill.getBoundingClientRect();
+      try {
+        if (canGather())
+          warmLean(
+            { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+            { span: gatherSpan(), skip: gatherSkip },
+          );
+      } catch { /* no lean available: arrival is unchanged */ }
+    }, 200);
+    return () => window.clearTimeout(t);
   }, [hover]);
   /* A new entry starts at its title: the card is one scroll
      container across selections, so walking between entries from a
@@ -3560,6 +3607,7 @@ export default function MapPage() {
     }
     window.clearTimeout(exitTimer.current);
     setExitId(null);
+    const wasOpen = !!selectedRef.current;
     /* CORRECT: a committed chip/city click trains the scorer —
        chosen relation up, unchosen predictions down. Deep-link
        opens are not a choice and train nothing. */
@@ -3594,6 +3642,33 @@ export default function MapPage() {
         phone ? 1.3 : 1.44, phone ? 980 : 1020, true,
       );
     } else kick();
+    /* Arrival lean, fenced (swarm wave 3 critic): ONLY a fresh
+       globe->panel commit — a pill press (origin) opening the
+       panel from closed. Panel-walk chip/arrow arrivals
+       (wasOpen), deep-link landings, and reduced motion skip
+       it; canGather() guards WebGL2/hidden/reduced again, and
+       any failure falls back to the current arrival untouched.
+       Fired after setSelected/descent are already queued, so
+       the lean can never gate panel opening. */
+    if (origin && !wasOpen && !deepLinkOpen.current && !reduced.current) {
+      /* One frame later: the panel paints first (the snapshot
+         walk must never delay opening), the keep rect is the
+         mounted card, and the picture is a frame fresher. */
+      requestAnimationFrame(() => {
+        if (selectedRef.current !== id || reduced.current) return;
+        try {
+          if (canGather())
+            gatherPage(
+              { x: origin.x + origin.w / 2, y: origin.y + origin.h / 2 },
+              {
+                span: gatherSpan(),
+                skip: gatherSkip,
+                keep: panelRef.current ?? undefined,
+              },
+            );
+        } catch { /* graceful fallback: current arrival */ }
+      });
+    }
   }, [burst, flyTo, kick, panelHeadRect, spawnGhost]);
 
   /* Keyboard focus lifecycle: opening the panel moves focus to its
