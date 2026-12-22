@@ -2936,3 +2936,15 @@ a.skip{padding:12px 18px}
 @media (max-width:389px){
   .col-globe-fig figcaption{font-size:min(10.5px,2.9vw);letter-spacing:.04em}
 }
+
+/* Index kicker two rows under 360 (panel kicker grammar, #105):
+   the one-line phone kicker fits the 250px column at 360 but the
+   column is 210px at 320, where four entries wrapped onto a
+   stranded leading separator. Kind row, then when row (longest
+   "JAN – JUN 2026 · TEAM OF 5" ~175px at 10.5px/.04em); the
+   kind/when separator drops in this band. 360+ one line. */
+@media (max-width:359px){
+  .idx-when{display:flex;flex-direction:column;gap:2px}
+  .idx-when .idx-sep{display:none}
+  .idx-when-rest{white-space:nowrap}
+}

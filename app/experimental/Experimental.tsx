@@ -190,17 +190,28 @@ function Entry({ n }: { n: MapNode }) {
           )}
           {n.now && <span className="now-chip">NOW</span>}
         </h3>
-        {/* kicker segments stay whole like the panel's (#38): at
-            320 the plain line split phrases mid-thought ("TEAM /
-            OF 5", "AIWILD / WORKSHOP") — breaks land on the
-            separators instead, and the separator rides inside
-            the following segment so it never dangles at line
-            end (panel kicker, 360 sheet) */}
+        {/* Kicker segments stay whole (#38/#73), and under 360
+            the kicker takes the panel's two-row grammar (#105):
+            kind on its own row, when under it. The one-line
+            phone kicker is modelled to fit the 250px column at
+            360, but the column is 210px at 320 — four entries
+            wrapped with the second line opening on a stranded
+            separator ("PAPER · ICML 2026" / "· AIWILD WORKSHOP").
+            The kind/when separator is its own span so the
+            narrow band can drop it; later when segments keep
+            theirs inside the seg span (#89). */}
         <div className="idx-when">
           <span className="seg">{n.kind}</span>
-          {n.when.split(" · ").map((seg) => (
-            <span key={seg}> <span className="seg">· {seg}</span></span>
-          ))}
+          <span className="idx-when-rest">
+            <span className="idx-sep"> · </span>
+            {n.when.split(" · ").map((seg, i) =>
+              i === 0 ? (
+                <span key={seg} className="seg">{seg}</span>
+              ) : (
+                <span key={seg}> <span className="seg">· {seg}</span></span>
+              ),
+            )}
+          </span>
         </div>
         {n.authors && (
           <p className="idx-authors" dangerouslySetInnerHTML={{ __html: n.authors }} />

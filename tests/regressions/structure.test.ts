@@ -3682,3 +3682,27 @@ describe("panel kicker is two deliberate rows", () => {
       );
   });
 });
+
+describe("index kicker two rows under 360", () => {
+  /* Mistake #106 (2026-12-21): the one-line phone Index kicker
+     fits the 250px column at 360, but the column is 210px at
+     320 — four entries wrapped with the second line opening on
+     a stranded separator ("PAPER · ICML 2026" / "· AIWILD
+     WORKSHOP"; panel kicker #105, Index surface). */
+  it("idx-when stacks kind/when under 360, separator dropped", () => {
+    const page = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      page.includes('<span className="idx-when-rest">') &&
+      page.includes('<span className="idx-sep"> · </span>') &&
+      css.includes("@media (max-width:359px){\n  .idx-when{display:flex;flex-direction:column;gap:2px}") &&
+      css.includes(".idx-when .idx-sep{display:none}") &&
+      css.includes(".idx-when-rest{white-space:nowrap}");
+    if (!ok)
+      violation(
+        "index kicker wrapping onto a stranded separator under 360px",
+        "keep the max-width:359px two-row idx-when band (kind row, when row nowrap, .idx-sep hidden) in experimental.css + idx-when-rest markup in Experimental.tsx",
+        "app/experimental/experimental.css",
+      );
+  });
+});
