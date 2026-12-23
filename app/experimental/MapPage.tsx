@@ -525,7 +525,29 @@ const HALF_DIR = (() => {
   const hl = Math.hypot(hx, hy, hz) || 1;
   return { x: hx / hl, y: hy / hl, z: hz / hl };
 })();
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number }
+/* AMBIENT OCCLUSION (reel 24 #4, 2026-12-22): relief (#2) knows
+   which way a slope faces, but not whether the ground around it
+   walls it in — a valley floor and an open plain at the same
+   height inked identically, so inlets and basins read flat.
+   Each dot now carries an occlusion term from the height
+   field's concavity: noiseFbm sampled on a 6-tap ring
+   (AO_RADIUS 0.09 rad, tangent plane) around the dot;
+   ao = sqrt(clamp((ringAvg - h) * AO_K, 0, 1)) — ground lower
+   than its surroundings is occluded, ridges and peaks (ring
+   below them) stay fully open, and the sqrt spreads the mid
+   values so shading grades instead of pooling only in the
+   deepest notches. Land/coast-gated in the draw loop (gate
+   ramps in over land 0.34..0.54, a touch wider than relief so
+   coastal notches shade): open ocean keeps its micro-noise
+   and glint untouched, because occluded sea reads as depth
+   the chart never surveyed. Alpha only — a *= 1 - AO_ALPHA *
+   gate * ao, applied after relief and before the glint (the
+   specular sky reflection is not what the terrain walls in);
+   the dot keeps its existing palette colour. Precomputed at
+   module init beside land/micro/normal/rough; zero per-frame
+   field sampling. */
+const AO_RADIUS = 0.09, AO_K = 10, AO_ALPHA = 0.75;
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -585,7 +607,18 @@ const DOTS: Dot[] = (() => {
     const rough = clamp(0.1 + 0.78 * coastS
       + 0.08 * clamp((land - 0.6) / 0.4, 0, 1) * coastS
       + (micro - 0.5) * 0.07, 0.05, 0.98);
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough });
+    /* ambient occlusion (reel 24 #4): 6-tap ring of height
+       samples in the tangent plane vs the dot's own height —
+       concavity occludes, convexity stays open */
+    const hC = noiseFbm(x, y, z);
+    let ring = 0;
+    for (let k = 0; k < 6; k++) {
+      const ca = Math.cos(k * Math.PI / 3) * AO_RADIUS;
+      const sa = Math.sin(k * Math.PI / 3) * AO_RADIUS;
+      ring += hAt(ca * ex + sa * nnx, sa * nny, ca * ez + sa * nnz);
+    }
+    const ao = Math.sqrt(clamp((ring / 6 - hC) * AO_K, 0, 1));
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao });
   }
   return out;
 })();
@@ -1887,6 +1920,15 @@ export default function MapPage() {
         const relief = (nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z)
           - (p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z);
         a *= 1 + NORMAL_ALPHA * reliefGate * clamp(relief, -0.5, 0.5);
+      }
+      /* ambient occlusion (reel 24 #4): valleys, inlets and
+         coastal notches — dots whose ring of neighbours stands
+         higher — sink toward the ground; ridges stay open.
+         Land/coast-gated so ocean micro-noise/glint are
+         untouched. Alpha only, existing palette colours. */
+      if (d.ao > 0) {
+        const aoGate = clamp((d.land - 0.34) / 0.2, 0, 1);
+        a *= 1 - AO_ALPHA * aoGate * d.ao;
       }
       /* roughness glint (reel 24 #3): Blinn-Phong specular off
          the same rotated normal — smooth ocean throws a tight
