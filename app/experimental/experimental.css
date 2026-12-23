@@ -3032,3 +3032,14 @@ a.skip{padding:12px 18px}
   .idx-when .idx-sep{display:none}
   .idx-when-rest{white-space:nowrap}
 }
+
+/* THE EDIT (swarm wave 24): proposed revision in the panel body —
+   original struck in dim ice, insertion in azure, no underline;
+   footer judgement chips carry the two phrasings wrapped (never
+   ellipsized — the wording IS the decision), use-chip azure-rimmed. */
+.map-panel .edit-from{color:var(--muted);text-decoration:line-through;
+  text-decoration-color:rgba(203,234,251,.55);text-decoration-thickness:1px}
+.map-panel .edit-to{color:var(--loud-hi);text-decoration:none}
+.map-panel .pchip-edit{flex:1 1 0}
+.map-panel .pchip-edit-text{white-space:normal;line-height:1.35}
+.map-panel .pchip-edit-use{border-color:rgba(107,167,255,.55);color:var(--body)}

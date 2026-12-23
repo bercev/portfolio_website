@@ -43,6 +43,12 @@ export interface MapNode {
   tags: string[];
   link?: { label: string; href: string };
   bib?: string;
+  /* THE EDIT (swarm wave 24): one honest alternate phrasing of a
+     body phrase, plain and dense — both true, neither a pitch.
+     `from` is an exact substring of body[bullet]; the panel
+     proposes one direction, the visitor's keep/use judgement is
+     the reward signal, session-only. Index never edits. */
+  edit?: { bullet: number; from: string; plain: string; dense: string };
 }
 
 export const WORLD = { w: 2600, h: 1800 };
@@ -116,6 +122,7 @@ export const NODES: MapNode[] = [
       "A <b>four-stage pipeline</b> that generates skills for LLM agents, evaluated on <b>SciCode</b> in <b>Harbor</b> — a <b>6.85% relative improvement</b> in average task scores.",
     ],
     tags: ["LLM agents", "SciCode", "Harbor"],
+    edit: { bullet: 0, from: "without heavy task supervision", plain: "without being shown the answers", dense: "without task-level supervision signal" },
     link: { label: "Paper", href: "https://openreview.net/forum?id=nZYF0aPAMP" },
     bib: BIB_SKILL,
   },
@@ -132,6 +139,7 @@ export const NODES: MapNode[] = [
       "Built the collection and analysis pipeline during the Algoverse research role.",
     ],
     tags: ["LLM evaluation", "BERTopic / NLP", "Dataset"],
+    edit: { bullet: 0, from: "what people actually say to AI when nobody's watching", plain: "what people really say to AI", dense: "unprompted human–model interaction in the wild" },
     link: { label: "Paper", href: "https://arxiv.org/abs/2602.21236" },
     bib: BIB_GROK,
   },
@@ -159,6 +167,7 @@ export const NODES: MapNode[] = [
       "Improved a <b>LightGBM root-cause model</b> for failed test suites, lifting recall@3 by <b>40%</b>, with inference wired into automated build reports.",
     ],
     tags: ["C#", ".NET", "LightGBM", "Python"],
+    edit: { bullet: 0, from: "resolves merge conflicts across tickets and SVN changes", plain: "untangles merge conflicts between tickets and SVN", dense: "reconciles ticket-level and SVN merge conflicts" },
   },
   {
     id: "genplay", zone: "work", idx: "02.2", kind: "Work",
@@ -171,6 +180,7 @@ export const NODES: MapNode[] = [
       "Agents build and test in isolated Docker sandboxes via Claude Code and MCP; automated QA reached <b>95% visual and semantic similarity</b> in unsupervised 2D game generation.",
     ],
     tags: ["Python", "Google ADK", "MCP", "Docker"],
+    edit: { bullet: 0, from: "generates software from multimodal inputs", plain: "turns text and images into software", dense: "synthesizes software from multimodal prompts" },
   },
   {
     id: "ucsc-research", zone: "work", idx: "02.3", kind: "Work",
@@ -183,6 +193,7 @@ export const NODES: MapNode[] = [
       "Integrated SciCode into Harbor to evaluate the generated skill packs — the work behind the SkillOptimizer paper.",
     ],
     tags: ["Python", "LLM Evaluation", "SWE-bench", "Benchmarking"],
+    edit: { bullet: 0, from: "a four-stage skill generation pipeline", plain: "a four-step pipeline that writes agent skills", dense: "a four-stage skill-synthesis pipeline" },
   },
   {
     id: "algoverse", zone: "work", idx: "02.4", kind: "Work",
@@ -195,6 +206,7 @@ export const NODES: MapNode[] = [
       "Mixed-effects analysis, BERTopic modeling, and a Botometer study over 28K+ accounts.",
     ],
     tags: ["Python", "SQLite", "BERTopic", "Data Analysis"],
+    edit: { bullet: 1, from: "Mixed-effects analysis, BERTopic modeling, and a Botometer study", plain: "Statistical modeling, topic clustering, and a bot study", dense: "Mixed-effects models, BERTopic clusters, and Botometer scores" },
   },
   {
     id: "tutor", zone: "work", idx: "02.5", kind: "Work",
@@ -217,6 +229,7 @@ export const NODES: MapNode[] = [
       "Built a full-stack <b>Next.js</b> admin dashboard managing thousands of user records over REST APIs and MongoDB, with Playwright end-to-end and Jest tests integrated into an AWS Amplify CI/CD pipeline.",
     ],
     tags: ["TypeScript", "Next.js", "MongoDB", "AWS"],
+    edit: { bullet: 0, from: "with Playwright end-to-end and Jest tests integrated into an AWS Amplify CI/CD pipeline", plain: "tested with Playwright and Jest, shipped through AWS Amplify", dense: "Playwright/Jest-tested, deployed via AWS Amplify CI/CD" },
   },
   {
     id: "vitae", zone: "projects", idx: "03.1", kind: "Project",
@@ -229,6 +242,7 @@ export const NODES: MapNode[] = [
       "Gemini-powered tailoring and bullet refinement, PostgreSQL on Neon, Clerk auth.",
     ],
     tags: ["Gemini API", "PostgreSQL", "Clerk"],
+    edit: { bullet: 0, from: "branch a version for each application, diff changes, and merge the best parts back", plain: "fork it for each application, compare versions, merge the best lines", dense: "branch per application, diff, and merge back" },
   },
   {
     id: "retention", zone: "projects", idx: "03.2", kind: "Project",
@@ -240,6 +254,7 @@ export const NODES: MapNode[] = [
       "A productivity app with study tools, configurable screen-time limits, and app blocking — custom Swift native modules bridging Apple's FamilyControls, DeviceActivity, and ManagedSettings frameworks, plus Gemini-powered study features.",
     ],
     tags: ["React Native", "Expo", "Swift"],
+    edit: { bullet: 0, from: "custom Swift native modules bridging Apple's FamilyControls, DeviceActivity, and ManagedSettings frameworks", plain: "custom Swift modules over Apple's screen-time frameworks", dense: "Swift modules bridging FamilyControls, DeviceActivity, and ManagedSettings" },
   },
   {
     id: "discord", zone: "projects", idx: "03.3", kind: "Project",
@@ -251,6 +266,7 @@ export const NODES: MapNode[] = [
       "A Llama 3 assistant for a Discord community of 50+ members: a multi-agent RAG system with self-correction, retrieving over the server's indexed message history.",
     ],
     tags: ["Llama 3", "RAG", "LangChain"],
+    edit: { bullet: 0, from: "retrieving over the server's indexed message history", plain: "searching the server's past messages", dense: "retrieving over the indexed message corpus" },
     link: { label: "View code", href: "https://github.com/bercev/Discord-Chatbot-AI" },
   },
   {

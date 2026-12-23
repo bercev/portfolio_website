@@ -5413,3 +5413,46 @@ describe("ACES tone mapping, fitted shoulder on accumulated light", () => {
       );
   });
 });
+
+describe("THE EDIT, panel as a draft the visitor judges", () => {
+  /* Swarm wave 24 (2026-12-23): SkillOptimizer's propose/judge
+     loop as the panel itself. Failure modes: a fabricated or
+     non-substring `from` (strike renders nowhere / wrong text),
+     plain==dense (taste learns nothing), proposal during
+     descent/compare, a second footer, judgement not teaching. */
+  it("10 honest pairs, one footer, judgement teaches taste", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { NODES } = await import("../../app/experimental/data");
+    const edited = NODES.filter((n) => n.edit);
+    const pairsOk = edited.length >= 8 && edited.every((n) => {
+      const e = n.edit!;
+      return n.body[e.bullet]?.includes(e.from) &&
+        e.plain !== e.dense && e.plain !== e.from && e.dense !== e.from &&
+        !/[<>]/.test(e.from + e.plain + e.dense);
+    });
+    const pins =
+      map.includes("const EDIT_DELAY_MS = 900;") &&
+      map.includes("const EDIT_TASTE_STEP = 0.34;") &&
+      map.includes('className="edit-from"') &&
+      map.includes('className="edit-to"') &&
+      map.includes("pchip pchip-edit") &&
+      (map.match(/className="pchips"/g) ?? []).length === 1 &&
+      map.includes("editedRef.current.has(n.id)") &&
+      css.includes(".map-panel .edit-from{") &&
+      css.includes(".map-panel .pchip-edit-text{white-space:normal");
+    /* taste: accept plain -> next leans plain; keep plain -> dense */
+    const step = (t: number, lean: string, use: boolean) =>
+      Math.min(1, Math.max(-1,
+        t + (lean === "dense" ? 1 : -1) * (use ? 1 : -1) * 0.34));
+    const learns = step(0, "plain", true) < -0.05 &&
+      step(0, "plain", false) > 0.05 &&
+      step(0, "dense", true) > 0.05 && step(0, "dense", false) < -0.05;
+    if (!(pairsOk && pins && learns))
+      violation(
+        `THE EDIT drifted (edited=${edited.length}, pairsOk=${pairsOk}, pins=${pins}, learns=${learns})`,
+        "keep >=8 nodes with edit.from an exact body substring, plain!=dense, EDIT_DELAY_MS 900, EDIT_TASTE_STEP 0.34, strike/ins render, edit chips inside the one .pchips footer, beacon tick in MapPage.tsx/data.ts",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
