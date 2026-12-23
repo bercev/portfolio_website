@@ -3895,43 +3895,30 @@ describe("gather lean only on globe->panel commit, fenced", () => {
   });
 });
 
-describe("shake to resample, gated, pulse deleted", () => {
-  /* Swarm wave 4 (2026-12-22): shaking the globe mid-drag (3
-     horizontal reversals, >=44px excursions, 900ms window)
-     resamples from the real CORRECT/TOP-K session weights and
-     opens the sampled city. Unidirectional drags hold zero
-     reversals structurally. Fences: panel/menu open = no shake,
-     pinch disarms, reduced motion samples without jitter, zero
-     hint copy/chrome. The double-click ferrofluid pulse is
-     deleted to pay for the verb — exactly one wave may spend
-     that deletion, and it is spent here. */
-  it("detector thresholds, real-weight sampler, commit through select", () => {
+describe("shake deleted, pulse stays deleted (superseded by #120)", () => {
+  /* Swarm wave 11 (2026-12-22): QUERY THE PLANET deletes SHAKE
+     (wave 4) in the same commit — detector, sampler, packet
+     rattle, arc wobble all gone, no agitation re-hosted
+     (POWDERFALL dies with it). This check is superseded by #120;
+     it keeps only the deletion assertions + the wave-4
+     double-click pulse deletion, which stays spent. */
+  it("shake detector/sampler/agitation absent from app code", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
-      map.includes("const SHAKE_EXCURSION = 44;") &&
-      map.includes("const SHAKE_WINDOW = 900;") &&
-      map.includes("function shakeFeed(sh: ShakeState, x: number, now: number): number") &&
-      map.includes("(sh.extreme - x) * sh.dir >= SHAKE_EXCURSION") &&
-      map.includes("sh.reversals = sh.reversals.filter((t) => now - t <= SHAKE_WINDOW);") &&
-      map.includes("function sampleEntry(learn: LearnState, context: string | null, rand: number): string") &&
-      map.includes("relationCandidates(context).map((c) => ({") &&
-      map.includes("score: c.prior + (learn.weights.get(`${context}>${c.id}`) ?? 0),") &&
-      map.includes(".filter(([k]) => k.endsWith(`>${n.id}`))") &&
-      map.includes("armed: pointers.current.size === 0 &&") &&
-      map.includes("!selectedRef.current && !menuOpenRef.current,") &&
-      map.includes("if (shake.current.armed && !selectedRef.current && !menuOpenRef.current) {") &&
-      map.includes("const count = shakeFeed(shake.current, e.clientX, e.timeStamp);") &&
-      map.includes("if (count >= 3) {") &&
-      map.includes("select(sampleEntry(learn.current, context, Math.random()));") &&
-      (map.match(/shake\.current\.armed = false/g) ?? []).length >= 3;
+      !map.includes("shakeFeed") &&
+      !map.includes("ShakeState") &&
+      !map.includes("SHAKE_") &&
+      !map.includes("sampleEntry") &&
+      !map.includes("shakeLevel") &&
+      !map.includes("shake.current");
     if (!ok)
       violation(
-        "shake detector/sampler ungated or sampling invented weights",
-        "keep SHAKE_EXCURSION 44 + SHAKE_WINDOW 900, shakeFeed reversals, sampleEntry over relationCandidates prior + learn.weights (context) or aggregated incoming weights (no context), armed only single-pointer with panel/menu closed, commit via select(sampleEntry(...)) in MapPage.tsx",
+        "SHAKE restored alongside QUERY — two samplers, blind resampling back",
+        "keep shakeFeed/ShakeState/SHAKE_*/sampleEntry/shakeLevel absent from MapPage.tsx; QUERY is the only sampler (#120)",
         "app/experimental/MapPage.tsx",
       );
   });
-  it("dblclick pulse deleted, jitter fenced, no hint copy", () => {
+  it("dblclick pulse deleted, no shake/query hint copy", () => {
     const map = read("app/experimental/MapPage.tsx");
     const render = map.slice(map.indexOf('className={`map-view'));
     const ok =
@@ -3939,14 +3926,11 @@ describe("shake to resample, gated, pulse deleted", () => {
       !map.includes("wave.current") &&
       !map.includes("waveAmpAt") &&
       !map.includes("cityWave") &&
-      map.includes("const shakeLevel = reduced.current ? 0 : shake.current.level;") &&
-      map.includes("px2 += Math.sin(now / 36 + i * 2.39) * shakeLevel * 1.7;") &&
-      map.includes("shakeLevel > 0 ? Math.sin(now / 42 + i * 1.7) * 0.008 * shakeLevel : 0,") &&
-      !/shake/i.test(render);
+      !/shake|query the planet|hold to query/i.test(render);
     if (!ok)
       violation(
-        "double-click pulse restored, jitter under reduced motion, or shake hint copy/chrome added",
-        "keep the ferrofluid pulse deleted (no onDoubleClick/wave/waveAmpAt), shakeLevel pinned 0 under reduced motion with packet rattle + arc wobble only, and no shake copy in the rendered hero in MapPage.tsx",
+        "double-click pulse restored or verb hint copy added",
+        "keep the ferrofluid pulse deleted (no onDoubleClick/wave/waveAmpAt) and no shake/query copy in the rendered hero in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -3955,12 +3939,12 @@ describe("shake to resample, gated, pulse deleted", () => {
 describe("prune the chips, negative reward, fenced gesture", () => {
   /* Swarm wave 5 (2026-12-22): swipe a TOP-K chip sideways to
      prune it — negative CORRECT delta reusing the pick step,
-     excluded until panel close/SHAKE, survivors renormalize by
+     excluded until panel close/QUERY commit, survivors renormalize by
      softmax share, pruned arc withers to the 0.16 floor. Fences:
      tap still picks, short drag springs back, vertical-first
      axis-locks to sheet scroll/dismiss, last chip unprunable,
      zero new chrome/hint copy. */
-  it("negative delta reuses correctStep, exclusion + SHAKE/close clear, last-chip guard", () => {
+  it("negative delta reuses correctStep, exclusion + QUERY/close clear, last-chip guard", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
       map.includes("function correctStep(learn: LearnState): number") &&
@@ -3978,7 +3962,7 @@ describe("prune the chips, negative reward, fenced gesture", () => {
     if (!ok)
       violation(
         "prune delta invented/sign-flipped, exclusion or clear paths broken, last chip prunable",
-        "keep pruneStep delta = -correctStep(learn) * (1 - p) at the [-0.9, 1.2] clamp, pruned relations filtered from chipTargets, prunedRef cleared on panel close + fresh open + SHAKE, last-chip guard targets.length <= 1, arc wither to 0.16 in MapPage.tsx",
+        "keep pruneStep delta = -correctStep(learn) * (1 - p) at the [-0.9, 1.2] clamp, pruned relations filtered from chipTargets, prunedRef cleared on panel close + fresh open + QUERY commit, last-chip guard targets.length <= 1, arc wither to 0.16 in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -4120,12 +4104,12 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
      grains under a city into a solid disc; naive drags/taps must
      never fuse, the ferrofluid pool/droplets stay deleted, and
      no chrome/copy may grow around the material change. */
-  it("dwell/hold gates, panel-closed initiation, drag/shake/reduced fences", () => {
+  it("dwell/hold gates, panel-closed initiation, drag/reduced fences", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
       map.includes("const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;") &&
       map.includes("const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;") &&
-      map.includes("if (!reduced.current && shakeLevel === 0) { const hold = holdRef.current;") &&
+      map.includes("if (!reduced.current) { const hold = holdRef.current;") &&
       map.includes("src = hold.id; heatAt = hold.since + SINTER_HOLD_MS;") &&
       map.includes("hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0") &&
       map.includes("heatAt = predict.current.since + SINTER_DWELL_MS;") &&
@@ -4133,8 +4117,8 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
       map.includes("if (sinter.current.busy) busy = true;");
     if (!ok)
       violation(
-        "sinter dwell gate lowered, panel-open initiation, or drag/shake/reduced fence dropped",
-        "keep SINTER_DWELL_MS 600 / HOLD 250 / RAMP 1150, hover initiation panel+menu-closed with no pointers, PIN-hold initiation, continuation only for a disc already heating, shakeLevel/reduced fences in MapPage.tsx",
+        "sinter dwell gate lowered, panel-open initiation, or drag/reduced fence dropped",
+        "keep SINTER_DWELL_MS 600 / HOLD 250 / RAMP 1150, hover initiation panel+menu-closed with no pointers, PIN-hold initiation, continuation only for a disc already heating, reduced fence in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -4250,6 +4234,60 @@ describe("dither tide, square cells and drag shear only", () => {
       violation(
         "tide shear lost its rest snap or reduced-motion/dive fence, or grew a wake/halo/copy",
         "keep shear a pure function of vel.current with the 0.0002 rest snap, reduced-motion force-zero, (1 - dive) fade, facing weight 0.25 + 0.75*p.z, no wake/trail/halo term in the surface loop, no tide copy in the rendered hero",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("query the planet, sampled opens never train", () => {
+  /* Swarm wave 11 (2026-12-22): hold still on open ocean
+     (450ms, <8px, >64px from every front pill, panel/menu/pin/
+     compare closed) arms QUERY — rotation locks, drag aims,
+     arcs carry sqrt(p/maxP), release inside samples the real
+     softmax (base = aggregated incoming CORRECT weight clamped
+     [-0.9, 1.2], declared spatial prior -2.3*d/R, temp 0.85;
+     prototype tier/now/plate weights banned), release outside
+     1.05R discards. Sampled opens never train; prune set clears
+     on commit; Q/arrows/Esc keyboard; busy-loop term so the
+     fuse/flash cannot idle-stop. SHAKE deleted same commit. */
+  it("constants, base formula, fences, sampled path, prune-clear, busy term", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const render = map.slice(map.indexOf('className={`map-view'));
+    const sampledPath = map.slice(
+      map.indexOf("if (deepLinkOpen.current || sampled)"),
+      map.indexOf("\n    else {", map.indexOf("if (deepLinkOpen.current || sampled)")));
+    const ok =
+      map.includes("const QUERY_ARM_MS = 450, QUERY_STILL_PX = 8, QUERY_PILL_FENCE_PX = 64;") &&
+      map.includes("const QUERY_DISCARD_R = 1.05, QUERY_AIM_CLAMP_R = 0.98;") &&
+      map.includes("const QUERY_K_DIST = 2.3, QUERY_TEMP = 0.85;") &&
+      map.includes("const QUERY_FLASH_MS = 300, QUERY_FLASH_REDUCED_MS = 60;") &&
+      map.includes("const QUERY_TOUCH_LIFT_PX = 56;") &&
+      map.includes("const QUERY_BASE_MIN = -0.9, QUERY_BASE_MAX = 1.2;") &&
+      !map.includes("shakeFeed") && !map.includes("ShakeState") &&
+      !map.includes("SHAKE_") && !map.includes("sampleEntry") &&
+      map.includes(".filter(([k]) => k.endsWith(`>${id}`))") &&
+      map.includes(".reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);") &&
+      map.includes("(c.base - QUERY_K_DIST * Math.hypot(c.x - qx, c.y - qy) / R) / QUERY_TEMP") &&
+      !/tier === 1 \? 0\.85|WEIGHTS/.test(map) &&
+      map.includes("Math.hypot(pr.left + pr.width / 2 - e.clientX,") &&
+      map.includes("pr.top + pr.height / 2 - e.clientY) > QUERY_PILL_FENCE_PX;") &&
+      map.includes("y - QUERY_TOUCH_LIFT_PX") &&
+      map.includes("rawDist > R * QUERY_DISCARD_R && qDist >= R * 0.97") &&
+      map.includes("if (deepLinkOpen.current || sampled) learn.current.last = id;") &&
+      !sampledPath.includes("learnStep") &&
+      !sampledPath.includes("visits") &&
+      map.includes("prunedRef.current = new Set();\n      setPruned(new Set());\n      pruneAnim.current = null;\n      select(pick, true, 0, undefined, true);") &&
+      map.includes("select(pick, true, 0, undefined, true);") &&
+      map.includes("prune-clear inheritance: the sampled commit reopens the") &&
+      map.includes('if (query.current.phase !== "idle") busy = true;') &&
+      map.includes('e.key === "q" || e.key === "Q"') &&
+      map.includes("const QUERY_ARROW_PX = 26;") &&
+      !/query the planet|hold to query|audio|AudioContext/i.test(render) &&
+      !map.includes("AudioContext");
+    if (!ok)
+      violation(
+        "QUERY constants/base/fences drifted, SHAKE or tier weights restored, sampled open trains, prune-clear or busy term dropped, or query copy/audio added",
+        "keep QUERY_ARM_MS 450 / STILL 8 / PILL_FENCE 64 / DISCARD 1.05R / CLAMP 0.98R / K 2.3 / TEMP 0.85 / FLASH 300+60 / LIFT 56, base = aggregated incoming clamped [-0.9, 1.2] with no tier term, sampled select path learn.last only (no learnStep), prune-clear before sampled select, busy-loop query term, no audio/query copy in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
