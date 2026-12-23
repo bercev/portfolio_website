@@ -5162,7 +5162,7 @@ describe("water caustics, shelf-gated filament web", () => {
       map.includes("valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718)") &&
       map.includes("const caust = CAUSTIC_ALPHA * d.caustW * c * incident;") &&
       map.includes("const caustNow = reduced.current ? 4200 : now;") &&
-      map.includes("a = Math.min(a, 0.95);") &&
+      map.includes("a = acesTone(a);") &&
       !map.includes("a *= 1 + oceanF * (d.micro - 0.5) * 0.55;") &&
       map.indexOf("water caustics (reel 24 #8)") >
         map.indexOf("planar reflection (reel 24 #7)") &&
@@ -5244,7 +5244,7 @@ describe("water caustics, shelf-gated filament web", () => {
       && bright > 5))
       violation(
         `caustics drifted (pins=${pins}, shelf=${shelfMean.toFixed(5)}/${shelfN}, deep=${deepMean.toFixed(5)}/${deepN}, landMax=${landMax}, nightMax=${nightMax}, max=${maxCaust.toFixed(4)}, bright=${bright})`,
-        "keep CAUSTIC_ALPHA 0.12, shelf exp(-((land-0.38)/0.16)^2) weight oceanFi*(0.3+0.7*shelf)*(0.5+0.5*swell), phase seeds +1441/+2718, LUT ^6, incident clamp(0.15+pdl), reduced fixed phase 4200, cap a<=0.95, micro alpha shimmer absent in MapPage.tsx",
+        "keep CAUSTIC_ALPHA 0.12, shelf exp(-((land-0.38)/0.16)^2) weight oceanFi*(0.3+0.7*shelf)*(0.5+0.5*swell), phase seeds +1441/+2718, LUT ^6, incident clamp(0.15+pdl), reduced fixed phase 4200, ACES shoulder (cap superseded #132), micro alpha shimmer absent in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -5271,7 +5271,7 @@ describe("volumetric fog, airmass extinction", () => {
       map.includes('limbShade.addColorStop(0.94, "rgba(4,9,24,.28)");') &&
       map.includes('limbShade.addColorStop(1, "rgba(3,7,18,.46)");') &&
       map.indexOf("volumetric fog (reel 24 #10)") >
-        map.indexOf("a = Math.min(a, 0.95);");
+        map.indexOf("a = acesTone(a);");
     const clamp = (v: number, lo: number, hi: number) =>
       Math.min(hi, Math.max(lo, v));
     const hash = (ix: number, iy: number, iz: number, seed: number) => {
@@ -5368,6 +5368,47 @@ describe("emissive bloom, registry composite", () => {
       violation(
         `bloom drifted (pins=${pins}, emitSites=${emitSites}, peak=${peak.toFixed(3)})`,
         "keep BLOOM_ALPHA 0.5, emissive registry (front packets/satellite, pulse heads, beacons, focus), 1/4+1/8 'lighter' octaves after QUERY, pulse/beacon halo discs absent in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("ACES tone mapping, fitted shoulder on accumulated light", () => {
+  /* Reel 24 #12 (2026-12-23): hard a<=0.95 cap clipped every
+     stacked peak to one flat value. Narkowicz fitted ACES on
+     the light term (linear decode, one exposure, LUT) rolls
+     highlights off; authored colour untouched (per-channel
+     ACES greys ice / drags azure hue, measured). */
+  it("toe deepens, mids hold, shoulder never clips flat", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const ACES_EXPOSURE = 0.9;") &&
+      map.includes("x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14)") &&
+      map.includes("a = acesTone(a);") &&
+      !map.includes("a = Math.min(a, 0.95);") &&
+      map.indexOf("a = acesTone(a);") >
+        map.indexOf("roughness glint (reel 24 #3), last in the stack") &&
+      map.indexOf("a = acesTone(a);") <
+        map.indexOf("volumetric fog (reel 24 #10)");
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    const LUT = Array.from({ length: 256 }, (_, i) => {
+      const x = Math.pow((i / 255) * 2, 2.2) * 0.9;
+      const y = clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0, 1);
+      return Math.pow(y, 1 / 2.2);
+    });
+    const tone = (a: number) =>
+      a <= 0 ? 0 : LUT[Math.min(255, Math.round((a / 2) * 255))];
+    let mono = true;
+    for (let i = 1; i < 256; i++) if (LUT[i] < LUT[i - 1]) mono = false;
+    const toe = tone(0.1), mid = tone(0.35), hi = tone(0.95),
+      peak = tone(1.4), asym = LUT[255];
+    if (!(pins && mono && toe > 0.03 && toe < 0.08
+      && Math.abs(mid - 0.35) < 0.03 && hi > 0.82 && hi < 0.92
+      && peak > hi + 0.05 && asym < 1 && asym > 0.95))
+      violation(
+        `ACES drifted (pins=${pins}, mono=${mono}, toe=${toe.toFixed(3)}, mid=${mid.toFixed(3)}, hi=${hi.toFixed(3)}, peak=${peak.toFixed(3)}, asym=${asym.toFixed(3)})`,
+        "keep ACES_EXPOSURE 0.9, Narkowicz fitted curve LUT over a in [0,2], a = acesTone(a) after glint before fog, hard 0.95 cap absent in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
