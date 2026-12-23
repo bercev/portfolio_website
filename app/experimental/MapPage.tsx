@@ -497,7 +497,35 @@ const landAt = (x: number, y: number, z: number) =>
    the dot keeps its existing palette colour. */
 const LIGHT_DIR = { x: -0.451, y: 0.621, z: 0.641 };
 const NORMAL_EPS = 0.035, NORMAL_STRENGTH = 0.65, NORMAL_ALPHA = 0.85;
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number }
+/* ROUGHNESS MAP (reel 24 #3, 2026-12-22): every dot also carries
+   a roughness derived from the fields already precomputed —
+   open ocean is smooth (rough ~0.10, micro-noise wobble), land
+   is rough (~0.88, high ground rougher still), and the coast
+   ramps between them on a smoothstep over land 0.38..0.54 so
+   the shoreline is a wet-to-dry gradient, never a step. Smooth
+   water earns the one specular term this chart was missing: a
+   sun-glint where the dot's wave-13 surface normal aligns with
+   HALF_DIR, the half-vector between LIGHT_DIR and the view
+   direction (0,0,1) — Blinn-Phong, exponent tightening as
+   roughness falls (6 rough .. GLINT_POW smooth) and strength
+   falling as (1-rough)^3, so rough land gets no glint at all
+   and keeps wave-13 diffuse relief unchanged. The stored
+   normal (not the smooth position normal) is what makes the
+   glint sparkle dot-to-dot instead of printing as one soft
+   blob, and because normals rotate with the globe the glint
+   path travels across the water as it turns. Alpha plus a
+   slight cell-size lift (ocean cells are ~1px; alpha alone
+   printed as dust, not glitter), the
+   dot keeps its existing palette colour; roughness is
+   precomputed at init, per-frame cost is one dot product
+   against the already-rotated normal. */
+const GLINT_POW = 32, GLINT_ALPHA = 1;
+const HALF_DIR = (() => {
+  const hx = LIGHT_DIR.x, hy = LIGHT_DIR.y, hz = LIGHT_DIR.z + 1;
+  const hl = Math.hypot(hx, hy, hz) || 1;
+  return { x: hx / hl, y: hy / hl, z: hz / hl };
+})();
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -549,7 +577,15 @@ const DOTS: Dot[] = (() => {
     let nz = z - NORMAL_STRENGTH * (ge * ez + gn * nnz);
     const nl = Math.hypot(nx, ny, nz) || 1;
     nx /= nl; ny /= nl; nz /= nl;
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz });
+    /* roughness (reel 24 #3): smoothstep coast ramp, high
+       ground rougher, micro-noise wobble so neither sea nor
+       land is one flat material value */
+    const coastT = clamp((land - 0.38) / 0.16, 0, 1);
+    const coastS = coastT * coastT * (3 - 2 * coastT);
+    const rough = clamp(0.1 + 0.78 * coastS
+      + 0.08 * clamp((land - 0.6) / 0.4, 0, 1) * coastS
+      + (micro - 0.5) * 0.07, 0.05, 0.98);
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough });
   }
   return out;
 })();
@@ -1835,7 +1871,7 @@ export default function MapPage() {
         * (1 + oceanF * (d.micro - 0.5) * 0.35)
         * (1 - interior * 0.3)
         * hole;
-      const rad = radRaw / Math.sqrt(1 + (radRaw / 4.6) ** 2);
+      let rad = radRaw / Math.sqrt(1 + (radRaw / 4.6) ** 2);
       a *= 0.3 + 0.7 * limb;
       /* normal-mapped relief (reel 24 #2): rotate the precomputed
          normal into view space, relief = N·L - p·L against the
@@ -1843,14 +1879,27 @@ export default function MapPage() {
          slopes fall off. Land-gated so ocean keeps micro-noise/
          swell only. Alpha only, existing palette colours. */
       const reliefGate = clamp((d.land - 0.42) / 0.18, 0, 1);
+      const nx1 = d.nx * nCy + d.nz * nSy;
+      const nz1 = -d.nx * nSy + d.nz * nCy;
+      const ny2 = d.ny * nCp - nz1 * nSp;
+      const nz2 = d.ny * nSp + nz1 * nCp;
       if (reliefGate > 0) {
-        const nx1 = d.nx * nCy + d.nz * nSy;
-        const nz1 = -d.nx * nSy + d.nz * nCy;
-        const ny2 = d.ny * nCp - nz1 * nSp;
-        const nz2 = d.ny * nSp + nz1 * nCp;
         const relief = (nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z)
           - (p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z);
         a *= 1 + NORMAL_ALPHA * reliefGate * clamp(relief, -0.5, 0.5);
+      }
+      /* roughness glint (reel 24 #3): Blinn-Phong specular off
+         the same rotated normal — smooth ocean throws a tight
+         sun-glint path toward the half-vector, rough land's
+         (1-rough)^3 kills it, coast ramps between. Alpha plus
+         slight cell-size lift, existing palette colours. */
+      const smooth = 1 - d.rough;
+      const ndh = nx1 * HALF_DIR.x + ny2 * HALF_DIR.y + nz2 * HALF_DIR.z;
+      if (ndh > 0) {
+        const glint = Math.pow(ndh, 6 + (GLINT_POW - 6) * smooth * smooth)
+          * smooth * smooth * smooth;
+        a += GLINT_ALPHA * glint * limb;
+        rad *= 1 + 1.2 * glint;
       }
       let spike = 0;
       if (fStr > 0.01) {
