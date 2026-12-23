@@ -632,7 +632,27 @@ const FRESNEL_ALPHA = 0.5;
    blends toward the sampled environment; alpha only rises
    where the reflected sky is bright. Spec pool deleted. */
 const REFL_ALPHA = 0.62;
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number }
+/* WATER CAUSTICS (reel 24 #8, 2026-12-23): ocean micro-noise
+   alpha shimmer was static per-dot noise pretending water moves
+   light — it never moved, knew no coast, shone on the night
+   side. Deleted; micro keeps its radius/roughness jobs.
+   Caustics are computed now: sunlight focused on a shallow bed,
+   so the weight peaks on the shelf just off the coasts (where
+   the cities' shores meet the conversation ocean), floors at
+   0.3 in deep water, and is exactly zero on land — shelf-gated,
+   never a uniform pool web. Two counter-drifting filament
+   fields (smooth-noise phases precomputed per dot, sphere-
+   anchored so webs rotate with the planet) multiply through a
+   sharp LUT: bright only where both focus. Incident-gated like
+   the #5 shadows (no sun, no caustics; 0.15 floor whispers at
+   the terminator where #6's SSS band sits). Alpha + slight cell
+   swell, existing palette colour, after reflection and before
+   glint in the ocean alpha stack, soft cap a<=0.95 after all
+   adds. Reduced motion: fixed phase, static web. */
+const CAUSTIC_ALPHA = 0.12;
+const CAUST_LUT = Array.from({ length: 256 }, (_, i) =>
+  Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6));
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -658,10 +678,10 @@ const DOTS: Dot[] = (() => {
       Math.exp(-Math.pow((land - 0.88) / 0.028, 2)),
     );
     /* ocean micro-noise: a fine value-noise term (same lattice,
-       ~7x the continent base frequency) precomputed per dot; in
-       the draw loop it modulates ocean alpha/radius so the open
-       water breaks its halftone regularity at descent zoom
-       instead of printing as a uniform screen */
+       ~7x the continent base frequency) precomputed per dot; it
+       modulates ocean radius and roughness so the open water
+       breaks its halftone regularity at descent zoom instead of
+       printing as a uniform screen (alpha job deleted by #8) */
     const micro = valueNoise(x * 13.7, y * 13.7, z * 13.7, NOISE_SEED + 777);
     /* surface normal from the height gradient (reel 24 #2):
        east = up x p, north = p x east; height sampled on the
@@ -711,7 +731,14 @@ const DOTS: Dot[] = (() => {
     const sssW = clamp(0.85 * coast
       + 0.45 * oceanFi * (0.4 + 0.6 * micro)
       + 0.3 * (1 - land) * swell, 0, 1) * (0.8 + 0.4 * jitter);
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW });
+    /* caustics (reel 24 #8): shallow-shelf weight + two smooth-
+       noise phases (neighbours share phase, so filaments form
+       instead of sparkle), all precomputed at init */
+    const shelf = Math.exp(-Math.pow((land - 0.38) / 0.16, 2));
+    const caustW = oceanFi * (0.3 + 0.7 * shelf) * (0.5 + 0.5 * swell);
+    const caustP1 = valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441) * 2 * Math.PI;
+    const caustP2 = valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718) * 2 * Math.PI;
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2 });
   }
   return out;
 })();
@@ -1935,6 +1962,12 @@ export default function MapPage() {
        rotate with the same yaw/pitch project() applies to dots */
     const nCy = Math.cos(rot.current.yaw), nSy = Math.sin(rot.current.yaw);
     const nCp = Math.cos(rot.current.pitch), nSp = Math.sin(rot.current.pitch);
+    /* caustic drift (reel 24 #8): two counter-drifting phases,
+       ~7s/~10s periods; reduced motion pins a fixed phase so
+       the web is static. LUT units: radians * 256/2PI. */
+    const caustNow = reduced.current ? 4200 : now;
+    const caustOff1 = caustNow * 0.0009 * 40.7437;
+    const caustOff2 = -caustNow * 0.00063 * 40.7437;
     for (const d of DOTS) {
       const p = project(d);
       if (p.z <= 0.012) continue;
@@ -1954,10 +1987,9 @@ export default function MapPage() {
          coastline dots ink up so landmass edges read as shores */
       const oceanF = clamp((0.55 - d.land) / 0.35, 0, 1);
       a *= 1 + oceanF * (d.swell - 0.22) * 1.7;
-      /* ocean micro-noise (reel 24 #1): fine per-dot variation so
-         open water is not a regular halftone screen at zoom;
-         alpha only, ocean-gated, land untouched */
-      a *= 1 + oceanF * (d.micro - 0.5) * 0.55;
+      /* ocean micro-noise alpha shimmer (reel 24 #1) deleted by
+         #8 caustics below: static noise pretending water moves
+         light; micro keeps radius/roughness jobs only */
       /* engraved-map interior: deep land away from a coast/contour
          line falls back toward paper, so the continent facing the
          viewer is drawn by its shoreline and height lines instead
@@ -2049,19 +2081,7 @@ export default function MapPage() {
         a *= 1 - SHADOW_ALPHA * reliefGate * pen;
         a = Math.max(a, aPreShade * 0.45);
       }
-      /* roughness glint (reel 24 #3): Blinn-Phong specular off
-         the same rotated normal — smooth ocean throws a tight
-         sun-glint path toward the half-vector, rough land's
-         (1-rough)^3 kills it, coast ramps between. Alpha plus
-         slight cell-size lift, existing palette colours. */
       const smooth = 1 - d.rough;
-      const ndh = nx1 * HALF_DIR.x + ny2 * HALF_DIR.y + nz2 * HALF_DIR.z;
-      if (ndh > 0) {
-        const glint = Math.pow(ndh, 6 + (GLINT_POW - 6) * smooth * smooth)
-          * smooth * smooth * smooth;
-        a += GLINT_ALPHA * glint * limb;
-        rad *= 1 + 1.2 * glint;
-      }
       /* subsurface scattering (reel 24 #6): wrap band on the
          rotated normal, peaking just past the terminator
          where direct light is gone but thin coast/shallow
@@ -2112,6 +2132,35 @@ export default function MapPage() {
         envB = Math.round((43 + (198 - 43) * sky) * (1 - iceK) + 251 * iceK);
         a += 0.3 * reflK * sky + 0.18 * reflK * nameBand;
       }
+      /* water caustics (reel 24 #8): shelf-gated filament web,
+         incident-gated, LUT product of the two drifting fields.
+         After reflection, before glint (alpha-stack budget). */
+      if (d.caustW > 0.02) {
+        const pdl = p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z;
+        const incident = clamp(0.15 + pdl, 0, 1);
+        if (incident > 0) {
+          const c = CAUST_LUT[(caustOff1 + d.caustP1 * 40.7437) & 255]
+            * CAUST_LUT[(caustOff2 + d.caustP2 * 40.7437) & 255];
+          const caust = CAUSTIC_ALPHA * d.caustW * c * incident;
+          a += caust;
+          rad *= 1 + 0.35 * caust;
+        }
+      }
+      /* roughness glint (reel 24 #3), last in the stack: Blinn-
+         Phong specular off the rotated normal — smooth ocean
+         throws a tight sun-glint path toward the half-vector,
+         rough land's (1-rough)^3 kills it, coast ramps between.
+         Alpha plus slight cell-size lift, palette colours. */
+      const ndh = nx1 * HALF_DIR.x + ny2 * HALF_DIR.y + nz2 * HALF_DIR.z;
+      if (ndh > 0) {
+        const glint = Math.pow(ndh, 6 + (GLINT_POW - 6) * smooth * smooth)
+          * smooth * smooth * smooth;
+        a += GLINT_ALPHA * glint * limb;
+        rad *= 1 + 1.2 * glint;
+      }
+      /* ocean alpha-stack soft cap: glint+SSS+fresnel+reflection
+         +caustics can land on one dot; never saturate white */
+      a = Math.min(a, 0.95);
       let spike = 0;
       if (fStr > 0.01) {
         const dx = sx0 - fX, dy = sy0 - fY;
