@@ -4912,7 +4912,7 @@ describe("fresnel rim light, computed grazing reflection", () => {
       map.includes("const fMat = 0.45 + 0.55 * smooth;") &&
       map.includes("a += FRESNEL_ALPHA * fres * fGate * fMat;") &&
       map.includes("rad *= 1 + 0.6 * fres * fGate * fMat;") &&
-      map.includes('spec.addColorStop(0, "rgba(220,242,255,.16)");') &&
+      !map.includes('spec.addColorStop') /* pool deleted at #7, supersedes .16 pin */ &&
       !map.includes("Math.PI * 0.95, Math.PI * 1.65") &&
       !map.includes('"rgba(203,234,251,.85)"');
     const clamp = (v: number, lo: number, hi: number) =>
@@ -5020,7 +5020,126 @@ describe("fresnel rim light, computed grazing reflection", () => {
       && litMean > nightMean * 2 && oceanMean > landMean))
       violation(
         `fresnel rim drifted (pins=${pins}, curveOk=${curveOk}, rim=${rim}, centreAdd=${centreAdd.toFixed(3)}, maxAdd=${maxAdd.toFixed(3)}, lit=${litMean.toFixed(3)}/${litN}, night=${nightMean.toFixed(3)}/${nightN}, ocean=${oceanMean.toFixed(3)}/${oceanN}, land=${landMean.toFixed(3)}/${landN})`,
-        "keep FRESNEL_ALPHA 0.5, Schlick (1-clamp(nz2))^pow with pow 3.2+3.3*smooth^2, incident gate 0.15+0.85*clamp((ndlF+0.35)/0.9), material 0.45+0.55*smooth, alpha + 0.6 cell swell, spec pool .16, no painted rim arc in MapPage.tsx",
+        "keep FRESNEL_ALPHA 0.5, Schlick (1-clamp(nz2))^pow with pow 3.2+3.3*smooth^2, incident gate 0.15+0.85*clamp((ndlF+0.35)/0.9), material 0.45+0.55*smooth, alpha + 0.6 cell swell, no spec pool (deleted #7), no painted rim arc in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("planar reflection, water mirrors the backdrop", () => {
+  /* Reel 24 #7 (2026-12-23): last painted light was the radial
+     spec pool glued upper-left. Smooth water reflects now:
+     R = 2(N.V)N - V about the rotated normal, backdrop sampled
+     by R.y (midnight ground / azure sky / ice name band at
+     0.66), roughness-gated, grazing-strengthened, colour
+     blended toward the environment. Pool deleted. */
+  it("reflect-vector env sample, rough land reflects nothing, pool gone", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const REFL_ALPHA = 0.62;") &&
+      map.includes("if (smooth > 0.45) {") &&
+      map.includes("const ry = 2 * ndv * ny2;") &&
+      map.includes("const nameBand = Math.exp(-Math.pow((ry - 0.66) / 0.13, 2));") &&
+      map.includes("reflK = REFL_ALPHA * smooth * smooth") &&
+      map.includes("* (0.18 + 0.82 * grazing * grazing) * (0.35 + 0.65 * sky);") &&
+      map.includes("a += 0.3 * reflK * sky + 0.18 * reflK * nameBand;") &&
+      !map.includes("spec.addColorStop") &&
+      !map.includes("createRadialGradient(\n      cx - R * 0.42");
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const fbm = (x: number, y: number, z: number) => {
+      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+      for (let o = 0; o < 4; o++) {
+        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+        norm += amp; amp *= 0.5; freq *= 2.03;
+      }
+      return sum / norm;
+    };
+    const yaw = 0.74, pitch = 0.26;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    let refl = 0, maxK = 0, landK = 0;
+    let upSum = 0, upN = 0, lowSum = 0, lowN = 0, nameHits = 0;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
+      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
+      const coastT = clamp((land - 0.38) / 0.16, 0, 1);
+      const coastS = coastT * coastT * (3 - 2 * coastT);
+      const rough = clamp(0.1 + 0.78 * coastS
+        + 0.08 * clamp((land - 0.6) / 0.4, 0, 1) * coastS
+        + (micro - 0.5) * 0.07, 0.05, 0.98);
+      const smooth = 1 - rough;
+      let ex = z, ez = -x;
+      const el = Math.hypot(ex, ez) || 1;
+      ex /= el; ez /= el;
+      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
+      const hAt = (dx: number, dy: number, dz: number) => {
+        const vx = x + dx, vy = y + dy, vz = z + dz;
+        const vl = Math.hypot(vx, vy, vz) || 1;
+        return fbm(vx / vl, vy / vl, vz / vl);
+      };
+      const ge = (hAt(0.035 * ex, 0, 0.035 * ez)
+        - hAt(-0.035 * ex, 0, -0.035 * ez)) / (2 * 0.035);
+      const gn = (hAt(0.035 * nnx, 0.035 * nny, 0.035 * nnz)
+        - hAt(-0.035 * nnx, -0.035 * nny, -0.035 * nnz)) / (2 * 0.035);
+      let nx = x - 0.65 * (ge * ex + gn * nnx);
+      let ny = y - 0.65 * (gn * nny);
+      let nz = z - 0.65 * (ge * ez + gn * nnz);
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      const px1 = x * cy + z * sy, pz1 = -x * sy + z * cy;
+      const py = y * cp - pz1 * sp, pz = y * sp + pz1 * cp;
+      if (pz <= 0.012) continue;
+      const nx1 = nx * cy + nz * sy, nz1 = -nx * sy + nz * cy;
+      const ny2 = ny * cp - nz1 * sp, nz2 = ny * sp + nz1 * cp;
+      const grazing = 1 - clamp(nz2, 0, 1);
+      let k = 0;
+      if (smooth > 0.45) {
+        const ndv = clamp(nz2, 0, 1);
+        const ry = 2 * ndv * ny2;
+        const skyT = clamp((ry + 0.25) / 1.1, 0, 1);
+        const sky = skyT * skyT * (3 - 2 * skyT);
+        const nameBand = Math.exp(-Math.pow((ry - 0.66) / 0.13, 2));
+        k = 0.62 * smooth * smooth
+          * (0.18 + 0.82 * grazing * grazing) * (0.35 + 0.65 * sky);
+        if (nameBand > 0.5 && k > 0.05) nameHits++;
+        if (land < 0.35 && py > 0.45) { upSum += k; upN++; }
+        if (land < 0.35 && py < -0.45) { lowSum += k; lowN++; }
+      }
+      if (k > 0.05) refl++;
+      if (k > maxK) maxK = k;
+      if (land > 0.7 && k > landK) landK = k;
+    }
+    const upMean = upN ? upSum / upN : 0;
+    const lowMean = lowN ? lowSum / lowN : 0;
+    if (!(pins && refl > 50 && maxK > 0.15 && maxK <= 0.62
+      && landK === 0 && upMean > lowMean * 1.5 && nameHits > 5))
+      violation(
+        `planar reflection drifted (pins=${pins}, refl=${refl}, maxK=${maxK.toFixed(3)}, landK=${landK.toFixed(3)}, up=${upMean.toFixed(3)}/${upN}, low=${lowMean.toFixed(3)}/${lowN}, nameHits=${nameHits})`,
+        "keep REFL_ALPHA 0.62, reflect R.y env sample with name band 0.66/0.13, smooth>0.45 gate, grazing+sky factors, spec pool deleted in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
