@@ -4367,3 +4367,108 @@ describe("procedural noise continent field, deterministic and in range", () => {
       );
   });
 });
+
+describe("normal-mapped terrain relief, land-gated alpha only", () => {
+  /* Reel 24 #2 (2026-12-22): per-dot surface normals from the
+     height-field gradient (finite differences in the tangent
+     plane, precomputed at module init), one fixed upper-left
+     light, relief term (N·L - p·L) modulating alpha on land
+     only. Fences: constants pinned, normals unit length with a
+     sane median tilt, lit AND lee slopes both present at home
+     rotation, ocean untouched (gate), no per-frame field
+     sampling, no new hues (alpha only). */
+  it("light/strength/gate pinned, normals unit + tilted, relief two-signed", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const LIGHT_DIR = { x: -0.451, y: 0.621, z: 0.641 };") &&
+      map.includes("const NORMAL_EPS = 0.035, NORMAL_STRENGTH = 0.65, NORMAL_ALPHA = 0.85;") &&
+      map.includes("const reliefGate = clamp((d.land - 0.42) / 0.18, 0, 1);") &&
+      map.includes("a *= 1 + NORMAL_ALPHA * reliefGate * clamp(relief, -0.5, 0.5);") &&
+      map.includes("nx: number; ny: number; nz: number") &&
+      !map.includes("landAt(d.x");
+    /* recompute normals from the pinned constants over the same
+       5400 fibonacci dots */
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const fbm = (x: number, y: number, z: number) => {
+      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+      for (let o = 0; o < 4; o++) {
+        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+        norm += amp; amp *= 0.5; freq *= 2.03;
+      }
+      return sum / norm;
+    };
+    const EPS = 0.035, STR = 0.65;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    const yaw = 0.74, pitch = 0.26;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const L = { x: -0.451, y: 0.621, z: 0.641 };
+    const rot = (v: number[]) => {
+      const x1 = v[0] * cy + v[2] * sy, z1 = -v[0] * sy + v[2] * cy;
+      return [x1, v[1] * cp - z1 * sp, v[1] * sp + z1 * cp];
+    };
+    let unitOk = true, lit = 0, lee = 0;
+    const tilts: number[] = [];
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const land = Math.min(1, Math.max(0, (fbm(x, y, z) - 0.5) * 3.4 + 0.33));
+      let ex = z, ez = -x;
+      const el = Math.hypot(ex, ez) || 1;
+      ex /= el; ez /= el;
+      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
+      const hAt = (dx: number, dy: number, dz: number) => {
+        const vx = x + dx, vy = y + dy, vz = z + dz;
+        const vl = Math.hypot(vx, vy, vz) || 1;
+        return fbm(vx / vl, vy / vl, vz / vl);
+      };
+      const ge = (hAt(EPS * ex, 0, EPS * ez) - hAt(-EPS * ex, 0, -EPS * ez)) / (2 * EPS);
+      const gn = (hAt(EPS * nnx, EPS * nny, EPS * nnz)
+        - hAt(-EPS * nnx, -EPS * nny, -EPS * nnz)) / (2 * EPS);
+      let nx = x - STR * (ge * ex + gn * nnx);
+      let ny = y - STR * (gn * nny);
+      let nz = z - STR * (ge * ez + gn * nnz);
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      if (Math.abs(Math.hypot(nx, ny, nz) - 1) > 1e-9) unitOk = false;
+      if (land <= 0.52) continue;
+      tilts.push(Math.acos(Math.min(1, Math.max(-1, nx * x + ny * y + nz * z))) * 180 / Math.PI);
+      const p = rot([x, y, z]);
+      if (p[2] <= 0.012) continue;
+      const nv = rot([nx, ny, nz]);
+      const relief = (nv[0] * L.x + nv[1] * L.y + nv[2] * L.z)
+        - (p[0] * L.x + p[1] * L.y + p[2] * L.z);
+      if (relief > 0.05) lit++;
+      if (relief < -0.05) lee++;
+    }
+    tilts.sort((a, b) => a - b);
+    const medianTilt = tilts[Math.floor(tilts.length / 2)];
+    const lightNorm = Math.hypot(L.x, L.y, L.z);
+    if (!(pins && unitOk && medianTilt > 10 && medianTilt < 40
+      && lit > 100 && lee > 100 && Math.abs(lightNorm - 1) < 0.01))
+      violation(
+        `normal mapping drifted (pins=${pins}, unit=${unitOk}, medianTilt=${medianTilt?.toFixed(1)}, lit=${lit}, lee=${lee}, |L|=${lightNorm.toFixed(3)})`,
+        "keep LIGHT_DIR (-0.451, 0.621, 0.641) / NORMAL_EPS 0.035 / NORMAL_STRENGTH 0.65 / NORMAL_ALPHA 0.85, land gate 0.42..0.60, relief clamp ±0.5, alpha-only modulation in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

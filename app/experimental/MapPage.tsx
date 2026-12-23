@@ -477,7 +477,27 @@ const noiseFbm = (x: number, y: number, z: number) => {
 };
 const landAt = (x: number, y: number, z: number) =>
   clamp((noiseFbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number }
+/* NORMAL MAPPING (reel 24 #2, 2026-12-22): the continent field is
+   also a height field, so each dot gets a true surface normal —
+   finite differences of noiseFbm (the unclamped height behind
+   landAt; the clamp would flatten every plateau and basin) along
+   the sphere tangent plane (east/north basis, eps 0.035 rad),
+   normal = normalize(p - NORMAL_STRENGTH * grad). Precomputed at
+   module init beside the other per-dot fields; the draw loop only
+   rotates the stored normal (same yaw/pitch as the dot) and dots
+   it with one fixed view-space light, upper-left-front — the same
+   light the night terminator and city windows already assume.
+   Only the RELIEF term modulates alpha: (N·L - p·L), the deviation
+   from smooth-sphere lighting, so the hemisphere's existing
+   facing/limb/night falloff is untouched and only slopes facing
+   the light ink up while lee slopes fall off. Land-gated
+   (gate ramps in over land 0.42..0.60): ocean keeps its wave-12
+   micro-noise and swell, because lit relief on open water read as
+   terrain where the chart says sea. Alpha only — no new hues,
+   the dot keeps its existing palette colour. */
+const LIGHT_DIR = { x: -0.451, y: 0.621, z: 0.641 };
+const NORMAL_EPS = 0.035, NORMAL_STRENGTH = 0.65, NORMAL_ALPHA = 0.85;
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -508,7 +528,28 @@ const DOTS: Dot[] = (() => {
        water breaks its halftone regularity at descent zoom
        instead of printing as a uniform screen */
     const micro = valueNoise(x * 13.7, y * 13.7, z * 13.7, NOISE_SEED + 777);
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro });
+    /* surface normal from the height gradient (reel 24 #2):
+       east = up x p, north = p x east; height sampled on the
+       unit sphere at p +/- eps along each tangent */
+    let ex = z, ez = -x;
+    const el = Math.hypot(ex, ez) || 1;
+    ex /= el; ez /= el;
+    const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
+    const hAt = (dx: number, dy: number, dz: number) => {
+      const vx = x + dx, vy = y + dy, vz = z + dz;
+      const vl = Math.hypot(vx, vy, vz) || 1;
+      return noiseFbm(vx / vl, vy / vl, vz / vl);
+    };
+    const ge = (hAt(NORMAL_EPS * ex, 0, NORMAL_EPS * ez)
+      - hAt(-NORMAL_EPS * ex, 0, -NORMAL_EPS * ez)) / (2 * NORMAL_EPS);
+    const gn = (hAt(NORMAL_EPS * nnx, NORMAL_EPS * nny, NORMAL_EPS * nnz)
+      - hAt(-NORMAL_EPS * nnx, -NORMAL_EPS * nny, -NORMAL_EPS * nnz)) / (2 * NORMAL_EPS);
+    let nx = x - NORMAL_STRENGTH * (ge * ex + gn * nnx);
+    let ny = y - NORMAL_STRENGTH * (gn * nny);
+    let nz = z - NORMAL_STRENGTH * (ge * ez + gn * nnz);
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl; ny /= nl; nz /= nl;
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz });
   }
   return out;
 })();
@@ -1718,6 +1759,10 @@ export default function MapPage() {
       : clamp(-vel.current.yaw * TIDE_SHEAR_X, -tideCap, tideCap) * (1 - dive);
     const tideY = tideStill ? 0
       : clamp(-vel.current.pitch * TIDE_SHEAR_Y, -0.6 * tideCap, 0.6 * tideCap) * (1 - dive);
+    /* normal-map rotation trig, once per frame: stored normals
+       rotate with the same yaw/pitch project() applies to dots */
+    const nCy = Math.cos(rot.current.yaw), nSy = Math.sin(rot.current.yaw);
+    const nCp = Math.cos(rot.current.pitch), nSp = Math.sin(rot.current.pitch);
     for (const d of DOTS) {
       const p = project(d);
       if (p.z <= 0.012) continue;
@@ -1792,6 +1837,21 @@ export default function MapPage() {
         * hole;
       const rad = radRaw / Math.sqrt(1 + (radRaw / 4.6) ** 2);
       a *= 0.3 + 0.7 * limb;
+      /* normal-mapped relief (reel 24 #2): rotate the precomputed
+         normal into view space, relief = N·L - p·L against the
+         fixed upper-left light; slopes facing it ink up, lee
+         slopes fall off. Land-gated so ocean keeps micro-noise/
+         swell only. Alpha only, existing palette colours. */
+      const reliefGate = clamp((d.land - 0.42) / 0.18, 0, 1);
+      if (reliefGate > 0) {
+        const nx1 = d.nx * nCy + d.nz * nSy;
+        const nz1 = -d.nx * nSy + d.nz * nCy;
+        const ny2 = d.ny * nCp - nz1 * nSp;
+        const nz2 = d.ny * nSp + nz1 * nCp;
+        const relief = (nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z)
+          - (p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z);
+        a *= 1 + NORMAL_ALPHA * reliefGate * clamp(relief, -0.5, 0.5);
+      }
       let spike = 0;
       if (fStr > 0.01) {
         const dx = sx0 - fX, dy = sy0 - fY;
