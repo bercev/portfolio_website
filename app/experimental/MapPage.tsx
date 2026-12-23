@@ -597,6 +597,24 @@ const SHADOW_ALPHA = 0.5;
    the azure model packet stays .92 opaque — material
    restates the voice encoding. Zero per-frame sampling. */
 const SSS_ALPHA = 0.16, SSS_PEAK = -0.15, SSS_WIDTH = 0.3;
+/* FRESNEL RIM LIGHT (reel 24 #9, 2026-12-23): the bright limb
+   was painted — a screen-fixed arc stroke (angles PI*.95 to
+   PI*1.65, alpha .85) plus a radial specular pool glued to
+   the upper-left, identical whatever material rotated under
+   them. Grazing reflection is computed now, per dot, Schlick:
+   F = (1 - N·V)^pow on the ROTATED surface normal (nz2), so
+   relief breaks the rim dot-to-dot instead of printing one
+   smooth ring. Roughness (#3) sets the exponent and strength:
+   smooth ocean throws a tight bright rim (pow ~6.5, full
+   strength), rough land a broad faint one (pow ~3.2, half) —
+   the coast reads in the rim as it rotates past. Incident
+   gate from N·L: the lit limb carries the rim, the night
+   limb keeps only a 0.15 floor (atmosphere scatter, never a
+   uniform halo — unslop's generic glow stays banned). The
+   painted arc is deleted and the spec pool demoted .3->.16;
+   alpha + slight cell swell, dot keeps its palette colour.
+   SSS (#6) capped its limb contribution for this headroom. */
+const FRESNEL_ALPHA = 0.5;
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -2044,6 +2062,20 @@ export default function MapPage() {
           rad *= 1 + 0.35 * band * d.sssW;
         }
       }
+      /* fresnel rim (reel 24 #9): Schlick grazing term on the
+         rotated normal; roughness tightens/strengthens it,
+         incident light gates it so the night limb stays
+         near-dark. Replaces the painted rim arc. */
+      const grazing = 1 - clamp(nz2, 0, 1);
+      if (grazing > 0.55) {
+        const fPow = 3.2 + 3.3 * smooth * smooth;
+        const fres = Math.pow(grazing, fPow);
+        const ndlF = nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z;
+        const fGate = 0.15 + 0.85 * clamp((ndlF + 0.35) / 0.9, 0, 1);
+        const fMat = 0.45 + 0.55 * smooth;
+        a += FRESNEL_ALPHA * fres * fGate * fMat;
+        rad *= 1 + 0.6 * fres * fGate * fMat;
+      }
       let spike = 0;
       if (fStr > 0.01) {
         const dx = sx0 - fX, dy = sy0 - fY;
@@ -2428,7 +2460,7 @@ export default function MapPage() {
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     const spec = ctx.createRadialGradient(
       cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.62);
-    spec.addColorStop(0, "rgba(220,242,255,.3)");
+    spec.addColorStop(0, "rgba(220,242,255,.16)");
     spec.addColorStop(1, "rgba(220,242,255,0)");
     ctx.fillStyle = spec;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
@@ -2439,10 +2471,8 @@ export default function MapPage() {
     ctx.strokeStyle = `rgba(${INK},.42)`;
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, R - 1.5, Math.PI * 0.95, Math.PI * 1.65);
-    ctx.strokeStyle = "rgba(203,234,251,.85)";
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
+    /* no painted bright arc: the lit limb is the per-dot
+       fresnel term (reel 24 #9), material- and light-gated */
 
     /* engraved longitude dial: a tick ring just off the limb that
        travels as the globe turns, longitude numerals riding their
