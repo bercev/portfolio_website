@@ -195,8 +195,8 @@ function learnStep(learn: LearnState, from: string | null, to: string, now: numb
    softmax share of the surviving set (chipShares), order and
    rank bars re-rank, the pruned prediction arc withers to the
    existing 0.16 alpha floor behind the panel. The pruned set is
-   session/panel-scoped: panel close or SHAKE clears it (shake
-   resamples the field open), the negative weight persists.
+   session/panel-scoped: panel close or a QUERY commit clears it
+   (the sample reopens the field), the negative weight persists.
    The last surviving chip cannot be pruned — the distribution
    never collapses to nothing. Gesture fences: tap still picks,
    8-40px springs back, commit at >=56px or a >=40px flick at
@@ -265,7 +265,7 @@ const PIN_LIFE_MS = 6000;
    ice, sphere-anchored, capped, relaxing to powder in ~3min.
    Ferrofluid pool + droplets deleted; spikes stay. No new discs
    panel/menu-open (heating disc finishes under pin/descent);
-   drag/SHAKE cancel; reduced motion: no disc. */
+   drag cancels; reduced motion: no disc. */
 const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;
 const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;
 interface SinterDisc { heat: number; born: number; lastHeat: number; relaxMs: number }
@@ -382,66 +382,51 @@ function turnStep(h: TurnBody, m: TurnBody, drive: number): boolean {
   return true;
 }
 
-/* SHAKE TO RESAMPLE (swarm wave 4, 2026-12-22): TOP-K shows the
-   prediction and CORRECT reweights it — shaking the planet while
-   dragging resamples from that same distribution, temperature
-   spike and all. Three horizontal direction reversals, each a
-   >=44px excursion back from the swing extreme, inside 900ms =
-   shake. Unidirectional spin drags contain zero reversals by
-   construction, so naive use can never trigger it. Progressive
-   feedback while the gesture builds: prediction arcs wobble and
-   orbital packets rattle, harder with each reversal — the verb
-   teaches itself mid-gesture, zero hint copy, zero new chrome.
-   The sample is a plain softmax draw over the REAL session
-   scores (relation prior + CORRECT weight for the hovered/last
-   entry's candidates; with no context yet, every entry scored by
-   its aggregated incoming session weight — uniform on a fresh
-   planet). No invented probabilities, no readout. The sampled
-   city opens through select(), so the descent/panel commit and
-   its reward are the same path as a click. Fences: panel or
-   menu open = no shake; pinch cancels; reduced motion keeps the
-   sample (a deliberate navigation gesture) but kills the jitter.
-   This slice deletes the double-click ferrofluid pulse — a
-   decorative wave with no data — to pay for the verb. */
-const SHAKE_EXCURSION = 44;
-const SHAKE_WINDOW = 900;
-interface ShakeState { dir: -1 | 0 | 1; extreme: number; reversals: number[] }
-function shakeFeed(sh: ShakeState, x: number, now: number): number {
-  if (sh.dir === 0) {
-    if (Math.abs(x - sh.extreme) >= SHAKE_EXCURSION) {
-      sh.dir = x > sh.extreme ? 1 : -1;
-      sh.extreme = x;
-    }
-  } else if ((x - sh.extreme) * sh.dir > 0) {
-    sh.extreme = x;
-  } else if ((sh.extreme - x) * sh.dir >= SHAKE_EXCURSION) {
-    sh.dir = (sh.dir * -1) as -1 | 1;
-    sh.extreme = x;
-    sh.reversals.push(now);
-  }
-  sh.reversals = sh.reversals.filter((t) => now - t <= SHAKE_WINDOW);
-  return sh.reversals.length;
+/* QUERY THE PLANET (swarm wave 11, 2026-12-22): hold still on
+   open ocean and the planet shows its distribution before you
+   commit — hold-to-arm (450ms, <8px, >64px from every front
+   pill, panel/menu/pin/compare closed), rotation locks, drag
+   aims a query point, arcs to every front-hemisphere city carry
+   alpha/width by sqrt(p/maxP) (display gamma, declared: linear
+   alpha hides the tail; monotonic in p), release inside samples
+   the softmax and opens, release outside the disc discards.
+   This deletes SHAKE (wave 4) in the same commit: blind
+   resampling that fought the spin drag and trained CORRECT on
+   a city nobody chose. One sampler, verb count flat. Sampled
+   opens never train — choice trains, sampling does not.
+   Base logit = aggregated incoming CORRECT session weight,
+   clamped to the single-weight range so aggregation cannot run
+   away; no tier/now/plate term, no relation prior, no context
+   pool (panel-open is fenced; front hemisphere only — spin
+   first to reach the back). The -K*d term is a declared
+   spatial prior (d = screen distance query->city / R): aiming
+   is the query. No numbers, no readout, no copy. Keyboard: Q
+   hold arms at disc centre, arrows aim, Q release commits.
+   Reduced motion: fuse instant-full, static arcs/disc, 60ms
+   flash, sample still opens. POWDERFALL dies with SHAKE — no
+   agitation is re-hosted anywhere. */
+const QUERY_ARM_MS = 450, QUERY_STILL_PX = 8, QUERY_PILL_FENCE_PX = 64;
+const QUERY_DISCARD_R = 1.05, QUERY_AIM_CLAMP_R = 0.98;
+const QUERY_K_DIST = 2.3, QUERY_TEMP = 0.85;
+const QUERY_FLASH_MS = 300, QUERY_FLASH_REDUCED_MS = 60;
+const QUERY_TOUCH_LIFT_PX = 56;
+const QUERY_BASE_MIN = -0.9, QUERY_BASE_MAX = 1.2;
+const QUERY_ARROW_PX = 26;
+function queryBase(learn: LearnState, id: string): number {
+  return clamp([...learn.weights]
+    .filter(([k]) => k.endsWith(`>${id}`))
+    .reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);
 }
-function sampleEntry(learn: LearnState, context: string | null, rand: number): string {
-  const pool = context && byId[context]
-    ? relationCandidates(context).map((c) => ({
-        id: c.id,
-        score: c.prior + (learn.weights.get(`${context}>${c.id}`) ?? 0),
-      }))
-    : ORDERED.map((n) => ({
-        id: n.id,
-        score: [...learn.weights]
-          .filter(([k]) => k.endsWith(`>${n.id}`))
-          .reduce((a, [, w]) => a + w, 0),
-      }));
-  const peak = Math.max(...pool.map((c) => c.score));
-  const exps = pool.map((c) => Math.exp(c.score - peak));
-  let r = rand * exps.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < pool.length; i++) {
-    r -= exps[i];
-    if (r <= 0) return pool[i].id;
-  }
-  return pool[pool.length - 1].id;
+interface QueryEntry { id: string; x: number; y: number; base: number }
+function queryDistribution(
+  pool: QueryEntry[], qx: number, qy: number, R: number,
+): { id: string; p: number }[] {
+  const logits = pool.map((c) =>
+    (c.base - QUERY_K_DIST * Math.hypot(c.x - qx, c.y - qy) / R) / QUERY_TEMP);
+  const peak = Math.max(...logits);
+  const exps = logits.map((l) => Math.exp(l - peak));
+  const total = exps.reduce((a, b) => a + b, 0);
+  return pool.map((c, i) => ({ id: c.id, p: exps[i] / total }));
 }
 
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
@@ -834,11 +819,17 @@ export default function MapPage() {
   }));
   const learn = useRef(learnState);
   const spinTemp = useRef(0);
-  /* Shake-to-resample detector + feedback level (reversals in the
-     current window, 0-2 while building; 3 commits and resets).
-     Level lives only while the pointer is down. */
-  const shake = useRef<ShakeState & { level: number; armed: boolean }>({
-    dir: 0, extreme: 0, reversals: [], level: 0, armed: false,
+  /* QUERY THE PLANET state (wave 11): candidate = stationary
+     ocean hold filling its fuse; armed = rotation locked, drag
+     aims; flash = sampled winner showing before the panel opens
+     (input fenced, Esc cancels the open). qx/qy are view coords,
+     rawX/rawY the unlifted pointer in view coords. */
+  const query = useRef({
+    phase: "idle" as "idle" | "candidate" | "armed" | "flash",
+    pointerId: null as number | null, key: false, touch: false,
+    downX: 0, downY: 0, downAt: 0, timer: 0,
+    qx: 0, qy: 0, rawX: 0, rawY: 0,
+    pool: [] as string[], flashId: null as string | null,
   });
   /* A committed chip unmounts (its entry is now open); focus lands
      on the new first chip so keyboard walks keep their place. */
@@ -1190,21 +1181,13 @@ export default function MapPage() {
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
         (now - pointer.current.t < 2600 ? 1 : 0);
     const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.35 * dwellF);
-    /* shake feedback level: reversals still inside the window;
-       holding still past it lets the rattle die (the detector
-       state itself is filtered on the next move). Reduced motion
-       never jitters. */
-    if (shake.current.reversals.length &&
-        now - shake.current.reversals[shake.current.reversals.length - 1] > SHAKE_WINDOW)
-      shake.current.level = 0;
-    const shakeLevel = reduced.current ? 0 : shake.current.level;
     const fX = ferro.current.x, fY = ferro.current.y;
 
     /* sinter heating: attention only; relaxation timestamp-derived (snap on wake, idle-stop safe) */
     const sn = sinter.current;
     const sdt = Math.min(250, Math.max(0, now - sn.last)); sn.last = now;
     let src: string | null = null, heatAt = 0;
-    if (!reduced.current && shakeLevel === 0) { const hold = holdRef.current;
+    if (!reduced.current) { const hold = holdRef.current;
       if (hold && !selectedRef.current) { src = hold.id; heatAt = hold.since + SINTER_HOLD_MS; }
       else if (hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0) {
         src = hoverRef.current; heatAt = predict.current.since + SINTER_DWELL_MS;
@@ -1366,21 +1349,14 @@ export default function MapPage() {
         const t = bodies[i].ang;
         const pos = orbitPoint(t);
         if ((pos.depth >= 0) !== front) continue;
-        let px2 = pos.x, py2 = pos.y;
+        const px2 = pos.x, py2 = pos.y;
         const loud = i === 1;
-        /* shake rattle: packets loosen from the ring as the
-           temperature builds, harder per reversal */
-        if (shakeLevel > 0) {
-          px2 += Math.sin(now / 36 + i * 2.39) * shakeLevel * 1.7;
-          py2 += Math.cos(now / 31 + i * 1.71) * shakeLevel * 1.3;
-        }
         const sc = (0.72 + 0.4 * Math.max(0, pos.depth)) * (w < 760 ? 0.8 : 1);
         const ahead = orbitPoint(t + 0.05);
         const tang = Math.atan2(ahead.y - pos.y, ahead.x - pos.x);
         ctx.save();
         ctx.translate(px2, py2);
-        ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45) +
-          (shakeLevel > 0 ? Math.sin(now / 44 + i * 2.1) * 0.05 * shakeLevel : 0));
+        ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
         ctx.scale(sc, sc);
         /* human packet brightness tracks its momentum: quiet
            after exchanges, bright when encouraged (wave 9) */
@@ -2018,13 +1994,16 @@ export default function MapPage() {
          can see it; survivors re-rank into the freed alphas. */
       const panelPid = selectedRef.current;
       const pid = panelPid ?? hoverRef.current ??
-        (spinTemp.current > 0.04 ? predict.current.id : null) ??
-        (shakeLevel > 0 ? learn.current.last : null);
+        (spinTemp.current > 0.04 ? predict.current.id : null);
       const dwellMs = now - predict.current.since;
-      if (pid && !menuOpenRef.current && (panelPid ||
-          ((predict.current.id === pid || shakeLevel > 0) &&
-          (dwellMs >= 600 || spinTemp.current > 0.04 || shakeLevel > 0)))) {
-        const ramp = panelPid || spinTemp.current > 0.04 || shakeLevel > 0 ? 1
+      /* one arc system at a time: the QUERY fan owns the surface
+         while armed/flash, the prediction fan stands down */
+      const queryFan = query.current.phase === "armed" ||
+        query.current.phase === "flash";
+      if (pid && !menuOpenRef.current && !queryFan && (panelPid ||
+          (predict.current.id === pid &&
+          (dwellMs >= 600 || spinTemp.current > 0.04)))) {
+        const ramp = panelPid || spinTemp.current > 0.04 ? 1
           : clamp((dwellMs - 600) / 300, 0, 1);
         const alphas = [0.55, 0.28, 0.16];
         const targets = predictTargets(pid, learn.current);
@@ -2034,7 +2013,7 @@ export default function MapPage() {
         const mean = flat.reduce((a, b) => a + b, 0) / Math.max(1, flat.length);
         const shown = flat.map((a) => a + (mean - a) * spinTemp.current * 0.85);
         let rank = 0;
-        targets.forEach((tid, i) => {
+        targets.forEach((tid) => {
           const key = `${pid}>${tid}`;
           let alpha: number;
           if (prunedRef.current.has(key)) {
@@ -2048,11 +2027,8 @@ export default function MapPage() {
             rank += 1;
           }
           const loud = !prunedRef.current.has(key) && rank === 1;
-          /* shake wobble: the predicted strands tremble off their
-             lift as reversals stack — temperature made visible */
           drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false },
-            loud ? LOUD : INK, alpha * ramp, loud ? 1.8 : 1.2,
-            shakeLevel > 0 ? Math.sin(now / 42 + i * 1.7) * 0.008 * shakeLevel : 0,
+            loud ? LOUD : INK, alpha * ramp, loud ? 1.8 : 1.2, 0,
             reduced.current || panelPid ? 0 : Math.floor(now / 110) % 6);
           const p = project(NODE_VEC[tid]);
           if (p.z > 0.05) {
@@ -3068,6 +3044,66 @@ export default function MapPage() {
     drawOrbit(true);
     drawSat(true);
 
+    /* QUERY THE PLANET (wave 11): candidate fuse disc filling at
+       the aim point (SINTER fuse language — square ice grains),
+       then armed/flash entropy as arc spread. Drawn after cells
+       and arcs; DOM pills stay above. Idle draws nothing. */
+    {
+      const q = query.current;
+      if (q.phase === "candidate") {
+        const prog = reduced.current ? 1
+          : clamp((now - q.downAt) / QUERY_ARM_MS, 0, 1);
+        for (let gy = -44; gy <= 44; gy += 6)
+          for (let gx = -44; gx <= 44; gx += 6) {
+            if (Math.hypot(gx, gy) > 44) continue;
+            const hsh = (((gx * 73 + gy * 149) % 97) + 97) % 97 / 97;
+            if (hsh > prog) continue;
+            ctx.fillStyle = `rgba(${INK},${0.25 + 0.6 * prog})`;
+            ctx.fillRect(q.qx + gx - 1.6, q.qy + gy - 1.6, 3.2, 3.2);
+          }
+      } else if (q.phase === "armed" || q.phase === "flash") {
+        ctx.beginPath(); ctx.arc(q.qx, q.qy, 38, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(16,21,43,0.45)"; ctx.fill();
+        for (let gy = -36; gy <= 36; gy += 6)
+          for (let gx = -36; gx <= 36; gx += 6) {
+            if (Math.hypot(gx, gy) > 36) continue;
+            ctx.fillStyle = `rgba(${INK},0.55)`;
+            ctx.fillRect(q.qx + gx - 1.5, q.qy + gy - 1.5, 3, 3);
+          }
+        ctx.strokeStyle = `rgba(${INK},0.75)`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(q.qx, q.qy, 38, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = `rgba(${INK},0.95)`;
+        ctx.beginPath(); ctx.arc(q.qx, q.qy, 3, 0, Math.PI * 2); ctx.fill();
+        const entries: QueryEntry[] = q.pool.map((id) => {
+          const pr = project(NODE_VEC[id]);
+          return { id, x: cx + pr.x * R, y: cy - pr.y * R,
+            base: queryBase(learn.current, id) };
+        });
+        const dist = queryDistribution(entries, q.qx, q.qy, R);
+        const maxP = Math.max(...dist.map((d) => d.p), 0.001);
+        dist.forEach((d, i) => {
+          const e = entries[i];
+          const disp = Math.sqrt(d.p / maxP);
+          const win = q.phase === "flash" && d.id === q.flashId;
+          const mx = (q.qx + e.x) / 2, my = (q.qy + e.y) / 2;
+          const lift = 0.16 * Math.hypot(e.x - q.qx, e.y - q.qy);
+          const cpx = mx + (mx - cx) / R * lift * 0.4;
+          const cpy = my - lift + (my - cy) / R * lift * 0.4;
+          ctx.beginPath(); ctx.moveTo(q.qx, q.qy);
+          ctx.quadraticCurveTo(cpx, cpy, e.x, e.y - 8);
+          ctx.strokeStyle = win ? `rgba(${INK},0.98)`
+            : `rgba(${INK},${(0.14 + 0.84 * disp).toFixed(3)})`;
+          ctx.lineWidth = win ? 3.6 : 1.1 + 3.0 * disp;
+          ctx.stroke();
+          ctx.fillStyle = win ? `rgba(${INK},1)`
+            : `rgba(${INK},${0.35 + 0.65 * disp})`;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y - 8, win ? 6.5 : 2.6 + 4.6 * disp, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
        top cluster used to stack UCSC/Toolbox/Orchestrade). */
@@ -3724,12 +3760,13 @@ export default function MapPage() {
       const idleFor = performance.now() - lastInteract.current;
       const canAuto = !reduced.current && visible.current && !document.hidden &&
         !selectedRef.current && !hoverGlobe.current && !focusWithin.current &&
-        pointers.current.size === 0 && idleFor > 2600;
+        pointers.current.size === 0 && idleFor > 2600 &&
+        query.current.phase === "idle";
       let busy = false;
       if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
       /* inertia only after release: applying it during the drag too
          double-rotated (move handler + loop both turning the globe) */
-      if (pointers.current.size === 0 &&
+      if (pointers.current.size === 0 && query.current.phase === "idle" &&
           (Math.abs(vel.current.yaw) > 0.00004 || Math.abs(vel.current.pitch) > 0.00004)) {
         rot.current.yaw += vel.current.yaw;
         rot.current.pitch = clamp(rot.current.pitch + vel.current.pitch, -1.15, 1.15);
@@ -3775,7 +3812,9 @@ export default function MapPage() {
           if (best) burstRef.current(best);
         }
       }
-      if (!reduced.current && shake.current.level > 0) busy = true;
+      /* QUERY candidate fuse / armed fan / flash must never
+         idle-stop mid-gesture */
+      if (query.current.phase !== "idle") busy = true;
       if (ripples.current.length) busy = true;
       /* gate-only sim readout, throttled, no visible chrome */
       if (performance.now() - back.current.datasetAt > 250) {
@@ -3936,6 +3975,7 @@ export default function MapPage() {
   const select = useCallback((
     id: string | null, move = true, dir: -1 | 0 | 1 = 0,
     origin?: { x: number; y: number; w: number; h: number },
+    sampled = false,
   ) => {
     setPanelDir(dir);
     lastInteract.current = performance.now();
@@ -4006,8 +4046,11 @@ export default function MapPage() {
     }
     /* CORRECT: a committed chip/city click trains the scorer —
        chosen relation up, unchosen predictions down. Deep-link
-       opens are not a choice and train nothing. */
-    if (deepLinkOpen.current) learn.current.last = id;
+       opens are not a choice and train nothing. QUERY sampled
+       opens never train either: choice trains, sampling does
+       not — weights/visits/updates stay byte-identical, only
+       learn.last moves so the next prediction has a context. */
+    if (deepLinkOpen.current || sampled) learn.current.last = id;
     else {
       learnStep(learn.current, selectedRef.current ?? learn.current.last,
         id, performance.now());
@@ -4066,6 +4109,81 @@ export default function MapPage() {
       });
     }
   }, [burst, flyTo, kick, panelHeadRect, spawnGhost]);
+
+  /* ---------- QUERY THE PLANET (swarm wave 11) ---------- */
+  const queryAim = useCallback((x: number, y: number, touch: boolean) => {
+    const { cx, cy, R } = geom();
+    const ly = touch ? y - QUERY_TOUCH_LIFT_PX : y;
+    const dx = x - cx, dy = ly - cy, d = Math.hypot(dx, dy);
+    const max = R * QUERY_AIM_CLAMP_R;
+    return d <= max ? { x, y: ly }
+      : { x: cx + dx / d * max, y: cy + dy / d * max };
+  }, [geom]);
+  const cancelQuery = useCallback(() => {
+    window.clearTimeout(query.current.timer);
+    query.current.phase = "idle";
+    query.current.pointerId = null;
+    query.current.key = false;
+    query.current.pool = [];
+    query.current.flashId = null;
+    kick();
+  }, [kick]);
+  const armQuery = useCallback(() => {
+    const q = query.current;
+    if (q.phase !== "candidate" || selectedRef.current ||
+        menuOpenRef.current || pinnedRef.current || compareRef.current) {
+      cancelQuery();
+      return;
+    }
+    /* pool frozen at arm: front hemisphere only */
+    const pool = ORDERED
+      .filter((n) => project(NODE_VEC[n.id]).z > 0.05)
+      .map((n) => n.id);
+    if (pool.length < 2) { cancelQuery(); return; }
+    q.pool = pool;
+    q.phase = "armed";
+    vel.current = { yaw: 0, pitch: 0 };
+    /* arming clears any pending BACKCHANNEL double-tap sequence;
+       the armed release is far past the 250ms tap fence, so it
+       can never record a tap either */
+    back.current.lastTap = null;
+    back.current.press = null;
+    kick();
+  }, [cancelQuery, kick, project]);
+  const commitQuery = useCallback(() => {
+    const q = query.current;
+    if (q.phase !== "armed") return;
+    if (selectedRef.current || menuOpenRef.current) { cancelQuery(); return; }
+    const { cx, cy, R } = geom();
+    const entries: QueryEntry[] = q.pool.map((id) => {
+      const pr = project(NODE_VEC[id]);
+      return { id, x: cx + pr.x * R, y: cy - pr.y * R,
+        base: queryBase(learn.current, id) };
+    });
+    const dist = queryDistribution(entries, q.qx, q.qy, R);
+    let r = Math.random();
+    let pick = dist[dist.length - 1].id;
+    for (const d of dist) { r -= d.p; if (r <= 0) { pick = d.id; break; } }
+    q.phase = "flash";
+    q.flashId = pick;
+    q.pointerId = null;
+    q.key = false;
+    kick();
+    q.timer = window.setTimeout(() => {
+      if (query.current.phase !== "flash" ||
+          query.current.flashId !== pick) return;
+      query.current.phase = "idle";
+      query.current.pool = [];
+      query.current.flashId = null;
+      /* prune-clear inheritance: the sampled commit reopens the
+         field — exclusion clears, negative weights persist */
+      prunedRef.current = new Set();
+      setPruned(new Set());
+      pruneAnim.current = null;
+      select(pick, true, 0, undefined, true);
+    }, reduced.current ? QUERY_FLASH_REDUCED_MS : QUERY_FLASH_MS);
+  }, [cancelQuery, geom, kick, project, select]);
+
 
   /* ---------- pin, then compare (swarm wave 7) ---------- */
   const clearPin = useCallback(() => {
@@ -4358,7 +4476,12 @@ export default function MapPage() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement;
       if (t.closest("input,textarea,select")) return;
-      if (e.key === "Escape" && pinnedRef.current) {
+      if (e.key === "Escape" && query.current.phase !== "idle") {
+        /* Esc cancels candidate/armed, and cancels a flash-open
+           before the sampled panel ever arrives */
+        cancelQuery();
+      }
+      else if (e.key === "Escape" && pinnedRef.current) {
         /* Esc unpins first; the panel stays open */
         clearPin();
       }
@@ -4379,6 +4502,25 @@ export default function MapPage() {
          focus sits on <body> and the keys must keep working. */
       else if ((e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0") &&
                (secRef.current?.getBoundingClientRect().bottom ?? 0) <= window.innerHeight * 0.35) return;
+      else if ((e.key === "q" || e.key === "Q") && !e.repeat &&
+               query.current.phase === "idle" &&
+               !selectedRef.current && !pinnedRef.current &&
+               !compareRef.current && !menuOpenRef.current &&
+               (secRef.current?.getBoundingClientRect().bottom ?? 0) >
+                 window.innerHeight * 0.35) {
+        /* QUERY keyboard path: Q hold arms at disc centre after
+           the same 450ms fuse, arrows aim, Q release commits */
+        const { cx, cy } = geom();
+        cancelAnimationFrame(anim.current);
+        vel.current = { yaw: 0, pitch: 0 };
+        query.current = {
+          phase: "candidate", pointerId: null, key: true, touch: false,
+          downX: cx, downY: cy, downAt: e.timeStamp, timer: 0,
+          qx: cx, qy: cy, rawX: cx, rawY: cy, pool: [], flashId: null,
+        };
+        query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
+        kick();
+      }
       else if ((e.key === "b" || e.key === "B") && !e.repeat &&
                !selectedRef.current && !pinnedRef.current && !menuOpenRef.current &&
                (secRef.current?.getBoundingClientRect().bottom ?? 0) >
@@ -4415,6 +4557,21 @@ export default function MapPage() {
                  (secRef.current?.getBoundingClientRect().bottom ?? 0) > window.innerHeight * 0.35))) {
         e.preventDefault();
         lastInteract.current = performance.now();
+        /* QUERY armed by keyboard: arrows aim the query point
+           26px/step clamped to the disc — never rotate */
+        if (query.current.key && query.current.phase !== "idle") {
+          if (query.current.phase === "armed") {
+            const q = query.current;
+            const nx = q.qx + (e.key === "ArrowLeft" ? -QUERY_ARROW_PX
+              : e.key === "ArrowRight" ? QUERY_ARROW_PX : 0);
+            const ny = q.qy + (e.key === "ArrowUp" ? -QUERY_ARROW_PX
+              : e.key === "ArrowDown" ? QUERY_ARROW_PX : 0);
+            const aim = queryAim(nx, ny, false);
+            q.qx = aim.x; q.qy = aim.y; q.rawX = nx; q.rawY = ny;
+            kick();
+          }
+          return;
+        }
         /* Panel open, arrows belong to the panel (60fps pattern):
            Left/Right walk the Index entry order, Up/Down scroll the entry — rotating the
            globe behind the card (the old behaviour) moved the one
@@ -4441,7 +4598,18 @@ export default function MapPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage]);
+  }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage,
+    armQuery, cancelQuery, geom, kick, queryAim]);
+  useEffect(() => {
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key !== "q" && e.key !== "Q") return;
+      if (!query.current.key) return;
+      if (query.current.phase === "armed") commitQuery();
+      else if (query.current.phase === "candidate") cancelQuery();
+    };
+    window.addEventListener("keyup", onKeyUp);
+    return () => window.removeEventListener("keyup", onKeyUp);
+  }, [cancelQuery, commitQuery]);
 
 
 
@@ -4450,6 +4618,7 @@ export default function MapPage() {
     const view = viewRef.current;
     if (!view) return;
     const onWheel = (e: WheelEvent) => {
+      if (query.current.phase !== "idle") return; /* QUERY locks the world */
       /* only zoom the globe when the pointer is over it — elsewhere the
          page scrolls to the Index as usual */
       const { cx, cy, R } = geom();
@@ -4495,19 +4664,18 @@ export default function MapPage() {
        pill; moves/up bubble to the view handlers anyway. */
     const onPill = !!(e.target as HTMLElement).closest(".globe-node");
     if (!onPill && (e.target as HTMLElement).closest("a,button")) return;
+    /* QUERY flash: input fenced until the sampled panel lands.
+       A second pointer while candidate/armed cancels the query
+       (pinch then proceeds as pinch). */
+    if (query.current.phase === "flash") return;
+    if (query.current.phase === "candidate" ||
+        query.current.phase === "armed") cancelQuery();
     suppressPillClick.current = false;
     interacted.current = true;
     lastInteract.current = performance.now();
     if (!onPill) {
       try { viewRef.current?.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
     }
-    /* shake arms only on a fresh single-pointer drag with the
-       panel and menu closed; a second finger (pinch) disarms it */
-    shake.current = {
-      dir: 0, extreme: e.clientX, reversals: [], level: 0,
-      armed: pointers.current.size === 0 &&
-        !selectedRef.current && !menuOpenRef.current,
-    };
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     /* pin hold arms only on a fresh single-pointer stationary
        press on a pill; a second finger (pinch) cancels it */
@@ -4535,6 +4703,41 @@ export default function MapPage() {
       pointers.current.size === 1
       ? { id: e.pointerId, x: e.clientX, y: e.clientY, downAt: e.timeStamp }
       : null;
+    /* QUERY candidate: stationary ocean hold only — inside the
+       disc, >64px from every front pill centre (PIN holds live
+       on pills; the ring around a pill arms nothing), panel /
+       menu / pin / compare all closed, single pointer. Movement
+       >=8px before the fuse lands cancels and the drag spins
+       normally, so naive drags/clicks can never arm. */
+    if (!onPill && e.isPrimary && e.button === 0 &&
+        pointers.current.size === 1 && !selectedRef.current &&
+        !menuOpenRef.current && !pinnedRef.current &&
+        !compareRef.current) {
+      const view = viewRef.current;
+      const r = view?.getBoundingClientRect();
+      if (r) {
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        const { cx, cy, R } = geom();
+        const frontClear = ORDERED.every((n) => {
+          if (project(NODE_VEC[n.id]).z <= 0.05) return true;
+          const pill = labelRefs.current.get(n.id);
+          if (!pill) return true;
+          const pr = pill.getBoundingClientRect();
+          return Math.hypot(pr.left + pr.width / 2 - e.clientX,
+            pr.top + pr.height / 2 - e.clientY) > QUERY_PILL_FENCE_PX;
+        });
+        if (Math.hypot(x - cx, y - cy) <= R * QUERY_AIM_CLAMP_R && frontClear) {
+          const touch = e.pointerType === "touch";
+          const aim = queryAim(x, y, touch);
+          query.current = {
+            phase: "candidate", pointerId: e.pointerId, key: false, touch,
+            downX: x, downY: y, downAt: e.timeStamp, timer: 0,
+            qx: aim.x, qy: aim.y, rawX: x, rawY: y, pool: [], flashId: null,
+          };
+          query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
+        }
+      }
+    }
     dragMoved.current = 0;
     vel.current = { yaw: 0, pitch: 0 };
     cancelAnimationFrame(anim.current);
@@ -4560,7 +4763,8 @@ export default function MapPage() {
       f.x = nx; f.y = ny;
       const { cx, cy, R } = geom();
       const dCentre = Math.hypot(nx - cx, ny - cy);
-      f.target = reduced.current ? 0
+      f.target = reduced.current || query.current.phase === "armed" ||
+          query.current.phase === "flash" ? 0
         : clamp(1.25 - dCentre / (R * 1.18), 0, 1) * (pointers.current.size ? 1.15 : 1);
       pointer.current = { x: nx, y: ny, t: performance.now() };
       if (Math.hypot(nx - dwell.current.x, ny - dwell.current.y) > 16)
@@ -4571,14 +4775,42 @@ export default function MapPage() {
       }
       kick();
     }
+    /* QUERY arbitration: armed drag aims, never spins; candidate
+       jitter <8px holds still, >=8px cancels and this same move
+       falls through to spin normally (naive fence) */
+    if (query.current.phase === "flash") return;
+    if ((query.current.phase === "armed" ||
+        query.current.phase === "candidate") &&
+        query.current.pointerId === e.pointerId) {
+      const view2 = viewRef.current;
+      const r2 = view2?.getBoundingClientRect();
+      if (r2) {
+        const x = e.clientX - r2.left, y = e.clientY - r2.top;
+        if (query.current.phase === "candidate" &&
+            Math.hypot(x - query.current.downX,
+              y - query.current.downY) >= QUERY_STILL_PX) {
+          cancelQuery();
+        } else {
+          query.current.rawX = x;
+          query.current.rawY = y;
+          const aim = queryAim(x, y, query.current.touch);
+          query.current.qx = aim.x;
+          query.current.qy = aim.y;
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          lastInteract.current = performance.now();
+          dragMoved.current += 1;
+          draw();
+          return;
+        }
+      }
+    }
     if (!pointers.current.has(e.pointerId)) return;
     const prev = pointers.current.get(e.pointerId)!;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     lastInteract.current = performance.now();
     if (pointers.current.size === 2) {
-      shake.current.armed = false;
-      shake.current.level = 0;
-      shake.current.reversals = [];
+      if (query.current.phase === "candidate" ||
+          query.current.phase === "armed") cancelQuery();
       const [a, b] = [...pointers.current.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (lastPinch.current)
@@ -4596,44 +4828,44 @@ export default function MapPage() {
     rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
     vel.current.yaw = clamp(vel.current.yaw * 0.55 + dyaw * 0.45, -0.022, 0.022);
     vel.current.pitch = clamp(vel.current.pitch * 0.55 + dpitch * 0.45, -0.02, 0.02);
-    /* shake-to-resample: feed the reversal detector; panel/menu
-       opening mid-drag (or a pinch) disarms it. On the third
-       reversal inside the window, sample from the real session
-       weights and commit through select() — descent, panel and
-       reward exactly as a click. The drag ends here: pointers
-       clear so the still-held finger cannot fight the descent,
-       and the release click is suppressed. */
-    if (shake.current.armed && !selectedRef.current && !menuOpenRef.current) {
-      /* event timestamps, not handler time: jank between the
-         finger moving and this handler running must not stretch
-         the reversal window */
-      const count = shakeFeed(shake.current, e.clientX, e.timeStamp);
-      shake.current.level = Math.min(count, 2);
-      if (count >= 3) {
-        /* resample is the way back from a pruned distribution:
-           the exclusion set clears before the draw (the negative
-           weights stay in the scores being sampled) */
-        prunedRef.current = new Set();
-        setPruned(new Set());
-        pruneAnim.current = null;
-        const context = hoverRef.current ?? learn.current.last;
-        shake.current = { dir: 0, extreme: e.clientX, reversals: [], level: 0, armed: false };
-        pointers.current.clear();
-        lastPinch.current = 0;
-        vel.current = { yaw: 0, pitch: 0 };
-        suppressPillClick.current = true;
-        setDragging(false);
-        select(sampleEntry(learn.current, context, Math.random()));
-        return;
-      }
-    } else if (shake.current.level > 0) {
-      shake.current.level = 0;
-      shake.current.reversals = [];
-    }
     draw();
   };
   const endPointer = (e: React.PointerEvent) => {
     cancelHold();
+    /* QUERY release: armed commits or discards, never records a
+       BACKCHANNEL tap; candidate released early just dies and
+       the tap keeps its old meaning below */
+    if (query.current.phase === "armed" &&
+        query.current.pointerId === e.pointerId) {
+      const view = viewRef.current;
+      const r = view?.getBoundingClientRect();
+      pointers.current.delete(e.pointerId);
+      lastPinch.current = 0;
+      setDragging(false);
+      suppressPillClick.current = true;
+      back.current.press = null;
+      lastInteract.current = performance.now();
+      if (r) {
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        query.current.rawX = x;
+        query.current.rawY = y;
+        const aim = queryAim(x, y, query.current.touch);
+        query.current.qx = aim.x;
+        query.current.qy = aim.y;
+        const { cx, cy, R } = geom();
+        const rawDist = Math.hypot(x - cx, y - cy);
+        const qDist = Math.hypot(aim.x - cx, aim.y - cy);
+        if (rawDist > R * QUERY_DISCARD_R && qDist >= R * 0.97) {
+          cancelQuery(); /* discard: nothing opens, weights untouched */
+          kick();
+          return;
+        }
+      }
+      commitQuery();
+      return;
+    }
+    if (query.current.phase === "candidate" &&
+        query.current.pointerId === e.pointerId) cancelQuery();
     /* backchannel: two short stationary ocean taps, fenced
        from cities/panel/pin/compare/menu; anything else voids
        the sequence and the tap keeps its old meaning */
@@ -4664,9 +4896,6 @@ export default function MapPage() {
         }
       } else back.current.lastTap = null;
     }
-    shake.current.level = 0;
-    shake.current.reversals = [];
-    shake.current.armed = false;
     const wasDrag = dragMoved.current > 6;
     pointers.current.delete(e.pointerId);
     lastPinch.current = 0;
@@ -4701,9 +4930,9 @@ export default function MapPage() {
   const cancelPointer = (e: React.PointerEvent) => {
     cancelHold();
     suppressPillClick.current = false; /* no click follows a cancel */
-    shake.current.level = 0;
-    shake.current.reversals = [];
-    shake.current.armed = false;
+    if ((query.current.phase === "candidate" ||
+        query.current.phase === "armed") &&
+        query.current.pointerId === e.pointerId) cancelQuery();
     pointers.current.delete(e.pointerId);
     lastPinch.current = 0;
     if (pointers.current.size) return;
@@ -4812,7 +5041,7 @@ export default function MapPage() {
   /* ---------- prune the chips (swarm wave 5) ----------
      One commit path for swipe and Delete/Backspace: fly the chip
      out (instant under reduced motion), apply the negative
-     CORRECT step, exclude the relation until close/SHAKE, and
+     CORRECT step, exclude the relation until close/QUERY commit, and
      let survivors spring to their renormalized shares. The last
      surviving chip is unprunable. */
   const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean) => {

@@ -161,22 +161,27 @@ surfaces under ice text).
   dwell prediction arcs. Spin temperature is invisible physics:
   fast dragging flattens arc rank alphas toward equal, release
   re-sharpens; reduced motion pins it (order still learns).
-- Shake to resample (swarm wave 4, 2026-12-22): three horizontal
-  drag reversals (>=44px excursions inside 900ms) while spinning
-  the globe draw a weighted sample from the real CORRECT/TOP-K
-  session weights and open the sampled city through the normal
-  descent/panel commit (reward included). Unidirectional drags
-  can never trigger it; panel/menu open and pinch disarm it;
-  prediction arcs wobble and orbital packets rattle harder per
-  reversal so the verb teaches itself — no hint copy, no new
-  chrome. Reduced motion keeps the sample, kills the jitter.
-  The double-click ferrofluid pulse is deleted (spent here).
+- Query the planet (swarm wave 11, 2026-12-22; deletes SHAKE,
+  wave 4, same commit): hold still on open ocean (450ms, <8px,
+  >64px from every front pill, panel/menu/pin/compare closed)
+  and rotation locks; drag aims a query point (touch lifted
+  56px), arcs to every front-hemisphere city carry
+  alpha/width by sqrt(p/maxP) over the real softmax (base =
+  aggregated incoming CORRECT weight clamped [-0.9, 1.2],
+  declared spatial prior -2.3*d/R, temperature 0.85; no
+  tier/now/plate term). Release inside samples and opens —
+  sampled opens never train (choice trains, sampling does
+  not); release outside 1.05R discards. Prune set clears on
+  commit. Keyboard Q hold / arrows aim / Q release / Esc.
+  Reduced motion: instant fuse, static fan, 60ms flash. No
+  hint copy, no readout, no audio. The double-click
+  ferrofluid pulse stays deleted (spent wave 4).
 - Prune the chips (swarm wave 5, 2026-12-22): swipe a TOP-K chip
   sideways (>=56px, or >=40px flick at >=0.5px/ms; vertical-first
   axis-locks to sheet scroll/dismiss, short drags spring back,
   tap still picks) to tear it off — negative CORRECT delta
   reusing the pick step at equal magnitude, excluded until panel
-  close or SHAKE (resample reopens), weight persists. Survivor
+  close or QUERY commit (sample reopens), weight persists. Survivor
   widths carry softmax share on a label-width basis (45% cap at
   three chips, one fills the footer, last chip unprunable);
   pruned arc withers to the 0.16 alpha floor behind the panel.
@@ -197,7 +202,7 @@ surfaces under ice text).
   solid disc with midnight grain-boundary hairlines, azure hot
   cooling to ice, sphere-anchored (rotates/occludes), capped at 4
   discs, relaxing back to powder within ~3min. Ferrofluid pool +
-  satellite droplets deleted; spikes stay. Drag/SHAKE cancel
+  satellite droplets deleted; spikes stay. Drag cancels
   heating; reduced motion: no disc; no Index mark, no copy.
 - Backchannel (swarm wave 9, 2026-12-22): energy enters the
   conversation ring only from a person — ELASTIC's
