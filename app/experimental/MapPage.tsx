@@ -573,7 +573,31 @@ const SUN_SHADOW = (() => {
   return { x: sx / sl, y: sy / sl };
 })();
 const SHADOW_ALPHA = 0.5;
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number }
+/* SUBSURFACE SCATTERING (reel 24 #6, 2026-12-23): the
+   terminator was a screen-space gradient — drag the globe
+   and the night stayed glued to the screen while relief,
+   glint and shadows (correctly) travelled with the light.
+   The transition is computed now: each dot carries a
+   thickness weight sssW precomputed at init from fields
+   already stored — coastlines and shallow swell water are
+   thin and scatter, continent interiors are opaque —
+   jittered so the band edge dithers instead of contouring.
+   In the draw loop the rotated normal dots LIGHT_DIR and a
+   rational wrap band 1/(1+t*t), t=(ndl+0.15)/0.30, peaks
+   just PAST the terminator (ndl=-0.15: direct light gone,
+   transmitted glow remains — that lag is the SSS
+   signature). Alpha plus slight cell swell, dot keeps its
+   existing azure/ice colour (no warm skin-tone scatter);
+   limbGate keeps the limb contribution <= ~0.10 alpha so
+   fresnel (#9) still has headroom. The painted terminator
+   gradient is demoted (stops .16->.09, .46->.32): the
+   computed band carries the transition, the gradient only
+   seats the deep night until #9/#10 retire it. Voice
+   translucency: the ice human packet fill drops to .80,
+   the azure model packet stays .92 opaque — material
+   restates the voice encoding. Zero per-frame sampling. */
+const SSS_ALPHA = 0.16, SSS_PEAK = -0.15, SSS_WIDTH = 0.3;
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -644,7 +668,15 @@ const DOTS: Dot[] = (() => {
       ring += hAt(ca * ex + sa * nnx, sa * nny, ca * ez + sa * nnz);
     }
     const ao = Math.sqrt(clamp((ring / 6 - hC) * AO_K, 0, 1));
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao });
+    /* subsurface thickness (reel 24 #6): thin places scatter
+       at the terminator — coast first, then shallow ocean
+       (micro-wobbled) and swell crests; deep interiors ~0.
+       Jittered so the glow band edge is dither, not contour */
+    const oceanFi = clamp((0.55 - land) / 0.35, 0, 1);
+    const sssW = clamp(0.85 * coast
+      + 0.45 * oceanFi * (0.4 + 0.6 * micro)
+      + 0.3 * (1 - land) * swell, 0, 1) * (0.8 + 0.4 * jitter);
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW });
   }
   return out;
 })();
@@ -1574,7 +1606,9 @@ export default function MapPage() {
         ctx.fillStyle = "rgba(6,11,26,.22)";
         ctx.fill();
         bubble(0, 0);
-        ctx.fillStyle = loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.92)";
+        /* voice translucency (reel 24 #6): human packet
+           transmits (.80), model packet opaque (.92) */
+        ctx.fillStyle = loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.8)";
         ctx.fill();
         /* rim + dots carry the voice: ice human, azure model —
            the legend read survives without the solid fill */
@@ -1993,6 +2027,23 @@ export default function MapPage() {
         a += GLINT_ALPHA * glint * limb;
         rad *= 1 + 1.2 * glint;
       }
+      /* subsurface scattering (reel 24 #6): wrap band on the
+         rotated normal, peaking just past the terminator
+         where direct light is gone but thin coast/shallow
+         water still transmits it; shadows vacate exactly
+         where this peaks (incident gate, #5), so the two
+         are complementary, never mud. Alpha + cell swell,
+         existing palette colour. */
+      if (d.sssW > 0.02) {
+        const ndl = nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z;
+        const st = (ndl - SSS_PEAK) / SSS_WIDTH;
+        if (st > -2.5 && st < 2.5) {
+          const band = 1 / (1 + st * st);
+          const limbGate = 0.35 + 0.65 * limb;
+          a += SSS_ALPHA * band * d.sssW * limbGate;
+          rad *= 1 + 0.35 * band * d.sssW;
+        }
+      }
       let spike = 0;
       if (fStr > 0.01) {
         const dx = sx0 - fX, dy = sy0 - fY;
@@ -2351,13 +2402,15 @@ export default function MapPage() {
       ctx.stroke();
     }
 
-    /* terminator shading, lower-right — deepened for midnight: the
-       paper-era blue wash at .26 barely darkened an already-dark
-       disc, so the night side never separated from the lit one */
+    /* terminator shading, lower-right — demoted at reel 24 #6:
+       the computed SSS wrap band now carries the day/night
+       transition and travels with the light; this screen-space
+       gradient only seats the deep night (stops .16->.09,
+       .46->.32) until fresnel/fog (#9/#10) retire it */
     const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
     term.addColorStop(0, "rgba(4,9,24,0)");
-    term.addColorStop(0.62, "rgba(4,9,24,.16)");
-    term.addColorStop(1, "rgba(4,9,24,.46)");
+    term.addColorStop(0.62, "rgba(4,9,24,.09)");
+    term.addColorStop(1, "rgba(4,9,24,.32)");
     ctx.fillStyle = term;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
 

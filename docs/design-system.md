@@ -211,6 +211,14 @@ surfaces under ice text).
   from the caster (tower 3 taps), never shadowBlur. City shadows
   are incident-gated (die at the terminator); dot self-shadow
   thresholds relief below -0.18, combined shade floored at 0.45.
+- Subsurface scattering (reel 24 #6, 2026-12-23): the terminator
+  is computed, not painted — per-dot thickness sssW (coast and
+  shallow ocean scatter, interiors opaque, jittered edge) times
+  a rational wrap band peaking at ndl=-0.15, just past the
+  terminator, alpha + slight cell swell in existing palette
+  colours. The screen-space terminator gradient is demoted
+  (stops .09/.32, seats deep night only) until fresnel/fog
+  retire it. Human packet translucent (.80), model opaque (.92).
 - Sinter the powder (swarm wave 8, 2026-12-22): dither dots are
   loose powder; sustained attention on a city (600ms hover/focus
   dwell panel-closed, or a PIN hold) fuses grains under it into a

@@ -2605,7 +2605,8 @@ describe("orbit packets are slate glass, voice in rim + dots", () => {
   it("packet fill is slate, no solid INK/LOUD body", () => {
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ok =
-      src.includes('loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.92)"') &&
+      /* human fill .80 since reel 24 #6 voice translucency (#126) */
+      src.includes('loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.8)"') &&
       !src.includes("loud ? `rgb(${LOUD})` : `rgb(${INK})`");
     if (!ok)
       violation(
@@ -4755,6 +4756,139 @@ describe("soft directional shadows, one sun", () => {
       violation(
         `soft shadows drifted (pins=${pins}, ratio=${ratio.toFixed(3)}, dayLit=${dayLit}, nightShadow=${nightShadow}, tapSum=${tapSum}, curveOk=${curveOk})`,
         "keep SUN_SHADOW = normalize(-LIGHT_DIR.x, LIGHT_DIR.y), SHADOW_ALPHA 0.5, incident = clamp(cp.z*1.4)*clamp(0.25+cp·L), plaza offset 0.42pr*SUN_SHADOW, tower taps 1.25/1.55/1.9 alphas 0.20/0.11/0.05 spread 1+0.6*(1-incident), dot self-shadow relief<-0.18 roughness-widened penumbra floored 0.45, no shadowBlur in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("subsurface scattering, computed terminator", () => {
+  /* Reel 24 #6 (2026-12-23): the screen-glued terminator
+     gradient is demoted (.16->.09, .46->.32) and the
+     transition is computed — per-dot thickness sssW
+     (coast/shallow ocean scatter, interiors opaque,
+     jittered edge) times a rational wrap band peaking at
+     ndl=-0.15, just past the terminator. Human packet
+     translucent .80, model opaque .92. */
+  it("thickness weights, wrap band past terminator, demoted gradient", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const SSS_ALPHA = 0.16, SSS_PEAK = -0.15, SSS_WIDTH = 0.3;") &&
+      map.includes("sssW: number") &&
+      map.includes("0.85 * coast") &&
+      map.includes("0.45 * oceanFi * (0.4 + 0.6 * micro)") &&
+      map.includes("0.3 * (1 - land) * swell, 0, 1) * (0.8 + 0.4 * jitter)") &&
+      map.includes("const st = (ndl - SSS_PEAK) / SSS_WIDTH;") &&
+      map.includes("a += SSS_ALPHA * band * d.sssW * limbGate;") &&
+      map.includes("rad *= 1 + 0.35 * band * d.sssW;") &&
+      map.includes('term.addColorStop(0.62, "rgba(4,9,24,.09)");') &&
+      map.includes('term.addColorStop(1, "rgba(4,9,24,.32)");') &&
+      !map.includes('"rgba(4,9,24,.46)"') &&
+      map.includes('loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.8)"');
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    /* band shape: peak past the terminator, dead by day centre */
+    const bandAt = (ndl: number) => {
+      const t = (ndl + 0.15) / 0.3;
+      return 1 / (1 + t * t);
+    };
+    const curveOk = bandAt(-0.15) === 1
+      && bandAt(-0.15) > bandAt(0) && bandAt(0) > bandAt(0.6)
+      && Math.abs(bandAt(-0.45) - 0.5) < 1e-9
+      && bandAt(-0.75) < 0.25;
+    /* recompute sssW + band over all dots at home rotation */
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const fbm = (x: number, y: number, z: number) => {
+      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+      for (let o = 0; o < 4; o++) {
+        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+        norm += amp; amp *= 0.5; freq *= 2.03;
+      }
+      return sum / norm;
+    };
+    const L = { x: -0.451, y: 0.621, z: 0.641 };
+    const yaw = 0.74, pitch = 0.26;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    let glow = 0, dayAdd = 0, maxAdd = 0;
+    let coastSum = 0, coastN = 0, intSum = 0, intN = 0;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
+      const jitter = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
+      const lon = Math.atan2(z, x), lat = Math.asin(clamp(y, -1, 1));
+      const swell = Math.pow(
+        0.5 + 0.5 * Math.sin(lat * 9.5 + 2.1 * Math.sin(lon * 2.5 + lat * 3.5)), 4);
+      const coast = Math.exp(-Math.pow((land - 0.52) / 0.085, 2));
+      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
+      const oceanFi = clamp((0.55 - land) / 0.35, 0, 1);
+      const sssW = clamp(0.85 * coast
+        + 0.45 * oceanFi * (0.4 + 0.6 * micro)
+        + 0.3 * (1 - land) * swell, 0, 1) * (0.8 + 0.4 * jitter);
+      if (coast > 0.7) { coastSum += sssW; coastN++; }
+      if (land > 0.85) { intSum += sssW; intN++; }
+      let ex = z, ez = -x;
+      const el = Math.hypot(ex, ez) || 1;
+      ex /= el; ez /= el;
+      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
+      const hAt = (dx: number, dy: number, dz: number) => {
+        const vx = x + dx, vy = y + dy, vz = z + dz;
+        const vl = Math.hypot(vx, vy, vz) || 1;
+        return fbm(vx / vl, vy / vl, vz / vl);
+      };
+      const ge = (hAt(0.035 * ex, 0, 0.035 * ez)
+        - hAt(-0.035 * ex, 0, -0.035 * ez)) / (2 * 0.035);
+      const gn = (hAt(0.035 * nnx, 0.035 * nny, 0.035 * nnz)
+        - hAt(-0.035 * nnx, -0.035 * nny, -0.035 * nnz)) / (2 * 0.035);
+      let nx = x - 0.65 * (ge * ex + gn * nnx);
+      let ny = y - 0.65 * (gn * nny);
+      let nz = z - 0.65 * (ge * ez + gn * nnz);
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      const px = x * cy + z * sy, pz1 = -x * sy + z * cy;
+      const py = y * cp - pz1 * sp, pz = y * sp + pz1 * cp;
+      if (pz <= 0.012) continue;
+      const limb = Math.sqrt(Math.max(0, 1 - px * px - py * py));
+      const nx1 = nx * cy + nz * sy, nz1 = -nx * sy + nz * cy;
+      const ny2 = ny * cp - nz1 * sp, nz2 = ny * sp + nz1 * cp;
+      const ndl = nx1 * L.x + ny2 * L.y + nz2 * L.z;
+      let add = 0;
+      if (sssW > 0.02) {
+        const st = (ndl + 0.15) / 0.3;
+        if (st > -2.5 && st < 2.5)
+          add = 0.16 * bandAt(ndl) * sssW * (0.35 + 0.65 * limb);
+      }
+      if (add > 0.05) glow++;
+      if (add > maxAdd) maxAdd = add;
+      if (ndl > 0.6 && add > dayAdd) dayAdd = add;
+    }
+    const coastMean = coastSum / coastN, intMean = intSum / intN;
+    if (!(pins && curveOk && glow > 50 && dayAdd === 0
+      && maxAdd > 0.08 && maxAdd <= 0.2
+      && coastMean > 0.5 && intMean < 0.1))
+      violation(
+        `subsurface scattering drifted (pins=${pins}, curveOk=${curveOk}, glow=${glow}, dayAdd=${dayAdd}, maxAdd=${maxAdd.toFixed(3)}, coastMean=${coastMean.toFixed(3)}, intMean=${intMean.toFixed(3)})`,
+        "keep SSS_ALPHA 0.16 / SSS_PEAK -0.15 / SSS_WIDTH 0.3, sssW = clamp(0.85*coast + 0.45*oceanF*(0.4+0.6*micro) + 0.3*(1-land)*swell)*(0.8+0.4*jitter) precomputed per dot, wrap band 1/(1+t*t) on rotated-normal ndl, alpha + 0.35 cell swell, terminator stops .09/.32, human packet .80 / model .92 in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
