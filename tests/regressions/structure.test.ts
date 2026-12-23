@@ -4893,3 +4893,135 @@ describe("subsurface scattering, computed terminator", () => {
       );
   });
 });
+
+describe("fresnel rim light, computed grazing reflection", () => {
+  /* Reel 24 #9 (2026-12-23): the bright limb was painted — a
+     screen-fixed arc stroke + radial spec pool, same whatever
+     material rotated under them. Schlick per dot now:
+     (1-N·V)^pow on the rotated normal, roughness sets pow
+     3.2..6.5 and strength, incident gate keeps the night limb
+     near-dark. Painted arc deleted, spec pool .3->.16. */
+  it("schlick rim, material/light gated, painted arc gone", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const FRESNEL_ALPHA = 0.5;") &&
+      map.includes("const grazing = 1 - clamp(nz2, 0, 1);") &&
+      map.includes("const fPow = 3.2 + 3.3 * smooth * smooth;") &&
+      map.includes("const fres = Math.pow(grazing, fPow);") &&
+      map.includes("const fGate = 0.15 + 0.85 * clamp((ndlF + 0.35) / 0.9, 0, 1);") &&
+      map.includes("const fMat = 0.45 + 0.55 * smooth;") &&
+      map.includes("a += FRESNEL_ALPHA * fres * fGate * fMat;") &&
+      map.includes("rad *= 1 + 0.6 * fres * fGate * fMat;") &&
+      map.includes('spec.addColorStop(0, "rgba(220,242,255,.16)");') &&
+      !map.includes("Math.PI * 0.95, Math.PI * 1.65") &&
+      !map.includes('"rgba(203,234,251,.85)"');
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    /* curve: zero head-on, monotonic to grazing, smooth tighter */
+    const F = (g: number, smooth: number) =>
+      Math.pow(g, 3.2 + 3.3 * smooth * smooth);
+    const curveOk = F(0, 0.9) === 0 && F(1, 0.9) === 1
+      && F(0.8, 0.9) < F(0.8, 0.12) && F(0.5, 0.9) < 0.05;
+    /* recompute over all dots at home rotation */
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const fbm = (x: number, y: number, z: number) => {
+      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+      for (let o = 0; o < 4; o++) {
+        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+        norm += amp; amp *= 0.5; freq *= 2.03;
+      }
+      return sum / norm;
+    };
+    const L = { x: -0.451, y: 0.621, z: 0.641 };
+    const yaw = 0.74, pitch = 0.26;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    let rim = 0, centreAdd = 0, maxAdd = 0;
+    let litSum = 0, litN = 0, nightSum = 0, nightN = 0;
+    let oceanSum = 0, oceanN = 0, landSum = 0, landN = 0;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
+      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
+      const coastT = clamp((land - 0.38) / 0.16, 0, 1);
+      const coastS = coastT * coastT * (3 - 2 * coastT);
+      const rough = clamp(0.1 + 0.78 * coastS
+        + 0.08 * clamp((land - 0.6) / 0.4, 0, 1) * coastS
+        + (micro - 0.5) * 0.07, 0.05, 0.98);
+      const smooth = 1 - rough;
+      let ex = z, ez = -x;
+      const el = Math.hypot(ex, ez) || 1;
+      ex /= el; ez /= el;
+      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
+      const hAt = (dx: number, dy: number, dz: number) => {
+        const vx = x + dx, vy = y + dy, vz = z + dz;
+        const vl = Math.hypot(vx, vy, vz) || 1;
+        return fbm(vx / vl, vy / vl, vz / vl);
+      };
+      const ge = (hAt(0.035 * ex, 0, 0.035 * ez)
+        - hAt(-0.035 * ex, 0, -0.035 * ez)) / (2 * 0.035);
+      const gn = (hAt(0.035 * nnx, 0.035 * nny, 0.035 * nnz)
+        - hAt(-0.035 * nnx, -0.035 * nny, -0.035 * nnz)) / (2 * 0.035);
+      let nx = x - 0.65 * (ge * ex + gn * nnx);
+      let ny = y - 0.65 * (gn * nny);
+      let nz = z - 0.65 * (ge * ez + gn * nnz);
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      const pz1 = -x * sy + z * cy;
+      const pz = y * sp + pz1 * cp;
+      if (pz <= 0.012) continue;
+      const nx1 = nx * cy + nz * sy, nz1 = -nx * sy + nz * cy;
+      const ny2 = ny * cp - nz1 * sp, nz2 = ny * sp + nz1 * cp;
+      const grazing = 1 - clamp(nz2, 0, 1);
+      let add = 0;
+      if (grazing > 0.55) {
+        const fres = F(grazing, smooth);
+        const ndlF = nx1 * L.x + ny2 * L.y + nz2 * L.z;
+        const fGate = 0.15 + 0.85 * clamp((ndlF + 0.35) / 0.9, 0, 1);
+        add = 0.5 * fres * fGate * (0.45 + 0.55 * smooth);
+        if (grazing > 0.75) {
+          if (ndlF > 0.2) { litSum += add; litN++; }
+          if (ndlF < -0.3) { nightSum += add; nightN++; }
+          if (land < 0.35) { oceanSum += add; oceanN++; }
+          if (land > 0.7) { landSum += add; landN++; }
+        }
+      }
+      if (add > 0.05) rim++;
+      if (add > maxAdd) maxAdd = add;
+      if (pz > 0.85 && add > centreAdd) centreAdd = add;
+    }
+    const litMean = litN ? litSum / litN : 0;
+    const nightMean = nightN ? nightSum / nightN : 0;
+    const oceanMean = oceanN ? oceanSum / oceanN : 0;
+    const landMean = landN ? landSum / landN : 0;
+    if (!(pins && curveOk && rim > 30 && centreAdd < 0.08
+      && maxAdd > 0.1 && maxAdd <= 0.5
+      && litMean > nightMean * 2 && oceanMean > landMean))
+      violation(
+        `fresnel rim drifted (pins=${pins}, curveOk=${curveOk}, rim=${rim}, centreAdd=${centreAdd.toFixed(3)}, maxAdd=${maxAdd.toFixed(3)}, lit=${litMean.toFixed(3)}/${litN}, night=${nightMean.toFixed(3)}/${nightN}, ocean=${oceanMean.toFixed(3)}/${oceanN}, land=${landMean.toFixed(3)}/${landN})`,
+        "keep FRESNEL_ALPHA 0.5, Schlick (1-clamp(nz2))^pow with pow 3.2+3.3*smooth^2, incident gate 0.15+0.85*clamp((ndlF+0.35)/0.9), material 0.45+0.55*smooth, alpha + 0.6 cell swell, spec pool .16, no painted rim arc in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
