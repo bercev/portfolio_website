@@ -647,8 +647,8 @@ const REFL_ALPHA = 0.62;
    the #5 shadows (no sun, no caustics; 0.15 floor whispers at
    the terminator where #6's SSS band sits). Alpha + slight cell
    swell, existing palette colour, after reflection and before
-   glint in the ocean alpha stack, soft cap a<=0.95 after all
-   adds. Reduced motion: fixed phase, static web. */
+   glint in the ocean alpha stack, ACES shoulder (#12) after
+   all adds. Reduced motion: fixed phase, static web. */
 const CAUSTIC_ALPHA = 0.12;
 const CAUST_LUT = Array.from({ length: 256 }, (_, i) =>
   Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6));
@@ -669,7 +669,7 @@ const CAUST_LUT = Array.from({ length: 256 }, (_, i) =>
    midnight (no in-scatter glow), the lit limb hazes ice-azure.
    In-scatter colour mixes midnight -> azure -> ice by column
    illumination p.L (palette only, g>r throughout). Applied
-   last in the surface stack, after the a<=0.95 cap, before
+   last in the surface stack, after the ACES shoulder (#12), before
    ferrofluid/SINTER so interaction burns through its own
    weather; cities/pills/arcs/packets sit above the atmosphere
    unfogged. #11 bloom must threshold post-fog luminance and
@@ -694,6 +694,41 @@ const FOG_TAU = 0.055;
 const BLOOM_ALPHA = 0.5;
 let bloomBuf: HTMLCanvasElement | null = null;
 let bloomBuf2: HTMLCanvasElement | null = null;
+/* ACES TONE MAPPING (reel 24 #12, 2026-12-23): the last term,
+   and the one every earlier term was hand-rolling around — the
+   hard a<=0.95 cap after the alpha stack clipped glint +
+   fresnel + caustics + reflection peaks to one flat value, so
+   the brightest dots on the planet all read identical. ACES
+   (Narkowicz fitted curve) is the display transform now: the
+   accumulated surface light a is treated as HDR, decoded to
+   linear (a^2.2), exposed once (ACES_EXPOSURE is the only
+   knob), run through the fitted curve, and re-encoded — a
+   256-entry LUT over a in [0,2], zero per-frame curve math.
+   Shape at exposure 0.9: toe deepens the night side
+   (0.10 -> 0.056, 0.20 -> 0.152), mids hold (0.35 -> 0.362),
+   highlights roll off on a shoulder instead of clipping
+   (0.95 -> 0.879, 1.40 -> 0.957, asymptote ~0.99) — peaks
+   keep their ordering, nothing saturates flat. Applied to
+   light (alpha), never to authored colour: per-channel ACES
+   on the sRGB palette greys ice (203,234,251 -> 192,200,204)
+   and drags azure 212deg -> 199deg, measured before building;
+   tonemapping the light term keeps every hue exactly where
+   the palette law put it (g>r untouched, DOM tokens and the
+   backdrop name untonemapped, glass seam unchanged). Fog
+   (#10) still composites after, in display space, as
+   atmosphere in front of the tonemapped surface; bloom (#11)
+   still adds after, its cores now rolling off against a
+   shouldered surface instead of a clipped one. The hard cap
+   is deleted — future slices tune exposure only, never
+   per-effect demotions. */
+const ACES_EXPOSURE = 0.9;
+const ACES_LUT = Array.from({ length: 256 }, (_, i) => {
+  const x = Math.pow((i / 255) * 2, 2.2) * ACES_EXPOSURE;
+  const y = clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0, 1);
+  return Math.pow(y, 1 / 2.2);
+});
+const acesTone = (a: number) =>
+  a <= 0 ? 0 : ACES_LUT[Math.min(255, Math.round((a / 2) * 255))];
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -2211,9 +2246,11 @@ export default function MapPage() {
         a += GLINT_ALPHA * glint * limb;
         rad *= 1 + 1.2 * glint;
       }
-      /* ocean alpha-stack soft cap: glint+SSS+fresnel+reflection
-         +caustics can land on one dot; never saturate white */
-      a = Math.min(a, 0.95);
+      /* ACES display transform (reel 24 #12): the accumulated
+         stack (glint+SSS+fresnel+reflection+caustics on one
+         dot) rolls off on the fitted shoulder instead of
+         clipping at the old hard 0.95 cap */
+      a = acesTone(a);
       /* volumetric fog (reel 24 #10): airmass extinction +
          in-scatter, geometric p.z (atmosphere is smooth —
          relief sparkle is fresnel's job), micro density */

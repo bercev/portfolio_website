@@ -204,6 +204,14 @@ surfaces under ice text).
   a fine micro-noise term modulating alpha (0.55) and radius (0.35),
   ocean-gated only; noise never introduces a hue. Colophon plate
   samples the identical field. CSS grain unchanged.
+- ACES tone mapping (reel 24 #12, 2026-12-23): accumulated
+  surface light is the HDR term — linear decode, one exposure
+  (0.9), Narkowicz fitted curve via 256-LUT, re-encode. Toe
+  deepens night, mids hold, highlights roll off (0.95 -> 0.879,
+  1.40 -> 0.957) instead of clipping at the deleted hard cap.
+  Authored colour is never tonemapped (per-channel ACES greys
+  ice, drags azure hue — measured); palette tokens, DOM chrome
+  and OG card unchanged. Tune exposure only.
 - Soft directional shadows (reel 24 #5, 2026-12-23): one sun —
   SUN_SHADOW = normalize(-LIGHT_DIR.x, LIGHT_DIR.y) = (0.588,
   0.810) is the only cast-shadow direction (ground, plaza, tower,
