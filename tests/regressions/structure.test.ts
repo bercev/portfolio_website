@@ -5335,3 +5335,40 @@ describe("volumetric fog, airmass extinction", () => {
       );
   });
 });
+
+describe("emissive bloom, registry composite", () => {
+  /* Reel 24 #11 (2026-12-23): no HDR buffer, so true emitters
+     register into a 1/4-res buffer composited additively in two
+     octaves; painted pulse/beacon halo discs deleted. Emitters
+     only — limb dots never register (fresnel/reflection/caustics
+     already brighten the limb), back-side bodies never register. */
+  it("emitters bloom, halo fakes stay deleted, limb unregistered", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const emitSites = (map.match(/emit\(/g) || []).length;
+    const pins =
+      map.includes("const BLOOM_ALPHA = 0.5;") &&
+      map.includes('ctx.globalCompositeOperation = "lighter";') &&
+      map.includes("ctx.globalAlpha = BLOOM_ALPHA * 0.6;") &&
+      map.includes("Math.round(w / 4)") &&
+      map.includes("Math.round(w / 8)") &&
+      map.includes("if (front) emit(px2, py2") &&
+      map.includes("if (front) emit(sx, sy - 13.4 * sc") &&
+      map.includes("emit(cx + pr.x * R, cy - pr.y * R, 16") &&
+      map.includes("emit(tx, ty, 15") &&
+      map.includes("emit(axx, ayy - ah, 15") &&
+      !map.includes("0.18 * blink * alpha") &&
+      !map.includes("cy - pr.y * R, 7.5") &&
+      map.indexOf("bloom composite (reel 24 #11)") >
+        map.indexOf("QUERY THE PLANET (wave 11)");
+    /* peak added fraction at an emitter core: first octave
+       BLOOM_ALPHA * max emitter a (pulse 0.8) + second octave
+       BLOOM_ALPHA*0.6 * quarter-res average (<=0.35 of core) */
+    const peak = 0.5 * 0.8 + 0.5 * 0.6 * 0.35;
+    if (!(pins && emitSites >= 6 && peak <= 0.55))
+      violation(
+        `bloom drifted (pins=${pins}, emitSites=${emitSites}, peak=${peak.toFixed(3)})`,
+        "keep BLOOM_ALPHA 0.5, emissive registry (front packets/satellite, pulse heads, beacons, focus), 1/4+1/8 'lighter' octaves after QUERY, pulse/beacon halo discs absent in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

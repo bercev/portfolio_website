@@ -676,6 +676,24 @@ const CAUST_LUT = Array.from({ length: 256 }, (_, i) =>
    #12 ACES inherits the tamed peak. Radius untouched — a
    third cell swell would read as blur. */
 const FOG_TAU = 0.055;
+/* EMISSIVE BLOOM (reel 24 #11, 2026-12-23): Canvas2D has no HDR
+   buffer, so thresholding the finished frame would bloom the ice
+   name and panel text. Instead the true emitters register
+   themselves each frame — city beacons, pulse heads, packet
+   heads, satellite beacon, focus marker — into a quarter-res
+   buffer, composited back additively ('lighter') in two octaves
+   (1/4 then 1/8 downscale-upscale is the blur; no shadowBlur).
+   That retires every hand-painted glow fake: the pulse halo disc
+   and both beacon halo discs are deleted, their light now comes
+   from the registry. Emitters only, never limb dots — fresnel
+   (#9)/reflection (#7)/caustics (#8) already brighten the limb,
+   and bloom on top would blow it to white and kill the name
+   band. Back-side packets/satellite never register, so nothing
+   bleeds through the planet. Azure/ice only (g>r); total added
+   luminance capped by BLOOM_ALPHA. #12 ACES inherits the peak. */
+const BLOOM_ALPHA = 0.5;
+let bloomBuf: HTMLCanvasElement | null = null;
+let bloomBuf2: HTMLCanvasElement | null = null;
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -1521,6 +1539,13 @@ export default function MapPage() {
       if (heating && disc.heat < 1) sn.busy = true;       fused.push({ v: NODE_VEC[id], eff, temp: heating ? clamp(disc.heat * 1.4, 0, 1) : clamp(1 - age / 1200, 0, 1) });
     }
 
+    /* emissive registry (reel 24 #11): emitters push screen-space
+       discs here during the frame; composited after QUERY below */
+    const emitters: { x: number; y: number; r: number; rgb: string; a: number }[] = [];
+    const emit = (x: number, y: number, r: number, rgb: string, a: number) => {
+      if (a > 0.01) emitters.push({ x, y, r, rgb, a: Math.min(a, 1) });
+    };
+
     /* star dust in the paper — deep space behind the planet, the
        name plane and the orbit ring live in it. Deterministic
        field, drifts a touch against rotation for parallax, never
@@ -1669,6 +1694,8 @@ export default function MapPage() {
         const energy = i === 0
           ? 0.45 + 0.55 * clamp(Math.abs(bodies[0].vel) / TURN_HUMAN_HOME, 0, 1)
           : 1;
+        if (front) emit(px2, py2, 20 * sc, loud ? LOUD : INK,
+          0.55 * energy * panelFade(px2, 17 * sc) * cornerFade(px2, py2, 17 * sc) * edgeFade(px2, 17 * sc));
         ctx.globalAlpha = (front ? 0.96 : 0.4) * energy * panelFade(px2, 17 * sc) *
           cornerFade(px2, py2, 17 * sc) * edgeFade(px2, 17 * sc);
         /* speech-bubble packet: rounded body + tail, typing dots.
@@ -1835,6 +1862,8 @@ export default function MapPage() {
       ctx.beginPath(); ctx.arc(0, -13.4, 2.3, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${LOUD},${blink})`; ctx.fill();
       ctx.restore();
+      if (front) emit(sx, sy - 13.4 * sc, 15 * sc, LOUD,
+        0.6 * blink * panelFade(sx, 34 * sc) * cornerFade(sx, sy, 34 * sc) * edgeFade(sx, 34 * sc));
     };
     drawSat(false);
     drawOrbit(false);
@@ -2540,12 +2569,9 @@ export default function MapPage() {
         if (pr.z <= 0) continue;
         const fade = (1 - k / 5) * 0.95;
         if (k === 0) {
-          /* halo so the travelling pulse reads at a glance, with a
-             paper-white core like a lit window in motion */
-          ctx.beginPath();
-          ctx.arc(cx + pr.x * R, cy - pr.y * R, 7.5, 0, Math.PI * 2);
-          ctx.fillStyle = p.loud ? `rgba(${LOUD},.22)` : `rgba(${INK},.16)`;
-          ctx.fill();
+          /* emissive head (reel 24 #11): the painted halo disc is
+             deleted; the registry blooms the head instead */
+          emit(cx + pr.x * R, cy - pr.y * R, 16, p.loud ? LOUD : INK, 0.8);
         }
         ctx.beginPath();
         ctx.arc(cx + pr.x * R, cy - pr.y * R, k === 0 ? 3.6 : 2.4, 0, Math.PI * 2);
@@ -2718,6 +2744,7 @@ export default function MapPage() {
         ctx.strokeStyle = `rgba(${LOUD},${0.5 * fade})`;
         ctx.lineWidth = 1.6;
         ctx.stroke();
+        emit(cx + cp.x * R, cy - cp.y * R, 26, LOUD, 0.45 * fade);
       }
       /* plaza in the city's own tangent plane: the projected
          east/north basis foreshortens and rotates the ground disc
@@ -3136,8 +3163,7 @@ export default function MapPage() {
             ctx.fillStyle = n.plate
               ? `rgba(203,234,251,${blink * alpha})`
               : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
-            ctx.beginPath(); ctx.arc(tx, ty, 5.2, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(${LOUD},${0.18 * blink * alpha})`; ctx.fill();
+            emit(tx, ty, 15, n.plate ? INK : LOUD, 0.75 * blink * alpha);
           }
           ctx.globalAlpha = 1;
           if (fore < planLo) continue;
@@ -3243,8 +3269,7 @@ export default function MapPage() {
               ctx.fillStyle = n.plate
                 ? `rgba(203,234,251,${blink * alpha})`
                 : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
-              ctx.beginPath(); ctx.arc(axx, ayy - ah, 5.2, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(${LOUD},${0.18 * blink * alpha})`; ctx.fill();
+              emit(axx, ayy - ah, 15, n.plate ? INK : LOUD, 0.75 * blink * alpha);
             }
           }
         }
@@ -3595,6 +3620,50 @@ export default function MapPage() {
           ctx.arc(e.x, e.y - 8, win ? 6.5 : 2.6 + 4.6 * disp, 0, Math.PI * 2);
           ctx.fill();
         });
+      }
+    }
+
+    /* bloom composite (reel 24 #11): emitters into a 1/4-res
+       buffer, back additively; second octave via 1/8 for the
+       wide falloff. DOM pills/panel sit above, unbloomed. */
+    if (emitters.length) {
+      const bw = Math.max(2, Math.round(w / 4)), bh = Math.max(2, Math.round(h / 4));
+      if (!bloomBuf) bloomBuf = document.createElement("canvas");
+      if (!bloomBuf2) bloomBuf2 = document.createElement("canvas");
+      if (bloomBuf.width !== bw || bloomBuf.height !== bh) {
+        bloomBuf.width = bw; bloomBuf.height = bh;
+      }
+      const bctx = bloomBuf.getContext("2d");
+      if (bctx) {
+        bctx.setTransform(1, 0, 0, 1, 0, 0);
+        bctx.clearRect(0, 0, bw, bh);
+        bctx.globalCompositeOperation = "lighter";
+        for (const e of emitters) {
+          const ex = e.x / 4, ey = e.y / 4, er = Math.max(1.5, e.r / 4);
+          const g = bctx.createRadialGradient(ex, ey, 0, ex, ey, er);
+          g.addColorStop(0, `rgba(${e.rgb},${e.a})`);
+          g.addColorStop(1, `rgba(${e.rgb},0)`);
+          bctx.fillStyle = g;
+          bctx.beginPath(); bctx.arc(ex, ey, er, 0, Math.PI * 2); bctx.fill();
+        }
+        const bw2 = Math.max(2, Math.round(w / 8)), bh2 = Math.max(2, Math.round(h / 8));
+        if (bloomBuf2.width !== bw2 || bloomBuf2.height !== bh2) {
+          bloomBuf2.width = bw2; bloomBuf2.height = bh2;
+        }
+        const b2 = bloomBuf2.getContext("2d");
+        if (b2) {
+          b2.setTransform(1, 0, 0, 1, 0, 0);
+          b2.clearRect(0, 0, bw2, bh2);
+          b2.drawImage(bloomBuf, 0, 0, bw2, bh2);
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.imageSmoothingEnabled = true;
+        ctx.globalAlpha = BLOOM_ALPHA;
+        ctx.drawImage(bloomBuf, 0, 0, w, h);
+        ctx.globalAlpha = BLOOM_ALPHA * 0.6;
+        ctx.drawImage(bloomBuf2, 0, 0, w, h);
+        ctx.restore();
       }
     }
 
