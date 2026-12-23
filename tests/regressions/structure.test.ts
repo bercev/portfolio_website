@@ -4203,3 +4203,54 @@ describe("backchannel, energy only from a person, drip deleted", () => {
       );
   });
 });
+
+describe("dither tide, square cells and drag shear only", () => {
+  /* Swarm wave 10 (2026-12-22): surface dots became square
+     dither cells (round = generic dotted-globe template) that
+     shear against the hand on a fast drag. Density stays the
+     landAt field only — no wake, no city halo, no count
+     semantics, no copy — and shear is a pure function of drag
+     velocity that snaps to exactly zero at rest. */
+  it("square equal-area cells, night lights square, constants at spec", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const slice = map.slice(map.indexOf("const fRadius = R * 0.3;"),
+      map.indexOf("conversation currents"));
+    const ok =
+      map.includes("const TIDE_SHEAR_X = 1000, TIDE_SHEAR_Y = 600;") &&
+      map.includes("const TIDE_CAP_R = 0.045, TIDE_CAP_MIN = 8, TIDE_CAP_MAX = 22;") &&
+      slice.includes("const side = clamp(2 * rad * 0.89, 1.25, 8.5);") &&
+      slice.includes("ctx.fillRect(cellX - side / 2, cellY - side / 2, side, side);") &&
+      slice.includes("const nightSide = side * 0.62;") &&
+      slice.includes("ctx.fillRect(cellX - nightSide / 2, cellY - nightSide / 2, nightSide, nightSide);") &&
+      !slice.includes("ctx.arc(sx0, sy0, rad,") &&
+      map.includes("const N = 5400") &&
+      map.includes("Math.sin(x * 3.1 + y * 1.7) * 0.42");
+    if (!ok)
+      violation(
+        "round surface dots restored, tide constants drifted, or DOTS/landAt changed",
+        "keep TIDE_SHEAR_X 1000 / Y 600, cap 0.045R clamped [8, 22], square cells side=clamp(2*rad*0.89, 1.25, 8.5) via fillRect, night lights side*0.62 square, no round arc in the base branch (spike-tip arc stays legal), DOTS N=5400 and landAt unchanged in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("shear snaps to zero, reduced/dive fenced, no wake/halo/copy", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const slice = map.slice(map.indexOf("const fRadius = R * 0.3;"),
+      map.indexOf("conversation currents"));
+    const render = map.slice(map.indexOf('className={`map-view'));
+    const ok =
+      slice.includes("const tideCap = clamp(TIDE_CAP_R * R, TIDE_CAP_MIN, TIDE_CAP_MAX);") &&
+      slice.includes("const tideStill = reduced.current ||") &&
+      slice.includes("Math.abs(vel.current.yaw) < 0.0002 && Math.abs(vel.current.pitch) < 0.0002") &&
+      slice.includes("clamp(-vel.current.yaw * TIDE_SHEAR_X, -tideCap, tideCap) * (1 - dive)") &&
+      slice.includes("clamp(-vel.current.pitch * TIDE_SHEAR_Y, -0.6 * tideCap, 0.6 * tideCap) * (1 - dive)") &&
+      slice.includes("const tideW = 0.25 + 0.75 * p.z;") &&
+      !/wake|halo|trail/i.test(slice) &&
+      !/dither tide|tide shear/i.test(render);
+    if (!ok)
+      violation(
+        "tide shear lost its rest snap or reduced-motion/dive fence, or grew a wake/halo/copy",
+        "keep shear a pure function of vel.current with the 0.0002 rest snap, reduced-motion force-zero, (1 - dive) fade, facing weight 0.25 + 0.75*p.z, no wake/trail/halo term in the surface loop, no tide copy in the rendered hero",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
