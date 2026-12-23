@@ -4472,3 +4472,123 @@ describe("normal-mapped terrain relief, land-gated alpha only", () => {
       );
   });
 });
+
+describe("roughness map, ocean glint and rough land", () => {
+  /* Reel 24 #3 (2026-12-22): per-dot roughness precomputed from
+     land/micro (smooth ocean ~0.10, rough land ~0.88+, coast
+     smoothstep ramp land 0.38..0.54); Blinn-Phong glint off the
+     wave-13 normal toward HALF_DIR (half-vector of LIGHT_DIR and
+     view), exponent 6..GLINT_POW by smoothness, strength
+     (1-rough)^3 so land gets none. Fences: constants/formula
+     pinned, roughness medians split ocean vs land, glint present
+     on front ocean and absent on front land at home rotation,
+     no per-frame field sampling, alpha + cell-size only. */
+  it("roughness split + glint ocean-only at home rotation", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const GLINT_POW = 32, GLINT_ALPHA = 1;") &&
+      map.includes("const coastT = clamp((land - 0.38) / 0.16, 0, 1);") &&
+      map.includes("const coastS = coastT * coastT * (3 - 2 * coastT);") &&
+      map.includes("const rough = clamp(0.1 + 0.78 * coastS") &&
+      map.includes("hz = LIGHT_DIR.z + 1") &&
+      map.includes("a += GLINT_ALPHA * glint * limb;") &&
+      map.includes("rough: number") &&
+      !map.includes("landAt(d.x");
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const fbm = (x: number, y: number, z: number) => {
+      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+      for (let o = 0; o < 4; o++) {
+        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+        norm += amp; amp *= 0.5; freq *= 2.03;
+      }
+      return sum / norm;
+    };
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    const L = { x: -0.451, y: 0.621, z: 0.641 };
+    const hl = Math.hypot(L.x, L.y, L.z + 1);
+    const H = { x: L.x / hl, y: L.y / hl, z: (L.z + 1) / hl };
+    const yaw = 0.74, pitch = 0.26;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const rot = (v: number[]) => {
+      const x1 = v[0] * cy + v[2] * sy, z1 = -v[0] * sy + v[2] * cy;
+      return [x1, v[1] * cp - z1 * sp, v[1] * sp + z1 * cp];
+    };
+    const EPS = 0.035, STR = 0.65, POW = 32;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    const oceanRough: number[] = [], landRough: number[] = [];
+    let oceanGlint = 0, landGlint = 0;
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
+      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
+      const coastT = clamp((land - 0.38) / 0.16, 0, 1);
+      const coastS = coastT * coastT * (3 - 2 * coastT);
+      const rough = clamp(0.1 + 0.78 * coastS
+        + 0.08 * clamp((land - 0.6) / 0.4, 0, 1) * coastS
+        + (micro - 0.5) * 0.07, 0.05, 0.98);
+      if (land < 0.38) oceanRough.push(rough);
+      if (land > 0.6) landRough.push(rough);
+      const p = rot([x, y, z]);
+      if (p[2] <= 0.012) continue;
+      let ex = z, ez = -x;
+      const el = Math.hypot(ex, ez) || 1;
+      ex /= el; ez /= el;
+      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
+      const hAt = (dx: number, dy: number, dz: number) => {
+        const vx = x + dx, vy = y + dy, vz = z + dz;
+        const vl = Math.hypot(vx, vy, vz) || 1;
+        return fbm(vx / vl, vy / vl, vz / vl);
+      };
+      const ge = (hAt(EPS * ex, 0, EPS * ez)
+        - hAt(-EPS * ex, 0, -EPS * ez)) / (2 * EPS);
+      const gn = (hAt(EPS * nnx, EPS * nny, EPS * nnz)
+        - hAt(-EPS * nnx, -EPS * nny, -EPS * nnz)) / (2 * EPS);
+      let nx = x - STR * (ge * ex + gn * nnx);
+      let ny = y - STR * (gn * nny);
+      let nz = z - STR * (ge * ez + gn * nnz);
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      const nv = rot([nx, ny, nz]);
+      const ndh = nv[0] * H.x + nv[1] * H.y + nv[2] * H.z;
+      if (ndh <= 0) continue;
+      const smooth = 1 - rough;
+      const glint = Math.pow(ndh, 6 + (POW - 6) * smooth * smooth)
+        * smooth * smooth * smooth;
+      if (land < 0.42 && glint > 0.05) oceanGlint++;
+      if (land > 0.6 && glint > 0.05) landGlint++;
+    }
+    oceanRough.sort((a, b) => a - b);
+    landRough.sort((a, b) => a - b);
+    const oceanMed = oceanRough[Math.floor(oceanRough.length / 2)];
+    const landMed = landRough[Math.floor(landRough.length / 2)];
+    if (!(pins && oceanMed < 0.2 && landMed > 0.75
+      && oceanGlint > 10 && landGlint === 0))
+      violation(
+        `roughness map drifted (pins=${pins}, oceanMed=${oceanMed?.toFixed(3)}, landMed=${landMed?.toFixed(3)}, oceanGlint=${oceanGlint}, landGlint=${landGlint})`,
+        "keep GLINT_POW 32 / GLINT_ALPHA 1, coast smoothstep land 0.38..0.54, rough 0.1 + 0.78*coastS + height/micro terms, HALF_DIR from LIGHT_DIR + view, (1-rough)^3 glint, alpha+size-only in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
