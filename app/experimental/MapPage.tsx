@@ -258,6 +258,25 @@ const PIN_HOLD_MS = 500;
 const PIN_MOVE_PX = 8;
 const PIN_LIFE_MS = 6000;
 
+/* THE EDIT (swarm wave 24, 2026-12-23): SkillOptimizer revises an
+   artefact through proposed edits judged against feedback — here
+   the panel is the draft. A beat after a city opens, one body
+   phrase arrives as a proposed revision (ice strike-through,
+   azure insertion beside it, both phrasings true) and the TOP-K
+   footer becomes the judgement: two chips labelled with the two
+   phrasings, keep or use. The judgement is the reward signal for
+   a session taste scalar (plain <-> dense): accepting teaches
+   toward the proposed direction, keeping teaches away from it,
+   so the next city's proposal leans the way the visitor judged.
+   Ignoring it costs nothing — closing or walking away leaves the
+   record untouched; the Index always shows the unedited text
+   and a reload restores everything. Accepted cities carry a
+   fresnel tick on the beacon: revision history as light, no
+   badge. Zero new chrome — footer shrinks k chips -> 2 while a
+   proposal is live, navigation survives via QUERY/Index/pills. */
+const EDIT_DELAY_MS = 900;
+const EDIT_TASTE_STEP = 0.34;
+
 /* SINTER THE POWDER (swarm wave 8, 2026-12-22): dither dots are
    loose powder; sustained attention on a city (600ms hover/focus
    dwell or a PIN hold) fuses grains under it into a solid disc
@@ -1207,6 +1226,14 @@ export default function MapPage() {
   const chipFlying = useRef(false);
   const pruneTimer = useRef(0);
   const pruneAnim = useRef<{ key: string; from: number; start: number } | null>(null);
+  /* THE EDIT session state: taste -1 (plain) .. 1 (dense),
+     decided maps city -> accepted direction or "keep";
+     proposalId is the city whose revision is currently live.
+     editedRef mirrors accepted cities for the canvas beacon tick. */
+  const [editTaste, setEditTaste] = useState(0);
+  const [editDecided, setEditDecided] = useState<ReadonlyMap<string, "plain" | "dense" | "keep">>(new Map());
+  const [proposalId, setProposalId] = useState<string | null>(null);
+  const editedRef = useRef<ReadonlySet<string>>(new Set());
   /* PIN, THEN COMPARE (swarm wave 7): pinned entry + optional
      second entry; pinHoldId is the city currently filling its
      bead under a stationary press. Refs mirror for handlers. */
@@ -1221,6 +1248,22 @@ export default function MapPage() {
   } | null>(null);
   // Canvas loop reads selection/hover from refs; sync after render.
   useEffect(() => { selectedRef.current = selected; }, [selected]);
+  /* THE EDIT proposal arrives a beat after the panel lands —
+     never during descent, never while pinned/comparing, never
+     twice for a judged city. */
+  useEffect(() => {
+    if (!selected || pinnedId || compareId) return;
+    const node = byId[selected];
+    if (!node?.edit || editDecided.has(selected)) return;
+    const t = window.setTimeout(() => {
+      if (selectedRef.current === selected && !pinnedRef.current &&
+          !compareRef.current) setProposalId(selected);
+    }, EDIT_DELAY_MS);
+    return () => {
+      window.clearTimeout(t);
+      setProposalId((id) => (id === selected ? null : id));
+    };
+  }, [selected, pinnedId, compareId, editDecided]);
   useEffect(() => { menuOpenRef.current = menuOpen; }, [menuOpen]);
   useEffect(() => {
     hoverRef.current = hover;
@@ -3307,6 +3350,14 @@ export default function MapPage() {
                 ? `rgba(203,234,251,${blink * alpha})`
                 : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
               emit(axx, ayy - ah, 15, n.plate ? INK : LOUD, 0.75 * blink * alpha);
+              /* THE EDIT tick: an accepted revision leaves a short
+                 azure arc around the beacon — history as light */
+              if (editedRef.current.has(n.id)) {
+                ctx.beginPath();
+                ctx.arc(axx, ayy - ah, 6.5, -0.4, 1.5);
+                ctx.strokeStyle = `rgba(${LOUD},${0.9 * alpha})`;
+                ctx.lineWidth = 1.6; ctx.stroke();
+              }
             }
           }
         }
@@ -5755,6 +5806,20 @@ export default function MapPage() {
   /* TOP-K chips: the learned prediction for the open entry,
      replacing the prev/next footer buttons (net chrome deletion).
      Title + rank bar only — rank is honest, decimals are not. */
+  /* THE EDIT live proposal for the open entry, if any */
+  const editLive = sel && proposalId === sel.id && sel.edit &&
+    !editDecided.has(sel.id) && !pinnedId && !compareId ? sel.edit : null;
+  const editLean: "plain" | "dense" = editTaste > 0.05 ? "dense" : "plain";
+  const decideEdit = (use: boolean) => {
+    if (!sel || !editLive) return;
+    const id = sel.id;
+    setEditDecided((m) => new Map(m).set(id, use ? editLean : "keep"));
+    setEditTaste((t) => clamp(
+      t + (editLean === "dense" ? 1 : -1) * (use ? 1 : -1) * EDIT_TASTE_STEP,
+      -1, 1));
+    if (use) editedRef.current = new Set(editedRef.current).add(id);
+    setProposalId(null);
+  };
   const chipTargets = sel
     ? predictTargets(sel.id, learnState)
         .filter((tid) => !pruned.has(`${sel.id}>${tid}`))
@@ -6070,9 +6135,31 @@ export default function MapPage() {
               <p className="pauthors" dangerouslySetInnerHTML={{ __html: sel.authors }} />
             )}
             <ul className="pb">
-              {sel.body.map((b, i) => (
-                <li key={i} dangerouslySetInnerHTML={{ __html: b }} />
-              ))}
+              {sel.body.map((b, i) => {
+                const ed = sel.edit;
+                const decided = editDecided.get(sel.id);
+                if (!ed || i !== ed.bullet || !b.includes(ed.from))
+                  return <li key={i} dangerouslySetInnerHTML={{ __html: b }} />;
+                const [pre, post] = b.split(ed.from);
+                if (editLive)
+                  return (
+                    <li key={i}>
+                      <span dangerouslySetInnerHTML={{ __html: pre }} />
+                      <s className="edit-from">{ed.from}</s>{" "}
+                      <ins className="edit-to">{ed[editLean]}</ins>
+                      <span dangerouslySetInnerHTML={{ __html: post }} />
+                    </li>
+                  );
+                if (decided === "plain" || decided === "dense")
+                  return (
+                    <li key={i}>
+                      <span dangerouslySetInnerHTML={{ __html: pre }} />
+                      {ed[decided]}
+                      <span dangerouslySetInnerHTML={{ __html: post }} />
+                    </li>
+                  );
+                return <li key={i} dangerouslySetInnerHTML={{ __html: b }} />;
+              })}
             </ul>
             {/* Contact's tags name the GitHub/LinkedIn the footer
                 buttons open — dead chips duplicating live controls.
@@ -6133,7 +6220,18 @@ export default function MapPage() {
               </span>
             </div>
             <div className="pchips">
-              {chipTargets.map((tid, i) => {
+              {editLive ? (<>
+                <button type="button" className="pchip pchip-edit"
+                  aria-label={`Keep the original wording: ${editLive.from}`}
+                  onClick={() => decideEdit(false)}>
+                  <span className="pchip-edit-text">{editLive.from}</span>
+                </button>
+                <button type="button" className="pchip pchip-edit pchip-edit-use"
+                  aria-label={`Use the revised wording: ${editLive[editLean]}`}
+                  onClick={() => decideEdit(true)}>
+                  <span className="pchip-edit-text">{editLive[editLean]}</span>
+                </button>
+              </>) : chipTargets.map((tid, i) => {
                 const n = byId[tid];
                 return (
                   <button
