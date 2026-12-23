@@ -615,6 +615,23 @@ const SSS_ALPHA = 0.16, SSS_PEAK = -0.15, SSS_WIDTH = 0.3;
    alpha + slight cell swell, dot keeps its palette colour.
    SSS (#6) capped its limb contribution for this headroom. */
 const FRESNEL_ALPHA = 0.5;
+/* PLANAR REFLECTION (reel 24 #7, 2026-12-23): the last painted
+   light on the disc was the radial specular pool glued to the
+   upper-left — a screen-space blob whatever water rotated under
+   it. Smooth water mirrors the environment now: reflect the view
+   about the rotated normal, R = 2(N·V)N - V, and sample the
+   backdrop field by R.y — midnight ground below, azure sky
+   mid, and the ice name band high (gaussian at R.y 0.66, where
+   BERAT ERCEVIK sits behind the planet), so upper ocean streaks
+   with the reflected name and lower ocean mirrors dark ground.
+   Roughness (#3) gates it (smooth^2: rough land reflects
+   nothing, wet coast a little), grazing strengthens it the way
+   real water mirrors at shallow angles, and the perturbed
+   normals break the mirror dot-to-dot so it shimmers as the
+   globe turns instead of printing as one gradient. Colour
+   blends toward the sampled environment; alpha only rises
+   where the reflected sky is bright. Spec pool deleted. */
+const REFL_ALPHA = 0.62;
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -2076,6 +2093,25 @@ export default function MapPage() {
         a += FRESNEL_ALPHA * fres * fGate * fMat;
         rad *= 1 + 0.6 * fres * fGate * fMat;
       }
+      /* planar reflection (reel 24 #7): smooth water mirrors the
+         backdrop field — reflect view about the rotated normal,
+         sample sky/name-band/ground by R.y, blend colour toward
+         the environment. Rough land reflects nothing. */
+      let reflK = 0, envR = 16, envG = 21, envB = 43;
+      if (smooth > 0.45) {
+        const ndv = clamp(nz2, 0, 1);
+        const ry = 2 * ndv * ny2;
+        const skyT = clamp((ry + 0.25) / 1.1, 0, 1);
+        const sky = skyT * skyT * (3 - 2 * skyT);
+        const nameBand = Math.exp(-Math.pow((ry - 0.66) / 0.13, 2));
+        reflK = REFL_ALPHA * smooth * smooth
+          * (0.18 + 0.82 * grazing * grazing) * (0.35 + 0.65 * sky);
+        const iceK = clamp(nameBand * 0.85 + sky * sky * sky * 0.3, 0, 1);
+        envR = Math.round((16 + (29 - 16) * sky) * (1 - iceK) + 203 * iceK);
+        envG = Math.round((21 + (107 - 21) * sky) * (1 - iceK) + 234 * iceK);
+        envB = Math.round((43 + (198 - 43) * sky) * (1 - iceK) + 251 * iceK);
+        a += 0.3 * reflK * sky + 0.18 * reflK * nameBand;
+      }
       let spike = 0;
       if (fStr > 0.01) {
         const dx = sx0 - fX, dy = sy0 - fY;
@@ -2227,11 +2263,12 @@ export default function MapPage() {
         const cellX = sx0 + tideX * tideW, cellY = sy0 + tideY * tideW;
         /* deepest landmass takes a green-black tint, tying the
            surface to the loud colour without spending it */
-        ctx.fillStyle = d.land > 0.82
-          ? `rgba(92,150,246,${Math.min(1, a)})`
-          : d.swell > 0.72 && d.land < 0.42
-            ? `rgba(92,161,255,${Math.min(1, a)})`
-            : `rgba(${INK},${a})`;
+        const base = d.land > 0.82 ? [92, 150, 246]
+          : d.swell > 0.72 && d.land < 0.42 ? [92, 161, 255]
+            : [203, 234, 251];
+        ctx.fillStyle = reflK > 0.03
+          ? `rgba(${Math.round(base[0] + (envR - base[0]) * reflK)},${Math.round(base[1] + (envG - base[1]) * reflK)},${Math.round(base[2] + (envB - base[2]) * reflK)},${Math.min(1, a)})`
+          : `rgba(${base[0]},${base[1]},${base[2]},${Math.min(1, a)})`;
         ctx.fillRect(cellX - side / 2, cellY - side / 2, side, side);
         /* city lights on the night side: where the terminator shade
            falls (lower-right, away from the upper-left light), dense
@@ -2447,9 +2484,10 @@ export default function MapPage() {
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
 
     /* limb shading: the surface turns away at the edge — a deep
-       vignette ring inside the clip plus a soft specular pool
-       upper-left where the light lands, so the disc reads as a
-       sphere with volume instead of a flat plate of dots */
+       vignette ring inside the clip, so the disc reads as a
+       sphere with volume instead of a flat plate of dots. No
+       specular pool: water mirrors the backdrop per dot now
+       (planar reflection, reel 24 #7) */
     const limbShade = ctx.createRadialGradient(
       cx - R * 0.18, cy - R * 0.22, R * 0.42, cx, cy, R);
     limbShade.addColorStop(0, "rgba(4,9,24,0)");
@@ -2457,12 +2495,6 @@ export default function MapPage() {
     limbShade.addColorStop(0.94, "rgba(4,9,24,.34)");
     limbShade.addColorStop(1, "rgba(3,7,18,.55)");
     ctx.fillStyle = limbShade;
-    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-    const spec = ctx.createRadialGradient(
-      cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.62);
-    spec.addColorStop(0, "rgba(220,242,255,.16)");
-    spec.addColorStop(1, "rgba(220,242,255,0)");
-    ctx.fillStyle = spec;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     ctx.restore();
 
