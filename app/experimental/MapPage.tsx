@@ -327,6 +327,21 @@ const TURN_HUMAN_FLOOR = 0.12, TURN_MODEL_FLOOR = 0.55;
 const BACK_BOOST = 0.18, BACK_YIELD = 0.96;
 const BACK_TAP_MS = 250, BACK_TAP_PX = 10, BACK_GAP_MS = 320;
 const BACK_NEAR_PX = 48, BACK_CITY_PX = 24, BACK_RATE_MS = 900;
+
+/* DITHER TIDE (swarm wave 10, 2026-12-22): the surface dots are
+   his dither identity as planetary substance — square cells, not
+   round soft dots (round = generic dotted-globe template), sized
+   equal-area to the old circle. A fast drag shears the cells
+   against the hand: derived from the existing drag velocity, no
+   new state, weighted by facing so the centre lags and the limb
+   stays near-anchored — the field stretches like a distribution
+   being stirred, then settles to exactly zero. Density is the
+   landAt field only: no wake behind the courier, no halo near
+   cities, no count semantics, no copy. Body gradient and star
+   dust stay; spikes, SINTER grain, cities and arcs untouched.
+   Reduced motion: static square-cell planet, shear forced zero. */
+const TIDE_SHEAR_X = 1000, TIDE_SHEAR_Y = 600;
+const TIDE_CAP_R = 0.045, TIDE_CAP_MIN = 8, TIDE_CAP_MAX = 22;
 function turnFloor(b: TurnBody, home: number, frac: number) {
   const floor = home * frac;
   if (Math.abs(b.vel) < floor) b.vel = (b.vel < 0 ? -1 : 1) * floor;
@@ -1666,6 +1681,17 @@ export default function MapPage() {
        tapered spike with a bright tip. Falloff is spatial only, so
        the cost is bounded to dots near the pointer. */
     const fRadius = R * 0.3;
+    /* tide shear: pure function of drag velocity, snapped to
+       exactly zero at rest (idle pixel-calm), forced zero under
+       reduced motion, and faded out by the dive ramp so the
+       surface never smears under the descent zoom */
+    const tideCap = clamp(TIDE_CAP_R * R, TIDE_CAP_MIN, TIDE_CAP_MAX);
+    const tideStill = reduced.current ||
+      (Math.abs(vel.current.yaw) < 0.0002 && Math.abs(vel.current.pitch) < 0.0002);
+    const tideX = tideStill ? 0
+      : clamp(-vel.current.yaw * TIDE_SHEAR_X, -tideCap, tideCap) * (1 - dive);
+    const tideY = tideStill ? 0
+      : clamp(-vel.current.pitch * TIDE_SHEAR_Y, -0.6 * tideCap, 0.6 * tideCap) * (1 - dive);
     for (const d of DOTS) {
       const p = project(d);
       if (p.z <= 0.012) continue;
@@ -1878,8 +1904,12 @@ export default function MapPage() {
           ctx.beginPath(); ctx.arc(sx0, sy0, Math.max(1, rad * 0.7), 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${INK},${0.45 * grain})`; ctx.fill(); continue;
         }
-        ctx.beginPath();
-        ctx.arc(sx0, sy0, rad, 0, Math.PI * 2);
+        /* square dither cell, equal-area to the old round dot;
+           sheared against the hand by facing weight (limb
+           near-anchored, centre lags) */
+        const side = clamp(2 * rad * 0.89, 1.25, 8.5);
+        const tideW = 0.25 + 0.75 * p.z;
+        const cellX = sx0 + tideX * tideW, cellY = sy0 + tideY * tideW;
         /* deepest landmass takes a green-black tint, tying the
            surface to the loud colour without spending it */
         ctx.fillStyle = d.land > 0.82
@@ -1887,7 +1917,7 @@ export default function MapPage() {
           : d.swell > 0.72 && d.land < 0.42
             ? `rgba(92,161,255,${Math.min(1, a)})`
             : `rgba(${INK},${a})`;
-        ctx.fill();
+        ctx.fillRect(cellX - side / 2, cellY - side / 2, side, side);
         /* city lights on the night side: where the terminator shade
            falls (lower-right, away from the upper-left light), dense
            landmass dots light up green — the same lit windows as the
@@ -1895,10 +1925,9 @@ export default function MapPage() {
            reads inhabited instead of empty */
         const night = clamp((p.x * 0.58 - p.y * 0.8 - 0.16) / 0.85, 0, 1);
         if (night > 0.2 && d.land > 0.5 && d.jitter > 0.45) {
-          ctx.beginPath();
-          ctx.arc(sx0, sy0, Math.max(0.9, rad * 0.62), 0, Math.PI * 2);
+          const nightSide = side * 0.62;
           ctx.fillStyle = `rgba(203,234,251,${night * (0.5 + 0.6 * d.jitter) * limb})`;
-          ctx.fill();
+          ctx.fillRect(cellX - nightSide / 2, cellY - nightSide / 2, nightSide, nightSide);
         }
       }
     }
