@@ -430,22 +430,54 @@ function queryDistribution(
 }
 
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
-   wrapped on the globe. A deterministic pseudo-continent field (sum of
-   spherical sines) makes some regions dense/dark like landmass and
-   others sparse like ocean, so the sphere reads as a crafted object
-   rather than a uniform wireframe ball. */
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number }
-/* Two finer octaves on top of the continent sines: without them the
-   landmass was one smooth halftone blob with a mechanical edge.
-   The fine terms break the coastline into bays/peninsulas and give
-   the interior highland/lowland variation, so dots vary like
-   terrain instead of a printed grid. */
-const landAt = (x: number, y: number, z: number) => clamp((
-  Math.sin(x * 3.1 + y * 1.7) * 0.42 +
-  Math.sin(z * 4.3 - x * 2.2 + 1.3) * 0.34 +
-  Math.sin((x + z) * 6.1 + y * 5.2) * 0.24 +
-  Math.sin(x * 11.7 - z * 8.9 + y * 6.3) * 0.09 +
-  Math.sin(z * 19.1 + x * 13.7 - y * 9.4 + 2.1) * 0.045 + 0.3) / 0.9, 0, 1);
+   wrapped on the globe. A deterministic pseudo-continent field makes
+   some regions dense/dark like landmass and others sparse like ocean,
+   so the sphere reads as a crafted object rather than a uniform
+   wireframe ball. */
+/* PROCEDURAL NOISE (reel 24 #1, 2026-12-22): the continent field is
+   true value-noise fbm — a hashed integer lattice in 3D, smoothstep
+   trilinear interpolation, 4 octaves — replacing the old sum of
+   spherical sines, whose periodicity showed as repeating coastline
+   rhythms around the limb. Sampled on the unit sphere, so the field
+   is seamless everywhere (no seam, no pole pinch). Deterministic:
+   same seed, same planet, every visit. Gain/bias are tuned so the
+   land fraction above the 0.52 coast threshold matches the sine
+   field it replaces (~0.33 of dots; home hemisphere ~0.30), keeping
+   coast/contour/interior thresholds downstream unchanged. Noise
+   modulates alpha/radius only — no new hues. Everything is
+   precomputed per dot at module init; zero per-frame cost. */
+const NOISE_SEED = 24, NOISE_OCTAVES = 4;
+const noiseHash = (ix: number, iy: number, iz: number, seed: number) => {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+    ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+const valueNoise = (x: number, y: number, z: number, seed: number) => {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx0 = x - ix, fy0 = y - iy, fz0 = z - iz;
+  const fx = fx0 * fx0 * (3 - 2 * fx0);
+  const fy = fy0 * fy0 * (3 - 2 * fy0);
+  const fz = fz0 * fz0 * (3 - 2 * fz0);
+  let v = 0;
+  for (let dx = 0; dx < 2; dx++)
+    for (let dy = 0; dy < 2; dy++)
+      for (let dz = 0; dz < 2; dz++)
+        v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+          * noiseHash(ix + dx, iy + dy, iz + dz, seed);
+  return v;
+};
+const noiseFbm = (x: number, y: number, z: number) => {
+  let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+  for (let o = 0; o < NOISE_OCTAVES; o++) {
+    sum += amp * valueNoise(x * freq, y * freq, z * freq, NOISE_SEED + o * 101);
+    norm += amp; amp *= 0.5; freq *= 2.03;
+  }
+  return sum / norm;
+};
+const landAt = (x: number, y: number, z: number) =>
+  clamp((noiseFbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -470,8 +502,26 @@ const DOTS: Dot[] = (() => {
       Math.exp(-Math.pow((land - 0.76) / 0.028, 2)),
       Math.exp(-Math.pow((land - 0.88) / 0.028, 2)),
     );
-    out.push({ x, y, z, land, jitter, swell, coast, contour });
+    /* ocean micro-noise: a fine value-noise term (same lattice,
+       ~7x the continent base frequency) precomputed per dot; in
+       the draw loop it modulates ocean alpha/radius so the open
+       water breaks its halftone regularity at descent zoom
+       instead of printing as a uniform screen */
+    const micro = valueNoise(x * 13.7, y * 13.7, z * 13.7, NOISE_SEED + 777);
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro });
   }
+  return out;
+})();
+/* Conversation-current land fade, precomputed at init: the three
+   streamline latitudes are fixed, so the draw loop never samples
+   the noise field per frame. Keyed `${lat}:${lon}`. */
+const CURRENT_LAND: Record<string, number> = (() => {
+  const out: Record<string, number> = {};
+  for (const lat of [-8, -20, -34])
+    for (let lon = -180; lon < 180; lon += 7) {
+      const v = llToVec(lat, lon);
+      out[`${lat}:${lon}`] = landAt(v.x, v.y, v.z);
+    }
   return out;
 })();
 
@@ -1687,6 +1737,10 @@ export default function MapPage() {
          coastline dots ink up so landmass edges read as shores */
       const oceanF = clamp((0.55 - d.land) / 0.35, 0, 1);
       a *= 1 + oceanF * (d.swell - 0.22) * 1.7;
+      /* ocean micro-noise (reel 24 #1): fine per-dot variation so
+         open water is not a regular halftone screen at zoom;
+         alpha only, ocean-gated, land untouched */
+      a *= 1 + oceanF * (d.micro - 0.5) * 0.55;
       /* engraved-map interior: deep land away from a coast/contour
          line falls back toward paper, so the continent facing the
          viewer is drawn by its shoreline and height lines instead
@@ -1733,6 +1787,7 @@ export default function MapPage() {
       const radRaw = (0.5 + 1.12 * d.land * (0.8 + 0.48 * d.jitter) + 0.2 * d.jitter)
         * (0.55 + 0.85 * p.z)
         * (1 + oceanF * d.swell * 0.95 + d.coast * 0.38 + d.contour * 0.3)
+        * (1 + oceanF * (d.micro - 0.5) * 0.35)
         * (1 - interior * 0.3)
         * hole;
       const rad = radRaw / Math.sqrt(1 + (radRaw / 4.6) ** 2);
@@ -1922,7 +1977,7 @@ export default function MapPage() {
         const v0 = llToVec(lat, lon), v1 = llToVec(lat, lon + dir * 3.4);
         const p0 = project(v0), p1 = project(v1);
         if (p0.z <= 0.04 || p1.z <= 0.04) continue;
-        const a = base * clamp(p0.z * 1.6, 0, 1) * (1 - landAt(v0.x, v0.y, v0.z) * 0.55);
+        const a = base * clamp(p0.z * 1.6, 0, 1) * (1 - (CURRENT_LAND[`${lat}:${lon}`] ?? 0) * 0.55);
         if (a < 0.02) continue;
         const x0 = cx + p0.x * R, y0 = cy - p0.y * R;
         const x1 = cx + p1.x * R, y1 = cy - p1.y * R;
