@@ -4311,7 +4311,7 @@ describe("procedural noise continent field, deterministic and in range", () => {
       map.includes("Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)") &&
       map.includes("clamp((noiseFbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1)") &&
       map.includes("valueNoise(x * 13.7, y * 13.7, z * 13.7, NOISE_SEED + 777)") &&
-      map.includes("a *= 1 + oceanF * (d.micro - 0.5) * 0.55;") &&
+      !map.includes("a *= 1 + oceanF * (d.micro - 0.5) * 0.55;") && /* alpha shimmer deleted by #8 caustics (#129) */
       map.includes("* (1 + oceanF * (d.micro - 0.5) * 0.35)") &&
       map.includes("CURRENT_LAND[`${lat}:${lon}`]") &&
       !map.includes("Math.sin(x * 3.1 + y * 1.7)") &&
@@ -4364,7 +4364,7 @@ describe("procedural noise continent field, deterministic and in range", () => {
     if (!(pins && deterministic && inRange && frac >= 0.3 && frac <= 0.55))
       violation(
         `noise field drifted (pins=${pins}, deterministic=${deterministic}, land fraction=${frac.toFixed(3)})`,
-        "keep NOISE_SEED 24 / 4 octaves / base freq 1.9 / gain 3.4 / bias 0.33 value-noise fbm in MapPage.tsx + identical colophon field in Experimental.tsx, ocean micro-noise alpha 0.55 / radius 0.35 ocean-gated, CURRENT_LAND precomputed, no sine-fbm terms, land fraction in [0.3, 0.55]",
+        "keep NOISE_SEED 24 / 4 octaves / base freq 1.9 / gain 3.4 / bias 0.33 value-noise fbm in MapPage.tsx + identical colophon field in Experimental.tsx, ocean micro-noise radius 0.35 ocean-gated (alpha shimmer deleted by #8, #129), CURRENT_LAND precomputed, no sine-fbm terms, land fraction in [0.3, 0.55]",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -5140,6 +5140,111 @@ describe("planar reflection, water mirrors the backdrop", () => {
       violation(
         `planar reflection drifted (pins=${pins}, refl=${refl}, maxK=${maxK.toFixed(3)}, landK=${landK.toFixed(3)}, up=${upMean.toFixed(3)}/${upN}, low=${lowMean.toFixed(3)}/${lowN}, nameHits=${nameHits})`,
         "keep REFL_ALPHA 0.62, reflect R.y env sample with name band 0.66/0.13, smooth>0.45 gate, grazing+sky factors, spec pool deleted in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("water caustics, shelf-gated filament web", () => {
+  /* Reel 24 #8 (2026-12-23): static micro-noise alpha shimmer
+     deleted; caustics computed — shelf weight peaked just off
+     the coasts, zero on land, two counter-drifting smooth-noise
+     filament fields through a sharp LUT, incident-gated,
+     after reflection before glint, stack cap a<=0.95. */
+  it("shelf concentration, land/night exactly dark, shimmer gone", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const CAUSTIC_ALPHA = 0.12;") &&
+      map.includes("Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6)") &&
+      map.includes("const shelf = Math.exp(-Math.pow((land - 0.38) / 0.16, 2));") &&
+      map.includes("const caustW = oceanFi * (0.3 + 0.7 * shelf) * (0.5 + 0.5 * swell);") &&
+      map.includes("valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441)") &&
+      map.includes("valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718)") &&
+      map.includes("const caust = CAUSTIC_ALPHA * d.caustW * c * incident;") &&
+      map.includes("const caustNow = reduced.current ? 4200 : now;") &&
+      map.includes("a = Math.min(a, 0.95);") &&
+      !map.includes("a *= 1 + oceanF * (d.micro - 0.5) * 0.55;") &&
+      map.indexOf("water caustics (reel 24 #8)") >
+        map.indexOf("planar reflection (reel 24 #7)") &&
+      map.indexOf("water caustics (reel 24 #8)") <
+        map.indexOf("roughness glint (reel 24 #3), last in the stack");
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const fbm = (x: number, y: number, z: number) => {
+      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+      for (let o = 0; o < 4; o++) {
+        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+        norm += amp; amp *= 0.5; freq *= 2.03;
+      }
+      return sum / norm;
+    };
+    const LUT = Array.from({ length: 256 }, (_, i) =>
+      Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6));
+    const L = { x: -0.451, y: 0.621, z: 0.641 };
+    const yaw = 0.74, pitch = 0.26;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const off1 = 4200 * 0.0009 * 40.7437, off2 = -4200 * 0.00063 * 40.7437;
+    let shelfSum = 0, shelfN = 0, deepSum = 0, deepN = 0;
+    let landMax = 0, nightMax = 0, maxCaust = 0, bright = 0;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
+      const lon = Math.atan2(z, x), lat = Math.asin(clamp(y, -1, 1));
+      const swell = Math.pow(0.5 + 0.5 * Math.sin(lat * 9.5 + 2.1 * Math.sin(lon * 2.5 + lat * 3.5)), 4);
+      const oceanFi = clamp((0.55 - land) / 0.35, 0, 1);
+      const shelf = Math.exp(-Math.pow((land - 0.38) / 0.16, 2));
+      const caustW = oceanFi * (0.3 + 0.7 * shelf) * (0.5 + 0.5 * swell);
+      const p1 = vnoise(x * 9, y * 9, z * 9, 24 + 1441) * 2 * Math.PI;
+      const p2 = vnoise(x * 13, y * 13, z * 13, 24 + 2718) * 2 * Math.PI;
+      const px1 = x * cy + z * sy, pz1 = -x * sy + z * cy;
+      const py = y * cp - pz1 * sp, pz = y * sp + pz1 * cp;
+      if (pz <= 0.012) continue;
+      const pdl = px1 * L.x + py * L.y + pz * L.z;
+      const incident = clamp(0.15 + pdl, 0, 1);
+      let caust = 0;
+      if (caustW > 0.02 && incident > 0) {
+        const c = LUT[(off1 + p1 * 40.7437) & 255]
+          * LUT[(off2 + p2 * 40.7437) & 255];
+        caust = 0.12 * caustW * c * incident;
+      }
+      if (land >= 0.22 && land <= 0.5) { shelfSum += caust; shelfN++; }
+      if (land < 0.1) { deepSum += caust; deepN++; }
+      if (land > 0.6 && caust > landMax) landMax = caust;
+      if (pdl < -0.2 && caust > nightMax) nightMax = caust;
+      if (caust > maxCaust) maxCaust = caust;
+      if (caust > 0.02) bright++;
+    }
+    const shelfMean = shelfN ? shelfSum / shelfN : 0;
+    const deepMean = deepN ? deepSum / deepN : 0;
+    if (!(pins && shelfMean > deepMean * 1.3 && landMax === 0
+      && nightMax === 0 && maxCaust > 0.02 && maxCaust <= 0.12
+      && bright > 5))
+      violation(
+        `caustics drifted (pins=${pins}, shelf=${shelfMean.toFixed(5)}/${shelfN}, deep=${deepMean.toFixed(5)}/${deepN}, landMax=${landMax}, nightMax=${nightMax}, max=${maxCaust.toFixed(4)}, bright=${bright})`,
+        "keep CAUSTIC_ALPHA 0.12, shelf exp(-((land-0.38)/0.16)^2) weight oceanFi*(0.3+0.7*shelf)*(0.5+0.5*swell), phase seeds +1441/+2718, LUT ^6, incident clamp(0.15+pdl), reduced fixed phase 4200, cap a<=0.95, micro alpha shimmer absent in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
