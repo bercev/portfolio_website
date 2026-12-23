@@ -4769,7 +4769,7 @@ describe("subsurface scattering, computed terminator", () => {
      jittered edge) times a rational wrap band peaking at
      ndl=-0.15, just past the terminator. Human packet
      translucent .80, model opaque .92. */
-  it("thickness weights, wrap band past terminator, demoted gradient", () => {
+  it("thickness weights, wrap band past terminator, gradient demoted at #10", () => {
     const map = read("app/experimental/MapPage.tsx");
     const pins =
       map.includes("const SSS_ALPHA = 0.16, SSS_PEAK = -0.15, SSS_WIDTH = 0.3;") &&
@@ -4780,8 +4780,8 @@ describe("subsurface scattering, computed terminator", () => {
       map.includes("const st = (ndl - SSS_PEAK) / SSS_WIDTH;") &&
       map.includes("a += SSS_ALPHA * band * d.sssW * limbGate;") &&
       map.includes("rad *= 1 + 0.35 * band * d.sssW;") &&
-      map.includes('term.addColorStop(0.62, "rgba(4,9,24,.09)");') &&
-      map.includes('term.addColorStop(1, "rgba(4,9,24,.32)");') &&
+      map.includes('term.addColorStop(0.62, "rgba(4,9,24,.06)");') &&
+      map.includes('term.addColorStop(1, "rgba(4,9,24,.20)");') &&
       !map.includes('"rgba(4,9,24,.46)"') &&
       map.includes('loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.8)"');
     const clamp = (v: number, lo: number, hi: number) =>
@@ -4888,7 +4888,7 @@ describe("subsurface scattering, computed terminator", () => {
       && coastMean > 0.5 && intMean < 0.1))
       violation(
         `subsurface scattering drifted (pins=${pins}, curveOk=${curveOk}, glow=${glow}, dayAdd=${dayAdd}, maxAdd=${maxAdd.toFixed(3)}, coastMean=${coastMean.toFixed(3)}, intMean=${intMean.toFixed(3)})`,
-        "keep SSS_ALPHA 0.16 / SSS_PEAK -0.15 / SSS_WIDTH 0.3, sssW = clamp(0.85*coast + 0.45*oceanF*(0.4+0.6*micro) + 0.3*(1-land)*swell)*(0.8+0.4*jitter) precomputed per dot, wrap band 1/(1+t*t) on rotated-normal ndl, alpha + 0.35 cell swell, terminator stops .09/.32, human packet .80 / model .92 in MapPage.tsx",
+        "keep SSS_ALPHA 0.16 / SSS_PEAK -0.15 / SSS_WIDTH 0.3, sssW = clamp(0.85*coast + 0.45*oceanF*(0.4+0.6*micro) + 0.3*(1-land)*swell)*(0.8+0.4*jitter) precomputed per dot, wrap band 1/(1+t*t) on rotated-normal ndl, alpha + 0.35 cell swell, terminator demoted .06/.20 at #10 fog, human packet .80 / model .92 in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -5245,6 +5245,92 @@ describe("water caustics, shelf-gated filament web", () => {
       violation(
         `caustics drifted (pins=${pins}, shelf=${shelfMean.toFixed(5)}/${shelfN}, deep=${deepMean.toFixed(5)}/${deepN}, landMax=${landMax}, nightMax=${nightMax}, max=${maxCaust.toFixed(4)}, bright=${bright})`,
         "keep CAUSTIC_ALPHA 0.12, shelf exp(-((land-0.38)/0.16)^2) weight oceanFi*(0.3+0.7*shelf)*(0.5+0.5*swell), phase seeds +1441/+2718, LUT ^6, incident clamp(0.15+pdl), reduced fixed phase 4200, cap a<=0.95, micro alpha shimmer absent in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("volumetric fog, airmass extinction", () => {
+  /* Reel 24 #10 (2026-12-23): terminator demoted .09/.32->.06/.20,
+     limbShade demoted (.12/.34/.55 -> .10/.28/.46); fog is
+     per-dot airmass 1/p.z with micro density, illum-gated
+     in-scatter midnight->azure->ice, last in surface stack. */
+  it("centre clear, lit limb hazes, night limb only extinguishes", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const FOG_TAU = 0.055;") &&
+      map.includes("const airmass = Math.min(1 / Math.max(p.z, 0.14), 6);") &&
+      map.includes("const density = 0.72 + 0.56 * d.micro;") &&
+      map.includes("const tau = FOG_TAU * (airmass - 1) * density;") &&
+      map.includes("fogF = tau / (1 + tau);") &&
+      map.includes("clamp((pdlF + 0.28) / 1.1, 0, 1)") &&
+      map.includes("fogA = a * (1 - fogF) + fogF * (0.06 + 0.62 * illum);") &&
+      map.includes('term.addColorStop(1, "rgba(4,9,24,.20)");') &&
+      !map.includes('term.addColorStop(1, "rgba(4,9,24,.32)");') &&
+      map.includes('limbShade.addColorStop(0.78, "rgba(4,9,24,.10)");') &&
+      map.includes('limbShade.addColorStop(0.94, "rgba(4,9,24,.28)");') &&
+      map.includes('limbShade.addColorStop(1, "rgba(3,7,18,.46)");') &&
+      map.indexOf("volumetric fog (reel 24 #10)") >
+        map.indexOf("a = Math.min(a, 0.95);");
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const L = { x: -0.451, y: 0.621, z: 0.641 };
+    const yaw = 0.74, pitch = 0.26;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    let bright = 0, maxF = 0, centreMax = 0;
+    let litSum = 0, litN = 0, nightSum = 0, nightN = 0;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
+      const px = x * cy + z * sy, pz1 = -x * sy + z * cy;
+      const py = y * cp - pz1 * sp, pz = y * sp + pz1 * cp;
+      if (pz <= 0.012) continue;
+      let f = 0, illum = 0;
+      if (pz < 0.9) {
+        const airmass = Math.min(1 / Math.max(pz, 0.14), 6);
+        const tau = 0.055 * (airmass - 1) * (0.72 + 0.56 * micro);
+        f = tau / (1 + tau);
+        const pdl = px * L.x + py * L.y + pz * L.z;
+        const it = clamp((pdl + 0.28) / 1.1, 0, 1);
+        illum = it * it * (3 - 2 * it);
+      }
+      if (f > 0.05) bright++;
+      if (f > maxF) maxF = f;
+      const rr = Math.hypot(px, py);
+      if (rr < 0.4 && f > centreMax) centreMax = f;
+      if (rr > 0.85 && illum > 0.6) { litSum += f * illum; litN++; }
+      if (rr > 0.85 && illum < 0.2) { nightSum += f * illum; nightN++; }
+    }
+    const litMean = litN ? litSum / litN : 0;
+    const nightMean = nightN ? nightSum / nightN : 0;
+    if (!(pins && bright > 500 && maxF > 0.15 && maxF <= 0.27
+      && centreMax === 0 && litMean > nightMean * 10 && litMean > 0.05))
+      violation(
+        `fog drifted (pins=${pins}, bright=${bright}, maxF=${maxF.toFixed(4)}, centreMax=${centreMax}, lit=${litMean.toFixed(4)}/${litN}, night=${nightMean.toFixed(4)}/${nightN})`,
+        "keep FOG_TAU 0.055, airmass min(1/max(p.z,0.14),6), density 0.72+0.56*micro, rational tau/(1+tau), illum smoothstep((pdl+0.28)/1.1), fogA extinction+in-scatter, terminator demoted .06/.20 (not .09/.32), limbShade stops .10/.28/.46 in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
