@@ -652,6 +652,30 @@ const REFL_ALPHA = 0.62;
 const CAUSTIC_ALPHA = 0.12;
 const CAUST_LUT = Array.from({ length: 256 }, (_, i) =>
   Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6));
+/* VOLUMETRIC FOG (reel 24 #10, 2026-12-23): fog is a path
+   integral, and on a sphere the path is analytic — a view ray
+   through a thin atmosphere lengthens as airmass 1/p.z, so the
+   centre disc looks through almost no air and the limb through
+   ~6x the column. That geometry retires the last two painted
+   gradients: the screen-space terminator gradient is demoted
+   .09/.32 -> .06/.20 (deleting it brightened the night limb
+   +8.6% in A/B — per-dot fog cannot seat inter-cell gaps) and
+   limbShade is
+   demoted to seating only the gaps between dots. Density
+   reuses d.micro — caustics (#8) freed it from alpha shimmer —
+   so the haze is dithered weather anchored to the sphere,
+   never a smooth airbrush ring or the banned atmosphere halo:
+   f is ~0 at centre, the night limb only extinguishes toward
+   midnight (no in-scatter glow), the lit limb hazes ice-azure.
+   In-scatter colour mixes midnight -> azure -> ice by column
+   illumination p.L (palette only, g>r throughout). Applied
+   last in the surface stack, after the a<=0.95 cap, before
+   ferrofluid/SINTER so interaction burns through its own
+   weather; cities/pills/arcs/packets sit above the atmosphere
+   unfogged. #11 bloom must threshold post-fog luminance and
+   #12 ACES inherits the tamed peak. Radius untouched — a
+   third cell swell would read as blur. */
+const FOG_TAU = 0.055;
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -2161,6 +2185,31 @@ export default function MapPage() {
       /* ocean alpha-stack soft cap: glint+SSS+fresnel+reflection
          +caustics can land on one dot; never saturate white */
       a = Math.min(a, 0.95);
+      /* volumetric fog (reel 24 #10): airmass extinction +
+         in-scatter, geometric p.z (atmosphere is smooth —
+         relief sparkle is fresnel's job), micro density */
+      let fogF = 0, fogR = 16, fogG = 21, fogB = 43, fogA = a;
+      if (p.z < 0.9) {
+        const airmass = Math.min(1 / Math.max(p.z, 0.14), 6);
+        const density = 0.72 + 0.56 * d.micro;
+        const tau = FOG_TAU * (airmass - 1) * density;
+        fogF = tau / (1 + tau);
+        const pdlF = p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z;
+        const illumT = clamp((pdlF + 0.28) / 1.1, 0, 1);
+        const illum = illumT * illumT * (3 - 2 * illumT);
+        if (illum < 0.5) {
+          const t = illum * 2;
+          fogR = Math.round(16 + (29 - 16) * t);
+          fogG = Math.round(21 + (107 - 21) * t);
+          fogB = Math.round(43 + (198 - 43) * t);
+        } else {
+          const t = (illum - 0.5) * 2;
+          fogR = Math.round(29 + (203 - 29) * t);
+          fogG = Math.round(107 + (234 - 107) * t);
+          fogB = Math.round(198 + (251 - 198) * t);
+        }
+        fogA = a * (1 - fogF) + fogF * (0.06 + 0.62 * illum);
+      }
       let spike = 0;
       if (fStr > 0.01) {
         const dx = sx0 - fX, dy = sy0 - fY;
@@ -2315,9 +2364,12 @@ export default function MapPage() {
         const base = d.land > 0.82 ? [92, 150, 246]
           : d.swell > 0.72 && d.land < 0.42 ? [92, 161, 255]
             : [203, 234, 251];
-        ctx.fillStyle = reflK > 0.03
-          ? `rgba(${Math.round(base[0] + (envR - base[0]) * reflK)},${Math.round(base[1] + (envG - base[1]) * reflK)},${Math.round(base[2] + (envB - base[2]) * reflK)},${Math.min(1, a)})`
-          : `rgba(${base[0]},${base[1]},${base[2]},${Math.min(1, a)})`;
+        const cellR = reflK > 0.03 ? base[0] + (envR - base[0]) * reflK : base[0];
+        const cellG = reflK > 0.03 ? base[1] + (envG - base[1]) * reflK : base[1];
+        const cellB = reflK > 0.03 ? base[2] + (envB - base[2]) * reflK : base[2];
+        ctx.fillStyle = fogF > 0.003
+          ? `rgba(${Math.round(cellR + (fogR - cellR) * fogF)},${Math.round(cellG + (fogG - cellG) * fogF)},${Math.round(cellB + (fogB - cellB) * fogF)},${Math.min(1, fogA)})`
+          : `rgba(${Math.round(cellR)},${Math.round(cellG)},${Math.round(cellB)},${Math.min(1, a)})`;
         ctx.fillRect(cellX - side / 2, cellY - side / 2, side, side);
         /* city lights on the night side: where the terminator shade
            falls (lower-right, away from the upper-left light), dense
@@ -2520,29 +2572,30 @@ export default function MapPage() {
       ctx.stroke();
     }
 
-    /* terminator shading, lower-right — demoted at reel 24 #6:
-       the computed SSS wrap band now carries the day/night
-       transition and travels with the light; this screen-space
-       gradient only seats the deep night (stops .16->.09,
-       .46->.32) until fresnel/fog (#9/#10) retire it */
-    const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
-    term.addColorStop(0, "rgba(4,9,24,0)");
-    term.addColorStop(0.62, "rgba(4,9,24,.09)");
-    term.addColorStop(1, "rgba(4,9,24,.32)");
-    ctx.fillStyle = term;
-    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-
-    /* limb shading: the surface turns away at the edge — a deep
-       vignette ring inside the clip, so the disc reads as a
-       sphere with volume instead of a flat plate of dots. No
+    /* terminator gradient demoted at reel 24 #10 (.09/.32 ->
+       .06/.20): fog extinction + SSS wrap carry the transition
+       now; deleting it outright brightened the night limb
+       +8.6% in frozen A/B (fog is per-dot, the gaps between
+       cells still need seating), so it survives only as deep-
+       night seat. Limb shading demoted at #10: fog is
+       per-dot, so this ring only seats the gaps between cells
+       at the limb (stops .12/.34/.55 -> .10/.28/.46; the
+       first demotions (.05/.14/.26, then .06/.20/.38 + term .04/.14) brightened the night limb
+       +8.6% in A/B — fog is per-dot and cannot seat the gaps). No
        specular pool: water mirrors the backdrop per dot now
        (planar reflection, reel 24 #7) */
+    const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
+    term.addColorStop(0, "rgba(4,9,24,0)");
+    term.addColorStop(0.62, "rgba(4,9,24,.06)");
+    term.addColorStop(1, "rgba(4,9,24,.20)");
+    ctx.fillStyle = term;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     const limbShade = ctx.createRadialGradient(
       cx - R * 0.18, cy - R * 0.22, R * 0.42, cx, cy, R);
     limbShade.addColorStop(0, "rgba(4,9,24,0)");
-    limbShade.addColorStop(0.78, "rgba(4,9,24,.12)");
-    limbShade.addColorStop(0.94, "rgba(4,9,24,.34)");
-    limbShade.addColorStop(1, "rgba(3,7,18,.55)");
+    limbShade.addColorStop(0.78, "rgba(4,9,24,.10)");
+    limbShade.addColorStop(0.94, "rgba(4,9,24,.28)");
+    limbShade.addColorStop(1, "rgba(3,7,18,.46)");
     ctx.fillStyle = limbShade;
     ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     ctx.restore();
