@@ -204,6 +204,13 @@ surfaces under ice text).
   a fine micro-noise term modulating alpha (0.55) and radius (0.35),
   ocean-gated only; noise never introduces a hue. Colophon plate
   samples the identical field. CSS grain unchanged.
+- Soft directional shadows (reel 24 #5, 2026-12-23): one sun —
+  SUN_SHADOW = normalize(-LIGHT_DIR.x, LIGHT_DIR.y) = (0.588,
+  0.810) is the only cast-shadow direction (ground, plaza, tower,
+  packet, walker). Softness is penumbra widening with distance
+  from the caster (tower 3 taps), never shadowBlur. City shadows
+  are incident-gated (die at the terminator); dot self-shadow
+  thresholds relief below -0.18, combined shade floored at 0.45.
 - Sinter the powder (swarm wave 8, 2026-12-22): dither dots are
   loose powder; sustained attention on a city (600ms hover/focus
   dwell panel-closed, or a PIN hold) fuses grains under it into a

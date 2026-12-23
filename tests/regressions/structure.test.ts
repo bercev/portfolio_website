@@ -2449,7 +2449,8 @@ describe("city ground plane clips to the planet disc", () => {
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const plaza = src.indexOf("const px0 = cx + cp.x * R");
     const clip = src.indexOf("ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();", plaza);
-    const ground = src.indexOf("ground(pr * 0.3, pr * 0.26);", plaza);
+    /* shadow offset superseded by reel-24 #5 (#125): SUN_SHADOW */
+    const ground = src.indexOf("ground(pr * 0.42 * SUN_SHADOW.x, pr * 0.42 * SUN_SHADOW.y);", plaza);
     const restore = src.indexOf("ctx.restore();", ground);
     const towers = src.indexOf("const towers = CITIES[n.id]", plaza);
     const ok = plaza > 0 && clip > plaza && ground > clip &&
@@ -4690,6 +4691,70 @@ describe("ambient occlusion, concave land sinks, ocean untouched", () => {
       violation(
         `ambient occlusion drifted (pins=${pins}, occluded=${occluded}, openRidge=${openRidge}, oceanCut=${oceanCut}, maxCut=${maxCut.toFixed(3)}, meanAo=${meanAo.toFixed(3)})`,
         "keep AO_RADIUS 0.09 / AO_K 10 / AO_ALPHA 0.75, 6-tap tangent ring, ao = sqrt(clamp((ringAvg - h) * AO_K, 0, 1)) precomputed per dot, land gate 0.34..0.54, alpha-only modulation in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("soft directional shadows, one sun", () => {
+  /* Reel 24 #5 (2026-12-23): SUN_SHADOW derived from
+     LIGHT_DIR (-L.x, +L.y) normalized; tower penumbra is
+     three taps widening/fading from the caster; plaza,
+     ground, packet and walker shadows all throw along the
+     same vector; city shadows are incident-gated so they
+     die at the terminator; dot self-shadow thresholds
+     relief below -0.18 with a roughness-widened penumbra
+     and the combined shade multiplier floored at 0.45. */
+  it("one shadow direction, incident gate, penumbra taps, floor", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const sx = -LIGHT_DIR.x, sy = LIGHT_DIR.y;") &&
+      map.includes("const SHADOW_ALPHA = 0.5;") &&
+      map.includes("const incident = clamp(cp.z * 1.4, 0, 1) *") &&
+      map.includes("ground(pr * 0.42 * SUN_SHADOW.x, pr * 0.42 * SUN_SHADOW.y);") &&
+      map.includes("[[1.25, 1, 0.2], [1.55, 1.07, 0.11], [1.9, 1.16, 0.05]]") &&
+      map.includes("const spread = 1 + 0.6 * (1 - incident);") &&
+      map.includes("a *= 1 - SHADOW_ALPHA * reliefGate * pen;") &&
+      map.includes("a = Math.max(a, aPreShade * 0.45);") &&
+      map.includes("bubble(3.1 * SUN_SHADOW.x, 3.1 * SUN_SHADOW.y);") &&
+      !map.includes("ctx.shadowBlur") &&
+      !map.includes("ground(pr * 0.3, pr * 0.26)") &&
+      !map.includes("quad(1, wallX * 1.55");
+    const L = { x: -0.451, y: 0.621, z: 0.641 };
+    const sl = Math.hypot(-L.x, L.y);
+    const sun = { x: -L.x / sl, y: L.y / sl };
+    const ratio = sun.y / sun.x;
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    /* incident over the sphere: day side lit, night side 0 */
+    let dayLit = 0, nightShadow = 0;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const pdl = x * L.x + y * L.y + z * L.z;
+      const incident = clamp(z * 1.4, 0, 1) * clamp(0.25 + pdl, 0, 1);
+      if (z > 0.5 && pdl > 0.5 && incident > 0.7) dayLit++;
+      if (pdl < -0.25 && incident > 0) nightShadow++;
+    }
+    /* penumbra budget + self-shadow curve */
+    const tapSum = 0.2 + 0.11 + 0.05;
+    const penAt = (relief: number, rough: number) => {
+      const pt = clamp((-0.18 - relief) / (0.24 * (0.5 + rough)), 0, 1);
+      return pt * pt * (3 - 2 * pt);
+    };
+    const curveOk = penAt(-0.1, 0.88) === 0
+      && penAt(-0.3, 0.88) > 0 && penAt(-0.3, 0.88) < 1
+      && penAt(-0.6, 0.88) === 1
+      && penAt(-0.3, 0.1) > penAt(-0.3, 0.88);
+    if (!(pins && Math.abs(ratio - 1.38) < 0.02
+      && Math.abs(Math.hypot(sun.x, sun.y) - 1) < 1e-9
+      && dayLit > 100 && nightShadow === 0
+      && tapSum <= 0.36 && curveOk))
+      violation(
+        `soft shadows drifted (pins=${pins}, ratio=${ratio.toFixed(3)}, dayLit=${dayLit}, nightShadow=${nightShadow}, tapSum=${tapSum}, curveOk=${curveOk})`,
+        "keep SUN_SHADOW = normalize(-LIGHT_DIR.x, LIGHT_DIR.y), SHADOW_ALPHA 0.5, incident = clamp(cp.z*1.4)*clamp(0.25+cp·L), plaza offset 0.42pr*SUN_SHADOW, tower taps 1.25/1.55/1.9 alphas 0.20/0.11/0.05 spread 1+0.6*(1-incident), dot self-shadow relief<-0.18 roughness-widened penumbra floored 0.45, no shadowBlur in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });

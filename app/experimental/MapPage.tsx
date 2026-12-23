@@ -547,6 +547,32 @@ const HALF_DIR = (() => {
    module init beside land/micro/normal/rough; zero per-frame
    field sampling. */
 const AO_RADIUS = 0.09, AO_K = 10, AO_ALPHA = 0.75;
+/* SOFT DIRECTIONAL SHADOWS (reel 24 #5, 2026-12-23): four
+   shadow fakes disagreed with LIGHT_DIR — a centred ground
+   ellipse, a plaza disc offset (0.3, 0.26) (ratio 0.87), one
+   hard tower quad, and packet shadowBlur straight down. One
+   sun now: SUN_SHADOW is the screen-space shadow direction
+   derived from LIGHT_DIR, (-L.x, +L.y) normalized = (0.588,
+   0.810), ratio 1.38, and every cast shadow is k * SUN_SHADOW.
+   Softness is penumbra, not blur: tower shadows draw as three
+   taps (offsets wall*1.25/1.55/1.9, scales 1/1.07/1.16,
+   alphas 0.20/0.11/0.05) widening with distance from the
+   caster. Every city shadow is gated by incident light,
+   clamp(cp.z*1.4) * clamp(0.25 + cp·L), so shadows die at
+   the terminator instead of printing on the night side, and
+   the penumbra spread widens x(1 + 0.6*(1-incident)) as the
+   light dies. Dots self-shadow by threshold, not another
+   linear term: relief below -0.18 (slope turned fully from
+   the sun) sinks by SHADOW_ALPHA * smoothstep widened by
+   roughness, with the combined relief/AO/self-shadow
+   multiplier floored at 0.45 so the SE quadrant cannot
+   compound to black. Existing palette colours only. */
+const SUN_SHADOW = (() => {
+  const sx = -LIGHT_DIR.x, sy = LIGHT_DIR.y;
+  const sl = Math.hypot(sx, sy) || 1;
+  return { x: sx / sl, y: sy / sl };
+})();
+const SHADOW_ALPHA = 0.5;
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -1457,13 +1483,15 @@ export default function MapPage() {
       }
     }
 
-    /* ground shadow — the globe sits on the paper, not in a void */
+    /* ground shadow — the globe sits on the paper, not in a
+       void; thrown along SUN_SHADOW (reel 24 #5), so it sits
+       SE of the disc and needs less mass than the centred one */
     ctx.save();
-    ctx.translate(cx, cy + R * 1.04);
+    ctx.translate(cx + R * 0.12 * SUN_SHADOW.x, cy + R * 1.04 + R * 0.025 * SUN_SHADOW.y);
     ctx.scale(1, 0.16);
     const sh = ctx.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 1.02);
-    sh.addColorStop(0, "rgba(5,9,20,.30)");
-    sh.addColorStop(0.7, "rgba(5,9,20,.13)");
+    sh.addColorStop(0, "rgba(5,9,20,.26)");
+    sh.addColorStop(0.7, "rgba(5,9,20,.11)");
     sh.addColorStop(1, "rgba(5,9,20,0)");
     ctx.fillStyle = sh;
     ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, Math.PI * 2); ctx.fill();
@@ -1532,16 +1560,22 @@ export default function MapPage() {
            and clear glass (walker #48 / satellite #49, fourth
            surface). Dots type in sequence (the research subject,
            mid-sentence); reduced-motion holds them still and even. */
-        ctx.shadowColor = "rgba(6,11,26,.35)";
-        ctx.shadowBlur = 5;
-        ctx.shadowOffsetY = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(-15, -9.5, 30, 19, 8.5);
-        ctx.moveTo(-4.5, 8.5); ctx.lineTo(1, 15); ctx.lineTo(5.5, 8.5);
-        ctx.closePath();
+        /* cast shadow along SUN_SHADOW (reel 24 #5): an offset
+           fill of the bubble path, no shadowBlur pass — the
+           blur fell straight down, a fourth shadow direction */
+        const bubble = (ox: number, oy: number) => {
+          ctx.beginPath();
+          ctx.roundRect(-15 + ox, -9.5 + oy, 30, 19, 8.5);
+          ctx.moveTo(-4.5 + ox, 8.5 + oy); ctx.lineTo(1 + ox, 15 + oy);
+          ctx.lineTo(5.5 + ox, 8.5 + oy);
+          ctx.closePath();
+        };
+        bubble(3.1 * SUN_SHADOW.x, 3.1 * SUN_SHADOW.y);
+        ctx.fillStyle = "rgba(6,11,26,.22)";
+        ctx.fill();
+        bubble(0, 0);
         ctx.fillStyle = loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.92)";
         ctx.fill();
-        ctx.shadowColor = "transparent";
         /* rim + dots carry the voice: ice human, azure model —
            the legend read survives without the solid fill */
         ctx.strokeStyle = loud ? `rgba(${LOUD},.85)` : `rgba(${INK},.8)`;
@@ -1916,8 +1950,10 @@ export default function MapPage() {
       const nz1 = -d.nx * nSy + d.nz * nCy;
       const ny2 = d.ny * nCp - nz1 * nSp;
       const nz2 = d.ny * nSp + nz1 * nCp;
+      const aPreShade = a;
+      let relief = 0;
       if (reliefGate > 0) {
-        const relief = (nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z)
+        relief = (nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z)
           - (p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z);
         a *= 1 + NORMAL_ALPHA * reliefGate * clamp(relief, -0.5, 0.5);
       }
@@ -1929,6 +1965,20 @@ export default function MapPage() {
       if (d.ao > 0) {
         const aoGate = clamp((d.land - 0.34) / 0.2, 0, 1);
         a *= 1 - AO_ALPHA * aoGate * d.ao;
+      }
+      /* dot self-shadow (reel 24 #5): cast shadow is a
+         threshold, not another linear term — where relief
+         falls below -0.18 the slope has turned fully from the
+         sun and sinks further, the penumbra edge widened by
+         roughness (rough land, softer edge). The combined
+         relief/AO/self-shadow multiplier floors at 0.45 so
+         the SE quadrant cannot compound to black. */
+      if (reliefGate > 0 && relief < -0.18) {
+        const penW = 0.24 * (0.5 + d.rough);
+        const pt = clamp((-0.18 - relief) / penW, 0, 1);
+        const pen = pt * pt * (3 - 2 * pt);
+        a *= 1 - SHADOW_ALPHA * reliefGate * pen;
+        a = Math.max(a, aPreShade * 0.45);
       }
       /* roughness glint (reel 24 #3): Blinn-Phong specular off
          the same rotated normal — smooth ocean throws a tight
@@ -2436,6 +2486,13 @@ export default function MapPage() {
          unchanged. */
       const fade = clamp((cp.z - 0.03) / 0.27, 0, 1) *
         (!focusKeep || focusKeep.has(n.id) ? 1 : 0.45 + dimF * 0.5);
+      /* incident light (reel 24 #5): cast shadows exist only
+         where the sun actually falls — full on the day side,
+         dying across the terminator, gone on the night side
+         where city windows carry the read instead */
+      const incident = clamp(cp.z * 1.4, 0, 1) *
+        clamp(0.25 + cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
+          + cp.z * LIGHT_DIR.z, 0, 1);
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
         ctx.beginPath();
@@ -2473,13 +2530,16 @@ export default function MapPage() {
             dpr * pn.x * pr, dpr * -pn.y * pr,
             dpr * (px0 + ox), dpr * (py0 + oy));
         };
-        /* cast shadow, offset in screen space, shaped by the plane */
-        ground(pr * 0.3, pr * 0.26);
-        const shg = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1.12);
-        shg.addColorStop(0, `rgba(5,9,20,${0.38 * fade})`);
+        /* cast shadow along SUN_SHADOW (reel 24 #5), shaped by
+           the ground plane, gated by incident light; the disc
+           widens as the light dies (penumbra, not a blob) */
+        ground(pr * 0.42 * SUN_SHADOW.x, pr * 0.42 * SUN_SHADOW.y);
+        const shR = 1.12 * (1 + 0.25 * (1 - incident));
+        const shg = ctx.createRadialGradient(0, 0, 0.1, 0, 0, shR);
+        shg.addColorStop(0, `rgba(5,9,20,${0.3 * fade * incident})`);
         shg.addColorStop(1, "rgba(5,9,20,0)");
         ctx.fillStyle = shg;
-        ctx.beginPath(); ctx.arc(0, 0, 1.12, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, shR, 0, Math.PI * 2); ctx.fill();
         ground(0, 0);
         const pg = ctx.createRadialGradient(0, 0, 0.55, 0, 0, 1);
         pg.addColorStop(0, n.plate
@@ -2706,8 +2766,19 @@ export default function MapPage() {
              the wall base. */
           const wallX = wpx * (0.14 + 0.38 * tall);
           const wallY = wpx * (0.18 + 0.52 * tall);
-          quad(1, wallX * 1.55, wallY * 1.55);
-          ctx.fillStyle = `rgba(5,9,20,${(0.16 + 0.16 * tall) * alpha})`; ctx.fill();
+          /* soft penumbra (reel 24 #5): three taps of the same
+             quad widening and fading with distance from the
+             caster — that widening, not blur, is what soft
+             means at this scale. Incident-gated like the plaza
+             shadow; spread widens as the light dies. */
+          const spread = 1 + 0.6 * (1 - incident);
+          for (const [tap, tapScale, tapAlpha] of
+            [[1.25, 1, 0.2], [1.55, 1.07, 0.11], [1.9, 1.16, 0.05]] as const) {
+            const m = 1.25 + (tap - 1.25) * spread;
+            quad(tapScale, wallX * m, wallY * m);
+            ctx.fillStyle = `rgba(5,9,20,${tapAlpha * (0.6 + 0.4 * tall) * alpha * incident})`;
+            ctx.fill();
+          }
           const corner = (se: number, sn: number, ox: number, oy: number) =>
             [tx + ox + exx * se + nyx * sn, ty + oy + exy * se + nyy * sn] as const;
           const roofC = [corner(-1, -1, 0, 0), corner(1, -1, 0, 0),
@@ -3100,9 +3171,9 @@ export default function MapPage() {
         ] as const;
         const fadeW = clamp((wp.z - 0.04) / 0.18, 0, 1) * panelFade(fx, H * 0.55) *
           edgeFade(fx, H * 0.55);
-        /* shadow */
+        /* shadow along SUN_SHADOW (reel 24 #5) */
         ctx.save();
-        ctx.translate(fx + H * 0.14, fy + H * 0.05);
+        ctx.translate(fx + H * 0.15 * SUN_SHADOW.x, fy + H * 0.15 * SUN_SHADOW.y);
         ctx.rotate(Math.atan2(ry2, rx2));
         ctx.scale(1, 0.34);
         ctx.beginPath(); ctx.arc(0, 0, H * 0.34, 0, Math.PI * 2);
