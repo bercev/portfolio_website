@@ -4592,3 +4592,105 @@ describe("roughness map, ocean glint and rough land", () => {
       );
   });
 });
+
+describe("ambient occlusion, concave land sinks, ocean untouched", () => {
+  /* Reel 24 #4 (2026-12-22): per-dot AO from height-field
+     concavity — 6-tap ring (AO_RADIUS 0.09 rad, tangent plane)
+     of noiseFbm vs the dot's own height,
+     ao = sqrt(clamp((ringAvg - h) * AO_K, 0, 1)), precomputed
+     at module init; draw loop alpha-only
+     a *= 1 - AO_ALPHA * aoGate * ao with the gate ramping in
+     over land 0.34..0.54 so coastal notches shade but open
+     ocean keeps micro-noise/glint. Fences: constants/formula
+     pinned, occluded valleys AND fully-open ridges both
+     present on front land at home rotation, zero effective
+     cut on open ocean, no per-frame field sampling. */
+  it("occlusion present on land, ridges open, ocean cut zero", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const AO_RADIUS = 0.09, AO_K = 10, AO_ALPHA = 0.75;") &&
+      map.includes("const ao = Math.sqrt(clamp((ring / 6 - hC) * AO_K, 0, 1));") &&
+      map.includes("Math.cos(k * Math.PI / 3) * AO_RADIUS") &&
+      map.includes("const aoGate = clamp((d.land - 0.34) / 0.2, 0, 1);") &&
+      map.includes("a *= 1 - AO_ALPHA * aoGate * d.ao;") &&
+      map.includes("ao: number") &&
+      !map.includes("landAt(d.x");
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const fbm = (x: number, y: number, z: number) => {
+      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+      for (let o = 0; o < 4; o++) {
+        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+        norm += amp; amp *= 0.5; freq *= 2.03;
+      }
+      return sum / norm;
+    };
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    const yaw = 0.74, pitch = 0.26;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    let occluded = 0, openRidge = 0, oceanCut = 0, maxCut = 0;
+    let gatedSum = 0, gated = 0;
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const h = fbm(x, y, z);
+      const land = clamp((h - 0.5) * 3.4 + 0.33, 0, 1);
+      let ex = z, ez = -x;
+      const el = Math.hypot(ex, ez) || 1;
+      ex /= el; ez /= el;
+      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
+      const hAt = (dx: number, dy: number, dz: number) => {
+        const vx = x + dx, vy = y + dy, vz = z + dz;
+        const vl = Math.hypot(vx, vy, vz) || 1;
+        return fbm(vx / vl, vy / vl, vz / vl);
+      };
+      let ring = 0;
+      for (let k = 0; k < 6; k++) {
+        const ca = Math.cos(k * Math.PI / 3) * 0.09;
+        const sa = Math.sin(k * Math.PI / 3) * 0.09;
+        ring += hAt(ca * ex + sa * nnx, sa * nny, ca * ez + sa * nnz);
+      }
+      const ao = Math.sqrt(clamp((ring / 6 - h) * 10, 0, 1));
+      const gate = clamp((land - 0.34) / 0.2, 0, 1);
+      const cut = 0.75 * gate * ao;
+      if (gate > 0) { gatedSum += ao; gated++; }
+      if (land < 0.34 && cut > oceanCut) oceanCut = cut;
+      if (cut > maxCut) maxCut = cut;
+      const z1 = -x * sy + z * cy;
+      const pz = y * sp + z1 * cp;
+      if (pz <= 0.012) continue;
+      if (land > 0.54 && ao > 0.25) occluded++;
+      if (land > 0.6 && ao === 0) openRidge++;
+    }
+    const meanAo = gatedSum / gated;
+    if (!(pins && occluded > 50 && openRidge > 50
+      && oceanCut === 0 && maxCut > 0.25 && maxCut <= 0.75
+      && meanAo > 0.05 && meanAo < 0.35))
+      violation(
+        `ambient occlusion drifted (pins=${pins}, occluded=${occluded}, openRidge=${openRidge}, oceanCut=${oceanCut}, maxCut=${maxCut.toFixed(3)}, meanAo=${meanAo.toFixed(3)})`,
+        "keep AO_RADIUS 0.09 / AO_K 10 / AO_ALPHA 0.75, 6-tap tangent ring, ao = sqrt(clamp((ringAvg - h) * AO_K, 0, 1)) precomputed per dot, land gate 0.34..0.54, alpha-only modulation in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
