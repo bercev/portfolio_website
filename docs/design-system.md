@@ -196,6 +196,14 @@ surfaces under ice text).
   fields both entries have — differing rows azure, shared ice,
   missing rows omitted. Bead tap / Esc / timeout unpins; phone
   splits inside the existing sheet; reduced motion instant.
+- Procedural noise (reel 24 #1, 2026-12-22): continents are true
+  value-noise fbm (hash lattice on the sphere, seed 24, 4 octaves,
+  base freq 1.9, gain 3.4, bias 0.33; land fraction >0.52 = 0.326),
+  precomputed per dot at init — no sine-fbm periodicity, no
+  per-frame sampling (currents read CURRENT_LAND). Ocean dots carry
+  a fine micro-noise term modulating alpha (0.55) and radius (0.35),
+  ocean-gated only; noise never introduces a hue. Colophon plate
+  samples the identical field. CSS grain unchanged.
 - Sinter the powder (swarm wave 8, 2026-12-22): dither dots are
   loose powder; sustained attention on a city (600ms hover/focus
   dwell panel-closed, or a PIN hold) fuses grains under it into a

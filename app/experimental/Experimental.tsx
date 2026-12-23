@@ -422,12 +422,34 @@ function ColophonGlobe() {
     const phi = (lat * Math.PI) / 180, lam = (lon * Math.PI) / 180;
     const x = Math.cos(phi) * Math.sin(lam), y = Math.sin(phi),
       z = Math.cos(phi) * Math.cos(lam);
-    const v = (Math.sin(x * 3.1 + y * 1.7) * 0.42 +
-      Math.sin(z * 4.3 - x * 2.2 + 1.3) * 0.34 +
-      Math.sin((x + z) * 6.1 + y * 5.2) * 0.24 +
-      Math.sin(x * 11.7 - z * 8.9 + y * 6.3) * 0.09 +
-      Math.sin(z * 19.1 + x * 13.7 - y * 9.4 + 2.1) * 0.045 + 0.3) / 0.9;
-    return Math.min(1, Math.max(0, v));
+    /* value-noise fbm, identical constants to MapPage landAt
+       (reel 24 #1: NOISE_SEED 24, 4 octaves, base freq 1.9,
+       gain 3.4, bias 0.33) so this plate is the same planet */
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (vx: number, vy: number, vz: number, seed: number) => {
+      const ix = Math.floor(vx), iy = Math.floor(vy), iz = Math.floor(vz);
+      const ax = vx - ix, ay = vy - iy, az = vz - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+    for (let o = 0; o < 4; o++) {
+      sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+      norm += amp; amp *= 0.5; freq *= 2.03;
+    }
+    return Math.min(1, Math.max(0, (sum / norm - 0.5) * 3.4 + 0.33));
   };
   const dots: { x: number; y: number; z: number; land: number }[] = [];
   /* dots stop at 72: sampling to 80 piled a dense cap on the pole

@@ -4207,12 +4207,11 @@ describe("dither tide, square cells and drag shear only", () => {
       slice.includes("const nightSide = side * 0.62;") &&
       slice.includes("ctx.fillRect(cellX - nightSide / 2, cellY - nightSide / 2, nightSide, nightSide);") &&
       !slice.includes("ctx.arc(sx0, sy0, rad,") &&
-      map.includes("const N = 5400") &&
-      map.includes("Math.sin(x * 3.1 + y * 1.7) * 0.42");
+      map.includes("const N = 5400");
     if (!ok)
       violation(
-        "round surface dots restored, tide constants drifted, or DOTS/landAt changed",
-        "keep TIDE_SHEAR_X 1000 / Y 600, cap 0.045R clamped [8, 22], square cells side=clamp(2*rad*0.89, 1.25, 8.5) via fillRect, night lights side*0.62 square, no round arc in the base branch (spike-tip arc stays legal), DOTS N=5400 and landAt unchanged in MapPage.tsx",
+        "round surface dots restored, tide constants drifted, or DOTS changed",
+        "keep TIDE_SHEAR_X 1000 / Y 600, cap 0.045R clamped [8, 22], square cells side=clamp(2*rad*0.89, 1.25, 8.5) via fillRect, night lights side*0.62 square, no round arc in the base branch (spike-tip arc stays legal), DOTS N=5400 in MapPage.tsx (landAt field itself is pinned by #121 since reel 24 #1)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -4288,6 +4287,82 @@ describe("query the planet, sampled opens never train", () => {
       violation(
         "QUERY constants/base/fences drifted, SHAKE or tier weights restored, sampled open trains, prune-clear or busy term dropped, or query copy/audio added",
         "keep QUERY_ARM_MS 450 / STILL 8 / PILL_FENCE 64 / DISCARD 1.05R / CLAMP 0.98R / K 2.3 / TEMP 0.85 / FLASH 300+60 / LIFT 56, base = aggregated incoming clamped [-0.9, 1.2] with no tier term, sampled select path learn.last only (no learnStep), prune-clear before sampled select, busy-loop query term, no audio/query copy in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("procedural noise continent field, deterministic and in range", () => {
+  /* Reel 24 #1 (2026-12-22): sine-fbm landAt replaced by true
+     value-noise fbm (hash lattice on the sphere, 4 octaves,
+     precomputed per dot) so coastlines lose sine periodicity;
+     ocean micro-noise breaks halftone regularity at descent zoom.
+     Fences: same seed = same planet, land fraction above the
+     0.52 coast threshold in [0.3, 0.55] (home hemisphere never
+     empties, never floods), noise modulates alpha/radius only,
+     no per-frame field sampling, colophon plate = same planet. */
+  it("seed/octaves/gain pinned, sine fbm gone, fraction + determinism hold", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const pins =
+      map.includes("const NOISE_SEED = 24, NOISE_OCTAVES = 4;") &&
+      map.includes("Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)") &&
+      map.includes("clamp((noiseFbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1)") &&
+      map.includes("valueNoise(x * 13.7, y * 13.7, z * 13.7, NOISE_SEED + 777)") &&
+      map.includes("a *= 1 + oceanF * (d.micro - 0.5) * 0.55;") &&
+      map.includes("* (1 + oceanF * (d.micro - 0.5) * 0.35)") &&
+      map.includes("CURRENT_LAND[`${lat}:${lon}`]") &&
+      !map.includes("Math.sin(x * 3.1 + y * 1.7)") &&
+      !exp.includes("Math.sin(x * 3.1 + y * 1.7)") &&
+      exp.includes("24 + o * 101") &&
+      exp.includes("(sum / norm - 0.5) * 3.4 + 0.33");
+    /* recompute the field from the pinned constants: determinism
+       (two passes identical) + land fraction over the same 5400
+       fibonacci dots the page precomputes */
+    const hash = (ix: number, iy: number, iz: number, seed: number) => {
+      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
+        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
+      h = Math.imul(h ^ (h >>> 13), 1103515245);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const vnoise = (x: number, y: number, z: number, seed: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ax = x - ix, ay = y - iy, az = z - iz;
+      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
+        fz = az * az * (3 - 2 * az);
+      let v = 0;
+      for (let dx = 0; dx < 2; dx++)
+        for (let dy = 0; dy < 2; dy++)
+          for (let dz = 0; dz < 2; dz++)
+            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
+              * hash(ix + dx, iy + dy, iz + dz, seed);
+      return v;
+    };
+    const landAt = (x: number, y: number, z: number) => {
+      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
+      for (let o = 0; o < 4; o++) {
+        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
+        norm += amp; amp *= 0.5; freq *= 2.03;
+      }
+      return Math.min(1, Math.max(0, (sum / norm - 0.5) * 3.4 + 0.33));
+    };
+    const field = () => {
+      const N = 5400, ga = Math.PI * (3 - Math.sqrt(5)), out: number[] = [];
+      for (let i = 0; i < N; i++) {
+        const y = 1 - (i / (N - 1)) * 2;
+        const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+        out.push(landAt(Math.cos(t) * r, y, Math.sin(t) * r));
+      }
+      return out;
+    };
+    const a = field(), b = field();
+    const frac = a.filter((v) => v > 0.52).length / a.length;
+    const deterministic = a.every((v, i) => v === b[i]);
+    const inRange = a.every((v) => v >= 0 && v <= 1);
+    if (!(pins && deterministic && inRange && frac >= 0.3 && frac <= 0.55))
+      violation(
+        `noise field drifted (pins=${pins}, deterministic=${deterministic}, land fraction=${frac.toFixed(3)})`,
+        "keep NOISE_SEED 24 / 4 octaves / base freq 1.9 / gain 3.4 / bias 0.33 value-noise fbm in MapPage.tsx + identical colophon field in Experimental.tsx, ocean micro-noise alpha 0.55 / radius 0.35 ocean-gated, CURRENT_LAND precomputed, no sine-fbm terms, land fraction in [0.3, 0.55]",
         "app/experimental/MapPage.tsx",
       );
   });
