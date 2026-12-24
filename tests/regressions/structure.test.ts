@@ -5967,3 +5967,57 @@ describe("ERASE TO TEST IT, ablation shows dependents", () => {
       );
   });
 });
+
+describe("SAY IT AGAIN, repair initiation on the open city", () => {
+  /* Swarm wave 42 (2026-12-24): re-activating the open city was
+     a redundant re-descent; now it runs the repair grammar —
+     open initiator, partial repeat, candidate understanding,
+     resolve. Failure: repair leaking across select, candidate
+     inventing wording, EDIT proposal judged by a repair click,
+     an entry with no trouble source to isolate. */
+  it("stage cycle, honest candidate, clears on select", async () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { NODES } = await import("../../app/experimental/data");
+    const pins =
+      src.includes("const advanceRepair = (id: string) => {") &&
+      src.includes("if (selectedRef.current === n.id) { advanceRepair(n.id); return; }") &&
+      src.includes("setRepair(null);") &&
+      src.includes('className="repair-src"') &&
+      src.includes('className="repair-cand"') &&
+      src.includes("cur === ed.plain ? ed.from : ed.plain") &&
+      css.includes(".panel-body.repair-2 .pb li:not(.repair-li)") &&
+      css.includes("@keyframes repair-redo") &&
+      css.includes(".panel-body.repair-2>*{animation:none}");
+    /* every entry carries a trouble source: edit.from is an exact
+       body substring and plain/dense/from are three distinct
+       honest phrasings, so stages 2-3 never render nowhere */
+    const allSourced = NODES.length === 14 && NODES.every((n) => {
+      const e = n.edit;
+      return !!e && n.body[e.bullet]?.includes(e.from) &&
+        e.plain !== e.from && e.dense !== e.from && e.plain !== e.dense;
+    });
+    /* stage machine: null -> 1 -> 2 -> 3 -> null, other city
+       restarts at 1; candidate is always the other phrasing */
+    const next = (r: { id: string; stage: number } | null, id: string) =>
+      !r || r.id !== id ? { id, stage: 1 }
+      : r.stage < 3 ? { id, stage: r.stage + 1 } : null;
+    let r: { id: string; stage: number } | null = null;
+    const seq: number[] = [];
+    for (let i = 0; i < 5; i++) { r = next(r, "grokset"); seq.push(r?.stage ?? 0); }
+    const cand = (cur: string, from: string, plain: string) =>
+      cur === plain ? from : plain;
+    const ok = pins && allSourced &&
+      seq.join(",") === "1,2,3,0,1" &&
+      next({ id: "a", stage: 2 }, "b")?.stage === 1 &&
+      cand("plain-x", "from-x", "plain-x") === "from-x" &&
+      cand("from-x", "from-x", "plain-x") === "plain-x" &&
+      cand("dense-x", "from-x", "plain-x") === "plain-x";
+    if (!ok)
+      violation(
+        `repair drifted (pins=${pins}, allSourced=${allSourced}, seq=${seq})`,
+        "keep advanceRepair stage cycle 1-2-3-resolve, setRepair(null) in select, candidate = other honest phrasing, all 14 entries with edit.from exact substring in MapPage.tsx/data.ts",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

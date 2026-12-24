@@ -3057,3 +3057,35 @@ a.skip{padding:12px 18px}
 .map-panel .pchip-edit{flex:1 1 0}
 .map-panel .pchip-edit-text{white-space:normal;line-height:1.35}
 .map-panel .pchip-edit-use{border-color:rgba(107,167,255,.55);color:var(--body)}
+/* SAY IT AGAIN (swarm wave 42): repair initiation on the open
+   city. Stage 1 redoes the turn (entrance stagger replayed under
+   a distinct keyframe name so adding the class retriggers it),
+   stage 2 isolates the trouble source (everything else dims,
+   phrase azure-underlined), stage 3 offers the candidate
+   phrasing in loud-hi. The Jefferson "?" rides title + pill.
+   No new chrome, no copy: the notation is the interface. */
+.repair-q{color:var(--loud-hi)}
+@keyframes repair-redo{
+  from{opacity:0;transform:translate(var(--panel-x),var(--panel-y))}
+  to{opacity:1;transform:none}
+}
+.panel-body.repair-1>*{animation:repair-redo .44s cubic-bezier(.2,.8,.2,1) both}
+.panel-body.repair-1>*:nth-child(2){animation-delay:.05s}
+.panel-body.repair-1>*:nth-child(3){animation-delay:.1s}
+.panel-body.repair-1>*:nth-child(4){animation-delay:.15s}
+.panel-body.repair-1>*:nth-child(5){animation-delay:.2s}
+.panel-body .pb li,.panel-body .pauthors,.panel-body .ptags,.panel-body .pk{transition:opacity .3s ease}
+/* entrance animation fill (opacity:1 both) would override the
+   dim below on direct children — kill it once repair isolates */
+.panel-body.repair-2>*{animation:none}
+.panel-body.repair-2 .pb li:not(.repair-li),
+.panel-body.repair-2 .pauthors,
+.panel-body.repair-2 .ptags,
+.panel-body.repair-2 .pk{opacity:.3}
+.map-panel .repair-src{color:var(--loud-hi);text-decoration:underline;
+  text-decoration-color:rgba(107,167,255,.6);text-underline-offset:3px}
+.map-panel .repair-cand{color:var(--loud-hi)}
+@media (prefers-reduced-motion:reduce){
+  .panel-body.repair-1>*{animation:none}
+  .panel-body .pb li,.panel-body .pauthors,.panel-body .ptags,.panel-body .pk{transition:none}
+}
