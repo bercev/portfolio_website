@@ -168,6 +168,11 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-node.plate .gn-meta{color:var(--loud-hi)}
 .globe-node.plate.sel{border-color:var(--ink)}
 /* dim toward the ground, not toward black */
+/* ELIDE (wave 37): a grounded city's pill drops its kind meta
+   and quiets its numeral — reduced form after first mention.
+   Title + aria-label stay whole; Contact never grounds. */
+.globe-node.grounded .gn-meta{display:none}
+.globe-node.grounded .gn-idx{opacity:.55}
 .globe-node.dim{filter:saturate(.35)}
 .globe-node.dim-soft{filter:saturate(.6)}
 
@@ -690,6 +695,9 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-main p{margin-top:12px;max-width:656px;font-size:16.5px}
 .idx-main p b{color:var(--ink)}
 .idx-tags{margin-top:16px;max-width:656px} /* same column as prose: register stays off the ghost numeral */
+/* ELIDE (wave 37): grounded Index collapse is generated CSS in
+   MapPage (screen-only); the revisit panel kicker elides here. */
+.map-panel .pk.elided .pk-when{display:none}
 .idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap;max-width:656px}
 .idx-fig{margin-top:20px}
 .idx-fig pre{font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto}
