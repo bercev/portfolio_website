@@ -593,7 +593,26 @@ const stripHtml = (h: string) => h
    clears the rings. Yield audit with this exact matcher:
    263 distinct content tokens, 62 shared by >= 2 entries,
    median body bullet rings 4 other cities, zero bullets ring
-   none — no stemming needed. */
+   none — no stemming needed.
+   THE ANSWERING TURN (swarm wave 51, 2026-12-24): adjacency
+   pairs — wave 50 shipped the first pair part (the quote rings
+   the cities sharing its vocabulary) but on the phone the sheet
+   covers the globe, so the answer was DOM-true and eye-false.
+   While a quote sourced from the OPEN panel is live with >= 2
+   hits, the panel footer stops predicting and answers instead:
+   the TOP-K chips are replaced by the answering cities ranked
+   by distinct shared-token count (flexGrow = that count, rank
+   bars unchanged), tie-broken by relation prior, capped at 3
+   (the rings still show every hit). Collapse/Esc/click-elsewhere
+   restores the prediction byte-identical; an Index-sourced quote
+   never hijacks the footer. Picking an answering chip is a
+   committed choice and trains through the normal select() path;
+   quoting itself still never does, and prune is fenced off in
+   quote mode — answering chips are not predictions, so a
+   negative CORRECT step against them would be dishonest. Kill-
+   gate audit with this exact matcher: 24 of 26 body bullets
+   (92.3%) yield >= 2 hits, zero yield none. */
+interface QuoteHit { token: string; n: number }
 const QUOTE_MIN_LEN = 4;
 const QUOTE_STOP = new Set(
   ("the and for with from that this into over under across through " +
@@ -608,16 +627,35 @@ const quoteTokens = (text: string) => new Set(
 const QUOTE_ENTRY_TOKENS = new Map(NODES.map((n) => [n.id,
   quoteTokens([n.title, ...n.meta, ...n.body, ...n.tags]
     .map(stripHtml).join(" "))]));
-function quoteMatches(text: string, sourceId: string): Map<string, string> {
+function quoteMatches(text: string, sourceId: string): Map<string, QuoteHit> {
   const q = quoteTokens(text);
-  const out = new Map<string, string>();
+  const out = new Map<string, QuoteHit>();
   if (!q.size) return out;
   for (const n of NODES) {
     if (n.id === sourceId) continue;
     const et = QUOTE_ENTRY_TOKENS.get(n.id)!;
-    for (const t of q) if (et.has(t)) { out.set(n.id, t); break; }
+    let token = "", shared = 0;
+    for (const t of q) if (et.has(t)) { shared += 1; if (!token) token = t; }
+    if (shared) out.set(n.id, { token, n: shared });
   }
   return out;
+}
+/* Answering cities for the footer: shared-token count desc,
+   relation prior breaks ties, top 3; source never answers
+   itself (quoteMatches already excludes it — kept explicit so
+   the derivation is honest standalone). */
+function answeringTargets(
+  sourceId: string, hits: ReadonlyMap<string, QuoteHit>,
+): { id: string; token: string; n: number }[] {
+  const priors = new Map(
+    relationCandidates(sourceId).map((c) => [c.id, c.prior]));
+  return [...hits]
+    .filter(([id]) => id !== sourceId)
+    .map(([id, h]) => ({ id, token: h.token, n: h.n,
+      prior: priors.get(id) ?? 0 }))
+    .sort((a, b) => b.n - a.n || b.prior - a.prior)
+    .slice(0, 3)
+    .map(({ id, token, n }) => ({ id, token, n }));
 }
 interface CompareRow { a: string; b: string; same: boolean }
 function compareRows(a: MapNode, b: MapNode): CompareRow[] {
@@ -1519,16 +1557,24 @@ export default function MapPage() {
   const setInsert = useCallback((v: readonly [string, string] | null) => {
     insertionRef.current = v; setInsertion(v);
   }, []);
-  /* SAY IT BACK: quoted-phrase matches (id -> shared token) +
-     source, ref-mirrored for the canvas arc/pill passes. */
+  /* SAY IT BACK: quoted-phrase matches (id -> shared token +
+     count) + source and its origin (open panel vs Index — only
+     a panel quote takes the footer, wave 51), ref-mirrored for
+     the canvas arc/pill passes and the prune fence. */
   const [quoteHits, setQuoteHits] =
-    useState<ReadonlyMap<string, string>>(new Map());
+    useState<ReadonlyMap<string, QuoteHit>>(new Map());
+  const [quoteSrc, setQuoteSrc] =
+    useState<{ id: string; panel: boolean } | null>(null);
   const quoteRef = useRef<{
-    source: string | null; hits: ReadonlyMap<string, string>;
-  }>({ source: null, hits: new Map() });
+    source: string | null; panel: boolean;
+    hits: ReadonlyMap<string, QuoteHit>;
+  }>({ source: null, panel: false, hits: new Map() });
   const setQuote = useCallback(
-    (source: string | null, hits: ReadonlyMap<string, string>) => {
-      quoteRef.current = { source, hits }; setQuoteHits(hits);
+    (source: string | null, hits: ReadonlyMap<string, QuoteHit>,
+     panel = false) => {
+      quoteRef.current = { source, panel, hits };
+      setQuoteHits(hits);
+      setQuoteSrc(source ? { id: source, panel } : null);
     }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
@@ -5348,13 +5394,14 @@ export default function MapPage() {
       const el = anchor instanceof Element ? anchor : anchor?.parentElement;
       if (!el) { clear(); return; }
       let source: string | null = null;
-      if (el.closest(".map-panel")) source = selectedRef.current;
+      const fromPanel = !!el.closest(".map-panel");
+      if (fromPanel) source = selectedRef.current;
       else {
         const idx = el.closest(".idx-entry");
         if (idx?.id.startsWith("idx-")) source = idx.id.slice(4);
       }
       if (!source || !byId[source]) { clear(); return; }
-      setQuote(source, quoteMatches(text, source));
+      setQuote(source, quoteMatches(text, source), fromPanel);
       kick();
     };
     const onSel = () => {
@@ -6732,11 +6779,23 @@ export default function MapPage() {
      CORRECT step, exclude the relation until close/QUERY commit, and
      let survivors spring to their renormalized shares. The last
      surviving chip is unprunable. */
+  /* THE ANSWERING TURN: footer chips are answering cities, not
+     predictions, while a panel-sourced quote with >= 2 hits is
+     live on the open entry — prune is fenced off exactly then
+     (an Index quote never takes the footer, so it never fences
+     prune either). */
+  const quoteAnswering = () =>
+    quoteRef.current.panel &&
+    quoteRef.current.source !== null &&
+    quoteRef.current.source === selectedRef.current &&
+    quoteRef.current.hits.size >= 2;
   const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean) => {
     const from = selectedRef.current;
     /* while pinned the footer is compare candidates, not TOP-K:
-       prune is fenced off until unpin */
-    if (!from || chipFlying.current || pinnedRef.current) return false;
+       prune is fenced off until unpin; same fence while the
+       footer is the answering turn (wave 51) */
+    if (!from || chipFlying.current || pinnedRef.current ||
+        quoteAnswering()) return false;
     const targets = predictTargets(from, learn.current)
       .filter((tid) => !prunedRef.current.has(`${from}>${tid}`));
     /* last-chip guard: the distribution never collapses to zero */
@@ -6773,6 +6832,9 @@ export default function MapPage() {
     return true;
   };
   const onChipDown = (tid: string) => (e: React.PointerEvent) => {
+    /* answering chips: gesture still tracks so a swipe springs
+       back (commitPrune fence) instead of landing as a pick;
+       tap still picks */
     if (pinnedRef.current) return;
     if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
     /* a swipe begun during the fly-out is still a swipe, never
@@ -6876,11 +6938,26 @@ export default function MapPage() {
       return null;
     });
   };
-  const chipTargets = sel
-    ? predictTargets(sel.id, learnState)
-        .filter((tid) => !pruned.has(`${sel.id}>${tid}`))
-    : [];
-  const chipShare = sel ? chipShares(sel.id, chipTargets, learnState) : [];
+  /* THE ANSWERING TURN (wave 51): a live quote from the open
+     panel with >= 2 hits replaces the prediction with the
+     answering cities (shared-token count = flexGrow); Index
+     quotes, pin/compare, and a live EDIT proposal keep their
+     own footers. Collapse restores TOP-K exactly — same
+     derivation, untouched learn state. */
+  const quoteMode = !!sel && selected === sel.id &&
+    !!quoteSrc?.panel && quoteSrc.id === sel.id &&
+    quoteHits.size >= 2 && !pinnedId && !compareId && !editLive;
+  const answering = quoteMode && sel
+    ? answeringTargets(sel.id, quoteHits) : null;
+  const chipTargets = answering
+    ? answering.map((a) => a.id)
+    : sel
+      ? predictTargets(sel.id, learnState)
+          .filter((tid) => !pruned.has(`${sel.id}>${tid}`))
+      : [];
+  const chipShare = answering
+    ? answering.map((a) => a.n)
+    : sel ? chipShares(sel.id, chipTargets, learnState) : [];
 
   const railItems = [
     { id: "overview", num: "00", label: "Overview", count: "" },
@@ -7020,7 +7097,7 @@ export default function MapPage() {
             type="button"
             data-node={n.id}
             className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}${quoteHits.has(n.id) ? " quote-hit" : ""}`}
-            aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}${quoteHits.has(n.id) ? `. Shares the word ${quoteHits.get(n.id)} with the quoted text` : ""}`}
+            aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}${quoteHits.has(n.id) ? `. Shares the word ${quoteHits.get(n.id)?.token} with the quoted text` : ""}`}
             aria-pressed={selected === n.id}
             onClick={(e) => {
               /* drag release, not a tap (mistake #36); keyboard
@@ -7385,9 +7462,11 @@ export default function MapPage() {
                     type="button"
                     className="pchip"
                     title={n.title}
-                    aria-label={pinnedId
-                      ? `Compare ${byId[pinnedId].title} with ${n.title}`
-                      : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
+                    aria-label={quoteMode
+                      ? `Open ${n.title}. Shares the word ${quoteHits.get(tid)?.token} with the quoted text.`
+                      : pinnedId
+                        ? `Compare ${byId[pinnedId].title} with ${n.title}`
+                        : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
                     style={{
                       flexGrow: chipShare[i] ?? 1,
                       ...(chipDrag?.id === tid ? {
@@ -7403,7 +7482,7 @@ export default function MapPage() {
                     onPointerUp={onChipUp}
                     onPointerCancel={onChipCancel}
                     onKeyDown={(e) => {
-                      if (pinnedRef.current) return;
+                      if (pinnedRef.current || quoteAnswering()) return;
                       if (e.key === "Delete" || e.key === "Backspace") {
                         e.preventDefault();
                         commitPrune(tid, 1, true);
