@@ -1238,6 +1238,10 @@ const CURRENT_LAND: Record<string, number> = (() => {
    layout is deterministic per entry (seeded by index) so the skyline
    is stable across frames and visits. Tier-1 entries (papers, current
    role) get taller, denser cities; the @GrokSet plate city is green. */
+const CONTENT_H_MIN = 0.64;
+const CONTENT_H_MAX = 1.14;
+const CONTENT_LEN_CAP = 240;
+const CONTENT_SIG_CAP = 0.94;
 interface Tower { base: Vec; h: number; w: number; shade: number; windows: number[]; seed: number; kind: number }
 const CITIES: Record<string, Tower[]> = (() => {
   const out: Record<string, Tower[]> = {};
@@ -1260,6 +1264,27 @@ const CITIES: Record<string, Tower[]> = (() => {
        and the signature tower only read once the count dropped
        and footprints grew (w .033-.053, was .027-.045). */
     const count = n.tier === 1 ? 15 : 12;
+    /* EACH TOWER IS A BULLET (swarm wave 49): skyline heights were
+       pure seed noise — every city the same procedural fiction.
+       Now each non-signature tower maps cyclically to a real item
+       of the entry (body bullets, then tags, then authors) and
+       its height scales with that item's text length on a sqrt
+       curve, clamped CONTENT_H_MIN..CONTENT_H_MAX, so the skyline
+       is a fingerprint of the actual work: a paper with three
+       long bullets and nine authors stands differently from a
+       one-bullet project. Signature tower keeps its profile and
+       caps the rest, so it always reads first. */
+    const contentItems = [
+      ...n.body,
+      ...n.tags,
+      ...(n.authors ? n.authors.split(",") : []),
+    ].map((t) => t.replace(/<[^>]+>/g, "").trim().length);
+    const contentH = (i: number) => {
+      const len = contentItems[(i - 1) % contentItems.length] ?? 0;
+      return CONTENT_H_MIN +
+        (CONTENT_H_MAX - CONTENT_H_MIN) *
+          Math.sqrt(Math.min(len, CONTENT_LEN_CAP) / CONTENT_LEN_CAP);
+    };
     const towers: Tower[] = [];
     for (let i = 0; i < count; i++) {
       /* street-grid layout: towers snap to two avenues crossing at
@@ -1292,7 +1317,8 @@ const CITIES: Record<string, Tower[]> = (() => {
          instead of a skyline — width was ~half the height. */
       towers.push({
         base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
-        h: (0.078 + rnd() * 0.082) * profile * (n.tier === 1 ? 1.28 : 1),
+        h: (0.078 + rnd() * 0.082) * profile * (n.tier === 1 ? 1.28 : 1) *
+          (i === 0 ? 1 : contentH(i)),
         w: 0.033 + rnd() * 0.02,
         shade: rnd(),
         windows: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
@@ -1300,6 +1326,8 @@ const CITIES: Record<string, Tower[]> = (() => {
         kind: i === 0 ? 2 : rnd() > 0.72 ? 1 : rnd() > 0.86 ? 3 : 0,
       });
     }
+    for (let i = 1; i < towers.length; i++)
+      towers[i].h = Math.min(towers[i].h, towers[0].h * CONTENT_SIG_CAP);
     out[n.id] = towers;
   });
   return out;
