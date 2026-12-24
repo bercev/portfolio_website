@@ -301,6 +301,41 @@ export const NODES: MapNode[] = [
   },
 ];
 
+/* HAPAX (swarm wave 35, 2026-12-23): 48 tags across the 14
+   entries, and almost every term occurs once — identical pill
+   chips implied a shared taxonomy/filter system that does not
+   exist. The register now encodes the corpus truth in type:
+   frequency derived from NODES at module level (never hardcoded
+   names/counts), hapax terms small and muted, the few repeated
+   terms stepping up in size/weight/brightness. Normalisation is
+   case-insensitive: "LLM evaluation" / "LLM Evaluation" are one
+   term said three times, and counting them apart would invent a
+   distinction the content does not make; each entry still shows
+   its own spelling. Contact/skills tags count toward the corpus
+   even where a surface suppresses them — frequency is a property
+   of the whole record, not of one rendering. One definition,
+   shared by the panel (.ptags) and the Index (.idx-tags). */
+export const HAPAX_BASE = 11.5; /* hapax size, px */
+export const HAPAX_STEP = 0.18; /* size growth per extra occurrence */
+
+const TAG_FREQ = new Map<string, number>();
+for (const n of NODES)
+  for (const t of n.tags) {
+    const k = t.trim().toLowerCase();
+    TAG_FREQ.set(k, (TAG_FREQ.get(k) ?? 0) + 1);
+  }
+
+export function tagRegister(tag: string): { count: number; fontSize: number } {
+  const count = TAG_FREQ.get(tag.trim().toLowerCase()) ?? 1;
+  return { count, fontSize: HAPAX_BASE * (1 + HAPAX_STEP * (count - 1)) };
+}
+
+/* Colour/weight steps live in CSS (.tag-x2/x3/x4); size is the
+   derived value above so the scale has exactly one source. */
+export function tagClass(count: number): string {
+  return `tag tag-x${Math.min(count, 4)}${count > 1 ? " tag-rep" : ""}`;
+}
+
 /* Meaningful cross-links, drawn over the centre spokes. */
 export const LINKS: [string, string][] = [
   ["algoverse", "grokset"],

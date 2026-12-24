@@ -5630,3 +5630,86 @@ describe("GRAVITY CAPTURE, cities bend the flick", () => {
       );
   });
 });
+
+describe("HAPAX, tags are a frequency register not chips", () => {
+  /* Swarm wave 35 (2026-12-23): 48 tags, almost every term a hapax,
+     yet identical pill chips implied a shared taxonomy that does
+     not exist. Failure modes: chip border/face/capsule creeping
+     back on either surface, frequency hardcoded instead of derived
+     from NODES, the scale flattening (HAPAX_STEP 0), plate tags
+     dimming below the .96 plate-text floor (#83). */
+  it("derived counts, monotonic scale, no chip box on either surface", async () => {
+    const data = read("app/experimental/data.ts");
+    const hapax = data.slice(
+      data.indexOf("export const HAPAX_BASE"),
+      data.indexOf("/* Meaningful cross-links"),
+    );
+    const pins =
+      data.includes("export const HAPAX_BASE = 11.5;") &&
+      data.includes("export const HAPAX_STEP = 0.18;") &&
+      hapax.includes("t.trim().toLowerCase()") &&
+      hapax.includes("for (const n of NODES)") &&
+      /* derived, never hardcoded: no tag name in the logic */
+      !/"Python"|"LLM [Ee]valuation"|"\.NET"/.test(hapax);
+    const surfaces = ["app/experimental/MapPage.tsx", "app/experimental/Experimental.tsx"]
+      .every((f) => {
+        const src = read(f);
+        return src.includes("tagreg") && src.includes("tagRegister(t)") &&
+          src.includes("tagClass(r.count)") &&
+          src.includes("r.count > 1 && <sup>×{r.count}</sup>") &&
+          !src.includes("<span key={t}>{t}</span>");
+      });
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const chipBox = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => /\.tagreg|\.ptags|\.idx-tags/.test(m[1]))
+      .some((m) =>
+        /border\s*:\s*(?!0\b|none)/.test(m[2]) ||
+        /border-radius/.test(m[2]) ||
+        /background\s*:\s*(?!none)/.test(m[2]) ||
+        /padding/.test(m[2]));
+    const steps =
+      css.includes('.tagreg .tag + .tag::before{content:"·"') &&
+      css.includes(".tagreg .tag-x2{color:var(--body);font-weight:550}") &&
+      css.includes(".tagreg .tag-x3{color:#cbeafb;font-weight:650}") &&
+      css.includes(".tagreg .tag-x4{color:var(--loud-hi);font-weight:750}") &&
+      css.includes(".idx-entry.plate .tagreg .tag{color:rgba(238,248,255,.96)}") &&
+      css.includes(".idx-entry.plate .tagreg .tag-rep{color:#ffffff}");
+    const { NODES, tagRegister, HAPAX_BASE, HAPAX_STEP } =
+      await import("../../app/experimental/data");
+    /* independent recount, case-insensitive */
+    const freq = new Map<string, number>();
+    for (const n of NODES)
+      for (const t of n.tags) {
+        const k = t.trim().toLowerCase();
+        freq.set(k, (freq.get(k) ?? 0) + 1);
+      }
+    const counts = [...freq.values()];
+    const repeated = [...new Set(counts.filter((c) => c > 1))].sort();
+    const corpus =
+      NODES.reduce((a, n) => a + n.tags.length, 0) === 48 &&
+      counts.filter((c) => c === 1).length >= 35 &&
+      JSON.stringify(repeated) === JSON.stringify([2, 3, 4]);
+    /* every rendered tag agrees with the recount; size strictly
+       grows with count, hapax at base, x4 more than 1.5x base */
+    const sizeByCount = new Map<number, number>();
+    let agree = true;
+    for (const n of NODES)
+      for (const t of n.tags) {
+        const r = tagRegister(t);
+        if (r.count !== freq.get(t.trim().toLowerCase())) agree = false;
+        sizeByCount.set(r.count, r.fontSize);
+      }
+    const sizes = [1, 2, 3, 4].map((c) => sizeByCount.get(c) ?? NaN);
+    const scale =
+      HAPAX_STEP > 0 &&
+      sizes[0] === HAPAX_BASE &&
+      sizes.every((s, i) => i === 0 || s > sizes[i - 1]) &&
+      sizes[3] / sizes[0] > 1.5;
+    if (!(pins && surfaces && !chipBox && steps && corpus && agree && scale))
+      violation(
+        `hapax register drifted (pins=${pins}, surfaces=${surfaces}, chipBox=${chipBox}, steps=${steps}, corpus=${corpus}, agree=${agree}, scale=${scale} sizes=${sizes.join("/")})`,
+        "keep HAPAX_BASE 11.5 / HAPAX_STEP 0.18 with case-insensitive frequency derived from NODES in data.ts (no hardcoded tag names), tagRegister/tagClass + superscript count on panel ptags and Index idx-tags, middot register with x2 body / x3 ice / x4 loud-hi steps and .96 plate floor in experimental.css, and no border/background/radius/padding on any tagreg/ptags/idx-tags rule",
+        "app/experimental/data.ts + MapPage.tsx + Experimental.tsx + experimental.css",
+      );
+  });
+});

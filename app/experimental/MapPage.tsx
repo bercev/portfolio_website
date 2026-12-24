@@ -20,7 +20,7 @@ import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
-  RESUME_HREF, STATS, ZONES, type MapNode, type ZoneId,
+  RESUME_HREF, STATS, ZONES, tagClass, tagRegister, type MapNode, type ZoneId,
 } from "./data";
 
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
@@ -6310,12 +6310,19 @@ export default function MapPage() {
               })}
             </ul>
             {/* Contact's tags name the GitHub/LinkedIn the footer
-                buttons open — dead chips duplicating live controls.
+                buttons open — dead tags duplicating live controls.
                 The Index entry dropped them for the same reason;
                 the panel kept them (finale dedupe, second surface). */}
             {sel.id !== "contact" && (
-              <div className="ptags">
-                {sel.tags.map((t) => <span key={t}>{t}</span>)}
+              <div className="ptags tagreg">
+                {sel.tags.map((t) => {
+                  const r = tagRegister(t);
+                  return (
+                    <span key={t} className={tagClass(r.count)} style={{ fontSize: r.fontSize }}>
+                      {t}{r.count > 1 && <sup>×{r.count}</sup>}
+                    </span>
+                  );
+                })}
               </div>
             )}
             </>)}

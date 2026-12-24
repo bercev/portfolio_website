@@ -12,7 +12,7 @@ import { BibButton } from "./islands";
 import { CalmButton } from "./CalmButton";
 import {
   EMAIL, EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES, PORTRAIT,
-  RESUME_HREF, SKILLS, STATS, ZONES, type MapNode,
+  RESUME_HREF, SKILLS, STATS, ZONES, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip: same seeded-cluster idea as
@@ -316,15 +316,22 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
           </figure>
         )}
         {/* Contact's tags named the same GitHub/LinkedIn the buttons
-            below open — dead chips duplicating live controls. The
+            below open — dead tags duplicating live controls. The
             finale's one link row lives here, in the entry, instead
             of repeating under the closing name ~500px later: two
             identical "Send a message" buttons shared one viewport
             at the foot of the Index (calm-chrome, fourth surface).
             The closing plate keeps name, line, signature, colophon. */}
         {n.id !== "skills" && n.id !== "contact" && (
-          <div className="idx-tags">
-            {n.tags.map((t) => <span key={t}>{t}</span>)}
+          <div className="idx-tags tagreg">
+            {n.tags.map((t) => {
+              const r = tagRegister(t);
+              return (
+                <span key={t} className={tagClass(r.count)} style={{ fontSize: r.fontSize }}>
+                  {t}{r.count > 1 && <sup>×{r.count}</sup>}
+                </span>
+              );
+            })}
           </div>
         )}
         {n.id === "contact" ? (
@@ -341,7 +348,7 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
                  turned Paper/BibTeX into near-black solid pills —
                  holes in the plate, the one solid-button pair left
                  in the Index. Plate buttons run a light tint so
-                 the azure shows through the glass like the tags. */
+                 the azure shows through the glass. */
               <CalmButton asChild size="md" tint={n.plate ? 0.16 : 0.42}>
                 <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
                   {n.link.label}
