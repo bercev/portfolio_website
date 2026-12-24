@@ -4086,7 +4086,9 @@ describe("pin then compare, stationary hold, footer replaced", () => {
     const ok =
       (map.match(/className="pchips"/g) ?? []).length === 1 &&
       map.includes('className={`pfoot${pinnedId ? " pfoot-compare" : ""}`}') &&
-      map.includes("if (!from || chipFlying.current || pinnedRef.current) return false;") &&
+      /* wave 51 supersede: guard also fences answering chips */
+      map.includes("if (!from || chipFlying.current || pinnedRef.current ||") &&
+      map.includes("quoteAnswering()) return false;") &&
       map.includes(".filter((r): r is [string, string] => !!r[0] && !!r[1])") &&
       map.includes('className="pin-bead" aria-hidden="true"') &&
       css.includes(".map-panel .pcmp-row.diff>span{color:var(--loud-hi)}") &&
@@ -6301,8 +6303,9 @@ describe("SAY IT BACK, quoting rings shared-vocabulary cities", () => {
       self: boolean = true, pipe: string[] = [];
     if (m) {
       const js = m[0]
-        .replace(/: Map<string, string>/g, "")
-        .replace(/Map<string, string>/g, "Map")
+        /* wave 51 supersede: hits carry {token, n} (QuoteHit) */
+        .replace(/: Map<string, QuoteHit>/g, "")
+        .replace(/Map<string, QuoteHit>/g, "Map")
         .replace(/\.get\(n\.id\)!/g, ".get(n.id)")
         .replace(/: string/g, "");
       /* NODES stand-in: rebuild token source fields from the
@@ -6327,7 +6330,8 @@ describe("SAY IT BACK, quoting rings shared-vocabulary cities", () => {
       }
       const quoteMatches = new Function("NODES", "stripHtml",
         js + "; return quoteMatches;")(nodes, strip) as
-        (t: string, s: string) => Map<string, string>;
+        (t: string, s: string) =>
+          Map<string, { token: string; n: number }>;
       agents = [...quoteMatches("agents", "skillopt").keys()];
       the = quoteMatches("the", "skillopt").size;
       stop = quoteMatches("with from that this", "skillopt").size;
@@ -6362,5 +6366,108 @@ describe("SAY IT BACK, quoting rings shared-vocabulary cities", () => {
     function nodes14(d: string) {
       return [...d.matchAll(/id: "[\w-]+", zone:/g)].length === 14;
     }
+  });
+});
+
+describe("THE ANSWERING TURN, a panel quote takes the footer", () => {
+  /* Wave 51: while a quote sourced from the OPEN panel is live
+     with >= 2 hits, TOP-K chips are replaced by answering
+     cities ranked by shared-token count. Failures: source
+     answering itself, ranking ignoring n, an Index quote
+     hijacking the footer, prune training against answering
+     chips (they are not predictions). Matcher + derivation are
+     extracted from MapPage source and run on real NODES. */
+  it("ranked derivation + source guard + prune fence hold", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const strip = (h: string) =>
+      h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
+        .replace(/&nbsp;/g, " ").trim();
+    const m = src.match(/const QUOTE_MIN_LEN[\s\S]*?\n\}\n/);
+    const am = src.match(/function answeringTargets\([\s\S]*?\n\}\n/);
+    let order: string[] = [], ns: number[] = [], selfIn: boolean = true,
+      synth: string[] = [];
+    if (m && am) {
+      const js = m[0]
+        .replace(/: Map<string, QuoteHit>/g, "")
+        .replace(/Map<string, QuoteHit>/g, "Map")
+        .replace(/\.get\(n\.id\)!/g, ".get(n.id)")
+        .replace(/: string/g, "");
+      const ajs = am[0]
+        .replace(/sourceId: string, hits: ReadonlyMap<string, QuoteHit>/,
+          "sourceId, hits")
+        .replace(/\): \{ id: string; token: string; n: number \}\[\] \{/,
+          ") {");
+      const nodes = [...data.matchAll(
+        /id: "([\w-]+)", zone: "\w+", idx: "[\d.]+", kind: "[^"]+",\s*span: \[[^\]]+\],\s*when: "[^"]+", title: "([^"]+)"/g,
+      )].map((x) => ({ id: x[1], title: x[2], meta: [] as string[],
+        body: [] as string[], tags: [] as string[] }));
+      const blocks = data.split(/\n  \{\n    id: "/).slice(1);
+      for (const b of blocks) {
+        const id = b.slice(0, b.indexOf('"'));
+        const node = nodes.find((n) => n.id === id);
+        if (!node) continue;
+        const arr = (key: string) => {
+          const a = b.match(new RegExp(key + ": \\[([\\s\\S]*?)\\],"));
+          return a ? [...a[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+            .map((s) => s[1]) : [];
+        };
+        node.meta = arr("meta"); node.body = arr("body");
+        node.tags = arr("tags");
+      }
+      /* real priors from skillopt: ucsc cross-link 1, grokset
+         zone-next 0.6, contact Index-prev 0.28 (relationCandidates) */
+      const priors = (id: string) => id === "skillopt"
+        ? [{ id: "ucsc-research", prior: 1 },
+           { id: "grokset", prior: 0.6 },
+           { id: "contact", prior: 0.28 }]
+        : [];
+      const fns = new Function("NODES", "stripHtml", "relationCandidates",
+        js + "\n" + ajs + "; return { quoteMatches, answeringTargets };")(
+        nodes, strip, priors) as {
+          quoteMatches: (t: string, s: string) =>
+            Map<string, { token: string; n: number }>;
+          answeringTargets: (s: string,
+            h: Map<string, { token: string; n: number }>) =>
+            { id: string; token: string; n: number }[];
+        };
+      const hits = fns.quoteMatches(
+        "four-stage pipeline generates skills agents", "skillopt");
+      const ans = fns.answeringTargets("skillopt", hits);
+      order = ans.map((a) => a.id);
+      ns = ans.map((a) => a.n);
+      selfIn = order.includes("skillopt");
+      /* synthetic: source with the biggest n still never answers;
+         n ranks first, prior breaks the n tie, cap is 3 */
+      synth = fns.answeringTargets("skillopt", new Map([
+        ["skillopt", { token: "skills", n: 9 }],
+        ["genplay", { token: "agents", n: 2 }],
+        ["ucsc-research", { token: "skills", n: 2 }],
+        ["trustd", { token: "pipeline", n: 1 }],
+        ["grokset", { token: "pipeline", n: 1 }],
+      ])).map((a) => a.id);
+    }
+    const pins =
+      /* footer swap only for an open-panel-sourced quote */
+      src.includes("!!quoteSrc?.panel && quoteSrc.id === sel.id") &&
+      src.includes("quoteHits.size >= 2 && !pinnedId && !compareId && !editLive") &&
+      src.includes("answering.map((a) => a.n)") &&
+      src.includes("setQuote(source, quoteMatches(text, source), fromPanel)") &&
+      /* prune fenced in quote mode at all three entry points */
+      src.includes("quoteRef.current.panel &&") &&
+      src.includes("quoteRef.current.source === selectedRef.current") &&
+      (src.match(/quoteAnswering\(\)/g) ?? []).length >= 2 &&
+      /* answering pick trains via the normal chip select path */
+      src.includes("select(tid, true,");
+    const ok = pins && !!m && !!am && !selfIn &&
+      order.join(",") === "ucsc-research,genplay,grokset" &&
+      ns.join(",") === "2,2,1" &&
+      synth.join(",") === "ucsc-research,genplay,grokset";
+    if (!ok)
+      violation(
+        `answering-turn drifted (pins=${pins}, order=${order}, ns=${ns}, self=${selfIn}, synth=${synth})`,
+        "keep quoteMatches {token,n} + answeringTargets ranked n-desc/prior tie-break/cap 3/source excluded, footer swap only when quoteSrc.panel && quoteSrc.id === sel.id with >=2 hits and no pin/compare/edit, flexGrow = n, and quoteAnswering() fencing commitPrune/chip Delete (swipe springs back via the commitPrune fence) (MapPage.tsx)",
+        "app/experimental/MapPage.tsx",
+      );
   });
 });
