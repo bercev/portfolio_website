@@ -143,6 +143,30 @@ const pluckHz = (id: string, stretch: number) =>
   PLUCK_BASE_HZ * Math.pow(2, CITY_MASS[id] ?? 0.5) *
   Math.sqrt(1 + stretch / PLUCK_FIRE_PX);
 
+/* CROSSED POLARIZERS (swarm wave 40, 2026-12-24): the two voices
+   are orthogonally polarized and the globe's yaw is the analyzer.
+   Malus's law: transmission = cos^2(phi) for the human voice,
+   sin^2(phi) for the model, phi = yaw - HOME.yaw + PI/4 so the
+   home frame passes both at exactly half (gain normalised to 1
+   there — the approved hero does not move). Turn the planet 45
+   degrees either way and one voice extinguishes planet-wide:
+   its packet, its ring strand and its city windows drain to
+   POL_FLOOR while the other voice stands at full — whose turn
+   it is, read by rotating the world, the dampening finding as
+   optics. Idle auto-rotation sweeps the analyzer slowly, so an
+   untouched page breathes between voices in antiphase. The
+   packet typing-dot pulse is deleted: dots are steady now,
+   their size/alpha is the transmission, not a timer. Reduced
+   motion parks yaw at home: both voices half, static. */
+const POL_FLOOR = 0.12;
+const POL_HOME_YAW = 0.74; /* == HOME.yaw, pinned by check #141 */
+const polTransmit = (yaw: number) => {
+  const c = Math.cos(yaw - POL_HOME_YAW + Math.PI / 4);
+  return { human: c * c, model: 1 - c * c };
+};
+const polGain = (t: number) =>
+  Math.min(1, POL_FLOOR + 2 * (1 - POL_FLOOR) * t);
+
 /* MARGIN MAP (swarm wave 36, 2026-12-23): the planet is a
    classifier. Every surface dot belongs to its nearest city
    (spherical Voronoi over the 14 NODE_VECs, precomputed at
@@ -1996,6 +2020,7 @@ export default function MapPage() {
         depth: Math.sin(t),
       };
     };
+    const pol = polTransmit(rot.current.yaw);
     const drawOrbit = (front: boolean) => {
       if (w < 520 && !front) { /* still draw: ring is the signature */ }
       for (const [off, col] of [[-3.2, INK], [3.2, LOUD]] as const) {
@@ -2005,6 +2030,7 @@ export default function MapPage() {
           if ((a.depth >= 0) !== front) continue;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
           ctx.strokeStyle = `rgba(${col},${(front ? 0.34 : 0.16) *
+            polGain(col === INK ? pol.human : pol.model) *
             cornerFade((a.x + b.x) / 2, (a.y + b.y) / 2, 0)})`;
           ctx.lineWidth = front ? 1.5 : 1.1;
           ctx.stroke();
@@ -2028,9 +2054,9 @@ export default function MapPage() {
         ctx.scale(sc, sc);
         /* human packet brightness tracks its momentum: quiet
            after exchanges, bright when encouraged (wave 9) */
-        const energy = i === 0
+        const energy = (i === 0
           ? 0.45 + 0.55 * clamp(Math.abs(bodies[0].vel) / TURN_HUMAN_HOME, 0, 1)
-          : 1;
+          : 1) * polGain(i === 0 ? pol.human : pol.model);
         if (front) emit(px2, py2, 20 * sc, loud ? LOUD : INK,
           0.55 * energy * panelFade(px2, 17 * sc) * cornerFade(px2, py2, 17 * sc) * edgeFade(px2, 17 * sc));
         ctx.globalAlpha = (front ? 0.96 : 0.4) * energy * panelFade(px2, 17 * sc) *
@@ -2040,8 +2066,8 @@ export default function MapPage() {
            to rim + dots: solid ice/azure bodies were the brightest
            cartoon stickers on the hero against the engraved cities
            and clear glass (walker #48 / satellite #49, fourth
-           surface). Dots type in sequence (the research subject,
-           mid-sentence); reduced-motion holds them still and even. */
+           surface). Dots are steady (wave 40): their size is the
+           voice's Malus transmission through the yaw analyzer. */
         /* cast shadow along SUN_SHADOW (reel 24 #5): an offset
            fill of the bubble path, no shadowBlur pass — the
            blur fell straight down, a fourth shadow direction */
@@ -2066,8 +2092,9 @@ export default function MapPage() {
         ctx.lineWidth = 1.4;
         ctx.stroke();
         for (let d = 0; d < 3; d++) {
-          const tp = reduced.current ? 0.75
-            : 0.5 + 0.5 * Math.sin(now / 340 - d * 1.15 + i * 2.1);
+          /* steady dots (wave 40): size/alpha is Malus
+             transmission, the typing pulse timer is deleted */
+          const tp = 0.25 + 0.75 * (i === 0 ? pol.human : pol.model);
           ctx.fillStyle = loud
             ? `rgba(${LOUD},${0.5 + 0.5 * tp})`
             : `rgba(${INK},${0.5 + 0.5 * tp})`;
@@ -3098,8 +3125,12 @@ export default function MapPage() {
       const solar = cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
         + cp.z * LIGHT_DIR.z;
       const life = popLife(n.span, popYear(now, reduced.current));
-      const occH = humanOcc(solar) * life;
-      const occM = MODEL_OCC * (0.35 + 0.65 * life);
+      /* crossed polarizers (wave 40): yaw is the analyzer, so
+         window occupancy per voice also passes Malus — rotate
+         45deg and one voice's windows extinguish planet-wide */
+      const pol = polTransmit(rot.current.yaw);
+      const occH = humanOcc(solar) * life * polGain(pol.human);
+      const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);
       const beacon = beaconI(solar) * life;
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
