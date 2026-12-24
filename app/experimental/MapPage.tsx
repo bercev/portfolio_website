@@ -112,6 +112,33 @@ const CITY_MASS: Record<string, number> = (() => {
   return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
 })();
 
+/* MARGIN MAP (swarm wave 36, 2026-12-23): the planet is a
+   classifier. Every surface dot belongs to its nearest city
+   (spherical Voronoi over the 14 NODE_VECs, precomputed at
+   init) and its colour saturation is the classification
+   margin — the cosine gap between the nearest and second-
+   nearest city. Deep inside a territory the verdict is
+   confident and the dot keeps its full azure/ice; on a
+   boundary the two nearest cities tie, the margin is zero,
+   and the dot drains toward slate — the map shows where the
+   history is ambiguous instead of pretending every point is
+   equally claimed. Hovering anywhere saturates that point's
+   whole territory and mutes the rest, so the boundary under
+   the cursor is visible before any click. A press released
+   past a BACKCHANNEL tap (<250ms) and released before it
+   becomes a hold classifies the point: where QUERY arms
+   (>=450ms) its armed release wins first, so the margin
+   window only runs long near pills QUERY fences out. It opens the
+   territory's city, no pin-hunting, no new chrome, and the
+   two older verbs keep their exact fences. Slate stays
+   blue-leaning (g > r); alpha is untouched, so the backdrop
+   name band and calm hero do not move. */
+const MARGIN_SCALE = 0.18;
+const MARGIN_DESAT = 0.85;
+const MARGIN_SLATE = [96, 112, 140];
+const MARGIN_PRESS_MIN_MS = 250;
+const MARGIN_PRESS_MAX_MS = 700;
+
 /* Rail target per zone. Entries now spread across the whole sphere
    (2026-12-14: "we have a whole globe why are we not using the
    entire globe"), so a zone centroid lands in empty ocean — the
@@ -844,7 +871,7 @@ const windowVoice = (hsh: number, seed: number, r: number, c: number,
     + c * 0.3819660113) % 1;
   return v < 0.5 ? (hsh < occH ? 1 : 0) : (hsh < occM ? 2 : 0);
 };
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number }
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -930,7 +957,16 @@ const DOTS: Dot[] = (() => {
     const caustW = oceanFi * (0.3 + 0.7 * shelf) * (0.5 + 0.5 * swell);
     const caustP1 = valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441) * 2 * Math.PI;
     const caustP2 = valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718) * 2 * Math.PI;
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2 });
+    /* margin map: nearest + second-nearest city by cosine */
+    let owner = 0, top1 = -2, top2 = -2;
+    for (let ni = 0; ni < NODES.length; ni++) {
+      const c = NODE_VEC[NODES[ni].id];
+      const cos = x * c.x + y * c.y + z * c.z;
+      if (cos > top1) { top2 = top1; top1 = cos; owner = ni; }
+      else if (cos > top2) top2 = cos;
+    }
+    const margin = clamp((top1 - top2) / MARGIN_SCALE, 0, 1);
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2, owner, margin });
   }
   return out;
 })();
@@ -1560,6 +1596,30 @@ export default function MapPage() {
     const z2 = v.y * sp + z1 * cp;
     return { x: x1, y: y2, z: z2 };
   }, []);
+
+  /* margin map inverse: view point -> sphere point -> owning
+     city (nearest NODE_VEC). Null outside the disc. */
+  const marginOwnerAt = useCallback((vx: number, vy: number) => {
+    const { cx, cy, R } = geom();
+    const px = (vx - cx) / R, py = (cy - vy) / R;
+    const r2 = px * px + py * py;
+    if (r2 > 0.98 * 0.98) return null;
+    const pz = Math.sqrt(Math.max(0, 1 - r2));
+    const { yaw, pitch } = rot.current;
+    const cy1 = Math.cos(yaw), sy1 = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const y = py * cp + pz * sp;
+    const z1 = -py * sp + pz * cp;
+    const x = px * cy1 - z1 * sy1;
+    const z = px * sy1 + z1 * cy1;
+    let best = -2, owner: string | null = null;
+    for (const n of NODES) {
+      const c = NODE_VEC[n.id];
+      const cos = x * c.x + y * c.y + z * c.z;
+      if (cos > best) { best = cos; owner = n.id; }
+    }
+    return owner;
+  }, [geom]);
 
   /* ---------- drawing ---------- */
   const draw = useCallback(() => {
@@ -2200,6 +2260,13 @@ export default function MapPage() {
     const caustNow = reduced.current ? 4200 : now;
     const caustOff1 = caustNow * 0.0009 * 40.7437;
     const caustOff2 = -caustNow * 0.00063 * 40.7437;
+    /* margin territory under the pointer (or the open panel's
+       city): its dots keep full saturation, the rest mute */
+    const territoryId = selectedRef.current
+      ?? (now - pointer.current.t < 2600
+        ? marginOwnerAt(pointer.current.x, pointer.current.y) : null);
+    const territoryOwner = territoryId
+      ? NODES.findIndex((n) => n.id === territoryId) : -1;
     for (const d of DOTS) {
       const p = project(d);
       if (p.z <= 0.012) continue;
@@ -2574,9 +2641,19 @@ export default function MapPage() {
         const base = d.land > 0.82 ? [92, 150, 246]
           : d.swell > 0.72 && d.land < 0.42 ? [92, 161, 255]
             : [203, 234, 251];
-        const cellR = reflK > 0.03 ? base[0] + (envR - base[0]) * reflK : base[0];
-        const cellG = reflK > 0.03 ? base[1] + (envG - base[1]) * reflK : base[1];
-        const cellB = reflK > 0.03 ? base[2] + (envB - base[2]) * reflK : base[2];
+        /* margin saturation: boundary dots drain to slate,
+           confident territory keeps its colour; the hovered /
+           selected territory saturates, other territories mute */
+        let desat = (1 - d.margin) * MARGIN_DESAT;
+        if (territoryOwner >= 0)
+          desat = d.owner === territoryOwner
+            ? desat * 0.1 : Math.min(0.9, desat + 0.28);
+        const satR = base[0] + (MARGIN_SLATE[0] - base[0]) * desat;
+        const satG = base[1] + (MARGIN_SLATE[1] - base[1]) * desat;
+        const satB = base[2] + (MARGIN_SLATE[2] - base[2]) * desat;
+        const cellR = reflK > 0.03 ? satR + (envR - satR) * reflK : satR;
+        const cellG = reflK > 0.03 ? satG + (envG - satG) * reflK : satG;
+        const cellB = reflK > 0.03 ? satB + (envB - satB) * reflK : satB;
         ctx.fillStyle = fogF > 0.003
           ? `rgba(${Math.round(cellR + (fogR - cellR) * fogF)},${Math.round(cellG + (fogG - cellG) * fogF)},${Math.round(cellB + (fogB - cellB) * fogF)},${Math.min(1, fogA)})`
           : `rgba(${Math.round(cellR)},${Math.round(cellG)},${Math.round(cellB)},${Math.min(1, a)})`;
@@ -4491,7 +4568,7 @@ export default function MapPage() {
       coordsRef.current.textContent =
         `${Math.abs(latC).toFixed(1)}°${latC >= 0 ? "N" : "S"} · ${Math.abs(lonC).toFixed(1)}°${lonC >= 0 ? "E" : "W"}`;
     }
-  }, [geom, project]);
+  }, [geom, project, marginOwnerAt]);
 
   /* ---------- motion loop ---------- */
   const rafId = useRef(0);
@@ -5665,6 +5742,7 @@ export default function MapPage() {
     }
     if (query.current.phase === "candidate" &&
         query.current.pointerId === e.pointerId) cancelQuery();
+    const marginPress = back.current.press;
     /* backchannel: two short stationary ocean taps, fenced
        from cities/panel/pin/compare/menu; anything else voids
        the sequence and the tap keeps its old meaning */
@@ -5708,7 +5786,28 @@ export default function MapPage() {
        flag is the evidence a hold/drag owned this release; if no
        pill is under it, no pill click is coming to consume the
        flag, so clear it here instead of eating the next tap. */
-    if (!wasDrag && !suppressPillClick.current &&
+    /* margin press: released in the 250-700ms window past a
+       backchannel tap (QUERY-armed releases return above),
+       stationary,
+       panel/menu/pin/compare closed — classify the point and
+       open its territory's city. Quick taps and holds keep
+       their older meanings untouched. */
+    const pressMs = marginPress && marginPress.id === e.pointerId
+      ? e.timeStamp - marginPress.downAt : -1;
+    const marginId = !wasDrag && !suppressPillClick.current &&
+      pressMs >= MARGIN_PRESS_MIN_MS && pressMs < MARGIN_PRESS_MAX_MS &&
+      Math.hypot(e.clientX - (marginPress?.x ?? 0),
+        e.clientY - (marginPress?.y ?? 0)) < BACK_TAP_PX &&
+      !selectedRef.current && !pinnedRef.current &&
+      !compareRef.current && !menuOpenRef.current &&
+      !(e.target as HTMLElement).closest("a,button")
+      ? (() => {
+          const r = viewRef.current?.getBoundingClientRect();
+          return r ? marginOwnerAt(e.clientX - r.left, e.clientY - r.top) : null;
+        })()
+      : null;
+    if (marginId) select(marginId);
+    else if (!wasDrag && !suppressPillClick.current &&
         !(e.target as HTMLElement).closest("a,button")) select(null);
     else if (suppressPillClick.current &&
         !(e.target as HTMLElement).closest(".globe-node"))
