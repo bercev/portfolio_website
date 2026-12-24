@@ -275,6 +275,28 @@ const CAP_NECK_ALPHA = 0.45;
 const capNeck = (span: number) =>
   clamp(1.18 - span / 2.2, CAP_NECK, 1);
 
+/* ISOSTASY (swarm wave 46): the crust sags under its data.
+   Cities already carry derived CITY_MASS (gravity captures
+   flicks with it, pluck tunes strings with it) but the surface
+   under them was flat — a 182K-conversation city and a contact
+   card dented the planet equally, i.e. not at all. Now each
+   city depresses a basin in the dither: depth and radius scale
+   with sqrt(mass) (load spreads as it sinks), dots inside sink
+   in alpha and cell size, and the displaced crust stands as a
+   faint bright rim ring at the basin edge — @GrokSet (mass 1)
+   sits in the deepest bowl on the planet, Say hello (0.313)
+   barely dimples it. Precomputed per dot at init like margin;
+   no polar wander (the name plane is not touched), no chrome,
+   copy, hues or numbers — mass is felt in the surface, never
+   argued. Reduced motion: static sag, it is terrain. */
+const ISO_DEPTH = 0.42;
+const ISO_RIM = 0.3;
+const ISO_RADIUS = 0.17; /* radians at mass 1, ~9.7 degrees */
+const isoBasin = (mass: number, ang: number) =>
+  mass * Math.exp(-Math.pow(ang / (ISO_RADIUS * Math.sqrt(mass)), 2));
+const isoRimAt = (mass: number, ang: number) =>
+  mass * Math.exp(-Math.pow((ang - ISO_RADIUS * (0.85 + 0.55 * mass)) / 0.035, 2));
+
 /* Rail target per zone. Entries now spread across the whole sphere
    (2026-12-14: "we have a whole globe why are we not using the
    entire globe"), so a zone centroid lands in empty ocean — the
@@ -1074,7 +1096,7 @@ const popLife = (span: [number, number], year: number) => {
       sstep(span[0], Math.min(span[1], span[0] + 0.6), year);
   return 1 - (1 - POP_RUIN) * sstep(span[1], span[1] + 0.5, year);
 };
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number }
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number; iso: number; isoRim: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -1161,15 +1183,23 @@ const DOTS: Dot[] = (() => {
     const caustP1 = valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441) * 2 * Math.PI;
     const caustP2 = valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718) * 2 * Math.PI;
     /* margin map: nearest + second-nearest city by cosine */
-    let owner = 0, top1 = -2, top2 = -2;
+    let owner = 0, top1 = -2, top2 = -2, iso = 0, isoRim = 0;
     for (let ni = 0; ni < NODES.length; ni++) {
       const c = NODE_VEC[NODES[ni].id];
       const cos = x * c.x + y * c.y + z * c.z;
       if (cos > top1) { top2 = top1; top1 = cos; owner = ni; }
       else if (cos > top2) top2 = cos;
+      /* isostasy: nearest load wins the basin (loads do not
+         stack into a trench where cities cluster) */
+      const ang = Math.acos(clamp(cos, -1, 1));
+      const mass = CITY_MASS[NODES[ni].id];
+      const basin = isoBasin(mass, ang);
+      if (basin > iso) iso = basin;
+      const rim = isoRimAt(mass, ang);
+      if (rim > isoRim) isoRim = rim;
     }
     const margin = clamp((top1 - top2) / MARGIN_SCALE, 0, 1);
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2, owner, margin });
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2, owner, margin, iso, isoRim });
   }
   return out;
 })();
@@ -2658,6 +2688,14 @@ export default function MapPage() {
         * hole;
       let rad = radRaw / Math.sqrt(1 + (radRaw / 4.6) ** 2);
       a *= 0.3 + 0.7 * limb;
+      /* isostasy (wave 46): dots inside a city's basin sink —
+         alpha and cell shrink with the load — and the rim ring
+         of displaced crust catches a step more light */
+      if (d.iso > 0.01 || d.isoRim > 0.01) {
+        a *= 1 - ISO_DEPTH * d.iso;
+        rad *= 1 - 0.34 * d.iso;
+        a *= 1 + ISO_RIM * d.isoRim * p.z;
+      }
       /* normal-mapped relief (reel 24 #2): rotate the precomputed
          normal into view space, relief = N·L - p·L against the
          fixed upper-left light; slopes facing it ink up, lee

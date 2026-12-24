@@ -5734,7 +5734,7 @@ describe("MARGIN MAP, saturation is classification margin", () => {
       src.includes("const MARGIN_PRESS_MAX_MS = 700;") &&
       src.includes("pressMs >= MARGIN_PRESS_MIN_MS && pressMs < MARGIN_PRESS_MAX_MS") &&
       src.includes("!selectedRef.current && !pinnedRef.current") &&
-      src.includes("owner, margin });") &&
+      src.includes("owner, margin, iso, isoRim });") && /* #147 supersedes: isostasy fields ride the same precompute */
       src.includes("desat * 0.1") &&
       !/margin|territory|classif/i.test(
         src.slice(src.indexOf("return ("), src.indexOf("return (") + 4000));
@@ -6127,6 +6127,46 @@ describe("CAPILLARY BRIDGES, arcs are liquid not laser rules", () => {
       violation(
         `capillary drifted (pins=${pins}, short=${short}, long=${long})`,
         "keep CAP_NECK 0.32 / CAP_NECK_ALPHA 0.45, span-derived neck, meniscus profile, far-side snap bead, dashed predictions exempt in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("ISOSTASY, the crust sags under its data", () => {
+  /* Wave 46: CITY_MASS moved flicks and tuned strings but the
+     surface under a 182K-conversation city was as flat as under
+     a contact card. Failure: depth flattening to a uniform
+     dimple, invented masses, rim leaking to basin centre, or
+     polar wander creeping onto the name plane. */
+  it("basin depth/radius scale with derived mass, rim at the edge only", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const ISO_DEPTH = 0.42;") &&
+      src.includes("const ISO_RIM = 0.3;") &&
+      src.includes("const ISO_RADIUS = 0.17;") &&
+      src.includes("mass * Math.exp(-Math.pow(ang / (ISO_RADIUS * Math.sqrt(mass)), 2))") &&
+      src.includes("const mass = CITY_MASS[NODES[ni].id];") &&
+      src.includes("a *= 1 - ISO_DEPTH * d.iso;") &&
+      src.includes("rad *= 1 - 0.34 * d.iso;") &&
+      src.includes("a *= 1 + ISO_RIM * d.isoRim * p.z;") &&
+      !src.includes("polarWander");
+    const basin = (m: number, ang: number) =>
+      m * Math.exp(-Math.pow(ang / (0.17 * Math.sqrt(m)), 2));
+    const rim = (m: number, ang: number) =>
+      m * Math.exp(-Math.pow((ang - 0.17 * (0.85 + 0.55 * m)) / 0.035, 2));
+    /* @GrokSet mass 1 vs Say hello 0.313 (wave 34 derivation) */
+    const heavy = basin(1, 0), light = basin(0.313, 0);
+    const heavyEdge = basin(1, 0.17), lightEdge = basin(0.313, 0.17);
+    const ok = pins &&
+      heavy === 1 && Math.abs(light - 0.313) < 1e-9 &&
+      Math.abs(heavyEdge - Math.exp(-1)) < 1e-9 &&
+      lightEdge < heavyEdge / 4 &&
+      rim(1, 0.238) > 0.99 && rim(1, 0) < 0.001 &&
+      rim(0.313, 0.17 * (0.85 + 0.55 * 0.313)) < 0.32;
+    if (!ok)
+      violation(
+        `isostasy drifted (pins=${pins}, heavy=${heavy}, light=${light}, heavyEdge=${heavyEdge}, lightEdge=${lightEdge})`,
+        "keep ISO_DEPTH 0.42 / ISO_RIM 0.3 / ISO_RADIUS 0.17, sqrt(mass) basin from CITY_MASS, rim ring at basin edge, no polar wander in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
