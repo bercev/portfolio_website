@@ -3476,7 +3476,8 @@ describe("hover never outranks selection in the focus hierarchy", () => {
     const ok =
       src.includes("const focusIds = [hoverRef.current, selectedRef.current]") &&
       src.includes("focusIds.flatMap((id) => [id, ...LINKS.flatMap") &&
-      src.includes("const lit = focusIds.some((id) => arc.a === id || arc.b === id);") &&
+      /* wave 50 supersede: lit also ORs quote source->match arcs */
+      src.includes("const lit = focusIds.some((id) => arc.a === id || arc.b === id) ||") &&
       src.includes("const ids = [hover, selected].filter((id): id is string => !!id);") &&
       !src.includes("const focusId = hover || selected;");
     if (!ok)
@@ -6276,5 +6277,90 @@ describe("EACH TOWER IS A BULLET, skyline from real content", () => {
         "keep CONTENT_H_MIN 0.64 / CONTENT_H_MAX 1.14 / CONTENT_LEN_CAP 240 / CONTENT_SIG_CAP 0.94, body+tags+authors cyclic mapping, signature exempt and capping in MapPage.tsx CITIES",
         "app/experimental/MapPage.tsx",
       );
+  });
+});
+
+describe("SAY IT BACK, quoting rings shared-vocabulary cities", () => {
+  /* Wave 50: selecting a phrase in the panel/Index rings other
+     cities sharing its content tokens. Failure: stopword or
+     min-length filter dropping ('the' rings everything), the
+     source ringing itself, or quoting training the planet
+     (choice trains, quoting does not). The matcher is extracted
+     from MapPage source and run against real NODES so the cases
+     test the shipped code, not a copy. */
+  it("matcher cases + no-train fence hold", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const data = read("app/experimental/data.ts");
+    /* entry ids + raw field text per entry, parsed from data.ts */
+    const strip = (h: string) =>
+      h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
+        .replace(/&nbsp;/g, " ").trim();
+    const m = src.match(/const QUOTE_MIN_LEN[\s\S]*?\n\}\n/);
+    let agents: string[] = [], the: number = -1, stop: number = -1,
+      self: boolean = true, pipe: string[] = [];
+    if (m) {
+      const js = m[0]
+        .replace(/: Map<string, string>/g, "")
+        .replace(/Map<string, string>/g, "Map")
+        .replace(/\.get\(n\.id\)!/g, ".get(n.id)")
+        .replace(/: string/g, "");
+      /* NODES stand-in: rebuild token source fields from the
+         parsed data below via the real entry ids/titles/bodies */
+      const nodes = [...data.matchAll(
+        /id: "([\w-]+)", zone: "\w+", idx: "[\d.]+", kind: "[^"]+",\s*span: \[[^\]]+\],\s*when: "[^"]+", title: "([^"]+)"/g,
+      )].map((x) => ({ id: x[1], title: x[2], meta: [] as string[],
+        body: [] as string[], tags: [] as string[] }));
+      /* fill meta/body/tags by slicing each entry block */
+      const blocks = data.split(/\n  \{\n    id: "/).slice(1);
+      for (const b of blocks) {
+        const id = b.slice(0, b.indexOf('"'));
+        const node = nodes.find((n) => n.id === id);
+        if (!node) continue;
+        const arr = (key: string) => {
+          const a = b.match(new RegExp(key + ": \\[([\\s\\S]*?)\\],"));
+          return a ? [...a[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+            .map((s) => s[1]) : [];
+        };
+        node.meta = arr("meta"); node.body = arr("body");
+        node.tags = arr("tags");
+      }
+      const quoteMatches = new Function("NODES", "stripHtml",
+        js + "; return quoteMatches;")(nodes, strip) as
+        (t: string, s: string) => Map<string, string>;
+      agents = [...quoteMatches("agents", "skillopt").keys()];
+      the = quoteMatches("the", "skillopt").size;
+      stop = quoteMatches("with from that this", "skillopt").size;
+      const own = quoteMatches(
+        "SkillOptimizer agents pipeline", "skillopt");
+      self = own.has("skillopt");
+      pipe = [...own.keys()];
+    }
+    /* quote path must never train: slice the selection effect */
+    const eff = src.slice(src.indexOf("SAY IT BACK: native text selection"),
+      src.indexOf("Keep the frame-cost caches current"));
+    const pins =
+      src.includes('document.addEventListener("selectionchange", onSel)') &&
+      src.includes("timer = window.setTimeout(readQuote, 250)") &&
+      src.includes('el.closest(".map-panel")') &&
+      src.includes('el.closest(".idx-entry")') &&
+      src.includes("quote-hit") &&
+      css.includes(".globe-node.quote-hit{border-color:var(--loud-hi)") &&
+      css.includes(".globe-node.quote-hit{outline:2px solid Highlight") &&
+      css.includes(".map-panel .panel-scroll{user-select:text") &&
+      !/learnStep|learn\.current|setLearnState|pruneStep/.test(eff);
+    const ok = pins && !!m && nodes14(data) &&
+      agents.length === 1 && agents[0] === "genplay" &&
+      the === 0 && stop === 0 && !self &&
+      pipe.includes("genplay") && pipe.includes("grokset");
+    if (!ok)
+      violation(
+        `say-it-back drifted (pins=${pins}, agents=${agents}, the=${the}, stop=${stop}, self=${self}, pipe=${pipe})`,
+        "keep QUOTE_MIN_LEN 4 + QUOTE_STOP + source exclusion in quoteMatches, 250ms-debounced selectionchange scoped to .map-panel/.idx-entry, quote-hit ring + forced-colors Highlight, and no learn call in the quote path (MapPage.tsx/experimental.css)",
+        "app/experimental/MapPage.tsx",
+      );
+    function nodes14(d: string) {
+      return [...d.matchAll(/id: "[\w-]+", zone:/g)].length === 14;
+    }
   });
 });

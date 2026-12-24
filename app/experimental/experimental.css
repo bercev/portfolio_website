@@ -181,6 +181,17 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-node.insertion{border-color:var(--loud-hi);
   box-shadow:0 14px 34px rgba(6,11,26,.34),0 0 0 2px rgba(107,167,255,.75),0 0 38px rgba(92,161,255,.3),inset 0 1px 0 rgba(203,234,251,.35)}
 .globe-node.insertion-dim{filter:saturate(.3) brightness(.72)}
+/* SAY IT BACK (wave 50): a city sharing vocabulary with the
+   quoted phrase rings in loud-hi — static ring, no pulse, so
+   reduced motion needs nothing extra; filter:none lifts the
+   selected-panel dim so the answer reads. Quieter than the
+   insertion ring: a receipt, not a question. */
+.globe-node.quote-hit{border-color:var(--loud-hi);filter:none;
+  box-shadow:0 14px 34px rgba(6,11,26,.34),0 0 0 2px rgba(107,167,255,.55),0 0 26px rgba(92,161,255,.22),inset 0 1px 0 rgba(203,234,251,.35)}
+/* the hero section is user-select:none for drag-spin; the panel's
+   reading surface must select or there is nothing to quote
+   (sheet grab + chips keep none, outside .panel-scroll) */
+.map-panel .panel-scroll{user-select:text;-webkit-user-select:text}
 
 /* chrome: nav / rail / coords / dock / minimap */
 .map-nav{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));z-index:20}
@@ -1149,6 +1160,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (forced-colors: active){
   .globe-canvas{display:none !important}
   .globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
+  .globe-node.quote-hit{outline:2px solid Highlight;outline-offset:2px}
 }
 @media (prefers-reduced-transparency: reduce){
   .globe-node,a.skip{background:#1e2c52}
