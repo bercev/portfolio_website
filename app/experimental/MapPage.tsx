@@ -1532,6 +1532,15 @@ export default function MapPage() {
   const [editTaste, setEditTaste] = useState(0);
   const [editDecided, setEditDecided] = useState<ReadonlyMap<string, "plain" | "dense" | "keep">>(new Map());
   const [proposalId, setProposalId] = useState<string | null>(null);
+  /* SAY IT AGAIN (swarm wave 42): re-activating the open city is
+     an other-initiated repair, not a redundant re-select. Stage 1
+     open initiator (title takes Jefferson rising "?", the turn
+     redoes its entrance), stage 2 partial repeat (the trouble
+     source — the EDIT phrase — isolated, rest dims), stage 3
+     candidate understanding (the other honest phrasing offered,
+     taste untouched), next activation resolves back to the full
+     turn exactly. Any select() clears it. */
+  const [repair, setRepair] = useState<{ id: string; stage: 1 | 2 | 3 } | null>(null);
   const editedRef = useRef<ReadonlySet<string>>(new Set());
   /* PIN, THEN COMPARE (swarm wave 7): pinned entry + optional
      second entry; pinHoldId is the city currently filling its
@@ -5102,6 +5111,7 @@ export default function MapPage() {
     sampled = false,
   ) => {
     setPanelDir(dir);
+    setRepair(null);
     lastInteract.current = performance.now();
     if (!id) {
       const closingId = selectedRef.current;
@@ -6494,6 +6504,18 @@ export default function MapPage() {
     if (use) editedRef.current = new Set(editedRef.current).add(id);
     setProposalId(null);
   };
+  const repairStage = repair && sel && repair.id === sel.id ? repair.stage : 0;
+  const advanceRepair = (id: string) => {
+    /* a live EDIT proposal is dismissed by the repair, never
+       judged by it: taste and decided stay untouched */
+    setProposalId(null);
+    setRepair((r) => {
+      if (!r || r.id !== id) return { id, stage: 1 as const };
+      if (r.stage === 1) return { id, stage: 2 as const };
+      if (r.stage === 2) return { id, stage: 3 as const };
+      return null;
+    });
+  };
   const chipTargets = sel
     ? predictTargets(sel.id, learnState)
         .filter((tid) => !pruned.has(`${sel.id}>${tid}`))
@@ -6638,7 +6660,7 @@ export default function MapPage() {
             type="button"
             data-node={n.id}
             className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
-            aria-label={`${n.title} — ${n.kind}, ${n.when}`}
+            aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}`}
             aria-pressed={selected === n.id}
             onClick={(e) => {
               /* drag release, not a tap (mistake #36); keyboard
@@ -6652,6 +6674,9 @@ export default function MapPage() {
                  compare; tapping the bead city unpins */
               if (pinnedRef.current === n.id) { clearPin(); return; }
               if (pinnedRef.current && completeCompare(n.id)) return;
+              /* SAY IT AGAIN: the open city, activated again,
+                 repairs its turn instead of re-descending */
+              if (selectedRef.current === n.id) { advanceRepair(n.id); return; }
               const r = e.currentTarget.getBoundingClientRect();
               select(n.id, true, 0, { x: r.left, y: r.top, w: r.width, h: r.height });
             }}
@@ -6715,7 +6740,7 @@ export default function MapPage() {
             onBlur={() => setHover(null)}
           >
             <span className="gn-idx">{n.idx}</span>
-            <span className="gn-title">{n.title}</span>
+            <span className="gn-title">{n.title}{repair?.id === n.id && <span className="repair-q" aria-hidden="true">?</span>}</span>
             {n.now && <span className="gn-now">NOW</span>}
             {n.tier === 1 && !n.now && <span className="gn-meta">{n.kind}</span>}
             {(pinHoldId === n.id || pinnedId === n.id) && (
@@ -6813,7 +6838,7 @@ export default function MapPage() {
                 sideways, and the near-fit grow chased the phantom */}
             <div className="panel-scroll">
             <div key={compareId ? `${sel.id}+${compareId}` : sel.id}
-              className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}`}>
+              className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}${repairStage ? ` repair-${repairStage}` : ""}`}>
             {compareId && pinnedId === sel.id ? (
               /* split panel: two columns, only fields both entries
                  have, differing azure / shared ice (wave 7) */
@@ -6857,7 +6882,7 @@ export default function MapPage() {
                 )}
               </span>
             </div>
-            <h2>{sel.title}</h2>
+            <h2>{sel.title}{repairStage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</h2>
             {sel.authors && (
               <p className="pauthors" dangerouslySetInnerHTML={{ __html: sel.authors }} />
             )}
@@ -6867,7 +6892,24 @@ export default function MapPage() {
                 const decided = editDecided.get(sel.id);
                 if (!ed || i !== ed.bullet || !b.includes(ed.from))
                   return <li key={i} dangerouslySetInnerHTML={{ __html: b }} />;
-                const [pre, post] = b.split(ed.from);
+                const cur = decided === "plain" || decided === "dense" ? ed[decided] : ed.from;
+                const [pre, post] = b.split(cur);
+                if (repairStage === 2)
+                  return (
+                    <li key={i} className="repair-li">
+                      <span dangerouslySetInnerHTML={{ __html: pre }} />
+                      <span className="repair-src">{cur}</span>
+                      <span dangerouslySetInnerHTML={{ __html: post }} />
+                    </li>
+                  );
+                if (repairStage === 3)
+                  return (
+                    <li key={i} className="repair-li">
+                      <span dangerouslySetInnerHTML={{ __html: pre }} />
+                      <span className="repair-cand">{cur === ed.plain ? ed.from : ed.plain}</span>
+                      <span dangerouslySetInnerHTML={{ __html: post }} />
+                    </li>
+                  );
                 if (editLive)
                   return (
                     <li key={i}>

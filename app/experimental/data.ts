@@ -159,6 +159,7 @@ export const NODES: MapNode[] = [
       "Also on this map as a researcher and as a course assistant — same campus, three hats.",
     ],
     tags: ["B.S. CS", "4.0 GPA", "Dean's Honors"],
+    edit: { bullet: 0, from: "GPA 4.0 / 4.0", plain: "a perfect 4.0 GPA", dense: "GPA 4.0/4.0" },
   },
   {
     id: "orchestrade", zone: "work", idx: "02.1", kind: "Work",
@@ -227,6 +228,7 @@ export const NODES: MapNode[] = [
       "Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving <b>100+ students per quarter</b>.",
     ],
     tags: ["Teaching", "Algorithms", "Grading"],
+    edit: { bullet: 0, from: "100+ students per quarter", plain: "over a hundred students each term", dense: "100+ students/quarter" },
   },
   {
     id: "trustd", zone: "work", idx: "02.6", kind: "Work",
@@ -300,6 +302,7 @@ export const NODES: MapNode[] = [
       "<b>Tools</b> — React / Next.js, .NET, React Native, PostgreSQL / MongoDB, Docker, AWS.",
     ],
     tags: ["LLM evaluation", "Multi-agent", "React / Next.js", ".NET", "Docker / AWS"],
+    edit: { bullet: 1, from: "multi-agent systems", plain: "systems of cooperating agents", dense: "multi-agent architectures" },
   },
   {
     id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
@@ -312,6 +315,7 @@ export const NODES: MapNode[] = [
       "Code on GitHub, the rest on LinkedIn, and the one-page version in the resume.",
     ],
     tags: ["GitHub · bercev", "LinkedIn · berat-ercevik"],
+    edit: { bullet: 0, from: "the one-page version in the resume", plain: "the one-page resume", dense: "the single-page resume summary" },
     link: { label: "Send a message", href: EMAIL_HREF },
   },
 ];
