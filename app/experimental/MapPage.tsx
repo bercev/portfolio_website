@@ -257,6 +257,24 @@ const FOOT_VEC: Record<Footing, [number, number]> = {
   animator: [-1, 0.35], author: [0.55, -0.6], principal: [1, 0.35],
 };
 
+/* CAPILLARY BRIDGES (swarm wave 45): the history arcs were
+   uniform-width laser rules — same stroke whether the route
+   spans 65 degrees or 140, clipped dead at the limb. Cities
+   are droplets now (Liquid Glass identity; Orchestrade merges
+   are the day job): a real arc is a liquid bridge whose neck
+   thins with its true angular span — short hops stay fat and
+   viscous, long routes neck down to CAP_NECK of their width
+   and fade at the middle — and when rotation carries one
+   endpoint to the far side the bridge stretches to the limb
+   and snaps, leaving a droplet bead at the snap point that
+   shrinks as the far city recedes. Predicted (dashed) arcs
+   keep their stroke: a prediction is not yet liquid. No new
+   chrome, copy, hues or graph — same arcs, material physics. */
+const CAP_NECK = 0.32;
+const CAP_NECK_ALPHA = 0.45;
+const capNeck = (span: number) =>
+  clamp(1.18 - span / 2.2, CAP_NECK, 1);
+
 /* Rail target per zone. Entries now spread across the whole sphere
    (2026-12-14: "we have a whole globe why are we not using the
    entire globe"), so a zone centroid lands in empty ocean — the
@@ -2411,13 +2429,21 @@ export default function MapPage() {
         if (p.z > 0.05) plazas.push({ x: cx + p.x * R, y: cy - p.y * R });
       }
       ctx.lineCap = "round";
+      /* capillary neck from the route's true angular span */
+      const span = Math.acos(clamp(
+        A.x * B.x + A.y * B.y + A.z * B.z, -1, 1));
+      const neck = dashPhase === null ? capNeck(span) : 1;
       let prev: { x: number; y: number } | null = null;
+      let snap: { x: number; y: number } | null = null;
       for (let i = 0; i <= 42; i++) {
         const t = i / 42;
         const p = project(arcPoint(A, B, t));
         const liftR = R * (off ? 1 + off : 1);
         const sx = cx + p.x * liftR, sy = cy - p.y * liftR;
-        if (p.z <= -0.02) { prev = null; continue; }
+        if (p.z <= -0.02) {
+          if (prev && dashPhase === null) snap = prev;
+          prev = null; continue;
+        }
         /* predicted arcs march in dashes (phase advances with
            time); real arcs pass dashPhase null and stay solid */
         if (prev && dashPhase !== null && (i + dashPhase) % 6 >= 3.5) {
@@ -2435,13 +2461,37 @@ export default function MapPage() {
              strand reads as a straight laser rule across the sphere,
              strongest exactly where it should hand off to the city */
           const taper = 0.12 + 0.88 * clamp(Math.min(t, 1 - t) / 0.16, 0, 1);
+          /* meniscus fat at the droplets, necked at the middle;
+             long bridges also fade at the neck (surface tension
+             losing to span) */
+          const bulge = Math.pow(Math.abs(2 * t - 1), 1.5);
+          const prof = neck + (1 - neck) * bulge;
+          const neckFade = CAP_NECK_ALPHA +
+            (1 - CAP_NECK_ALPHA) * prof;
           ctx.beginPath();
           ctx.moveTo(prev.x, prev.y); ctx.lineTo(sx, sy);
-          ctx.strokeStyle = `rgba(${rgb},${alpha * taper * clear})`;
-          ctx.lineWidth = width;
+          ctx.strokeStyle =
+            `rgba(${rgb},${alpha * taper * clear * neckFade})`;
+          ctx.lineWidth = width * (0.55 + 0.75 * prof);
           ctx.stroke();
         }
+        if (!prev && i > 0 && dashPhase === null && !snap)
+          snap = { x: sx, y: sy };
         prev = { x: sx, y: sy };
+      }
+      /* snap droplet: one endpoint on the far side, the bridge
+         broke at the limb — bead shrinks as that city recedes */
+      if (snap && dashPhase === null) {
+        const farZ = Math.min(project(A).z, project(B).z);
+        if (farZ < 0) {
+          const bead = width * 2.1 * clamp(1 + farZ / 0.55, 0, 1);
+          if (bead > 0.4) {
+            ctx.beginPath();
+            ctx.arc(snap.x, snap.y, bead, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${rgb},${alpha * 0.85})`;
+            ctx.fill();
+          }
+        }
       }
     };
 
