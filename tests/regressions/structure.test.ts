@@ -5472,8 +5472,8 @@ describe("THE MODEL NEVER SLEEPS, cities keep local time", () => {
       map.includes("const SOLAR_DAWN_LO = -0.55, SOLAR_DAWN_HI = -0.05;") &&
       map.includes("const SOLAR_NOON_LO = 0.75, SOLAR_NOON_HI = 1.0, SOLAR_NOON_DIP = 0.35;") &&
       map.includes("const SOLAR_BEACON_W = 0.18;") &&
-      map.includes("const occH = humanOcc(solar) * life;") /* wave 38 POPULATION scales occupancy by calendar life */ &&
-      map.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life);") &&
+      map.includes("const occH = humanOcc(solar) * life * polGain(pol.human);") /* wave 38 life x wave 40 Malus */ &&
+      map.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);") &&
       map.includes("const beacon = beaconI(solar) * life;") &&
       (map.match(/windowVoice\(hsh, t\.seed/g) ?? []).length === 2 &&
       map.includes("rgba(107,167,255,") &&
@@ -5825,8 +5825,8 @@ describe("POPULATION, cities keep calendar time", () => {
       src.includes("const POP_FOUND = 0.35, POP_RUIN = 0.62;") &&
       src.includes("if (reduced) return POP_T1;") &&
       src.includes("const life = popLife(n.span, popYear(now, reduced.current));") &&
-      src.includes("const occH = humanOcc(solar) * life;") &&
-      src.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life);") &&
+      src.includes("const occH = humanOcc(solar) * life * polGain(pol.human);") &&
+      src.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);") &&
       src.includes("* (0.45 + 0.55 * life);") &&
       data.includes('span: [2024.58, 2026.99]') &&
       (data.match(/span: \[/g) || []).length === 15;
@@ -5884,6 +5884,44 @@ describe("PLUCK THE CITY, cities are strings tuned to mass", () => {
       violation(
         `pluck drifted (pins=${pins})`,
         "keep PLUCK_ENGAGE_PX 28 / FIRE 56 / RADIAL_RATIO 1.6 / DWELL 180, pitch from CITY_MASS, ArrowUp keyboard pluck in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("CROSSED POLARIZERS, yaw is the analyzer", () => {
+  /* Swarm wave 40 (2026-12-24): voices orthogonally polarized,
+     Malus cos^2/sin^2 on yaw, home frame both half. Failure:
+     home hero drifting, extinction floor gone, dot pulse back. */
+  it("Malus antiphase, home balanced, floor held, pulse deleted", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const POL_FLOOR = 0.12;") &&
+      src.includes("const POL_HOME_YAW = 0.74;") &&
+      src.includes("const HOME = { yaw: 0.74,") &&
+      src.includes("Math.cos(yaw - POL_HOME_YAW + Math.PI / 4)") &&
+      src.includes("polGain(pol.human)") &&
+      src.includes("polGain(pol.model)") &&
+      !src.includes("now / 340");
+    const T = (yaw: number) => {
+      const c = Math.cos(yaw - 0.74 + Math.PI / 4);
+      return { human: c * c, model: 1 - c * c };
+    };
+    const gain = (t: number) => Math.min(1, 0.12 + 2 * 0.88 * t);
+    const home = T(0.74), extH = T(0.74 + Math.PI / 4),
+      extM = T(0.74 - Math.PI / 4);
+    const ok = pins &&
+      Math.abs(home.human - 0.5) < 1e-9 &&
+      Math.abs(gain(home.human) - 1) < 1e-9 &&
+      extH.human < 1e-9 && extH.model > 1 - 1e-9 &&
+      extM.model < 1e-9 && extM.human > 1 - 1e-9 &&
+      gain(0) === 0.12 && gain(1) === 1 &&
+      [0, 0.5, 1.3, 2.9].every((y) =>
+        Math.abs(T(y).human + T(y).model - 1) < 1e-9);
+    if (!ok)
+      violation(
+        `polarizers drifted (pins=${pins})`,
+        "keep POL_FLOOR 0.12, POL_HOME_YAW == HOME.yaw 0.74, Malus cos^2/sin^2 antiphase on packets+ring+windows, steady dots (no now/340 pulse) in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
