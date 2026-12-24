@@ -5526,3 +5526,107 @@ describe("THE MODEL NEVER SLEEPS, cities keep local time", () => {
       );
   });
 });
+
+describe("GRAVITY CAPTURE, cities bend the flick", () => {
+  /* Swarm wave 34 (2026-12-23): uniform inertia decay meant a
+     flick's landing owed nothing to what it passed. Failure
+     modes: torque acting on slow releases / pointer-down /
+     reduced motion, every flick capturing (hard flicks must
+     slingshot past), capture creeping forever or fighting the
+     idle auto-rotation, invented mass counts. */
+  it("slow identical, medium captures, hard slingshots, settles finite", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const GRAV_G = 0.004;") &&
+      map.includes("const GRAV_SIGMA = 0.42;") &&
+      map.includes("const GRAV_THIN = 0.06;") &&
+      map.includes("const GRAV_MIN_VEL = 0.0025;") &&
+      map.includes("const GRAV_ESCAPE_VEL = 0.013;") &&
+      map.includes("const GRAV_Z_MIN = 0.15;") &&
+      map.includes("const GRAV_MAX_FRAMES = 150;") &&
+      map.includes("(n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +") &&
+      map.includes("torque -= GRAV_G * CITY_MASS[n.id] * pr.x * g;") &&
+      map.includes("decay = 0.88 + GRAV_THIN * well;") &&
+      map.includes('grav.current.mode === "capture" ||') &&
+      map.includes("pointers.current.size > 0 || reduced.current ||");
+    const { NODES } = await import("../../app/experimental/data");
+    const raw = NODES.map((n) =>
+      (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+      0.25 * (n.authors ? n.authors.split(",").length : 0));
+    const max = Math.max(...raw);
+    const mu = Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
+    const D2R = Math.PI / 180;
+    const vec = (lat: number, lon: number) => ({
+      x: Math.cos(lat * D2R) * Math.sin(lon * D2R),
+      y: Math.sin(lat * D2R),
+      z: Math.cos(lat * D2R) * Math.cos(lon * D2R),
+    });
+    /* the shipped integrator, frame for frame: release-speed
+       classification, restoring torque, flyby approach-only,
+       well-thinned decay, 150-frame cap, settle disarm */
+    const run = (offsetDeg: number, v0: number, gravOn = true) => {
+      const city = NODES.find((n) => n.id === "grokset")!;
+      let yaw = -city.lon * D2R + offsetDeg * D2R, v = v0;
+      const pitch = 0.26;
+      let mode = !gravOn || Math.abs(v0) <= 0.0025 ? "off"
+        : Math.abs(v0) <= 0.013 ? "capture" : "flyby";
+      let settle = -1, armed = 0, crossings = 0, peakV = Math.abs(v0);
+      let prevSign = Math.sign(offsetDeg) || 1, extremum = 0;
+      for (let f = 0; f < 600; f++) {
+        let torque = 0, well = 0;
+        if (mode === "capture" || mode === "flyby") {
+          for (const n of NODES) {
+            const vv = vec(n.lat, n.lon);
+            const x1 = vv.x * Math.cos(yaw) + vv.z * Math.sin(yaw);
+            const z1 = -vv.x * Math.sin(yaw) + vv.z * Math.cos(yaw);
+            const z2 = vv.y * Math.sin(pitch) + z1 * Math.cos(pitch);
+            if (z2 <= 0.15) continue;
+            const dth = Math.acos(Math.min(1, Math.max(-1, z2)));
+            const g = Math.exp(-(dth * dth) / (2 * 0.42 * 0.42));
+            torque -= 0.004 * mu[n.id] * x1 * g;
+            well = Math.max(well, mu[n.id] * g);
+          }
+        }
+        if ((mode === "capture" || mode === "flyby") &&
+            (armed >= 150 || (Math.abs(v) < 0.0004 && Math.abs(torque) < 0.00015)))
+          mode = "spent";
+        if (mode === "spent" && Math.abs(v) <= 0.0025) mode = "off";
+        if (Math.abs(v) > 0.00004 || mode === "capture" || mode === "flyby") {
+          if (mode === "capture" || mode === "flyby") {
+            if (mode === "capture" || Math.sign(torque) === Math.sign(v)) v += torque;
+            armed++;
+          }
+          yaw += v;
+          v *= (mode === "capture" || mode === "flyby") ? 0.88 + 0.06 * well : 0.88;
+          peakV = Math.max(peakV, Math.abs(v));
+          extremum = Math.max(extremum, (yaw - (-city.lon * D2R)) / D2R);
+        } else { settle = f; break; }
+        const off = (yaw - (-city.lon * D2R)) / D2R;
+        const s = Math.sign(off);
+        if (s !== 0 && s !== prevSign) { crossings++; prevSign = s; }
+      }
+      return {
+        final: (yaw - (-city.lon * D2R)) / D2R,
+        settle, armed, crossings, peakV, extremum,
+      };
+    };
+    const massOk = mu.grokset === 1 && mu.skillopt > 0.9 &&
+      mu.contact < 0.4 && Math.max(...Object.values(mu)) === 1;
+    const slow = run(-20, 0.002), slowBase = run(-20, 0.002, false);
+    const slowOk = slow.final === slowBase.final &&
+      slow.settle === slowBase.settle && slow.armed === 0;
+    const med = run(-25, 0.008);
+    const medOk = Math.abs(med.final) < 8 && med.extremum > 3 &&
+      med.crossings === 1 && med.settle > 0 && med.settle < 156 &&
+      med.peakV > 0.008;
+    const hard = run(-25, 0.022), hardBase = run(-25, 0.022, false);
+    const hardOk = hard.final > 8 && hard.crossings === 1 &&
+      hardBase.final < -8 && hard.settle > 0 && hard.settle <= 156;
+    if (!(pins && massOk && slowOk && medOk && hardOk))
+      violation(
+        `gravity capture drifted (pins=${pins}, mass=${massOk}, slow=${slowOk} ${slow.final.toFixed(2)}, med=${medOk} final=${med.final.toFixed(2)} ext=${med.extremum.toFixed(2)} settle=${med.settle}, hard=${hardOk} final=${hard.final.toFixed(2)} settle=${hard.settle})`,
+        "keep GRAV_G 0.004 / SIGMA 0.42 / THIN 0.06 / MIN_VEL 0.0025 / ESCAPE_VEL 0.013 / Z_MIN 0.15 / MAX_FRAMES 150, content-mass formula, restoring torque sign, flyby approach-only, pointer/reduced gates in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

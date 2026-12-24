@@ -61,6 +61,57 @@ const llToVec = (lat: number, lon: number): Vec => {
 };
 const NODE_VEC: Record<string, Vec> = Object.fromEntries(NODES.map((n) => [n.id, llToVec(n.lat, n.lon)]));
 
+/* GRAVITY CAPTURE (swarm wave 34, 2026-12-23): cities have mass —
+   the heavy places in this history bend a flick the way heavy
+   topics bend a conversation. Mass is content mass only, derived
+   once from data already on the page (no invented counts): tier
+   (1 = papers + current role, drawn larger) weighs 3 against 1,
+   each documented tag and body bullet adds 0.5, each named
+   co-author 0.25; normalised so the heaviest city (@GrokSet,
+   182K conversations) is exactly 1. During free spin after a
+   release the front-hemisphere cities torque the yaw velocity
+   toward their meridians: torque = -GRAV_G * sum(mu * pr.x *
+   exp(-dTheta^2 / 2 GRAV_SIGMA^2)), pr the rotated city vector
+   (pr.x = cos(lat) sin(lon + yaw), so pr.x > 0 is a city right
+   of the centre meridian and the minus sign is the restoring
+   pull; dTheta = acos(pr.z), the angle from the sub-viewer
+   point). The release speed, sampled once when free spin starts,
+   picks the regime, because the 0.88/frame inertia decay is so
+   strong (a max flick coasts ~10 degrees today) that a plain
+   restoring torque captures every flick — simulated first:
+   slow (<= GRAV_MIN_VEL) never arms, byte-identical to today;
+   medium (<= GRAV_ESCAPE_VEL) captures, overshooting ~5 degrees
+   past the heavy meridian and swinging back to settle within
+   ~2 degrees of it; hard (> escape) is a flyby — torque only on
+   the approach leg (same sign as velocity), since the decay
+   already taxes the receding leg and taxing it twice recaptures
+   every hard flick in simulation. Inside a well the friction
+   thins (decay 0.88 + GRAV_THIN * well, well = deepest
+   mu*gaussian under the viewer): without it the 0.88 decay
+   strangles the capture oscillation to a 2.5s creep with no
+   visible swing. Armed at most GRAV_MAX_FRAMES frames (ends
+   before the 2.6s idle auto-rotation can fight it; auto-rotation
+   then resumes normally), disarms early at rest in the well,
+   and any pointer-down / panel / menu / QUERY / reduced-motion
+   kills the torque instantly. No new chrome, copy, hues, deps;
+   the dither-brightening tell was skipped — physics is the slice. */
+const GRAV_G = 0.004;
+const GRAV_SIGMA = 0.42;
+const GRAV_THIN = 0.06;
+const GRAV_MIN_VEL = 0.0025;
+const GRAV_ESCAPE_VEL = 0.013;
+const GRAV_Z_MIN = 0.15;
+const GRAV_MAX_FRAMES = 150;
+const GRAV_SETTLE_VEL = 0.0004;
+const GRAV_SETTLE_TORQUE = 0.00015;
+const CITY_MASS: Record<string, number> = (() => {
+  const raw = NODES.map((n) =>
+    (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+    0.25 * (n.authors ? n.authors.split(",").length : 0));
+  const max = Math.max(...raw);
+  return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
+})();
+
 /* Rail target per zone. Entries now spread across the whole sphere
    (2026-12-14: "we have a whole globe why are we not using the
    entire globe"), so a zone centroid lands in empty ocean — the
@@ -1053,6 +1104,11 @@ export default function MapPage() {
 
   const rot = useRef({ ...HOME });
   const vel = useRef({ yaw: 0, pitch: 0 });
+  /* gravity capture state: off -> capture/flyby on release-speed
+     classification, -> spent on disarm until the spin decays back
+     under GRAV_MIN_VEL, so a capped capture cannot re-arm itself */
+  const grav = useRef<{ mode: "off" | "capture" | "flyby" | "spent"; frames: number }>(
+    { mode: "off", frames: 0 });
   const anim = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragMoved = useRef(0);
@@ -4465,13 +4521,55 @@ export default function MapPage() {
         query.current.phase === "idle";
       let busy = false;
       if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
+      /* GRAVITY CAPTURE gates: pointer-down kills the torque
+         instantly; panel/menu/QUERY/reduced-motion never feel it */
+      if (pointers.current.size > 0 || reduced.current ||
+          selectedRef.current || menuOpenRef.current ||
+          query.current.phase !== "idle") {
+        grav.current.mode = "off";
+      } else if (grav.current.mode === "off" &&
+          Math.abs(vel.current.yaw) > GRAV_MIN_VEL) {
+        grav.current.mode =
+          Math.abs(vel.current.yaw) <= GRAV_ESCAPE_VEL ? "capture" : "flyby";
+        grav.current.frames = 0;
+      } else if (grav.current.mode === "spent" &&
+          Math.abs(vel.current.yaw) <= GRAV_MIN_VEL) {
+        grav.current.mode = "off";
+      }
+      const gravArmed = grav.current.mode === "capture" ||
+        grav.current.mode === "flyby";
       /* inertia only after release: applying it during the drag too
          double-rotated (move handler + loop both turning the globe) */
       if (pointers.current.size === 0 && query.current.phase === "idle" &&
-          (Math.abs(vel.current.yaw) > 0.00004 || Math.abs(vel.current.pitch) > 0.00004)) {
+          (gravArmed || Math.abs(vel.current.yaw) > 0.00004 ||
+           Math.abs(vel.current.pitch) > 0.00004)) {
+        let decay = 0.88;
+        if (gravArmed) {
+          let torque = 0, well = 0;
+          for (const n of ORDERED) {
+            const pr = project(NODE_VEC[n.id]);
+            if (pr.z <= GRAV_Z_MIN) continue;
+            const dTheta = Math.acos(clamp(pr.z, -1, 1));
+            const g = Math.exp(-(dTheta * dTheta) /
+              (2 * GRAV_SIGMA * GRAV_SIGMA));
+            torque -= GRAV_G * CITY_MASS[n.id] * pr.x * g;
+            well = Math.max(well, CITY_MASS[n.id] * g);
+          }
+          if (grav.current.frames >= GRAV_MAX_FRAMES ||
+              (Math.abs(vel.current.yaw) < GRAV_SETTLE_VEL &&
+               Math.abs(torque) < GRAV_SETTLE_TORQUE)) {
+            grav.current.mode = "spent";
+          } else {
+            if (grav.current.mode === "capture" ||
+                Math.sign(torque) === Math.sign(vel.current.yaw))
+              vel.current.yaw += torque;
+            grav.current.frames++;
+            decay = 0.88 + GRAV_THIN * well;
+          }
+        }
         rot.current.yaw += vel.current.yaw;
         rot.current.pitch = clamp(rot.current.pitch + vel.current.pitch, -1.15, 1.15);
-        vel.current.yaw *= 0.88;
+        vel.current.yaw *= decay;
         vel.current.pitch *= 0.88;
         busy = true;
       }
