@@ -589,7 +589,7 @@ function IndexSection() {
     <section id="index" aria-label="Index of papers, roles, and projects">
       <div className="idx-wrap">
         <div className="idx-cover">
-          <div>
+          <div className="idx-cover-main">
             <div className="idx-meta-row">
               <span><b>06</b> Index</span>
               <span>2024 — 2026</span>

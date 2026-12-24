@@ -554,6 +554,20 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-perm a:hover text,.idx-perm a:focus-visible text{fill:var(--ink)}
 @media (prefers-reduced-motion:reduce){.idx-perm a,.idx-perm path{transition:none}}
 @media print{.idx-perm a{opacity:1!important}}
+/* the plate lengthened the cover's side column past the main
+   column, stranding a void under the link rows: main column
+   stretches and the link rows anchor to the cover's base line,
+   level with the plate's foot. Stacked bands: height is auto,
+   the auto margin collapses to the usual gap. */
+.idx-cover{align-items:stretch}
+.idx-cover-main{display:flex;flex-direction:column}
+.idx-cover-main .idx-linkrows{margin-top:auto;padding-top:26px}
+@media (min-width:641px) and (max-width:920px){
+  /* split band: plate spans the side grid as a centred figure
+     instead of stranding the contents track's lower half */
+  .idx-cover-side .idx-perm{grid-column:1/-1}
+  .idx-cover-side .idx-perm svg{max-width:420px;margin:0 auto}
+}
 .idx-stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:48px}
 /* min-width:0 — grid items default to min-content, so at 320 the
    first stat column blew out to 166px and pushed the second to
