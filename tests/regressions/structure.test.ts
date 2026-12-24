@@ -4283,7 +4283,10 @@ describe("query the planet, sampled opens never train", () => {
       map.includes('e.key === "q" || e.key === "Q"') &&
       map.includes("const QUERY_ARROW_PX = 26;") &&
       !/query the planet|hold to query|audio|AudioContext/i.test(render) &&
-      !map.includes("AudioContext");
+      /* wave 39 supersedes blanket audio ban: exactly one
+         AudioContext, lazily inside the PLUCK release gesture */
+      (map.match(/new AudioContext/g) || []).length === 1 &&
+      map.includes("pluckAudio.current ??= new AudioContext();");
     if (!ok)
       violation(
         "QUERY constants/base/fences drifted, SHAKE or tier weights restored, sampled open trains, prune-clear or busy term dropped, or query copy/audio added",
@@ -5850,6 +5853,37 @@ describe("POPULATION, cities keep calendar time", () => {
       violation(
         `population drifted (pins=${pins} spans=${spans.length} peak=${peak})`,
         "keep POP_CYCLE_MS 75000/POP_FWD_MS 68000 rewind loop, POP_FOUND 0.35/POP_RUIN 0.62, span-derived life scaling height+occupancy+beacon, reduced-motion present freeze, 14 real spans in data.ts",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PLUCK THE CITY, cities are strings tuned to mass", () => {
+  /* Swarm wave 39 (2026-12-23): radial drag on a pill stretches a
+     dither string, release past fire+dwell snaps with one tone
+     pitched by CITY_MASS. Failure: tangential spin engaging,
+     flick firing, invented pitch, mute chrome. */
+  it("radial fence, dwell fence, mass pitch", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const PLUCK_ENGAGE_PX = 28;") &&
+      src.includes("const PLUCK_FIRE_PX = 56;") &&
+      src.includes("const PLUCK_RADIAL_RATIO = 1.6;") &&
+      src.includes("const PLUCK_DWELL_MS = 180;") &&
+      src.includes("PLUCK_BASE_HZ * Math.pow(2, CITY_MASS[id] ?? 0.5)") &&
+      src.includes("radial >= PLUCK_RADIAL_RATIO * tang") &&
+      src.includes("pk.stretch >= PLUCK_FIRE_PX") &&
+      src.includes("performance.now() - pk.engagedAt >= PLUCK_DWELL_MS") &&
+      src.includes('e.key !== "ArrowUp"');
+    /* recompute pitch ordering: heaviest mass rings highest */
+    const hz = (m: number, st: number) =>
+      196 * Math.pow(2, m) * Math.sqrt(1 + st / 56);
+    const ok = pins && hz(1, 56) > hz(0.31, 56) &&
+      Math.abs(hz(1, 0) - 392) < 0.01 && hz(0.5, 112) > hz(0.5, 0);
+    if (!ok)
+      violation(
+        `pluck drifted (pins=${pins})`,
+        "keep PLUCK_ENGAGE_PX 28 / FIRE 56 / RADIAL_RATIO 1.6 / DWELL 180, pitch from CITY_MASS, ArrowUp keyboard pluck in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });

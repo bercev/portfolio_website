@@ -112,6 +112,37 @@ const CITY_MASS: Record<string, number> = (() => {
   return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
 })();
 
+/* PLUCK THE CITY (swarm wave 39, 2026-12-23; Bencho gesture/sound
+   lineage): each city is a string tuned to its content mass — the
+   same derived CITY_MASS gravity uses, so the heavy places ring
+   higher (@GrokSet, 182K conversations, is the top note) and the
+   resume can be heard, not just read. Verb: press a city pill and
+   drag RADIALLY outward (away from globe centre); past
+   PLUCK_ENGAGE_PX with radial >= PLUCK_RADIAL_RATIO x tangential
+   the spin locks and a dither string stretches from the plaza,
+   dots thinning as tension rises. Release past PLUCK_FIRE_PX
+   after PLUCK_DWELL_MS engaged (a flick is gravity's verb, fenced
+   by the dwell) and the string snaps back as a decaying standing
+   wave with one soft tone, pitch = PLUCK_BASE_HZ * 2^mass *
+   sqrt(1 + stretch/PLUCK_FIRE_PX) — string physics, f ~ sqrt
+   tension. Dragging back under PLUCK_CANCEL_PX cancels silently.
+   Naive spin drags are tangential and never engage; taps never
+   travel. Sound exists only inside the gesture (created lazily
+   on first pluck), so no mute chrome is ever added. Keyboard:
+   focus a pill, hold ArrowUp to stretch, release to pluck;
+   Enter still opens. Reduced motion: no stretch/spring, the
+   tone still sounds on release (information without deformation). */
+const PLUCK_ENGAGE_PX = 28;
+const PLUCK_FIRE_PX = 56;
+const PLUCK_CANCEL_PX = 24;
+const PLUCK_MAX_PX = 140;
+const PLUCK_RADIAL_RATIO = 1.6;
+const PLUCK_DWELL_MS = 180;
+const PLUCK_BASE_HZ = 196;
+const pluckHz = (id: string, stretch: number) =>
+  PLUCK_BASE_HZ * Math.pow(2, CITY_MASS[id] ?? 0.5) *
+  Math.sqrt(1 + stretch / PLUCK_FIRE_PX);
+
 /* MARGIN MAP (swarm wave 36, 2026-12-23): the planet is a
    classifier. Every surface dot belongs to its nearest city
    (spherical Voronoi over the 14 NODE_VECs, precomputed at
@@ -1194,6 +1225,19 @@ export default function MapPage() {
      under GRAV_MIN_VEL, so a capped capture cannot re-arm itself */
   const grav = useRef<{ mode: "off" | "capture" | "flyby" | "spent"; frames: number }>(
     { mode: "off", frames: 0 });
+  /* PLUCK state: candidate from pill press, engaged once the
+     radial fence passes; spring is the post-release standing wave */
+  const pluck = useRef<{
+    id: string; pointerId: number; downX: number; downY: number;
+    ax: number; ay: number; ux: number; uy: number;
+    engaged: boolean; engagedAt: number; stretch: number; key: boolean;
+  } | null>(null);
+  const pluckSpring = useRef<{
+    id: string; ax: number; ay: number; ux: number; uy: number;
+    amp: number; t0: number;
+  } | null>(null);
+  const pluckAudio = useRef<AudioContext | null>(null);
+  const cityScreen = useRef(new Map<string, { x: number; y: number }>());
   const anim = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragMoved = useRef(0);
@@ -3993,6 +4037,55 @@ export default function MapPage() {
       }
     }
 
+    /* PLUCK string / standing wave (wave 39): dither dots along
+       the radial, spacing thinning with tension; after release a
+       perpendicular sine whose amplitude decays over ~700ms */
+    {
+      const pk = pluck.current;
+      const sp = pluckSpring.current;
+      const cvd = canvasRef.current;
+      if (cvd) cvd.dataset.pluck = pk
+        ? `${pk.id}:${pk.engaged ? Math.round(pk.stretch) : "cand"}` : "";
+      const nowMs = performance.now();
+      /* keyboard hold grows by time, not OS key-repeat rate */
+      if (pk?.key && pk.engaged)
+        pk.stretch = clamp((nowMs - pk.engagedAt) / 7, 0, PLUCK_MAX_PX);
+      if (pk?.engaged && pk.stretch > 2) {
+        const gap = 7 + pk.stretch * 0.09;
+        for (let d = gap; d < pk.stretch; d += gap) {
+          const t = d / pk.stretch;
+          ctx.beginPath();
+          ctx.arc(pk.ax + pk.ux * d, pk.ay + pk.uy * d,
+            1.1 + t * 1.3, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${t > 0.7 ? INK : LOUD},${0.35 + t * 0.55})`;
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(pk.ax + pk.ux * pk.stretch, pk.ay + pk.uy * pk.stretch,
+          4.5, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${INK},0.9)`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      } else if (sp) {
+        const age = nowMs - sp.t0;
+        if (age > 750 || reduced.current) pluckSpring.current = null;
+        else {
+          const decay = Math.exp(-age / 240);
+          const len = sp.amp;
+          for (let d = 6; d < len; d += 7) {
+            const t = d / len;
+            const off = Math.sin(t * Math.PI) *
+              Math.sin(age / 55) * len * 0.16 * decay;
+            ctx.beginPath();
+            ctx.arc(sp.ax + sp.ux * d - sp.uy * off,
+              sp.ay + sp.uy * d + sp.ux * off, 1.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${LOUD},${0.75 * decay})`;
+            ctx.fill();
+          }
+        }
+      }
+    }
+
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
        top cluster used to stack UCSC/Toolbox/Orchestrade). */
@@ -4023,6 +4116,7 @@ export default function MapPage() {
       if (!el) continue;
       const p = project(NODE_VEC[n.id]);
       const sx = cx + p.x * R, sy = cy - p.y * R;
+      cityScreen.current.set(n.id, { x: sx, y: sy });
       const ux = p.x, uy = -p.y;
       const ul = Math.hypot(ux, uy);
       /* phone: pills sit further out toward the limb and render
@@ -4747,6 +4841,7 @@ export default function MapPage() {
          idle-stop mid-gesture */
       if (query.current.phase !== "idle") busy = true;
       if (ripples.current.length) busy = true;
+      if (pluck.current?.engaged || pluckSpring.current) busy = true;
       /* gate-only sim readout, throttled, no visible chrome */
       if (performance.now() - back.current.datasetAt > 250) {
         back.current.datasetAt = performance.now();
@@ -5594,6 +5689,46 @@ export default function MapPage() {
     return () => view.removeEventListener("wheel", onWheel);
   }, [draw, geom, kick]);
 
+  /* PLUCK tone: one soft sine+triangle, gain decaying ~1.2s;
+     context created lazily inside the release gesture only */
+  const pluckTone = (id: string, stretch: number) => {
+    try {
+      pluckAudio.current ??= new AudioContext();
+      const ac = pluckAudio.current;
+      if (ac.state === "suspended") void ac.resume();
+      const t = ac.currentTime;
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      gain.connect(ac.destination);
+      for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
+        const osc = ac.createOscillator();
+        osc.type = type;
+        osc.frequency.value = pluckHz(id, stretch) * mul;
+        const og = ac.createGain(); og.gain.value = g;
+        osc.connect(og); og.connect(gain);
+        osc.start(t); osc.stop(t + 1.25);
+      }
+      const cv = canvasRef.current;
+      if (cv) cv.dataset.pluckHz = pluckHz(id, stretch).toFixed(1);
+    } catch { /* audio unavailable: the string still snaps */ }
+  };
+  const firePluck = () => {
+    const pk = pluck.current;
+    if (!pk) return;
+    pluck.current = null;
+    if (pk.stretch >= PLUCK_FIRE_PX &&
+        performance.now() - pk.engagedAt >= PLUCK_DWELL_MS) {
+      pluckSpring.current = {
+        id: pk.id, ax: pk.ax, ay: pk.ay, ux: pk.ux, uy: pk.uy,
+        amp: pk.stretch, t0: performance.now(),
+      };
+      pluckTone(pk.id, pk.stretch);
+    }
+    kick();
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
     /* Pills are drag handles, not dead spots (mistake #36): the
        blanket a,button exclusion meant a drag starting on a pill
@@ -5628,6 +5763,15 @@ export default function MapPage() {
         pointers.current.size === 1 && !menuOpenRef.current) {
       cancelHold();
       const timer = window.setTimeout(() => {
+        /* queued-move race: under load the timer can fire before
+           the move that cancels it is processed — a press that
+           has actually travelled (spin/pluck drag) never pins */
+        const cur = pointers.current.get(e.pointerId);
+        if (cur && Math.hypot(cur.x - e.clientX, cur.y - e.clientY) >= PIN_MOVE_PX) {
+          holdRef.current = null;
+          setPinHoldId(null);
+          return;
+        }
         holdRef.current = null;
         setPinHoldId(null);
         suppressPillClick.current = true;
@@ -5640,6 +5784,33 @@ export default function MapPage() {
       };
       setPinHoldId(pillId);
     } else if (pointers.current.size > 1) cancelHold();
+    /* PLUCK candidate: fresh single press on a pill, panel/menu/
+       pin/compare closed; radial fence in move decides */
+    pluck.current = pillId && e.isPrimary && e.button === 0 &&
+      pointers.current.size === 1 && !menuOpenRef.current &&
+      !selectedRef.current && !pinnedRef.current && !compareRef.current
+      ? (() => {
+          const cs = cityScreen.current.get(pillId);
+          const r = viewRef.current?.getBoundingClientRect();
+          if (!cs || !r) return null;
+          const { cx, cy } = geom();
+          /* radial = pill-centre direction (what the hand pulls),
+             anchor stays the plaza; city radial diverges from the
+             pill's up-biased offset enough to fail the fence */
+          const pillEl = labelRefs.current.get(pillId);
+          const pr = pillEl?.getBoundingClientRect();
+          let ux = (pr ? pr.left + pr.width / 2 - r.left : cs.x) - cx;
+          let uy = (pr ? pr.top + pr.height / 2 - r.top : cs.y) - cy;
+          const ul = Math.hypot(ux, uy);
+          if (ul < 24) { ux = 0; uy = -1; } else { ux /= ul; uy /= ul; }
+          return {
+            id: pillId, pointerId: e.pointerId,
+            downX: e.clientX, downY: e.clientY,
+            ax: cs.x, ay: cs.y, ux, uy,
+            engaged: false, engagedAt: 0, stretch: 0, key: false,
+          };
+        })()
+      : null;
     /* backchannel arms only on a fresh single-pointer ocean
        press; pill/chrome presses never record a tap */
     back.current.press = !onPill && e.isPrimary && e.button === 0 &&
@@ -5747,6 +5918,37 @@ export default function MapPage() {
         }
       }
     }
+    /* PLUCK arbitration: radial-dominant drag engages and locks
+       spin; tangential drags kill the candidate and spin normally */
+    {
+      const pk = pluck.current;
+      if (pk && !pk.key && pk.pointerId === e.pointerId &&
+          pointers.current.size === 1) {
+        const dx = e.clientX - pk.downX, dy = e.clientY - pk.downY;
+        const radial = dx * pk.ux + dy * pk.uy;
+        const tang = Math.abs(-dx * pk.uy + dy * pk.ux);
+        if (!pk.engaged) {
+          if (radial >= PLUCK_ENGAGE_PX &&
+              radial >= PLUCK_RADIAL_RATIO * tang) {
+            pk.engaged = true;
+            pk.engagedAt = performance.now();
+            cancelHold();
+            suppressPillClick.current = true;
+          } else if (Math.hypot(dx, dy) >= PLUCK_ENGAGE_PX) {
+            pluck.current = null; /* spin owns this drag */
+          }
+        }
+        if (pk.engaged) {
+          pk.stretch = clamp(radial, 0, PLUCK_MAX_PX);
+          if (pk.stretch < PLUCK_CANCEL_PX) pk.engagedAt = performance.now();
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          lastInteract.current = performance.now();
+          dragMoved.current += 1;
+          draw();
+          return;
+        }
+      } else if (pk && pointers.current.size > 1) pluck.current = null;
+    }
     if (!pointers.current.has(e.pointerId)) return;
     const prev = pointers.current.get(e.pointerId)!;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -5775,6 +5977,18 @@ export default function MapPage() {
   };
   const endPointer = (e: React.PointerEvent) => {
     cancelHold();
+    if (pluck.current?.engaged && !pluck.current.key &&
+        pluck.current.pointerId === e.pointerId) {
+      pointers.current.delete(e.pointerId);
+      lastPinch.current = 0;
+      setDragging(false);
+      suppressPillClick.current = true;
+      back.current.press = null;
+      lastInteract.current = performance.now();
+      firePluck();
+      return;
+    }
+    pluck.current = null;
     /* QUERY release: armed commits or discards, never records a
        BACKCHANNEL tap; candidate released early just dies and
        the tap keeps its old meaning below */
@@ -5894,6 +6108,7 @@ export default function MapPage() {
      so inertia does not spin the planet under the departing page. */
   const cancelPointer = (e: React.PointerEvent) => {
     cancelHold();
+    pluck.current = null;
     suppressPillClick.current = false; /* no click follows a cancel */
     if ((query.current.phase === "candidate" ||
         query.current.phase === "armed") &&
@@ -6296,6 +6511,30 @@ export default function MapPage() {
               select(n.id, true, 0, { x: r.left, y: r.top, w: r.width, h: r.height });
             }}
             onContextMenu={(e) => e.preventDefault()}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowUp" || selectedRef.current) return;
+              e.preventDefault();
+              const cs = cityScreen.current.get(n.id);
+              if (!cs) return;
+              if (!pluck.current || pluck.current.id !== n.id) {
+                const { cx, cy } = geom();
+                let ux = cs.x - cx, uy = cs.y - cy;
+                const ul = Math.hypot(ux, uy);
+                if (ul < 24) { ux = 0; uy = -1; } else { ux /= ul; uy /= ul; }
+                pluck.current = {
+                  id: n.id, pointerId: -1, downX: 0, downY: 0,
+                  ax: cs.x, ay: cs.y, ux, uy, engaged: true,
+                  engagedAt: performance.now(), stretch: 0, key: true,
+                };
+              }
+              pluck.current.stretch = clamp(
+                pluck.current.stretch + 14, 0, PLUCK_MAX_PX);
+              kick();
+            }}
+            onKeyUp={(e) => {
+              if (e.key === "ArrowUp" && pluck.current?.key &&
+                  pluck.current.id === n.id) firePluck();
+            }}
             onPointerEnter={() => { setHover(n.id); burst(n.id); kick(); }}
             onPointerLeave={() => setHover(null)}
             onFocus={() => {
