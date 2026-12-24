@@ -531,6 +531,59 @@ function ColophonGlobe() {
   );
 }
 
+/* PERMUTATION MARGIN (swarm wave 48): the Index has two orderings
+   and only ever showed one. Printed order groups by zone; start
+   order sorts the same 14 entries by span[0] (ties by idx, so
+   ranks are deterministic). 70 of 91 pairs are inverted between
+   them — the printed Index is nearly reverse-chronological, the
+   thread-order vs timestamp-order tension @GrokSet is made of,
+   and the two-orderings reconciliation Orchestrade merge work
+   does daily. One hairline per entry joins its two ranks; labels
+   are the existing idx numerals only, each line anchors to its
+   entry, so the plate doubles as a start-ordered contents.
+   Static server SVG: no JS, print/no-JS native, no new copy. */
+const PERM_ROW = 22;
+function PermutationPlate() {
+  const printed = ZONES.flatMap((z) => NODES.filter((n) => n.zone === z.id));
+  const started = [...printed].sort(
+    (a, b) => a.span[0] - b.span[0] || a.idx.localeCompare(b.idx),
+  );
+  const rank = new Map(started.map((n, i) => [n.id, i]));
+  let inversions = 0;
+  printed.forEach((a, i) =>
+    printed.slice(i + 1).forEach((b) => {
+      if ((rank.get(a.id) ?? 0) > (rank.get(b.id) ?? 0)) inversions++;
+    }),
+  );
+  const pairs = (printed.length * (printed.length - 1)) / 2;
+  const H = printed.length * PERM_ROW;
+  return (
+    <figure className="idx-perm">
+      <div className="fig-head">
+        <b>FIG. 01</b>
+        <span>{inversions} / {pairs} INVERTED</span>
+      </div>
+      <svg viewBox={`0 0 352 ${H}`} role="group"
+        aria-label="Printed Index order against start order">
+        {printed.map((n, i) => {
+          const y1 = i * PERM_ROW + PERM_ROW / 2;
+          const y2 = (rank.get(n.id) ?? 0) * PERM_ROW + PERM_ROW / 2;
+          return (
+            <a key={n.id} href={`#idx-${n.id}`}
+              className={n.now ? "perm-now" : n.tier === 1 ? "perm-t1" : "perm-t2"}>
+              <title>{`${n.idx} ${n.title}`}</title>
+              <path fill="none"
+                d={`M46 ${y1} C150 ${y1}, 202 ${y2}, 306 ${y2}`} />
+              <text x="0" y={y1 + 3.5}>{n.idx}</text>
+              <text x="352" y={y2 + 3.5} textAnchor="end">{n.idx}</text>
+            </a>
+          );
+        })}
+      </svg>
+    </figure>
+  );
+}
+
 function IndexSection() {
   return (
     <section id="index" aria-label="Index of papers, roles, and projects">
@@ -603,6 +656,7 @@ function IndexSection() {
                 </a>
               ))}
             </nav>
+            <PermutationPlate />
           </div>
         </div>
 

@@ -6202,3 +6202,44 @@ describe("NOLLI INVERSION, descent flips figure and ground", () => {
       );
   });
 });
+
+describe("PERMUTATION MARGIN, printed order vs start order", () => {
+  /* Wave 48: the Index showed only its zone-grouped order; 70 of
+     91 entry pairs are inverted against start order. Failure:
+     plate ranks drifting from span data, a hardcoded order, or
+     lines that stop anchoring to their entries. */
+  it("ranks derive from span[0] (ties by idx), 70/91 inverted, lines anchor", () => {
+    const src = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const data = read("app/experimental/data.ts");
+    const pins =
+      src.includes("a.span[0] - b.span[0] || a.idx.localeCompare(b.idx)") &&
+      src.includes("ZONES.flatMap((z) => NODES.filter((n) => n.zone === z.id))") &&
+      src.includes("href={`#idx-${n.id}`}") &&
+      src.includes("INVERTED") &&
+      css.includes(".idx-perm svg:has(a:hover) a:not(:hover)");
+    const nodes = [...data.matchAll(
+      /id: "([\w-]+)", zone: "(\w+)", idx: "([\d.]+)"[\s\S]*?span: \[([\d.]+),/g,
+    )].map((m) => ({ id: m[1], zone: m[2], idx: m[3], start: +m[4] }));
+    const zones = ["research", "work", "projects", "education", "contact"];
+    const printed = zones.flatMap((z) => nodes.filter((n) => n.zone === z));
+    const started = [...printed].sort(
+      (a, b) => a.start - b.start || a.idx.localeCompare(b.idx),
+    );
+    const rank = new Map(started.map((n, i) => [n.id, i]));
+    let inv = 0;
+    printed.forEach((a, i) =>
+      printed.slice(i + 1).forEach((b) => {
+        if ((rank.get(a.id) ?? 0) > (rank.get(b.id) ?? 0)) inv++;
+      }),
+    );
+    const ok = pins && printed.length === 14 && inv === 70 &&
+      started[0].idx === "03.3" && started[13].idx === "02.1";
+    if (!ok)
+      violation(
+        `permutation margin drifted (pins=${pins}, n=${printed.length}, inv=${inv})`,
+        "keep span[0] sort with idx tie-break, zone-grouped printed order, #idx- anchors, hover isolation in Experimental.tsx/experimental.css",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});

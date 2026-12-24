@@ -535,6 +535,25 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-contents b{color:var(--ink);font-size:16.5px;font-weight:600;letter-spacing:-.01em}
 .idx-contents small{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .idx-contents i{font-style:normal;color:var(--accent);text-align:right}
+/* PERMUTATION MARGIN plate (wave 48): printed rank (left) against
+   start rank (right), one hairline per entry. Hover/focus isolates
+   one line — the crossing field is the still frame, the single
+   thread is the reading. */
+.idx-perm{margin:26px 0 0;border-top:1px solid var(--line2);padding-top:14px}
+.idx-perm svg{display:block;width:100%;height:auto}
+.idx-perm a{transition:opacity .25s}
+.idx-perm path{stroke:rgba(203,234,251,.34);stroke-width:1.1;transition:stroke .25s}
+.idx-perm text{font-family:var(--mono);font-size:10.5px;fill:var(--muted)}
+.idx-perm .perm-t1 path{stroke:rgba(107,167,255,.62);stroke-width:1.5}
+.idx-perm .perm-t1 text{fill:var(--loud-hi)}
+.idx-perm .perm-now path{stroke:var(--loud-hi);stroke-width:2}
+.idx-perm .perm-now text{fill:var(--ink);font-weight:700}
+.idx-perm svg:has(a:hover) a:not(:hover),
+.idx-perm svg:has(a:focus-visible) a:not(:focus-visible){opacity:.16}
+.idx-perm a:hover path,.idx-perm a:focus-visible path{stroke:var(--ink);stroke-width:2}
+.idx-perm a:hover text,.idx-perm a:focus-visible text{fill:var(--ink)}
+@media (prefers-reduced-motion:reduce){.idx-perm a,.idx-perm path{transition:none}}
+@media print{.idx-perm a{opacity:1!important}}
 .idx-stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:48px}
 /* min-width:0 — grid items default to min-content, so at 320 the
    first stat column blew out to 166px and pushed the second to
