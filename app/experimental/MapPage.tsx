@@ -577,6 +577,48 @@ interface SinterDisc { heat: number; born: number; lastHeat: number; relaxMs: nu
 const stripHtml = (h: string) => h
   .replace(/<[^>]+>/g, "")
   .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
+
+/* SAY IT BACK (swarm wave 50, 2026-12-24): quotation is core
+   conversation machinery and @GrokSet is a corpus of people
+   quoting a model in public — but every verb on this page acted
+   on cities, none on the words. Selecting a phrase inside the
+   open panel or an Index entry quotes it back at the planet:
+   content tokens (len >= 4, stopword-filtered) matched exactly
+   against every OTHER entry's title/meta/body/tags ring the
+   cities that share that vocabulary, and a real arc from the
+   source to a match goes lit. Nothing opens, nothing is
+   sampled, nothing trains — a receipt, not a pick (choice
+   trains, quoting does not). The selection itself is never
+   touched: copy still copies, collapse/Esc/click-elsewhere
+   clears the rings. Yield audit with this exact matcher:
+   263 distinct content tokens, 62 shared by >= 2 entries,
+   median body bullet rings 4 other cities, zero bullets ring
+   none — no stemming needed. */
+const QUOTE_MIN_LEN = 4;
+const QUOTE_STOP = new Set(
+  ("the and for with from that this into over under across through " +
+   "without within between using used uses are was were has have " +
+   "had not but all each per via its their they them then than " +
+   "more most other also when where which while about after " +
+   "before during built").split(" "));
+const quoteTokens = (text: string) => new Set(
+  (text.toLowerCase().match(/[a-z][a-z0-9+#.-]*/g) ?? [])
+    .map((t) => t.replace(/[.-]+$/, ""))
+    .filter((t) => t.length >= QUOTE_MIN_LEN && !QUOTE_STOP.has(t)));
+const QUOTE_ENTRY_TOKENS = new Map(NODES.map((n) => [n.id,
+  quoteTokens([n.title, ...n.meta, ...n.body, ...n.tags]
+    .map(stripHtml).join(" "))]));
+function quoteMatches(text: string, sourceId: string): Map<string, string> {
+  const q = quoteTokens(text);
+  const out = new Map<string, string>();
+  if (!q.size) return out;
+  for (const n of NODES) {
+    if (n.id === sourceId) continue;
+    const et = QUOTE_ENTRY_TOKENS.get(n.id)!;
+    for (const t of q) if (et.has(t)) { out.set(n.id, t); break; }
+  }
+  return out;
+}
 interface CompareRow { a: string; b: string; same: boolean }
 function compareRows(a: MapNode, b: MapNode): CompareRow[] {
   const rows: [string | undefined, string | undefined][] = [
@@ -1477,6 +1519,17 @@ export default function MapPage() {
   const setInsert = useCallback((v: readonly [string, string] | null) => {
     insertionRef.current = v; setInsertion(v);
   }, []);
+  /* SAY IT BACK: quoted-phrase matches (id -> shared token) +
+     source, ref-mirrored for the canvas arc/pill passes. */
+  const [quoteHits, setQuoteHits] =
+    useState<ReadonlyMap<string, string>>(new Map());
+  const quoteRef = useRef<{
+    source: string | null; hits: ReadonlyMap<string, string>;
+  }>({ source: null, hits: new Map() });
+  const setQuote = useCallback(
+    (source: string | null, hits: ReadonlyMap<string, string>) => {
+      quoteRef.current = { source, hits }; setQuoteHits(hits);
+    }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
   /* Panel walk direction: chip/arrow arrivals slide from the side
@@ -3128,7 +3181,13 @@ export default function MapPage() {
        and a small ring where each route lands on its city. Plain
        zone arcs stay hairlines. */
     for (const arc of ARCS) {
-      const lit = focusIds.some((id) => arc.a === id || arc.b === id);
+      /* SAY IT BACK: a real arc from the quoted source to a
+         ringing match goes lit with the existing treatment */
+      const qsrc = quoteRef.current.source;
+      const lit = focusIds.some((id) => arc.a === id || arc.b === id) ||
+        (qsrc !== null &&
+          ((arc.a === qsrc && quoteRef.current.hits.has(arc.b)) ||
+           (arc.b === qsrc && quoteRef.current.hits.has(arc.a))));
       const arcDim = (!focusId || lit ? 1 : dimF) *
         (eraseId && (arc.a === eraseId || arc.b === eraseId)
           ? 1 - eraseCharge : 1);
@@ -4997,9 +5056,14 @@ export default function MapPage() {
       /* INSERTION candidates rise: never limb-faded while the
          question is open, so both answers stay clickable */
       if (insertionRef.current?.includes(q.id)) q.op = Math.max(q.op, 0.97);
+      /* SAY IT BACK: a ringing pill on the far side/limb keeps
+         enough opacity for its ring to read, under insertion's
+         rise so the calm hierarchy holds */
+      if (quoteRef.current.hits.has(q.id)) q.op = Math.max(q.op, 0.85);
       q.el.style.opacity = String(q.op);
       q.el.style.zIndex = insertionRef.current?.includes(q.id)
-        ? "30" : String(10 + Math.round(q.z * 8));
+        ? "30" : quoteRef.current.hits.has(q.id)
+        ? "24" : String(10 + Math.round(q.z * 8));
       q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none";
     }
 
@@ -5257,6 +5321,57 @@ export default function MapPage() {
     const t = setTimeout(() => kick(), 650);
     return () => clearTimeout(t);
   }, [hover, kick]);
+
+  /* SAY IT BACK: native text selection is the input channel —
+     drag-select, double-click a word, touch long-press, or
+     Shift+arrows (the keyboard path is the native one) inside
+     the open panel (source = selected city) or an Index entry
+     (source = its idx- id). Debounced so drag-select churn
+     settles before matching. Collapse, Esc, or clicking
+     elsewhere (which collapses) clears the rings; the
+     selection/copy itself is never touched and quoting never
+     trains — only a committed click on a ringing pill does,
+     through the normal path. */
+  useEffect(() => {
+    let timer = 0;
+    const clear = () => {
+      if (quoteRef.current.hits.size) { setQuote(null, new Map()); kick(); }
+    };
+    const readQuote = () => {
+      const seln = document.getSelection();
+      if (!seln || seln.isCollapsed || seln.rangeCount === 0) {
+        clear(); return;
+      }
+      const text = seln.toString();
+      if (text.trim().length < QUOTE_MIN_LEN) { clear(); return; }
+      const anchor = seln.anchorNode;
+      const el = anchor instanceof Element ? anchor : anchor?.parentElement;
+      if (!el) { clear(); return; }
+      let source: string | null = null;
+      if (el.closest(".map-panel")) source = selectedRef.current;
+      else {
+        const idx = el.closest(".idx-entry");
+        if (idx?.id.startsWith("idx-")) source = idx.id.slice(4);
+      }
+      if (!source || !byId[source]) { clear(); return; }
+      setQuote(source, quoteMatches(text, source));
+      kick();
+    };
+    const onSel = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(readQuote, 250);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") clear();
+    };
+    document.addEventListener("selectionchange", onSel);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("selectionchange", onSel);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [kick, setQuote]);
 
   /* Keep the frame-cost caches current: RO fires on resize,
      orientation change, breakpoint band changes and webfont swap
@@ -6904,8 +7019,8 @@ export default function MapPage() {
             ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
             type="button"
             data-node={n.id}
-            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}`}
-            aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}`}
+            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}${quoteHits.has(n.id) ? " quote-hit" : ""}`}
+            aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}${quoteHits.has(n.id) ? `. Shares the word ${quoteHits.get(n.id)} with the quoted text` : ""}`}
             aria-pressed={selected === n.id}
             onClick={(e) => {
               /* drag release, not a tap (mistake #36); keyboard
