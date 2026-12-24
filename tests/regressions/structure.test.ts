@@ -5713,3 +5713,63 @@ describe("HAPAX, tags are a frequency register not chips", () => {
       );
   });
 });
+
+describe("MARGIN MAP, saturation is classification margin", () => {
+  /* Swarm wave 36 (2026-12-23): every dot belongs to its nearest
+     city (spherical Voronoi) and drains to slate where the two
+     nearest cities tie. Failure modes: desat flattening to 0
+     (boundaries vanish), slate drifting purple (r > g), the
+     press window eating BACKCHANNEL taps or QUERY holds, owner
+     computed per frame instead of precomputed. */
+  it("voronoi owners, margin spread, press window fences", async () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const MARGIN_SCALE = 0.18;") &&
+      src.includes("const MARGIN_DESAT = 0.85;") &&
+      src.includes("const MARGIN_SLATE = [96, 112, 140];") &&
+      src.includes("const MARGIN_PRESS_MIN_MS = 250;") &&
+      src.includes("const MARGIN_PRESS_MAX_MS = 700;") &&
+      src.includes("pressMs >= MARGIN_PRESS_MIN_MS && pressMs < MARGIN_PRESS_MAX_MS") &&
+      src.includes("!selectedRef.current && !pinnedRef.current") &&
+      src.includes("owner, margin });") &&
+      src.includes("desat * 0.1") &&
+      !/margin|territory|classif/i.test(
+        src.slice(src.indexOf("return ("), src.indexOf("return (") + 4000));
+    const { NODES } = await import("../../app/experimental/data");
+    const D2R = Math.PI / 180;
+    const vecs = NODES.map((n) => ({
+      x: Math.cos(n.lat * D2R) * Math.sin(n.lon * D2R),
+      y: Math.sin(n.lat * D2R),
+      z: Math.cos(n.lat * D2R) * Math.cos(n.lon * D2R),
+    }));
+    const owners = new Array(NODES.length).fill(0);
+    let boundary = 0, confident = 0, marginSum = 0;
+    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const x = Math.cos(ga * i) * r, z = Math.sin(ga * i) * r;
+      let owner = 0, top1 = -2, top2 = -2;
+      vecs.forEach((c, ni) => {
+        const cos = x * c.x + y * c.y + z * c.z;
+        if (cos > top1) { top2 = top1; top1 = cos; owner = ni; }
+        else if (cos > top2) top2 = cos;
+      });
+      owners[owner]++;
+      const margin = Math.min(1, Math.max(0, (top1 - top2) / 0.18));
+      marginSum += margin;
+      if (margin < 0.05) boundary++;
+      if (margin > 0.9) confident++;
+    }
+    const spread =
+      owners.every((c) => c > 50) &&
+      boundary > 100 && confident > 100 &&
+      marginSum / N > 0.15 && marginSum / N < 0.85;
+    if (!(pins && spread))
+      violation(
+        `margin map drifted (pins=${pins}, spread=${spread} owners=${owners.join("/")} boundary=${boundary} confident=${confident} mean=${(marginSum / N).toFixed(3)})`,
+        "keep MARGIN_SCALE 0.18 / MARGIN_DESAT 0.85 / slate [96,112,140] (g>r) / press window 250-700ms past BACKCHANNEL (QUERY-armed release wins) with panel/pin/compare/menu fences, owner+margin precomputed per dot, hovered territory desat*0.1 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
