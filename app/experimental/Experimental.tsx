@@ -656,9 +656,10 @@ function IndexSection() {
                 </a>
               ))}
             </nav>
-            <PermutationPlate />
           </div>
         </div>
+
+        <PermutationPlate />
 
         <div className="idx-stats" role="table" aria-label="By the numbers">
           {STATS.map((s) => (
