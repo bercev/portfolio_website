@@ -378,6 +378,77 @@ export const SKILLS: { head: string; items: string[] }[] = [
   { head: "Tools", items: ["React / Next.js", ".NET", "React Native", "PostgreSQL / MongoDB", "Docker", "AWS"] },
 ];
 
+
+/* THE COVERAGE ORDER (swarm wave 52, 2026-12-24): the Index
+   contents duplicated the zone headers below it. It now lists
+   entries in greedy max-coverage reading order — each next entry
+   adds the most not-yet-seen content tokens (sampling without
+   replacement over the record's vocabulary; SkillOptimizer
+   coverage + TOP-K + @GrokSet corpus in one derivation). The
+   token matcher moved here from MapPage so quote rings (wave
+   50), the answering turn (wave 51) and this contents share ONE
+   token definition. Audit: 263 distinct tokens; GenPlay +34,
+   @GrokSet +33, UCSC +27, Retention +27, Orchestrade +25 (55.5%
+   at step 5, 88.6% at step 10); Algoverse +5 (@GrokSet already
+   said it), Toolbox +3 last — the skills list is redundant with
+   the entries, which is what a skills list should be. Gain
+   correlates with entry length; bars + COVERAGE head frame it as
+   disclosure order, never a ranking — no hand-tuning. */
+export const stripHtml = (h: string) => h
+  .replace(/<[^>]+>/g, "")
+  .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
+export interface QuoteHit { token: string; n: number }
+export const QUOTE_MIN_LEN = 4;
+export const QUOTE_STOP = new Set(
+  ("the and for with from that this into over under across through " +
+   "without within between using used uses are was were has have " +
+   "had not but all each per via its their they them then than " +
+   "more most other also when where which while about after " +
+   "before during built").split(" "));
+export const contentTokens = (text: string) => new Set(
+  (text.toLowerCase().match(/[a-z][a-z0-9+#.-]*/g) ?? [])
+    .map((t) => t.replace(/[.-]+$/, ""))
+    .filter((t) => t.length >= QUOTE_MIN_LEN && !QUOTE_STOP.has(t)));
+export const ENTRY_TOKENS = new Map(NODES.map((n) => [n.id,
+  contentTokens([n.title, ...n.meta, ...n.body, ...n.tags]
+    .map(stripHtml).join(" "))]));
+export function quoteMatches(text: string, sourceId: string): Map<string, QuoteHit> {
+  const q = contentTokens(text);
+  const out = new Map<string, QuoteHit>();
+  if (!q.size) return out;
+  for (const n of NODES) {
+    if (n.id === sourceId) continue;
+    const et = ENTRY_TOKENS.get(n.id)!;
+    let token = "", shared = 0;
+    for (const t of q) if (et.has(t)) { shared += 1; if (!token) token = t; }
+    if (shared) out.set(n.id, { token, n: shared });
+  }
+  return out;
+}
+export interface CoverageRow { id: string; gain: number; cumulative: number }
+export const COVERAGE_TOTAL = new Set(
+  [...ENTRY_TOKENS.values()].flatMap((t) => [...t])).size;
+export function coverageOrder(): CoverageRow[] {
+  const seen = new Set<string>();
+  const left = [...NODES];
+  const rows: CoverageRow[] = [];
+  while (left.length) {
+    let best = left[0], bestGain = -1;
+    for (const n of left) {
+      let gain = 0;
+      for (const t of ENTRY_TOKENS.get(n.id)!) if (!seen.has(t)) gain += 1;
+      /* tie-break printed idx: NODES order is printed order and
+         strict > keeps the earliest on ties */
+      if (gain > bestGain) { best = n; bestGain = gain; }
+    }
+    for (const t of ENTRY_TOKENS.get(best.id)!) seen.add(t);
+    rows.push({ id: best.id, gain: bestGain,
+      cumulative: seen.size / COVERAGE_TOTAL });
+    left.splice(left.indexOf(best), 1);
+  }
+  return rows;
+}
+
 /* Fig. 00 — ASCII self-portrait from the Index mockup, cropped
    to the sitter: the source frame was 72x35 with the head in
    rows 9-34 / cols 9-60, so a third of the plate was empty sky
