@@ -5773,3 +5773,34 @@ describe("MARGIN MAP, saturation is classification margin", () => {
       );
   });
 });
+
+describe("ELIDE THE COMMON GROUND, grounded cities go quiet", () => {
+  /* Swarm wave 37 (2026-12-23): every city re-introduced itself
+     at full volume forever. Opening grounds it for the session:
+     pill sheds kind meta, Index entry collapses to title+dates
+     (hover/focus/print repair), revisit descent + panel kicker
+     elide. Contact never elides. Failure modes: elision on
+     first mention, Contact grounding, print losing prose. */
+  it("grounding, elided surfaces, contact + print fences", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const pins =
+      src.includes("const ELIDE_DESCENT_MS = 380;") &&
+      src.includes('const ELIDE_NEVER = "contact";') &&
+      src.includes("const revisit = groundedRef.current.has(id);") &&
+      src.includes("if (id !== ELIDE_NEVER && !revisit)") &&
+      src.includes("revisit ? ELIDE_DESCENT_MS : phone ? 980 : 1020") &&
+      src.includes("@media screen{#idx-${id} h3{opacity:.85}") &&
+      src.includes(":not(:hover):not(:focus-within) .idx-main>p") &&
+      src.includes('grounded.has(n.id) ? " grounded"') &&
+      src.includes('panelElided ? " elided"') &&
+      css.includes(".globe-node.grounded .gn-meta{display:none}") &&
+      css.includes(".map-panel .pk.elided .pk-when{display:none}");
+    if (!pins)
+      violation(
+        `elide drifted (pins=${pins})`,
+        "keep ELIDE_DESCENT_MS 380 / ELIDE_NEVER contact / revisit-before-grounding / pill meta + Index prose + pk-when elision with hover/focus/print repair in MapPage.tsx + experimental.css",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

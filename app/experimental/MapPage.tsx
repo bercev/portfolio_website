@@ -139,6 +139,21 @@ const MARGIN_SLATE = [96, 112, 140];
 const MARGIN_PRESS_MIN_MS = 250;
 const MARGIN_PRESS_MAX_MS = 700;
 
+/* ELIDE THE COMMON GROUND (swarm wave 37): in conversation,
+   once a referent is grounded speakers stop re-introducing it
+   — full noun phrase first mention, reduced form after. The
+   page did the opposite: every city re-introduced itself at
+   full volume forever. Opening a city grounds it for the
+   session; after that its pill sheds the kind meta, its
+   Index entry collapses to title + dates (prose/tags elided,
+   hover/focus/print restore — repair is always one gesture
+   away), and a revisit skips the ceremony: descent and
+   panel kicker elide, known place, no re-introduction.
+   Contact never elides — the ask is never common ground.
+   Session-only; reload, no-JS and print meet everyone fresh. */
+const ELIDE_DESCENT_MS = 380;
+const ELIDE_NEVER = "contact";
+
 /* Rail target per zone. Entries now spread across the whole sphere
    (2026-12-14: "we have a whole globe why are we not using the
    entire globe"), so a zone centroid lands in empty ocean — the
@@ -1167,6 +1182,11 @@ export default function MapPage() {
     () => false,
   );
   const [selected, setSelected] = useState<string | null>(null);
+  /* ELIDE: session-grounded cities + whether the open panel is
+     a revisit (its kicker elides). Ref mirrors for select(). */
+  const [grounded, setGrounded] = useState<ReadonlySet<string>>(new Set());
+  const groundedRef = useRef<ReadonlySet<string>>(new Set());
+  const [panelElided, setPanelElided] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
@@ -4941,6 +4961,17 @@ export default function MapPage() {
     if (selectedRef.current && selectedRef.current !== id && !reduced.current)
       panelHFrom.current =
         panelRef.current?.getBoundingClientRect().height ?? null;
+    /* ELIDE: a revisit is recognised before this open grounds
+       the city; grounding then quiets its pill + Index entry
+       (DOM class on the server-rendered entry, print restores). */
+    const revisit = groundedRef.current.has(id);
+    setPanelElided(revisit);
+    if (id !== ELIDE_NEVER && !revisit) {
+      const next = new Set(groundedRef.current);
+      next.add(id);
+      groundedRef.current = next;
+      setGrounded(next);
+    }
     setSelected(id);
     selectedRef.current = id;
     burst(id);
@@ -4954,7 +4985,8 @@ export default function MapPage() {
       flyTo(
         -n.lon * D2R + (phone ? 0 : -0.52),
         clamp(n.lat * D2R + (phone ? -0.34 : 0), -1.15, 1.15),
-        phone ? 1.3 : 1.44, phone ? 980 : 1020, true,
+        phone ? 1.3 : 1.44,
+        revisit ? ELIDE_DESCENT_MS : phone ? 980 : 1020, true,
       );
     } else kick();
     /* Arrival lean, fenced (swarm wave 3 critic): ONLY a fresh
@@ -6087,6 +6119,19 @@ export default function MapPage() {
       onFocus={() => { focusWithin.current = true; }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) focusWithin.current = false; }}
     >
+      {/* ELIDE: grounded Index entries collapse (server-rendered
+          Index, so the session state travels as generated CSS;
+          screen-only, hover/focus-within repair, print whole). */}
+      {grounded.size > 0 && (
+        <style>{[...grounded].map((id) =>
+          `@media screen{#idx-${id} h3{opacity:.85}` +
+          `#idx-${id} h3::after{content:" …";color:var(--muted);font-weight:400}` +
+          `#idx-${id}:not(:hover):not(:focus-within) .idx-main>p,` +
+          `#idx-${id}:not(:hover):not(:focus-within) .idx-tags,` +
+          `#idx-${id}:not(:hover):not(:focus-within) .idx-fig,` +
+          `#idx-${id}:not(:hover):not(:focus-within) .idx-skills{display:none}}`,
+        ).join("")}</style>
+      )}
       {/* Chrome first in the DOM: tab order is DOM order, and the
           nav sits at the top of the screen — after the globe view
           it was the 18th tab stop, behind all 14 nodes. Absolute
@@ -6197,7 +6242,7 @@ export default function MapPage() {
             ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
             type="button"
             data-node={n.id}
-            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
+            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
             aria-label={`${n.title} — ${n.kind}, ${n.when}`}
             aria-pressed={selected === n.id}
             onClick={(e) => {
@@ -6362,7 +6407,7 @@ export default function MapPage() {
                 1440). Segments stay whole (#38/#89): the first
                 when segment carries no separator, later ones
                 keep theirs inside the seg span. */}
-            <div className="pk">
+            <div className={`pk${panelElided ? " elided" : ""}`}>
               <span className="pk-top">
                 <b>{sel.idx}</b>
                 {" "}<span className="seg">· {sel.kind}</span>
