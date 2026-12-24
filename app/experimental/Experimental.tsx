@@ -11,7 +11,8 @@ import { BibButton } from "./islands";
 // component into the page chunk (136KB -> 260KB raw).
 import { CalmButton } from "./CalmButton";
 import {
-  EMAIL, EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES, PORTRAIT,
+  COVERAGE_TOTAL, EMAIL, EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF,
+  NODES, PORTRAIT, coverageOrder,
   RESUME_HREF, SKILLS, STATS, ZONES, tagClass, tagRegister, type MapNode,
 } from "./data";
 
@@ -640,21 +641,27 @@ function IndexSection() {
                 : run)}</pre>
               <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 64 columns.</figcaption>
             </figure>
-            {/* Contents under the plate: the cover's right column ended
-                at the portrait while the left ran on for another
-                screen-half of empty. The zone list fills it with the
-                Index's own table of contents — same numbering as the
-                map rail — and gives the long Index real jump links. */}
-            <nav className="idx-contents" aria-label="Index contents">
-              <div className="fig-head"><b>CONTENTS</b><span>14 ENTRIES</span></div>
-              {ZONES.map((z) => (
-                <a key={z.id} href={`#zone-${z.id}`}>
-                  <span className="cnum">{z.num}</span>
-                  <b>{z.label}</b>
-                  <small>{z.count} {z.count === "1" ? "entry" : "entries"}</small>
-                  <i aria-hidden="true">↓</i>
-                </a>
-              ))}
+            {/* Contents under the plate (wave 52): coverage order —
+                each entry adds the most unseen content tokens, bar =
+                marginal gain, % = cumulative vocabulary covered.
+                Jump links to the entries themselves. */}
+            <nav className="idx-contents coverage" aria-label="Index contents in coverage order">
+              <div className="fig-head"><b>CONTENTS · COVERAGE ORDER</b><span>{COVERAGE_TOTAL} TOKENS</span></div>
+              {(() => { const rows = coverageOrder(); const maxGain = Math.max(...rows.map((x) => x.gain)); return rows.map((r, i) => {
+                const n = NODES.find((x) => x.id === r.id)!;
+                const pct = Math.round(r.cumulative * 100);
+                return (
+                  <a key={r.id} href={`#idx-${r.id}`}
+                    aria-label={`${n.title}, adds ${r.gain} new tokens, ${pct}% covered`}>
+                    <span className="cnum">{n.idx}</span>
+                    <b>{n.title}</b>
+                    <span className="cov-bar" aria-hidden="true">
+                      <i style={{ width: `${(r.gain / maxGain) * 100}%` }} />
+                    </span>
+                    <small className={i === 4 || i === 9 || i === 13 ? "cov-pct loud" : "cov-pct"}>{pct}%</small>
+                  </a>
+                );
+              }); })()}
             </nav>
           </div>
         </div>

@@ -19,8 +19,9 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
 import {
-  EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
-  RESUME_HREF, STATS, ZONES, tagClass, tagRegister, type MapNode, type ZoneId,
+  EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES, QUOTE_MIN_LEN,
+  RESUME_HREF, STATS, ZONES, quoteMatches, stripHtml, tagClass,
+  tagRegister, type MapNode, type QuoteHit, type ZoneId,
 } from "./data";
 
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
@@ -574,10 +575,6 @@ const EDIT_TASTE_STEP = 0.34;
 const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;
 const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;
 interface SinterDisc { heat: number; born: number; lastHeat: number; relaxMs: number }
-const stripHtml = (h: string) => h
-  .replace(/<[^>]+>/g, "")
-  .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
-
 /* SAY IT BACK (swarm wave 50, 2026-12-24): quotation is core
    conversation machinery and @GrokSet is a corpus of people
    quoting a model in public — but every verb on this page acted
@@ -612,34 +609,6 @@ const stripHtml = (h: string) => h
    negative CORRECT step against them would be dishonest. Kill-
    gate audit with this exact matcher: 24 of 26 body bullets
    (92.3%) yield >= 2 hits, zero yield none. */
-interface QuoteHit { token: string; n: number }
-const QUOTE_MIN_LEN = 4;
-const QUOTE_STOP = new Set(
-  ("the and for with from that this into over under across through " +
-   "without within between using used uses are was were has have " +
-   "had not but all each per via its their they them then than " +
-   "more most other also when where which while about after " +
-   "before during built").split(" "));
-const quoteTokens = (text: string) => new Set(
-  (text.toLowerCase().match(/[a-z][a-z0-9+#.-]*/g) ?? [])
-    .map((t) => t.replace(/[.-]+$/, ""))
-    .filter((t) => t.length >= QUOTE_MIN_LEN && !QUOTE_STOP.has(t)));
-const QUOTE_ENTRY_TOKENS = new Map(NODES.map((n) => [n.id,
-  quoteTokens([n.title, ...n.meta, ...n.body, ...n.tags]
-    .map(stripHtml).join(" "))]));
-function quoteMatches(text: string, sourceId: string): Map<string, QuoteHit> {
-  const q = quoteTokens(text);
-  const out = new Map<string, QuoteHit>();
-  if (!q.size) return out;
-  for (const n of NODES) {
-    if (n.id === sourceId) continue;
-    const et = QUOTE_ENTRY_TOKENS.get(n.id)!;
-    let token = "", shared = 0;
-    for (const t of q) if (et.has(t)) { shared += 1; if (!token) token = t; }
-    if (shared) out.set(n.id, { token, n: shared });
-  }
-  return out;
-}
 /* Answering cities for the footer: shared-token count desc,
    relation prior breaks ties, top 3; source never answers
    itself (quoteMatches already excludes it — kept explicit so

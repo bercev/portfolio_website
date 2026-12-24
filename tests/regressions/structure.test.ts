@@ -6298,12 +6298,13 @@ describe("SAY IT BACK, quoting rings shared-vocabulary cities", () => {
     const strip = (h: string) =>
       h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
         .replace(/&nbsp;/g, " ").trim();
-    const m = src.match(/const QUOTE_MIN_LEN[\s\S]*?\n\}\n/);
+    const m = data.match(/export const QUOTE_MIN_LEN[\s\S]*?\n\}\n/);
     let agents: string[] = [], the: number = -1, stop: number = -1,
       self: boolean = true, pipe: string[] = [];
     if (m) {
-      const js = m[0]
-        /* wave 51 supersede: hits carry {token, n} (QuoteHit) */
+      const js = m[0].replace(/export /g, "")
+        /* wave 51 supersede: hits carry {token, n} (QuoteHit);
+           wave 52: matcher lives in data.ts (one token definition) */
         .replace(/: Map<string, QuoteHit>/g, "")
         .replace(/Map<string, QuoteHit>/g, "Map")
         .replace(/\.get\(n\.id\)!/g, ".get(n.id)")
@@ -6383,12 +6384,12 @@ describe("THE ANSWERING TURN, a panel quote takes the footer", () => {
     const strip = (h: string) =>
       h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
         .replace(/&nbsp;/g, " ").trim();
-    const m = src.match(/const QUOTE_MIN_LEN[\s\S]*?\n\}\n/);
+    const m = data.match(/export const QUOTE_MIN_LEN[\s\S]*?\n\}\n/);
     const am = src.match(/function answeringTargets\([\s\S]*?\n\}\n/);
     let order: string[] = [], ns: number[] = [], selfIn: boolean = true,
       synth: string[] = [];
     if (m && am) {
-      const js = m[0]
+      const js = m[0].replace(/export /g, "")
         .replace(/: Map<string, QuoteHit>/g, "")
         .replace(/Map<string, QuoteHit>/g, "Map")
         .replace(/\.get\(n\.id\)!/g, ".get(n.id)")
@@ -6468,6 +6469,90 @@ describe("THE ANSWERING TURN, a panel quote takes the footer", () => {
         `answering-turn drifted (pins=${pins}, order=${order}, ns=${ns}, self=${selfIn}, synth=${synth})`,
         "keep quoteMatches {token,n} + answeringTargets ranked n-desc/prior tie-break/cap 3/source excluded, footer swap only when quoteSrc.panel && quoteSrc.id === sel.id with >=2 hits and no pin/compare/edit, flexGrow = n, and quoteAnswering() fencing commitPrune/chip Delete (swipe springs back via the commitPrune fence) (MapPage.tsx)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE COVERAGE ORDER, contents is a sampler", () => {
+  /* Wave 52: contents lists entries in greedy max-coverage order
+     over the one token matcher in data.ts. Failures: order
+     degenerating to printed order, gains not summing to the
+     vocabulary, a second matcher copy returning to MapPage, or
+     contents duplicating zone anchors again. Derivation is
+     extracted from data.ts and run on real NODES. */
+  it("greedy permutation + one-matcher rule hold", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const data = read("app/experimental/data.ts");
+    const strip = (h: string) =>
+      h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
+        .replace(/&nbsp;/g, " ").trim();
+    const m = data.match(/export const QUOTE_MIN_LEN[\s\S]*?\n\}\nexport interface CoverageRow[\s\S]*?export function coverageOrder/);
+    const cm = data.match(/export function coverageOrder\(\)[\s\S]*?\n\}\n/);
+    let ids: string[] = [], gains: number[] = [], total = -1,
+      lastCum = -1, first = "", last = "";
+    if (m && cm) {
+      const nodes = [...data.matchAll(
+        /id: "([\w-]+)", zone: "\w+", idx: "[\d.]+", kind: "[^"]+",\s*span: \[[^\]]+\],\s*when: "[^"]+", title: "([^"]+)"/g,
+      )].map((x) => ({ id: x[1], title: x[2], meta: [] as string[],
+        body: [] as string[], tags: [] as string[] }));
+      const blocks = data.split(/\n  \{\n    id: "/).slice(1);
+      for (const b of blocks) {
+        const id = b.slice(0, b.indexOf('"'));
+        const node = nodes.find((n) => n.id === id);
+        if (!node) continue;
+        const arr = (key: string) => {
+          const a = b.match(new RegExp(key + ": \\[([\\s\\S]*?)\\],"));
+          return a ? [...a[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+            .map((x) => x[1]) : [];
+        };
+        node.meta = arr("meta"); node.body = arr("body");
+        node.tags = arr("tags");
+      }
+      const js = (m[0].replace(/export interface CoverageRow[^\n]*\n/, "")
+        .replace(/\nexport function coverageOrder$/, "") +
+        "\n" + cm[0])
+        .replace(/export /g, "")
+        .replace(/: Map<string, QuoteHit>/g, "")
+        .replace(/Map<string, QuoteHit>/g, "Map")
+        .replace(/\.get\(([\w.]+)\)!/g, ".get($1)")
+        .replace(/: CoverageRow\[\]/g, "")
+        .replace(/Set<string>/g, "Set")
+        .replace(/: string/g, "");
+      const fns = new Function("NODES", "stripHtml",
+        js + "; return { coverageOrder, COVERAGE_TOTAL };")(nodes, strip) as {
+          coverageOrder: () => { id: string; gain: number; cumulative: number }[];
+          COVERAGE_TOTAL: number;
+        };
+      const rows = fns.coverageOrder();
+      ids = rows.map((r) => r.id);
+      gains = rows.map((r) => r.gain);
+      total = fns.COVERAGE_TOTAL;
+      lastCum = rows[rows.length - 1]?.cumulative ?? -1;
+      first = ids[0] ?? ""; last = ids[ids.length - 1] ?? "";
+    }
+    const printed = [...data.matchAll(/id: "([\w-]+)", zone:/g)]
+      .map((x) => x[1]);
+    const pins =
+      !src.includes("const QUOTE_STOP") &&
+      !src.includes("const quoteTokens") &&
+      src.includes("quoteMatches, stripHtml") &&
+      exp.includes("CONTENTS · COVERAGE ORDER") &&
+      exp.includes("href={`#idx-${r.id}`}") &&
+      !exp.includes("href={`#zone-${z.id}`}");
+    const ok = pins && !!m && !!cm &&
+      ids.length === 14 && new Set(ids).size === 14 &&
+      printed.every((id) => ids.includes(id)) &&
+      ids.join(",") !== printed.join(",") &&
+      gains.reduce((a, b) => a + b, 0) === total && total > 200 &&
+      gains.every((g, i) => i === 0 || g <= gains[i - 1]) &&
+      Math.abs(lastCum - 1) < 1e-9 &&
+      first === "genplay" && last === "skills";
+    if (!ok)
+      violation(
+        `coverage-order drifted (pins=${pins}, ids=${ids}, gains=${gains}, total=${total}, lastCum=${lastCum})`,
+        "keep greedy max-coverage contents over the single data.ts matcher (contentTokens/ENTRY_TOKENS/coverageOrder), gains non-increasing summing to COVERAGE_TOTAL, cumulative ending 100%, rows anchoring #idx-<id>, no local QUOTE_STOP/quoteTokens in MapPage (data.ts/Experimental.tsx/MapPage.tsx)",
+        "app/experimental/data.ts",
       );
   });
 });
