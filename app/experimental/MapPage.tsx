@@ -886,6 +886,40 @@ const windowVoice = (hsh: number, seed: number, r: number, c: number,
     + c * 0.3819660113) % 1;
   return v < 0.5 ? (hsh < occH ? 1 : 0) : (hsh < occM ? 2 : 0);
 };
+/* POPULATION: ONE, SOMETIMES FOUR (swarm wave 38, 2026-12-23):
+   every city stood at full height forever, as if all 14 entries
+   were concurrent — the work entries never were (never more than four at once).
+   The planet now keeps calendar time: a 75s loop sweeps
+   Sep 2024 -> Dec 2026 in 68s, then rewinds in 7s (a readable
+   time-lapse rewind, never a jump cut). Each city's life is
+   derived only from its real span in data.ts: before founding
+   it is a low foundation (life POP_FOUND), it grows across its
+   span to full height, and after its end it settles to a ruin
+   (POP_RUIN) over half a year — shorter, human windows out,
+   model windows dimmed but burning (the archive still answers).
+   Papers run to the present (published work stays inhabited),
+   contact/skills never ruin. Labels/pills/Index never move:
+   navigation and the calm hero are date-invariant; only tower
+   height, window occupancy and beacon keep the calendar.
+   Courier + NOW badge kept until the calendar proves itself.
+   Reduced motion freezes at the present (Dec 2026, all founded). */
+const POP_CYCLE_MS = 75000, POP_FWD_MS = 68000;
+const POP_T0 = 2024.58, POP_T1 = 2026.99;
+const POP_FOUND = 0.35, POP_RUIN = 0.62;
+const popYear = (now: number, reduced: boolean) => {
+  if (reduced) return POP_T1;
+  const ph = now % POP_CYCLE_MS;
+  const t = ph < POP_FWD_MS ? ph / POP_FWD_MS
+    : 1 - (ph - POP_FWD_MS) / (POP_CYCLE_MS - POP_FWD_MS);
+  return POP_T0 + (POP_T1 - POP_T0) * t;
+};
+const popLife = (span: [number, number], year: number) => {
+  if (year < span[0]) return POP_FOUND;
+  if (year <= span[1])
+    return POP_FOUND + (1 - POP_FOUND) *
+      sstep(span[0], Math.min(span[1], span[0] + 0.6), year);
+  return 1 - (1 - POP_RUIN) * sstep(span[1], span[1] + 0.5, year);
+};
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -3019,9 +3053,10 @@ export default function MapPage() {
          never does. Beacon intensity rides the same solar. */
       const solar = cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
         + cp.z * LIGHT_DIR.z;
-      const occH = humanOcc(solar);
-      const occM = MODEL_OCC;
-      const beacon = beaconI(solar);
+      const life = popLife(n.span, popYear(now, reduced.current));
+      const occH = humanOcc(solar) * life;
+      const occM = MODEL_OCC * (0.35 + 0.65 * life);
+      const beacon = beaconI(solar) * life;
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
         ctx.beginPath();
@@ -3146,7 +3181,7 @@ export default function MapPage() {
         .sort((a, b) => a.p.z - b.p.z);
       for (const { t, p } of towers) {
         const bx = cx + p.x * R, by = cy - p.y * R;
-        let hScale = (0.24 + 0.76 * clamp(p.z * 1.6, 0, 1)) * (1 + 0.24 * grow);
+        let hScale = (0.24 + 0.76 * clamp(p.z * 1.6, 0, 1)) * (1 + 0.24 * grow) * (0.45 + 0.55 * life);
         let top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
         let tx = cx + top.x * R, ty = cy - top.y * R;
         /* backdrop-name keep-out, sixteenth surface of mistake #13:

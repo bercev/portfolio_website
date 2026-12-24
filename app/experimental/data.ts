@@ -36,6 +36,7 @@ export interface MapNode {
   lon: number;
   tier: 1 | 2; /* 1 = papers + current role, drawn larger */
   now?: boolean;
+  span: [number, number]; /* POPULATION (wave 38): real start/end as fractional years from `when` (papers run to present — published work stays inhabited; contact/skills never ruin) */
   plate?: boolean; /* full-loud Index plate treatment */
   meta: string[]; /* node card sub-lines (HTML) */
   authors?: string; /* papers: full author list (HTML, Berat bold) */
@@ -112,6 +113,7 @@ const BIB_GROK = `@article{ercevik2026grokset,
 export const NODES: MapNode[] = [
   {
     id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
+    span: [2025.75, 2026.99],
     when: "ICML 2026 · AIWILD Workshop", title: "SkillOptimizer",
     x: 560, y: 330, w: 460, tier: 1,
     lat: 44, lon: -118,
@@ -128,6 +130,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "grokset", zone: "research", idx: "01.2", kind: "Paper",
+    span: [2025.42, 2026.99],
     when: "arXiv · February 2026", title: "@GrokSet",
     x: 1060, y: 330, w: 460, tier: 1, plate: true,
     lat: 16, lon: -38,
@@ -145,6 +148,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "education", zone: "education", idx: "04.1", kind: "Education",
+    span: [2024.67, 2026.99],
     when: "Sep 2024 – Dec 2026", title: "UC Santa Cruz",
     x: 1630, y: 330, w: 400, tier: 2,
     lat: 62, lon: 28,
@@ -158,6 +162,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "orchestrade", zone: "work", idx: "02.1", kind: "Work",
+    span: [2026.58, 2026.99],
     when: "Aug – Dec 2026", title: "Orchestrade",
     x: 2190, y: 302, w: 420, tier: 1, now: true,
     lat: 34, lon: 78,
@@ -171,6 +176,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "genplay", zone: "work", idx: "02.2", kind: "Work",
+    span: [2026.25, 2026.67],
     when: "Apr – Aug 2026", title: "GenPlay AI",
     x: 2190, y: 564, w: 420, tier: 2,
     lat: -4, lon: 152,
@@ -184,6 +190,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "ucsc-research", zone: "work", idx: "02.3", kind: "Work",
+    span: [2025.75, 2026.50],
     when: "Oct 2025 – Jun 2026", title: "UCSC Researcher",
     x: 2190, y: 826, w: 420, tier: 2,
     lat: -38, lon: 34,
@@ -197,6 +204,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "algoverse", zone: "work", idx: "02.4", kind: "Work",
+    span: [2025.42, 2026.08],
     when: "Jun 2025 – Jan 2026", title: "Algoverse",
     x: 2190, y: 1088, w: 420, tier: 2,
     lat: 6, lon: -172,
@@ -210,6 +218,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "tutor", zone: "work", idx: "02.5", kind: "Work",
+    span: [2025.25, 2026.99],
     when: "Apr 2025 – Dec 2026", title: "Course Assistant",
     x: 2190, y: 1350, w: 420, tier: 2,
     lat: -20, lon: -70,
@@ -221,6 +230,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "trustd", zone: "work", idx: "02.6", kind: "Work",
+    span: [2024.75, 2025.17],
     when: "Oct 2024 – Feb 2025", title: "Trustd",
     x: 2190, y: 1612, w: 420, tier: 2,
     lat: -52, lon: 118,
@@ -233,6 +243,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "vitae", zone: "projects", idx: "03.1", kind: "Project",
+    span: [2026.00, 2026.50],
     when: "Jan – Jun 2026 · team of 5", title: "Vitae",
     x: 540, y: 925, w: 420, tier: 2,
     lat: 24, lon: 168,
@@ -246,6 +257,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "retention", zone: "projects", idx: "03.2", kind: "Project",
+    span: [2025.42, 2026.08],
     when: "Jun 2025 – Jan 2026 · iOS", title: "Retention",
     x: 540, y: 1215, w: 420, tier: 2,
     lat: -14, lon: -138,
@@ -258,6 +270,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "discord", zone: "projects", idx: "03.3", kind: "Project",
+    span: [2024.58, 2024.75],
     when: "Aug – Sep 2024 · LLM", title: "AI Discord Chatbot",
     x: 540, y: 1505, w: 420, tier: 2,
     lat: 52, lon: -62,
@@ -271,6 +284,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "skills", zone: "education", idx: "04.2", kind: "Skills",
+    span: [2024.67, 2026.99],
     when: "The toolkit", title: "Toolbox",
     /* x 1785, not 1760: at 1760 the card's left edge sat 3 world units
        from ERCEVIK's right edge (1587) — ~1px on screen at fit zoom,
@@ -289,6 +303,7 @@ export const NODES: MapNode[] = [
   },
   {
     id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
+    span: [2024.58, 2026.99],
     when: "Santa Cruz, California", title: "Say hello",
     x: 1300, y: 1560, w: 460, tier: 2,
     lat: 68, lon: -168,

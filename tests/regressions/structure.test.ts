@@ -5469,9 +5469,9 @@ describe("THE MODEL NEVER SLEEPS, cities keep local time", () => {
       map.includes("const SOLAR_DAWN_LO = -0.55, SOLAR_DAWN_HI = -0.05;") &&
       map.includes("const SOLAR_NOON_LO = 0.75, SOLAR_NOON_HI = 1.0, SOLAR_NOON_DIP = 0.35;") &&
       map.includes("const SOLAR_BEACON_W = 0.18;") &&
-      map.includes("const occH = humanOcc(solar);") &&
-      map.includes("const occM = MODEL_OCC;") &&
-      map.includes("const beacon = beaconI(solar);") &&
+      map.includes("const occH = humanOcc(solar) * life;") /* wave 38 POPULATION scales occupancy by calendar life */ &&
+      map.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life);") &&
+      map.includes("const beacon = beaconI(solar) * life;") &&
       (map.match(/windowVoice\(hsh, t\.seed/g) ?? []).length === 2 &&
       map.includes("rgba(107,167,255,") &&
       (map.match(/0\.75 \* beacon \* alpha/g) ?? []).length === 2 &&
@@ -5800,6 +5800,56 @@ describe("ELIDE THE COMMON GROUND, grounded cities go quiet", () => {
       violation(
         `elide drifted (pins=${pins})`,
         "keep ELIDE_DESCENT_MS 380 / ELIDE_NEVER contact / revisit-before-grounding / pill meta + Index prose + pk-when elision with hover/focus/print repair in MapPage.tsx + experimental.css",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("POPULATION, cities keep calendar time", () => {
+  /* Swarm wave 38 (2026-12-23): all 14 cities stood full-height
+     forever as if concurrent. 75s loop Sep24->Dec26 (68s fwd +
+     7s rewind); life from real spans: foundation 0.35, grow to
+     1 across span, ruin 0.62 after end; papers/contact/skills
+     run to present; reduced motion frozen at present; labels
+     date-invariant. Failure: invented dates, jump-cut reset,
+     contact ruining, model windows fully out in ruins. */
+  it("calendar loop, span-derived life, present fences", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const pins =
+      src.includes("const POP_CYCLE_MS = 75000, POP_FWD_MS = 68000;") &&
+      src.includes("const POP_T0 = 2024.58, POP_T1 = 2026.99;") &&
+      src.includes("const POP_FOUND = 0.35, POP_RUIN = 0.62;") &&
+      src.includes("if (reduced) return POP_T1;") &&
+      src.includes("const life = popLife(n.span, popYear(now, reduced.current));") &&
+      src.includes("const occH = humanOcc(solar) * life;") &&
+      src.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life);") &&
+      src.includes("* (0.45 + 0.55 * life);") &&
+      data.includes('span: [2024.58, 2026.99]') &&
+      (data.match(/span: \[/g) || []).length === 15;
+    /* recompute: concurrency peak + life endpoints from spans */
+    const spans = [...data.matchAll(/span: \[(\d+\.\d+), (\d+\.\d+)\]/g)]
+      .map((m) => [parseFloat(m[1]), parseFloat(m[2])] as const);
+    let peak = 0;
+    for (let y = 2024.58; y <= 2026.99; y += 0.01)
+      peak = Math.max(peak, spans.filter(([a, b]) => y >= a && y <= b).length);
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const life = (span: readonly [number, number], year: number) =>
+      year < span[0] ? 0.35
+      : year <= span[1] ? 0.35 + 0.65 * sstep(span[0], Math.min(span[1], span[0] + 0.6), year)
+      : 1 - 0.38 * sstep(span[1], span[1] + 0.5, year);
+    const trustd = spans.find(([a]) => a === 2024.75)!;
+    const ok = pins && spans.length === 14 && peak >= 6 && peak <= 10 &&
+      life(trustd, 2024.6) === 0.35 && life(trustd, 2025.17) > 0.95 &&
+      Math.abs(life(trustd, 2026.5) - 0.62) < 0.001 &&
+      spans.every(([, b]) => b <= 2026.99);
+    if (!ok)
+      violation(
+        `population drifted (pins=${pins} spans=${spans.length} peak=${peak})`,
+        "keep POP_CYCLE_MS 75000/POP_FWD_MS 68000 rewind loop, POP_FOUND 0.35/POP_RUIN 0.62, span-derived life scaling height+occupancy+beacon, reduced-motion present freeze, 14 real spans in data.ts",
         "app/experimental/MapPage.tsx",
       );
   });
