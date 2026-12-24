@@ -2371,23 +2371,22 @@ describe("coastline ink carries the landmass shape", () => {
   });
 });
 
-describe("plan city windows and lamps live like the elevation ones", () => {
-  /* Mistake #42 (2026-12-20): elevation windows flickered on a
-     seeded phase, but plan-wall windows held a flat 0.66 and the
-     avenue lamps a flat 0.5 — the centred/descent city, the one
-     under the panel you stare at, was the only dead-lit city on
-     the disc. */
-  it("plan-wall windows and avenue lamps carry the seeded flicker", () => {
+describe("plan city lamps live; windows follow local time", () => {
+  /* Mistake #42 (2026-12-20), plan-window half SUPERSEDED by
+     #134 (wave 33): window flicker is deleted, windows follow
+     solar occupancy. Avenue lamps are street lighting, not
+     windows — they keep the seeded breathing so the centred/
+     descent city is never dead-lit. */
+  it("avenue lamps carry the seeded breathing, plan windows do not flicker", () => {
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ok =
-      /const planFlick = reduced\.current \? 1/.test(src) &&
-      /rgba\(203,234,251,\$\{0\.66 \* alpha \* planFlick\}\)/.test(src) &&
+      !/planFlick/.test(src) &&
       /const lampFlick = reduced\.current \? 1/.test(src) &&
       /rgba\(203,234,251,\$\{0\.5 \* fade \* lampFlick\}\)/.test(src);
     if (!ok)
       violation(
-        "plan city windows/lamps went back to flat alpha, descent city dead-lit",
-        "keep planFlick on plan-wall windows and lampFlick on avenue lamps in MapPage.tsx, reduced-motion static",
+        "avenue lamps went back to flat alpha, or plan-window flicker returned",
+        "keep lampFlick on avenue lamps in MapPage.tsx, reduced-motion static; plan windows use windowVoice occupancy (#134)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -5452,6 +5451,77 @@ describe("THE EDIT, panel as a draft the visitor judges", () => {
       violation(
         `THE EDIT drifted (edited=${edited.length}, pairsOk=${pairsOk}, pins=${pins}, learns=${learns})`,
         "keep >=8 nodes with edit.from an exact body substring, plain!=dense, EDIT_DELAY_MS 900, EDIT_TASTE_STEP 0.34, strike/ins render, edit chips inside the one .pchips footer, beacon tick in MapPage.tsx/data.ts",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE MODEL NEVER SLEEPS, cities keep local time", () => {
+  /* Swarm wave 33 (2026-12-23): window flicker + beacon blink
+     ran on seeded clocks blind to the planet. Failure modes:
+     human windows burning at midnight, model windows going
+     dark, beacon blinking off-terminator, flicker creeping
+     back, invented per-entry voice proportions. */
+  it("ice extinguishes into night, azure burns through, beacon peaks at terminator", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const pins =
+      map.includes("const MODEL_OCC = 0.85;") &&
+      map.includes("const SOLAR_DAWN_LO = -0.55, SOLAR_DAWN_HI = -0.05;") &&
+      map.includes("const SOLAR_NOON_LO = 0.75, SOLAR_NOON_HI = 1.0, SOLAR_NOON_DIP = 0.35;") &&
+      map.includes("const SOLAR_BEACON_W = 0.18;") &&
+      map.includes("const occH = humanOcc(solar);") &&
+      map.includes("const occM = MODEL_OCC;") &&
+      map.includes("const beacon = beaconI(solar);") &&
+      (map.match(/windowVoice\(hsh, t\.seed/g) ?? []).length === 2 &&
+      map.includes("rgba(107,167,255,") &&
+      (map.match(/0\.75 \* beacon \* alpha/g) ?? []).length === 2 &&
+      !map.includes("0.0024 + t.seed") &&
+      !map.includes("planFlick") &&
+      !/const flick =/.test(map);
+    const clamp = (v: number, lo: number, hi: number) =>
+      Math.min(hi, Math.max(lo, v));
+    const sstep = (a: number, b: number, x: number) => {
+      const t = clamp((x - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const humanOcc = (s: number) =>
+      sstep(-0.55, -0.05, s) * (1 - 0.35 * sstep(0.75, 1.0, s));
+    const beaconI = (s: number) => Math.exp(-((s / 0.18) ** 2));
+    /* occupancy shape: night 0, morning full, noon dipped */
+    const shape =
+      humanOcc(-1) === 0 && humanOcc(-0.55) === 0 &&
+      Math.abs(humanOcc(-0.05) - 1) < 1e-9 &&
+      Math.abs(humanOcc(0.5) - 1) < 1e-9 &&
+      Math.abs(humanOcc(1) - 0.65) < 1e-9 &&
+      beaconI(0) === 1 && beaconI(0.5) < 0.001 && beaconI(-0.5) < 0.001 &&
+      beaconI(0.18) > 0.36 && beaconI(0.18) < 0.38;
+    /* voice cells over a deterministic hash grid: day mixed,
+       night azure-only, model count solar-invariant */
+    const voice = (hsh: number, seed: number, r: number, c: number,
+      occH: number, occM: number) => {
+      const v = (hsh * 7.31 + seed * 0.137 + r * 0.6180339887
+        + c * 0.3819660113) % 1;
+      return v < 0.5 ? (hsh < occH ? 1 : 0) : (hsh < occM ? 2 : 0);
+    };
+    const count = (solar: number) => {
+      let human = 0, model = 0;
+      for (let i = 0; i < 2000; i++) {
+        const hsh = ((i * 2654435761) % 10000) / 10000;
+        const v = voice(hsh, (i % 97) * 1.03, i % 7, i % 3,
+          humanOcc(solar), 0.85);
+        if (v === 1) human++; else if (v === 2) model++;
+      }
+      return { human, model };
+    };
+    const day = count(0.4), night = count(-0.9), noon = count(1);
+    const cells =
+      day.human > 300 && day.model > 300 &&
+      night.human === 0 && night.model === day.model &&
+      noon.human < day.human && noon.model === day.model;
+    if (!(pins && shape && cells))
+      violation(
+        `local-time windows drifted (pins=${pins}, shape=${shape}, cells=${cells}, day=${day.human}/${day.model}, night=${night.human}/${night.model}, noon=${noon.human}/${noon.model})`,
+        "keep MODEL_OCC 0.85, dawn smoothstep -0.55..-0.05, noon dip 0.35 over 0.75..1.0, beacon gaussian SOLAR_BEACON_W 0.18 registering in bloom, windowVoice at plan+elevation, no window flicker / city beacon blink timer in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });

@@ -748,6 +748,51 @@ const ACES_LUT = Array.from({ length: 256 }, (_, i) => {
 });
 const acesTone = (a: number) =>
   a <= 0 ? 0 : ACES_LUT[Math.min(255, Math.round((a / 2) * 255))];
+/* THE MODEL NEVER SLEEPS (swarm wave 33, 2026-12-23): city
+   windows flickered on a seeded clock that knew nothing about
+   the planet — a city deep on the night side burned the same
+   ice as one at noon, and the beacon blinked on its own timer
+   whatever the terminator was doing. Every city keeps local
+   time now: solar = rotated city vector . LIGHT_DIR, the same
+   sun relief/glint/shadows/SSS already obey. Each existing
+   window cell carries a fixed voice (deterministic hash, half
+   ice human / half azure loud-hi model — no invented per-entry
+   proportions) and a threshold from its existing window hash;
+   lit iff threshold < occupancy(voice). Human occupancy rises
+   across dawn (solar -0.55..-0.05), dips at noon (people out),
+   and falls to zero at night, so ice windows extinguish in
+   seeded order as a city crosses the terminator; model
+   occupancy is constant MODEL_OCC, so the azure windows burn
+   through the night — the conversation his research studies,
+   still running while the humans sleep. The beacon's blink
+   timer is deleted: its intensity is a gaussian on solar,
+   peaking at the terminator and quiet at noon/midnight, still
+   registering in the bloom buffer. Reduced motion needs no
+   special case: the frozen rotation gives a static solar and
+   the windows simply reflect that phase. Index skylines
+   unchanged; no new chrome, copy, hues, or deps. */
+const MODEL_OCC = 0.85;
+const SOLAR_DAWN_LO = -0.55, SOLAR_DAWN_HI = -0.05;
+const SOLAR_NOON_LO = 0.75, SOLAR_NOON_HI = 1.0, SOLAR_NOON_DIP = 0.35;
+const SOLAR_BEACON_W = 0.18;
+const sstep = (a: number, b: number, x: number) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const humanOcc = (solar: number) =>
+  sstep(SOLAR_DAWN_LO, SOLAR_DAWN_HI, solar) *
+  (1 - SOLAR_NOON_DIP * sstep(SOLAR_NOON_LO, SOLAR_NOON_HI, solar));
+const beaconI = (solar: number) =>
+  Math.exp(-((solar / SOLAR_BEACON_W) ** 2));
+/* one window cell: voice from a deterministic hash of the cell
+   (fixed 50/50 ice human / azure model), threshold is the
+   cell's existing window hash. Returns 0 unlit, 1 human, 2 model. */
+const windowVoice = (hsh: number, seed: number, r: number, c: number,
+  occH: number, occM: number) => {
+  const v = (hsh * 7.31 + seed * 0.137 + r * 0.6180339887
+    + c * 0.3819660113) % 1;
+  return v < 0.5 ? (hsh < occH ? 1 : 0) : (hsh < occM ? 2 : 0);
+};
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -2816,6 +2861,14 @@ export default function MapPage() {
       const incident = clamp(cp.z * 1.4, 0, 1) *
         clamp(0.25 + cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
           + cp.z * LIGHT_DIR.z, 0, 1);
+      /* local time (wave 33): solar in [-1,1] from the rotated
+         city vector; human occupancy follows it, model occupancy
+         never does. Beacon intensity rides the same solar. */
+      const solar = cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
+        + cp.z * LIGHT_DIR.z;
+      const occH = humanOcc(solar);
+      const occM = MODEL_OCC;
+      const beacon = beaconI(solar);
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
         ctx.beginPath();
@@ -2902,10 +2955,11 @@ export default function MapPage() {
         /* avenue lamps: lit dots down both avenues, the street
            lighting that sells the grid at hero scale where the
            street lines themselves go sub-pixel. Each lamp breathes
-           on its own seeded phase like the elevation windows —
-           static lamps made the plan city (the centred/descent
-           view, the one you stare at) the only dead-lit city on
-           the disc while limb cities flickered. */
+           on its own seeded phase — static lamps made the plan
+           city (the centred/descent view, the one you stare at)
+           the only dead-lit city on the disc. Street lighting,
+           not windows: lamps keep breathing while the window
+           voices follow local time (wave 33). */
         for (let i = -5; i <= 5; i++) {
           if (i === 0) continue;
           const o = i * 0.17;
@@ -3128,18 +3182,19 @@ export default function MapPage() {
               for (let r2 = 0; r2 < rows; r2++) {
                 for (let c2 = 0; c2 < cols; c2++) {
                   const hsh = t.windows[(r2 * 2 + c2 + e) % 6];
-                  if (hsh < 0.42) continue;
+                  /* local time (wave 33): lit iff the cell's hash
+                     clears its voice's occupancy — ice human
+                     windows go out at night, azure model windows
+                     burn through; seeded flicker deleted */
+                  const voice = windowVoice(hsh, t.seed, r2, c2 + e * 3, occH, occM);
+                  if (!voice) continue;
                   const fe = 0.2 + (c2 / (cols - 1)) * 0.6;
                   const fd = 0.3 + (r2 / Math.max(1, rows)) * 0.5;
                   const wx = a[0] + (b[0] - a[0]) * fe + wallX * fd;
                   const wy = a[1] + (b[1] - a[1]) * fe + wallY * fd;
-                  /* same seeded flicker as the elevation window
-                     grid — plan walls held a flat 0.66, so the
-                     descended city sat dead-lit under the panel
-                     while every limb city lived */
-                  const planFlick = reduced.current ? 1
-                    : 0.75 + 0.25 * Math.sin(now * 0.0016 + t.seed * 7 + r2 * 3.1 + c2 * 5.7 + e);
-                  ctx.fillStyle = `rgba(203,234,251,${0.66 * alpha * planFlick})`;
+                  ctx.fillStyle = voice === 1
+                    ? `rgba(203,234,251,${0.66 * alpha})`
+                    : `rgba(107,167,255,${0.66 * alpha})`;
                   ctx.fillRect(wx - 1.1, wy - 1.4, 2.2, 2.8);
                 }
               }
@@ -3237,13 +3292,13 @@ export default function MapPage() {
             }
           }
           if (t.kind === 2) {
-            const blink = reduced.current ? 1
-              : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0024 + t.seed));
+            /* terminator beacon (wave 33): gaussian on solar,
+               no blink timer; still registers in bloom */
             ctx.beginPath(); ctx.arc(tx, ty, 2.6, 0, Math.PI * 2);
             ctx.fillStyle = n.plate
-              ? `rgba(203,234,251,${blink * alpha})`
-              : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
-            emit(tx, ty, 15, n.plate ? INK : LOUD, 0.75 * blink * alpha);
+              ? `rgba(203,234,251,${beacon * alpha})`
+              : `rgba(${LOUD},${beacon * alpha})`; ctx.fill();
+            emit(tx, ty, 15, n.plate ? INK : LOUD, 0.75 * beacon * alpha);
           }
           ctx.globalAlpha = 1;
           if (fore < planLo) continue;
@@ -3343,13 +3398,13 @@ export default function MapPage() {
               ctx.beginPath(); ctx.moveTo(axx, ayy); ctx.lineTo(axx, ayy - ah);
               ctx.strokeStyle = `rgba(${INK},${0.85 * alpha})`;
               ctx.lineWidth = 1.4; ctx.stroke();
-              const blink = reduced.current ? 1
-                : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 0.0024 + t.seed));
+              /* terminator beacon (wave 33): gaussian on solar,
+                 no blink timer; still registers in bloom */
               ctx.beginPath(); ctx.arc(axx, ayy - ah, 2.6, 0, Math.PI * 2);
               ctx.fillStyle = n.plate
-                ? `rgba(203,234,251,${blink * alpha})`
-                : `rgba(${LOUD},${blink * alpha})`; ctx.fill();
-              emit(axx, ayy - ah, 15, n.plate ? INK : LOUD, 0.75 * blink * alpha);
+                ? `rgba(203,234,251,${beacon * alpha})`
+                : `rgba(${LOUD},${beacon * alpha})`; ctx.fill();
+              emit(axx, ayy - ah, 15, n.plate ? INK : LOUD, 0.75 * beacon * alpha);
               /* THE EDIT tick: an accepted revision leaves a short
                  azure arc around the beacon — history as light */
               if (editedRef.current.has(n.id)) {
@@ -3361,8 +3416,11 @@ export default function MapPage() {
             }
           }
         }
-        /* window grid: rects in columns, warm paper + green mix,
-           a few flicker as the city lives */
+        /* window grid (wave 33): each cell a fixed voice, lit
+           iff its hash clears that voice's occupancy at the
+           city's local time — ice human windows extinguish in
+           seeded order into night, azure model windows burn
+           through; the seeded flicker clock is deleted */
         if (p.z > 0.16 && wpx > 5) {
           const rows = Math.max(2, Math.min(7, Math.round(t.h * 52)));
           const cols = wpx > 11 ? 3 : 2;
@@ -3371,9 +3429,8 @@ export default function MapPage() {
             const segW = fr > 0.62 && t.shade > 0.3 ? 0.68 : 1;
             for (let col = 0; col < cols; col++) {
               const hsh = t.windows[(r2 * 2 + col) % 6];
-              const flick = reduced.current ? 1
-                : 0.75 + 0.25 * Math.sin(now * 0.0016 + t.seed * 7 + r2 * 3.1 + col * 5.7);
-              if (hsh < 0.46) continue;
+              const voice = windowVoice(hsh, t.seed, r2, col, occH, occM);
+              if (!voice) continue;
               const off = (cols === 2 ? (col === 0 ? -0.45 : 0.45)
                 : (col - 1) * 0.52) * segW;
               const wx = bx + (tx - bx) * fr + px * off;
@@ -3385,17 +3442,10 @@ export default function MapPage() {
               const al = Math.hypot(tx - bx, ty - by) || 1;
               const aux = ((tx - bx) / al) * wh * 0.5, auy = ((ty - by) / al) * wh * 0.5;
               const pux = (px / (wpx * 0.5 || 1)) * ww * 0.5, puy = (py / (wpx * 0.5 || 1)) * ww * 0.5;
-              /* ethereal windows (reel 22): ice light is the lit
-                 glass, blue is the model accent — the cream/green
-                 pair was a green-on-paper leftover that read teal
-                 against the midnight field */
-              ctx.fillStyle = n.plate
-                ? off > 0 || hsh > 0.85
-                  ? `rgba(203,234,251,${0.72 * alpha * flick})`
-                  : `rgba(203,234,251,${0.78 * alpha * flick})`
-                : hsh > 0.78
-                  ? `rgba(140,191,255,${0.95 * alpha * flick})`
-                  : `rgba(${150 + Math.round(hsh * 53)},${205 + Math.round(hsh * 29)},251,${0.9 * alpha * flick})`;
+              /* voice colours: ice human, azure loud-hi model */
+              ctx.fillStyle = voice === 1
+                ? `rgba(203,234,251,${0.82 * alpha})`
+                : `rgba(107,167,255,${0.9 * alpha})`;
               ctx.beginPath();
               ctx.moveTo(wx - pux - aux, wy - puy - auy);
               ctx.lineTo(wx + pux - aux, wy + puy - auy);
@@ -3407,9 +3457,9 @@ export default function MapPage() {
               if (col === cols - 1 && hsh > 0.62 && dep > 3) {
                 const sx = bx + (tx - bx) * fr + px * segW * 1.36;
                 const sy = by + (ty - by) * fr + py * segW * 1.36 - dep * 0.5;
-                ctx.fillStyle = n.plate
-                  ? `rgba(203,234,251,${0.5 * alpha * flick})`
-                  : `rgba(110,171,255,${0.42 * alpha * flick})`;
+                ctx.fillStyle = voice === 1
+                  ? `rgba(203,234,251,${0.5 * alpha})`
+                  : `rgba(107,167,255,${0.42 * alpha})`;
                 ctx.beginPath();
                 ctx.moveTo(sx - pux * 0.8 - aux, sy - puy * 0.8 - auy + dep * 0.06);
                 ctx.lineTo(sx + pux * 0.8 - aux, sy + puy * 0.8 - auy - dep * 0.06);
