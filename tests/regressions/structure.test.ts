@@ -6096,3 +6096,38 @@ describe("FOOTING STACK, name shears by who is speaking", () => {
       );
   });
 });
+
+describe("CAPILLARY BRIDGES, arcs are liquid not laser rules", () => {
+  /* Wave 45: uniform-width arcs clipped dead at the limb.
+     Failure: neck flattening back to a rule, invented spans,
+     bead leaking onto dashed predictions or both-front arcs. */
+  it("neck thins with true span, snap bead far-side only", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const CAP_NECK = 0.32;") &&
+      src.includes("const CAP_NECK_ALPHA = 0.45;") &&
+      src.includes("clamp(1.18 - span / 2.2, CAP_NECK, 1)") &&
+      src.includes("const neck = dashPhase === null ? capNeck(span) : 1;") &&
+      src.includes("ctx.lineWidth = width * (0.55 + 0.75 * prof);") &&
+      src.includes("if (snap && dashPhase === null)") &&
+      src.includes("if (farZ < 0)") &&
+      !src.includes("ctx.lineWidth = width;");
+    const clamp = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    const neck = (span: number) => clamp(1.18 - span / 2.2, 0.32, 1);
+    /* real arc spans: shortest zone hop 65deg, longest 140deg */
+    const short = neck(65 * Math.PI / 180);
+    const long = neck(140 * Math.PI / 180);
+    const prof = (n: number, t: number) =>
+      n + (1 - n) * Math.pow(Math.abs(2 * t - 1), 1.5);
+    const ok = pins && short > 0.6 && long === 0.32 &&
+      prof(long, 0) === 1 && prof(long, 0.5) === 0.32 &&
+      prof(short, 0.5) > prof(long, 0.5);
+    if (!ok)
+      violation(
+        `capillary drifted (pins=${pins}, short=${short}, long=${long})`,
+        "keep CAP_NECK 0.32 / CAP_NECK_ALPHA 0.45, span-derived neck, meniscus profile, far-side snap bead, dashed predictions exempt in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
