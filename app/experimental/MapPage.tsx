@@ -223,6 +223,40 @@ const INSERT_MARGIN = 0.12;
 const ELIDE_DESCENT_MS = 380;
 const ELIDE_NEVER = "contact";
 
+/* FOOTING STACK (swarm wave 44): Goffman's participation
+   framework — every utterance has an animator (who speaks
+   the words), an author (who composed them) and a principal
+   (whose position they commit). The backdrop name was one
+   flat plane pretending all three are always the same man.
+   Now it is three registered layers: at rest they coincide
+   exactly (ghosts at opacity 0, hero unmoved); hovering,
+   focusing or opening a city shifts footing — the layer
+   matching how he speaks in that entry stays registered
+   and sharp while the other two shear away and soften.
+   Papers are AUTHOR footing and the shear is set by his
+   real authorship share parsed from the author list
+   (@GrokSet 2nd of 8 shears less than SkillOptimizer 5th
+   of 9 — the further from first author, the further the
+   other voices stand from the name). Work is ANIMATOR
+   (speaking words an organisation owns); projects,
+   education and contact are PRINCIPAL (his own position).
+   No labels, no chrome: the shear is the information.
+   Satellite and walker keep their jobs — this deletes
+   only the single-plane fiction. */
+const FOOT_SHEAR = 16;
+type Footing = "animator" | "author" | "principal";
+const footingOf = (n: MapNode): Footing =>
+  n.zone === "research" ? "author" : n.zone === "work" ? "animator" : "principal";
+const authorShare = (n: MapNode): number => {
+  if (!n.authors) return 0;
+  const parts = n.authors.split(", ");
+  const i = parts.findIndex((p) => p.includes("<b>"));
+  return i < 0 ? 0 : (i + 1) / parts.length;
+};
+const FOOT_VEC: Record<Footing, [number, number]> = {
+  animator: [-1, 0.35], author: [0.55, -0.6], principal: [1, 0.35],
+};
+
 /* Rail target per zone. Entries now spread across the whole sphere
    (2026-12-14: "we have a whole globe why are we not using the
    entire globe"), so a zone centroid lands in empty ocean — the
@@ -6554,6 +6588,13 @@ export default function MapPage() {
 
   const sel = selected ? byId[selected] : exitId ? byId[exitId] : null;
   const selIdx = sel ? ORDERED.indexOf(sel) : -1;
+  /* FOOTING STACK: hover/focus speaks first, the open city
+     holds footing after; nobody addressed = registered. */
+  const footNode = hover ? byId[hover] : sel;
+  const foot = footNode ? footingOf(footNode) : null;
+  const footShear = !footNode ? 0
+    : foot === "author" ? FOOT_SHEAR * (0.45 + authorShare(footNode))
+    : FOOT_SHEAR;
   /* TOP-K chips: the learned prediction for the open entry,
      replacing the prev/next footer buttons (net chrome deletion).
      Title + rank bar only — rank is honest, decimals are not. */
@@ -6824,6 +6865,16 @@ export default function MapPage() {
             sits in deep space behind the world and parallax sells
             the depth. */}
         <h1 className="globe-name" aria-label="Berat Ercevik">
+          {(["animator", "author", "principal"] as const).map((v) => (
+            <span key={v} aria-hidden="true" data-foot={v}
+              className={`foot-ghost foot-${v}`}
+              style={{
+                opacity: foot && v !== foot ? (v === "principal" ? 0.5 : 0.34) : 0,
+                transform: `translate(calc(${FOOT_VEC[v][0] * footShear}px * var(--foot-scale,1)),calc(${FOOT_VEC[v][1] * footShear}px * var(--foot-scale,1)))`,
+              }}>
+              BERAT <span className="cy">ERCEVIK</span>
+            </span>
+          ))}
           BERAT <span className="cy">ERCEVIK</span>
         </h1>
 

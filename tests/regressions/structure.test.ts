@@ -6055,3 +6055,44 @@ describe("INSERTION SEQUENCE, tied margin asks instead of guessing", () => {
       );
   });
 });
+
+describe("FOOTING STACK, name shears by who is speaking", () => {
+  /* Wave 44: backdrop name was one flat plane. Failure: shear
+     at rest (hero/name-geometry drift), invented authorship
+     ordinals, ghosts leaking into print/forced-colors, or
+     footing labels/chrome growing on the calm hero. */
+  it("registered at rest, author shear from real ordinal, ghosts fenced", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const data = read("app/experimental/data.ts");
+    const pins =
+      src.includes("const FOOT_SHEAR = 16;") &&
+      src.includes('n.zone === "research" ? "author" : n.zone === "work" ? "animator" : "principal"') &&
+      src.includes('parts.findIndex((p) => p.includes("<b>"))') &&
+      src.includes("FOOT_SHEAR * (0.45 + authorShare(footNode))") &&
+      src.includes("opacity: foot && v !== foot ? (v === \"principal\" ? 0.5 : 0.34) : 0") &&
+      src.includes('className={`foot-ghost foot-${v}`}') &&
+      css.includes(".foot-ghost{position:absolute;inset:0") &&
+      css.includes(".foot-ghost{display:none}") &&
+      !src.includes("footing-label") && !css.includes(".foot-label");
+    /* recompute shares from the real author lists in data.ts */
+    const share = (id: string) => {
+      const block = data.slice(data.indexOf(`id: "${id}"`));
+      const m = block.match(/authors: "([^"]+)"/);
+      if (!m) return -1;
+      const parts = m[1].split(", ");
+      return (parts.findIndex((p) => p.includes("<b>")) + 1) / parts.length;
+    };
+    const grok = share("grokset"), skill = share("skillopt");
+    const shear = (s: number) => 16 * (0.45 + s);
+    const ok = pins &&
+      Math.abs(grok - 2 / 8) < 1e-9 && Math.abs(skill - 5 / 9) < 1e-9 &&
+      shear(grok) > 8 && shear(skill) > shear(grok) && shear(skill) <= 16 * 1.45;
+    if (!ok)
+      violation(
+        `footing drifted (pins=${pins}, grok=${grok}, skill=${skill})`,
+        "keep FOOT_SHEAR 16, zone footing map, authorShare parsed from authors, rest opacity 0, print/forced-colors ghost fence in MapPage.tsx + experimental.css",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

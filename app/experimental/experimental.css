@@ -1541,6 +1541,32 @@ footer{border-top:0}
 @media (forced-colors: active){
   .globe-name,.globe-name .cy{background:none;color:CanvasText}
 }
+/* FOOTING STACK (wave 44): the two non-lead voices shear off
+   the registered name. Ghosts inherit the h1's padding so
+   registration is exact at rest (opacity 0 — hero unmoved);
+   BERAT takes the voice tint, ERCEVIK keeps the surname
+   gradient via .globe-name .cy. */
+.foot-ghost{position:absolute;inset:0;box-sizing:border-box;
+  padding-left:inherit;pointer-events:none;white-space:nowrap;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .45s}
+.foot-animator{background-image:linear-gradient(180deg,#eef8ff 8%,#cbeafb 60%,#a8c8e8 100%)}
+.foot-author{background-image:linear-gradient(180deg,#bcd9ff 8%,#6ba7ff 60%,#4a86e8 100%)}
+.foot-principal{background-image:linear-gradient(180deg,#5b9bf0 8%,#1d6bc6 60%,#124d96 100%)}
+@media (max-width:760px){
+  /* phone type is ~41px: desktop shear would clip B/K ghosts
+     at the bezels — scale the stack, keep the grammar */
+  .globe-name{--foot-scale:.45}
+}
+@media (prefers-reduced-motion: reduce){
+  .foot-ghost{transition:none}
+}
+@media print{
+  .foot-ghost{display:none}
+}
+@media (forced-colors: active){
+  .foot-ghost{display:none}
+}
 
 /* Panel footer chips: clear glass like Paper/BibTeX above them
    (calm-chrome order) — never a solid tinted button family in
