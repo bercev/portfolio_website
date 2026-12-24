@@ -287,6 +287,39 @@ function predictTargets(id: string, learn?: LearnState): string[] {
     b.score - a.score)[0];
   return [...top.map((c) => c.id), epsilon.id];
 }
+/* ERASE TO TEST IT (swarm wave 41, 2026-12-24): ERASER-style
+   faithfulness for a resume — a claim about a history is only
+   honest if removing a piece shows what depended on it. Keep
+   holding a pill past the PIN hold (ERASE_HOLD_MS total,
+   stationary) and the city ablates: its skyline sinks to
+   ERASE_SINK of its height, its MARGIN territory drains to a
+   dither hole, arcs touching it sever, and every dependent —
+   cities whose real relation candidates (cross-link 1, zone
+   neighbour .6/.45, Index neighbour .4/.28) include it — sinks
+   by ERASE_DEP_SINK x that prior. No invented dependencies:
+   ERASE_DEP is the exact inverse of relationCandidates, every
+   city has 2-3 dependents, cross-linked partners sink most.
+   Release (or move >= PIN_MOVE_PX, or Escape) restores exactly;
+   nothing is learned, stored or deleted for real. Keyboard:
+   focus a pill, hold ArrowDown (ArrowUp plucks, ArrowDown
+   sinks — one axis, two verbs), release restores. Reduced
+   motion: charge snaps, no easing. No new chrome or copy. */
+const ERASE_HOLD_MS = 1400;
+const ERASE_SINK = 0.15;
+const ERASE_DEP_SINK = 0.45;
+const ERASE_TERRITORY = 0.82;
+const ERASE_DEP: Record<string, Record<string, number>> = (() => {
+  const out: Record<string, Record<string, number>> = {};
+  for (const n of NODES) out[n.id] = {};
+  for (const n of NODES)
+    for (const c of relationCandidates(n.id)) out[c.id][n.id] = c.prior;
+  return out;
+})();
+const eraseSink = (id: string, erased: string | null, charge: number) =>
+  !erased || charge <= 0 ? 1
+  : id === erased ? 1 - (1 - ERASE_SINK) * charge
+  : 1 - ERASE_DEP_SINK * (ERASE_DEP[erased]?.[id] ?? 0) * charge;
+
 /* The one CORRECT step size, shared by the positive pick below
    and the negative prune update (swarm wave 5) — a prune is the
    same evaluation with the sign flipped, never a second invented
@@ -1261,6 +1294,13 @@ export default function MapPage() {
     amp: number; t0: number;
   } | null>(null);
   const pluckAudio = useRef<AudioContext | null>(null);
+  /* ERASE state: charge eases toward target in draw; timer is
+     the long-hold fuse armed on pill press */
+  const erase = useRef<{ id: string | null; charge: number;
+    target: number; timer: number; pointerId: number;
+    downX: number; downY: number }>(
+    { id: null, charge: 0, target: 0, timer: 0, pointerId: -1,
+      downX: 0, downY: 0 });
   const cityScreen = useRef(new Map<string, { x: number; y: number }>());
   const anim = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -2392,6 +2432,21 @@ export default function MapPage() {
         ? marginOwnerAt(pointer.current.x, pointer.current.y) : null);
     const territoryOwner = territoryId
       ? NODES.findIndex((n) => n.id === territoryId) : -1;
+    /* ERASE charge easing (snap under reduced motion); dataset
+       readout is the gate-only proof, no visible chrome */
+    {
+      const er = erase.current;
+      er.charge = reduced.current ? er.target
+        : er.charge + (er.target - er.charge) * 0.14;
+      if (Math.abs(er.target - er.charge) < 0.005) er.charge = er.target;
+      if (er.charge <= 0 && er.target <= 0) er.id = null;
+      canvas.dataset.erase = er.id
+        ? `${er.id}:${er.charge.toFixed(3)}` : "";
+    }
+    const eraseId = erase.current.id;
+    const eraseCharge = erase.current.charge;
+    const eraseOwner = eraseId
+      ? NODES.findIndex((n) => n.id === eraseId) : -1;
     for (const d of DOTS) {
       const p = project(d);
       if (p.z <= 0.012) continue;
@@ -2773,6 +2828,13 @@ export default function MapPage() {
         if (territoryOwner >= 0)
           desat = d.owner === territoryOwner
             ? desat * 0.1 : Math.min(0.9, desat + 0.28);
+        /* ERASE: the ablated territory drains to slate and thins
+           to a dither hole — alpha cut, colour drained, the
+           planet keeps its shape and loses the claim */
+        if (eraseOwner >= 0 && d.owner === eraseOwner) {
+          desat = Math.min(0.95, desat + ERASE_TERRITORY * eraseCharge);
+          a *= 1 - ERASE_TERRITORY * eraseCharge;
+        }
         const satR = base[0] + (MARGIN_SLATE[0] - base[0]) * desat;
         const satG = base[1] + (MARGIN_SLATE[1] - base[1]) * desat;
         const satB = base[2] + (MARGIN_SLATE[2] - base[2]) * desat;
@@ -2839,7 +2901,9 @@ export default function MapPage() {
        zone arcs stay hairlines. */
     for (const arc of ARCS) {
       const lit = focusIds.some((id) => arc.a === id || arc.b === id);
-      const arcDim = !focusId || lit ? 1 : dimF;
+      const arcDim = (!focusId || lit ? 1 : dimF) *
+        (eraseId && (arc.a === eraseId || arc.b === eraseId)
+          ? 1 - eraseCharge : 1);
       if (arc.cross) {
         drawArc(arc, LOUD, (lit ? 0.14 : 0.07) * arcDim, lit ? 6 : 4.5, 0);
         drawArc(arc, INK, (lit ? 0.8 : 0.38) * arcDim, lit ? 2 : 1.5, -0.012);
@@ -3256,7 +3320,7 @@ export default function MapPage() {
         .sort((a, b) => a.p.z - b.p.z);
       for (const { t, p } of towers) {
         const bx = cx + p.x * R, by = cy - p.y * R;
-        let hScale = (0.24 + 0.76 * clamp(p.z * 1.6, 0, 1)) * (1 + 0.24 * grow) * (0.45 + 0.55 * life);
+        let hScale = (0.24 + 0.76 * clamp(p.z * 1.6, 0, 1)) * (1 + 0.24 * grow) * (0.45 + 0.55 * life) * eraseSink(n.id, eraseId, eraseCharge);
         let top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
         let tx = cx + top.x * R, ty = cy - top.y * R;
         /* backdrop-name keep-out, sixteenth surface of mistake #13:
@@ -4873,6 +4937,9 @@ export default function MapPage() {
       if (query.current.phase !== "idle") busy = true;
       if (ripples.current.length) busy = true;
       if (pluck.current?.engaged || pluckSpring.current) busy = true;
+      if (erase.current.target > 0 ||
+          Math.abs(erase.current.charge - erase.current.target) > 0.005)
+        busy = true;
       /* gate-only sim readout, throttled, no visible chrome */
       if (performance.now() - back.current.datasetAt > 250) {
         back.current.datasetAt = performance.now();
@@ -5658,6 +5725,10 @@ export default function MapPage() {
           }
           return;
         }
+        /* pill-focused Up/Down belong to PLUCK/ERASE on the pill
+           itself — the globe must not also fly under the verb */
+        if (t.closest(".globe-node") &&
+            (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
         const d = 0.32;
         if (e.key === "ArrowLeft") flyTo(rot.current.yaw + d, rot.current.pitch, rot.current.zoom, 450);
         if (e.key === "ArrowRight") flyTo(rot.current.yaw - d, rot.current.pitch, rot.current.zoom, 450);
@@ -5671,6 +5742,13 @@ export default function MapPage() {
     armQuery, cancelQuery, geom, kick, queryAim]);
   useEffect(() => {
     const onKeyUp = (e: KeyboardEvent) => {
+      /* ERASE keyboard release lives globally: focus can move
+         off the pill mid-hold and the ablation must still end */
+      if (e.key === "ArrowDown" && erase.current.pointerId === -2) {
+        erase.current.target = 0;
+        kick();
+        return;
+      }
       if (e.key !== "q" && e.key !== "Q") return;
       if (!query.current.key) return;
       if (query.current.phase === "armed") commitQuery();
@@ -5678,7 +5756,7 @@ export default function MapPage() {
     };
     window.addEventListener("keyup", onKeyUp);
     return () => window.removeEventListener("keyup", onKeyUp);
-  }, [cancelQuery, commitQuery]);
+  }, [cancelQuery, commitQuery, kick]);
 
 
 
@@ -5815,6 +5893,30 @@ export default function MapPage() {
       };
       setPinHoldId(pillId);
     } else if (pointers.current.size > 1) cancelHold();
+    /* ERASE fuse: keep holding the same pill stationary past
+       the PIN hold and the city ablates until release. Armed
+       alongside PIN (pin lands first at 500ms, panel opens);
+       movement, release, second pointer or menu disarm it.
+       A panel open on a DIFFERENT city fences it out. */
+    window.clearTimeout(erase.current.timer);
+    if (pillId && e.isPrimary && e.button === 0 &&
+        pointers.current.size === 1 && !menuOpenRef.current &&
+        !compareRef.current &&
+        (!selectedRef.current || selectedRef.current === pillId)) {
+      const downX = e.clientX, downY = e.clientY, pid = e.pointerId;
+      erase.current.timer = window.setTimeout(() => {
+        const cur = pointers.current.get(pid);
+        if (!cur || Math.hypot(cur.x - downX, cur.y - downY) >= PIN_MOVE_PX)
+          return;
+        erase.current.id = pillId;
+        erase.current.target = 1;
+        erase.current.pointerId = pid;
+        erase.current.downX = downX;
+        erase.current.downY = downY;
+        suppressPillClick.current = true;
+        kick();
+      }, ERASE_HOLD_MS);
+    }
     /* PLUCK candidate: fresh single press on a pill, panel/menu/
        pin/compare closed; radial fence in move decides */
     pluck.current = pillId && e.isPrimary && e.button === 0 &&
@@ -5894,8 +5996,15 @@ export default function MapPage() {
        timer dies — a drag can never also be a stationary hold */
     const hold = holdRef.current;
     if (hold && hold.pointerId === e.pointerId &&
-        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= PIN_MOVE_PX)
+        Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= PIN_MOVE_PX) {
       cancelHold();
+      window.clearTimeout(erase.current.timer);
+    }
+    if (erase.current.target > 0 &&
+        erase.current.pointerId === e.pointerId &&
+        Math.hypot(e.clientX - erase.current.downX,
+          e.clientY - erase.current.downY) >= PIN_MOVE_PX)
+      erase.current.target = 0;
     const view = viewRef.current;
     if (view) {
       const r = view.getBoundingClientRect();
@@ -6008,6 +6117,9 @@ export default function MapPage() {
   };
   const endPointer = (e: React.PointerEvent) => {
     cancelHold();
+    window.clearTimeout(erase.current.timer);
+    if (erase.current.pointerId === e.pointerId)
+      erase.current.target = 0;
     if (pluck.current?.engaged && !pluck.current.key &&
         pluck.current.pointerId === e.pointerId) {
       pointers.current.delete(e.pointerId);
@@ -6139,6 +6251,8 @@ export default function MapPage() {
      so inertia does not spin the planet under the departing page. */
   const cancelPointer = (e: React.PointerEvent) => {
     cancelHold();
+    window.clearTimeout(erase.current.timer);
+    erase.current.target = 0;
     pluck.current = null;
     suppressPillClick.current = false; /* no click follows a cancel */
     if ((query.current.phase === "candidate" ||
@@ -6543,6 +6657,16 @@ export default function MapPage() {
             }}
             onContextMenu={(e) => e.preventDefault()}
             onKeyDown={(e) => {
+              if (e.key === "ArrowDown" && !selectedRef.current) {
+                e.preventDefault();
+                if (!e.repeat) {
+                  erase.current.id = n.id;
+                  erase.current.target = 1;
+                  erase.current.pointerId = -2;
+                  kick();
+                }
+                return;
+              }
               if (e.key !== "ArrowUp" || selectedRef.current) return;
               e.preventDefault();
               const cs = cityScreen.current.get(n.id);
@@ -6565,6 +6689,12 @@ export default function MapPage() {
             onKeyUp={(e) => {
               if (e.key === "ArrowUp" && pluck.current?.key &&
                   pluck.current.id === n.id) firePluck();
+              if (e.key === "ArrowDown" &&
+                  erase.current.pointerId === -2 &&
+                  erase.current.id === n.id) {
+                erase.current.target = 0;
+                kick();
+              }
             }}
             onPointerEnter={() => { setHover(n.id); burst(n.id); kick(); }}
             onPointerLeave={() => setHover(null)}

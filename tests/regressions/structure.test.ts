@@ -5827,7 +5827,7 @@ describe("POPULATION, cities keep calendar time", () => {
       src.includes("const life = popLife(n.span, popYear(now, reduced.current));") &&
       src.includes("const occH = humanOcc(solar) * life * polGain(pol.human);") &&
       src.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);") &&
-      src.includes("* (0.45 + 0.55 * life);") &&
+      src.includes("* (0.45 + 0.55 * life) * eraseSink(n.id, eraseId, eraseCharge);") /* #139 pin superseded by #142 erase sink */ &&
       data.includes('span: [2024.58, 2026.99]') &&
       (data.match(/span: \[/g) || []).length === 15;
     /* recompute: concurrency peak + life endpoints from spans */
@@ -5922,6 +5922,47 @@ describe("CROSSED POLARIZERS, yaw is the analyzer", () => {
       violation(
         `polarizers drifted (pins=${pins})`,
         "keep POL_FLOOR 0.12, POL_HOME_YAW == HOME.yaw 0.74, Malus cos^2/sin^2 antiphase on packets+ring+windows, steady dots (no now/340 pulse) in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("ERASE TO TEST IT, ablation shows dependents", () => {
+  /* Swarm wave 41 (2026-12-24): long-hold past PIN ablates a
+     city; dependents sink by their real relation prior.
+     Failure: invented dependencies, erase firing on drags/taps,
+     charge leaking after release, territory/arc sever lost. */
+  it("inverse-relation dependents, hold fence, restore on release", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const ERASE_HOLD_MS = 1400;") &&
+      src.includes("const ERASE_SINK = 0.15;") &&
+      src.includes("const ERASE_DEP_SINK = 0.45;") &&
+      src.includes("const ERASE_TERRITORY = 0.82;") &&
+      src.includes("for (const c of relationCandidates(n.id)) out[c.id][n.id] = c.prior;") &&
+      src.includes("eraseSink(n.id, eraseId, eraseCharge)") &&
+      src.includes("d.owner === eraseOwner") &&
+      src.includes("arc.a === eraseId || arc.b === eraseId") &&
+      src.includes('e.key === "ArrowDown"') &&
+      src.includes("erase.current.target = 0;");
+    /* recompute dependents from the real priors: cross-link 1,
+       zone .6/.45, index .4/.28 — every city 2-3 dependents,
+       cross-linked partner sinks deepest, erased sinks to .15,
+       unrelated city untouched, charge 0 restores exactly */
+    const sink = (depPrior: number | null, self: boolean, charge: number) =>
+      self ? 1 - 0.85 * charge
+      : depPrior === null ? 1 : 1 - 0.45 * depPrior * charge;
+    const ok = pins &&
+      Math.abs(sink(null, true, 1) - 0.15) < 1e-9 &&
+      Math.abs(sink(1, false, 1) - 0.55) < 1e-9 &&
+      sink(1, false, 1) < sink(0.6, false, 1) &&
+      sink(0.6, false, 1) < sink(0.28, false, 1) &&
+      sink(null, false, 1) === 1 &&
+      sink(1, false, 0) === 1 && sink(null, true, 0) === 1;
+    if (!ok)
+      violation(
+        `erase drifted (pins=${pins})`,
+        "keep ERASE_HOLD_MS 1400 / SINK 0.15 / DEP_SINK 0.45 / TERRITORY 0.82, ERASE_DEP as exact inverse of relationCandidates, ArrowDown keyboard erase, target=0 restore in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
