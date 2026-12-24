@@ -194,6 +194,20 @@ const MARGIN_SLATE = [96, 112, 140];
 const MARGIN_PRESS_MIN_MS = 250;
 const MARGIN_PRESS_MAX_MS = 700;
 
+/* INSERTION SEQUENCE (swarm wave 43): Schegloff's insertion
+   sequence — a clarifying question suspends the base sequence
+   before it completes. The margin press feigned certainty: on a
+   Voronoi boundary the two nearest cities tie, yet it opened
+   the nearest anyway, a silent wrong guess half the time. Now a
+   low-margin press (normalised margin under INSERT_MARGIN)
+   suspends instead: both candidate pills rise with an azure
+   ring, both territories saturate, idle rotation stills, and
+   the visitor's next activation resumes the base sequence —
+   clicking either pill opens it. Ocean tap, drag, or Escape
+   lapses the insertion free; nothing is learned from a lapse.
+   No new chrome, no copy: the two real pills are the question. */
+const INSERT_MARGIN = 0.12;
+
 /* ELIDE THE COMMON GROUND (swarm wave 37): in conversation,
    once a referent is grounded speakers stop re-introducing it
    — full noun phrase first mention, reduced form after. The
@@ -1330,6 +1344,12 @@ export default function MapPage() {
   const groundedRef = useRef<ReadonlySet<string>>(new Set());
   const [panelElided, setPanelElided] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
+  /* INSERTION: the two tied candidates awaiting resolution */
+  const [insertion, setInsertion] = useState<readonly [string, string] | null>(null);
+  const insertionRef = useRef<readonly [string, string] | null>(null);
+  const setInsert = useCallback((v: readonly [string, string] | null) => {
+    insertionRef.current = v; setInsertion(v);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
   /* Panel walk direction: chip/arrow arrivals slide from the side
@@ -1790,6 +1810,31 @@ export default function MapPage() {
       if (cos > best) { best = cos; owner = n.id; }
     }
     return owner;
+  }, [geom]);
+
+  /* INSERTION classify: nearest + second-nearest + normalised
+     margin at a view point, same inverse as marginOwnerAt */
+  const marginClassifyAt = useCallback((vx: number, vy: number) => {
+    const { cx, cy, R } = geom();
+    const px = (vx - cx) / R, py = (cy - vy) / R;
+    const r2 = px * px + py * py;
+    if (r2 > 0.98 * 0.98) return null;
+    const pz = Math.sqrt(Math.max(0, 1 - r2));
+    const { yaw, pitch } = rot.current;
+    const cy1 = Math.cos(yaw), sy1 = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const y = py * cp + pz * sp;
+    const z1 = -py * sp + pz * cp;
+    const x = px * cy1 - z1 * sy1;
+    const z = px * sy1 + z1 * cy1;
+    let top1 = -2, top2 = -2, first = "", second = "";
+    for (const n of NODES) {
+      const c = NODE_VEC[n.id];
+      const cos = x * c.x + y * c.y + z * c.z;
+      if (cos > top1) { top2 = top1; second = first; top1 = cos; first = n.id; }
+      else if (cos > top2) { top2 = cos; second = n.id; }
+    }
+    return { first, second, margin: clamp((top1 - top2) / MARGIN_SCALE, 0, 1) };
   }, [geom]);
 
   /* ---------- drawing ---------- */
@@ -2837,6 +2882,13 @@ export default function MapPage() {
         if (territoryOwner >= 0)
           desat = d.owner === territoryOwner
             ? desat * 0.1 : Math.min(0.9, desat + 0.28);
+        /* INSERTION: both tied territories saturate, rest mute */
+        if (insertionRef.current) {
+          const [ia, ib] = insertionRef.current;
+          const own = NODES[d.owner]?.id;
+          desat = own === ia || own === ib
+            ? desat * 0.1 : Math.min(0.9, desat + 0.28);
+        }
         /* ERASE: the ablated territory drains to slate and thins
            to a dither hole — alpha cut, colour drained, the
            planet keeps its shape and loses the claim */
@@ -4771,8 +4823,12 @@ export default function MapPage() {
          already clears 44 barely grows into its neighbours */
       const hit = clamp((44 - q.hh * 2) / (2 * q.scale), 2, 18);
       q.el.style.setProperty("--hit", `${hit.toFixed(1)}px`);
+      /* INSERTION candidates rise: never limb-faded while the
+         question is open, so both answers stay clickable */
+      if (insertionRef.current?.includes(q.id)) q.op = Math.max(q.op, 0.97);
       q.el.style.opacity = String(q.op);
-      q.el.style.zIndex = String(10 + Math.round(q.z * 8));
+      q.el.style.zIndex = insertionRef.current?.includes(q.id)
+        ? "30" : String(10 + Math.round(q.z * 8));
       q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none";
     }
 
@@ -4848,6 +4904,7 @@ export default function MapPage() {
       const canAuto = !reduced.current && visible.current && !document.hidden &&
         !selectedRef.current && !hoverGlobe.current && !focusWithin.current &&
         pointers.current.size === 0 && idleFor > 2600 &&
+        !insertionRef.current &&
         query.current.phase === "idle";
       let busy = false;
       if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
@@ -5112,6 +5169,7 @@ export default function MapPage() {
   ) => {
     setPanelDir(dir);
     setRepair(null);
+    setInsert(null); /* any selection resolves/lapses insertion */
     lastInteract.current = performance.now();
     if (!id) {
       const closingId = selectedRef.current;
@@ -5254,7 +5312,7 @@ export default function MapPage() {
         } catch { /* graceful fallback: current arrival */ }
       });
     }
-  }, [burst, flyTo, kick, panelHeadRect, spawnGhost]);
+  }, [burst, flyTo, kick, panelHeadRect, spawnGhost, setInsert]);
 
   /* ---------- QUERY THE PLANET (swarm wave 11) ---------- */
   const queryAim = useCallback((x: number, y: number, touch: boolean) => {
@@ -5627,6 +5685,9 @@ export default function MapPage() {
            before the sampled panel ever arrives */
         cancelQuery();
       }
+      else if (e.key === "Escape" && insertionRef.current) {
+        setInsert(null); kick(); /* lapse free, nothing learned */
+      }
       else if (e.key === "Escape" && pinnedRef.current) {
         /* Esc unpins first; the panel stays open */
         clearPin();
@@ -5749,7 +5810,7 @@ export default function MapPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage,
-    armQuery, cancelQuery, geom, kick, queryAim]);
+    armQuery, cancelQuery, geom, kick, queryAim, setInsert]);
   useEffect(() => {
     const onKeyUp = (e: KeyboardEvent) => {
       /* ERASE keyboard release lives globally: focus can move
@@ -6208,6 +6269,7 @@ export default function MapPage() {
       } else back.current.lastTap = null;
     }
     const wasDrag = dragMoved.current > 6;
+    if (wasDrag && insertionRef.current) setInsert(null);
     pointers.current.delete(e.pointerId);
     lastPinch.current = 0;
     if (pointers.current.size) return;
@@ -6228,7 +6290,7 @@ export default function MapPage() {
        their older meanings untouched. */
     const pressMs = marginPress && marginPress.id === e.pointerId
       ? e.timeStamp - marginPress.downAt : -1;
-    const marginId = !wasDrag && !suppressPillClick.current &&
+    const marginHit = !wasDrag && !suppressPillClick.current &&
       pressMs >= MARGIN_PRESS_MIN_MS && pressMs < MARGIN_PRESS_MAX_MS &&
       Math.hypot(e.clientX - (marginPress?.x ?? 0),
         e.clientY - (marginPress?.y ?? 0)) < BACK_TAP_PX &&
@@ -6237,10 +6299,15 @@ export default function MapPage() {
       !(e.target as HTMLElement).closest("a,button")
       ? (() => {
           const r = viewRef.current?.getBoundingClientRect();
-          return r ? marginOwnerAt(e.clientX - r.left, e.clientY - r.top) : null;
+          return r ? marginClassifyAt(e.clientX - r.left, e.clientY - r.top) : null;
         })()
       : null;
-    if (marginId) select(marginId);
+    if (marginHit && marginHit.margin < INSERT_MARGIN) {
+      /* tied verdict: suspend, ask with the two real pills */
+      setInsert([marginHit.first, marginHit.second]);
+      kick();
+    }
+    else if (marginHit) select(marginHit.first);
     else if (!wasDrag && !suppressPillClick.current &&
         !(e.target as HTMLElement).closest("a,button")) select(null);
     else if (suppressPillClick.current &&
@@ -6659,7 +6726,7 @@ export default function MapPage() {
             ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
             type="button"
             data-node={n.id}
-            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}`}
+            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}`}
             aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}`}
             aria-pressed={selected === n.id}
             onClick={(e) => {

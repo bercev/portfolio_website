@@ -175,6 +175,12 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-node.grounded .gn-idx{opacity:.55}
 .globe-node.dim{filter:saturate(.35)}
 .globe-node.dim-soft{filter:saturate(.6)}
+/* INSERTION SEQUENCE (wave 43): the two tied candidates rise
+   with a loud-hi ring; every other pill quiets. No new chrome —
+   the real pills are the clarifying question. */
+.globe-node.insertion{border-color:var(--loud-hi);
+  box-shadow:0 14px 34px rgba(6,11,26,.34),0 0 0 2px rgba(107,167,255,.75),0 0 38px rgba(92,161,255,.3),inset 0 1px 0 rgba(203,234,251,.35)}
+.globe-node.insertion-dim{filter:saturate(.3) brightness(.72)}
 
 /* chrome: nav / rail / coords / dock / minimap */
 .map-nav{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));z-index:20}

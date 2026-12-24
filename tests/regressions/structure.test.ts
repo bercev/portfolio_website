@@ -6021,3 +6021,37 @@ describe("SAY IT AGAIN, repair initiation on the open city", () => {
       );
   });
 });
+
+describe("INSERTION SEQUENCE, tied margin asks instead of guessing", () => {
+  /* Wave 43: margin press on a Voronoi boundary opened the
+     nearest city on a tie — silent wrong guess. Failure:
+     threshold drift (asks everywhere / never), insertion leaking
+     across select/drag/Escape, candidates limb-faded unclickable,
+     idle rotation moving the question. */
+  it("low margin suspends, resolution/lapse clear, candidates rise", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const pins =
+      src.includes("const INSERT_MARGIN = 0.12;") &&
+      src.includes("marginHit.margin < INSERT_MARGIN") &&
+      src.includes("setInsert([marginHit.first, marginHit.second])") &&
+      src.includes("else if (marginHit) select(marginHit.first);") &&
+      src.includes("setInsert(null); /* any selection resolves/lapses insertion */") &&
+      src.includes('else if (e.key === "Escape" && insertionRef.current)') &&
+      src.includes("if (wasDrag && insertionRef.current) setInsert(null);") &&
+      src.includes("!insertionRef.current &&") &&
+      src.includes("q.op = Math.max(q.op, 0.97)") &&
+      css.includes(".globe-node.insertion{") &&
+      css.includes(".globe-node.insertion-dim{");
+    /* threshold is a tie band, not a second classifier: a press
+       at margin 0 asks, at 0.5 opens, boundary exclusive */
+    const asks = (m: number) => m < 0.12;
+    const ok = pins && asks(0) && asks(0.119) && !asks(0.12) && !asks(0.5) && !asks(1);
+    if (!ok)
+      violation(
+        `insertion drifted (pins=${pins})`,
+        "keep INSERT_MARGIN 0.12 tie band, setInsert pair on low margin, select/drag/Escape clear, idle stills, candidate opacity floor in MapPage.tsx + experimental.css",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
