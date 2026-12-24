@@ -105,7 +105,9 @@ refraction: 1.35 }}`, `--glass-tint: #182344`. Tint never exceeds
 0.68 (check #19). Buttons are `CalmButton` on `GlassLayer
 swell={false}` — no swell, no press flash; hover/press answer with
 scale 1.03 / .97. `GlassBadge` is banned as a tag (check #11);
-tags are plain chips. Clear refracting glass only on unscaled
+tags are a typographic register, never chips: frequency derived
+from the data (hapax small/muted, repeated terms larger/brighter
+with a superscript count, check #136). Clear refracting glass only on unscaled
 chrome/panel; inside scaled worlds, tinted faces only. CSS fallback
 face is always the midnight face (light-mode visitors never get pale
 surfaces under ice text).

@@ -245,9 +245,20 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pb li::before{content:"";position:absolute;left:-20px;top:.72em;width:11px;height:2px;
   background:var(--structure);border-radius:1px}
 .map-panel .pb b{color:var(--ink)}
-.map-panel .ptags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
-.map-panel .ptags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);
-  border-radius:999px;padding:6px 12px;background:rgba(203,234,251,.045)}
+.map-panel .ptags{margin-top:16px}
+/* HAPAX register (wave 35): tags are type, not chips — no border,
+   pill face or capsule on either surface. Almost every term occurs
+   once, so hapax terms sit small and muted; the few repeated terms
+   step up (size derived in data.ts tagRegister, colour/weight here)
+   and carry a superscript count. Middots separate, baselines align. */
+.tagreg{font-family:var(--mono);font-size:11.5px;line-height:1.9}
+.tagreg .tag{color:var(--muted);line-height:1.35;white-space:nowrap}
+.tagreg .tag + .tag::before{content:"·";margin:0 .6em;font-size:11.5px;
+  font-weight:400;color:var(--dim)}
+.tagreg .tag-x2{color:var(--body);font-weight:550}
+.tagreg .tag-x3{color:#cbeafb;font-weight:650}
+.tagreg .tag-x4{color:var(--loud-hi);font-weight:750}
+.tagreg .tag sup{font-size:.62em;font-weight:600;margin-left:.18em;opacity:.65}
 /* actions pinned inside the sticky footer (see MapPage): no top
    margin — the footer's own padding sets the gap — and a bottom
    margin so the meta row reads as a separate register */
@@ -678,8 +689,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-main p,.idx-about,.idx-close p,.map-panel .pb li{text-wrap:pretty}
 .idx-main p{margin-top:12px;max-width:656px;font-size:16.5px}
 .idx-main p b{color:var(--ink)}
-.idx-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;max-width:656px} /* same column as prose: chips stay off the ghost numeral */
-.idx-tags span{font-family:var(--mono);font-size:12px;color:var(--body);border:1px solid var(--line2);border-radius:999px;padding:6px 12px;background:rgba(25,36,64,.6)}
+.idx-tags{margin-top:16px;max-width:656px} /* same column as prose: register stays off the ghost numeral */
 .idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap;max-width:656px}
 .idx-fig{margin-top:20px}
 .idx-fig pre{font-family:var(--mono);font-size:12.5px;line-height:1.7;white-space:pre;overflow-x:auto}
@@ -726,13 +736,15 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-entry.plate .idx-when{color:rgba(238,248,255,.96)}
 .idx-entry.plate .idx-authors{color:rgba(238,248,255,.96)}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
-.idx-entry.plate .idx-tags span{color:#ffffff;border-color:rgba(238,248,255,.45);background:rgba(238,248,255,.12)}
+.idx-entry.plate .tagreg .tag{color:rgba(238,248,255,.96)}
+.idx-entry.plate .tagreg .tag-rep{color:#ffffff}
+.idx-entry.plate .tagreg .tag sup{opacity:.85}
 /* plate buttons: the glass layer snapshots its backdrop at mount,
    when the plate is still below the fold — Paper/BibTeX carried a
    frozen midnight snapshot and read as near-black solid pills on
    the azure whatever the tint. Yield the snapshot canvas (the
-   reduced-transparency move) and give the face the tags' ice
-   wash + rim, so the azure shows through like every plate chip. */
+   reduced-transparency move) and give the face an ice
+   wash + rim, so the azure shows through the glass. */
 .idx-entry.plate .idx-links [data-glass-host]{border-color:rgba(238,248,255,.45);
   background-color:rgba(238,248,255,.16) !important;
   box-shadow:inset 0 1px 0 rgba(238,248,255,.35),0 8px 20px rgba(6,11,26,.22)}
@@ -1227,7 +1239,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .globe-node.sel{border-color:var(--loud-hi)}
 .globe-node .gn-idx{border:0}
 .hero-stats div:nth-child(even),.hero-stats div:nth-child(n+3){border:0}.map-coords{border:0}
-.map-panel .ptags span{border:0;background:rgba(203,234,251,.07)}
 .map-panel .pchips{border-top:0}
 .map-panel .pchip{border:1px solid var(--line);background:rgba(203,234,251,.07);color:var(--body)}
 .pclose{border:0}
@@ -1240,8 +1251,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 .plate-fig,.idx-colophon{border:0}
 .idx-colophon dl>div{border-top:0;padding:13px 2px}
 .idx-skillcol+.idx-skillcol{border-left:0}
-.idx-tags span{border:0;background:rgba(203,234,251,.06)}
-.idx-entry.plate .idx-tags span{background:rgba(238,248,255,.16)}
 footer{border-top:0}
 @media (max-width:760px){
   .hero-stats{border-bottom:0}
@@ -1254,8 +1263,7 @@ footer{border-top:0}
 .map-panel .pb{line-height:1.74;margin-top:20px}
 .map-panel .pb li{margin-bottom:14px}
 .map-panel .pauthors{line-height:1.7;margin-top:14px}
-.map-panel .ptags{margin-top:20px;gap:9px}
-.map-panel .ptags span{padding:7px 13px}
+.map-panel .ptags{margin-top:20px}
 .hero-roleblock .thesis{line-height:1.62;margin-top:12px}
 .hero-roleblock .legend{margin-top:18px}
 .hero-stats div{padding:14px 14px 10px}
@@ -1263,8 +1271,7 @@ footer{border-top:0}
 .idx-entry{padding:38px 14px}
 .idx-main p{line-height:1.72;margin-top:14px}
 .idx-authors{line-height:1.7}
-.idx-tags{margin-top:20px;gap:9px}
-.idx-tags span{padding:7px 13px}
+.idx-tags{margin-top:20px}
 .idx-stat{padding:24px 20px 20px}
 .idx-zone{padding-top:88px}
 .idx-close-links{align-items:center;gap:12px}
@@ -2361,9 +2368,8 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .idx-entry.plate .idx-when{color:#124d96}
   .idx-entry.plate .idx-authors{color:#444444}
   .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#111111}
-  .idx-entry.plate .idx-tags span{color:#333333;border:1px solid #bbbbbb;background:#f2f5fa}
   .idx-entry.plate .idx-fig figcaption{color:#555555}
-  .idx-tags span{border:1px solid #cccccc;background:#f2f5fa;color:#333333}
+  .idx-tags .tag{color:#333333}
   /* outline, not border: the glass runtime eats the host's border
      and background when it takes over the surface, and that trick
      survives into print — computed border azure, painted nothing.
@@ -2646,7 +2652,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    computed white-on-Canvas (human/model indistinguishable — human
    goes hollow, model solid, the pairing survives without colour),
    the colophon figcaption orphaned under its hidden globe, and
-   panel tag chips lost their faces entirely. */
+   panel tags lost their faces entirely. */
 @media (forced-colors:active){
   [data-glass-host][data-glass-ready][class]{background:Canvas !important;
     border-color:CanvasText !important;box-shadow:none !important;
@@ -2657,8 +2663,8 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
     border:1.5px solid CanvasText;box-sizing:border-box}
   .hero-roleblock .legend .m i,.m-menu .dot-model{background:CanvasText}
   .col-globe-fig{display:none}
-  .map-panel .ptags span,.idx-tags span{background:Canvas;color:CanvasText;
-    border:1px solid CanvasText}
+  .tagreg .tag{color:CanvasText}
+  .tagreg .tag + .tag::before{color:CanvasText}
 }
 
 /* Cover rows answer the pointer (60fps shipped-app micro-motion):
