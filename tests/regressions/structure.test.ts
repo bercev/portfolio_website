@@ -6243,3 +6243,38 @@ describe("PERMUTATION MARGIN, printed order vs start order", () => {
       );
   });
 });
+
+describe("EACH TOWER IS A BULLET, skyline from real content", () => {
+  /* Wave 49: tower heights were pure seed noise. Each
+     non-signature tower now maps cyclically to a real entry item
+     (body bullets, tags, authors) and scales with its text
+     length. Failure: heights decoupling from content, the clamp
+     vanishing (one long bullet towers over the signature), or
+     the signature cap dropping. */
+  it("content-mapped heights, clamped, signature caps the rest", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const CONTENT_H_MIN = 0.64;") &&
+      src.includes("const CONTENT_H_MAX = 1.14;") &&
+      src.includes("const CONTENT_LEN_CAP = 240;") &&
+      src.includes("const CONTENT_SIG_CAP = 0.94;") &&
+      src.includes("...n.body,") &&
+      src.includes("...(n.authors ? n.authors.split(\",\") : []),") &&
+      src.includes("contentItems[(i - 1) % contentItems.length]") &&
+      src.includes("(i === 0 ? 1 : contentH(i))") &&
+      src.includes("towers[i].h = Math.min(towers[i].h, towers[0].h * CONTENT_SIG_CAP);");
+    const f = (len: number) =>
+      0.64 + (1.14 - 0.64) * Math.sqrt(Math.min(len, 240) / 240);
+    const ok = pins &&
+      Math.abs(f(0) - 0.64) < 1e-9 &&
+      Math.abs(f(240) - 1.14) < 1e-9 &&
+      f(1000) === f(240) &&
+      f(10) < 0.75 && f(150) > 1.0 && f(150) > f(80) && f(80) > f(10);
+    if (!ok)
+      violation(
+        `tower-content mapping drifted (pins=${pins})`,
+        "keep CONTENT_H_MIN 0.64 / CONTENT_H_MAX 1.14 / CONTENT_LEN_CAP 240 / CONTENT_SIG_CAP 0.94, body+tags+authors cyclic mapping, signature exempt and capping in MapPage.tsx CITIES",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
