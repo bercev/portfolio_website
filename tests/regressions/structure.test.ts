@@ -2382,7 +2382,7 @@ describe("plan city lamps live; windows follow local time", () => {
     const ok =
       !/planFlick/.test(src) &&
       /const lampFlick = reduced\.current \? 1/.test(src) &&
-      /rgba\(203,234,251,\$\{0\.5 \* fade \* lampFlick\}\)/.test(src);
+      /rgba\(203,234,251,\$\{Math\.min\(1, 0\.5 \* streetK\) \* fade \* lampFlick\}\)/.test(src) /* #148 supersedes: lamps take Nolli street light on descent */;
     if (!ok)
       violation(
         "avenue lamps went back to flat alpha, or plan-window flicker returned",
@@ -6167,6 +6167,37 @@ describe("ISOSTASY, the crust sags under its data", () => {
       violation(
         `isostasy drifted (pins=${pins}, heavy=${heavy}, light=${light}, heavyEdge=${heavyEdge}, lightEdge=${lightEdge})`,
         "keep ISO_DEPTH 0.42 / ISO_RIM 0.3 / ISO_RADIUS 0.17, sqrt(mass) basin from CITY_MASS, rim ring at basin edge, no polar wander in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("NOLLI INVERSION, descent flips figure and ground", () => {
+  /* Wave 47: towers were the substance at every zoom and the
+     street grid the faintest ink, even descended into the city
+     whose research is public conversation. Failure: inversion
+     leaking to hero/bystanders, void without street light (just
+     dimming), or windows dying with the faces. */
+  it("selected city only, on the dive ramp, void towers + lit streets", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const NOLLI_VOID = 0.78;") &&
+      src.includes("const NOLLI_STREET = 2.6;") &&
+      src.includes("const nolli = selectedRef.current === n.id ? dive : 0;") &&
+      src.includes("const streetK = 1 + NOLLI_STREET * nolli;") &&
+      src.includes("0.11 * streetK * fade") &&
+      src.includes("0.2 * streetK * fade") &&
+      src.includes("const voidK = 1 - NOLLI_VOID * nolli;") &&
+      src.includes("(140 - rt * 56) * voidK");
+    const voidAt = (dive: number) => 1 - 0.78 * dive;
+    const streetAt = (dive: number) => 1 + 2.6 * dive;
+    const ok = pins && voidAt(0) === 1 && streetAt(0) === 1 &&
+      Math.abs(voidAt(1) - 0.22) < 1e-9 && Math.abs(streetAt(1) - 3.6) < 1e-9 &&
+      0.2 * streetAt(1) > 0.7;
+    if (!ok)
+      violation(
+        `nolli inversion drifted (pins=${pins})`,
+        "keep NOLLI_VOID 0.78 / NOLLI_STREET 2.6, selected-only on dive ramp, tower rgb x voidK, street/lamp alpha x streetK in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });

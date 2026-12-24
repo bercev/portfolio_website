@@ -297,6 +297,23 @@ const isoBasin = (mass: number, ang: number) =>
 const isoRimAt = (mass: number, ang: number) =>
   mass * Math.exp(-Math.pow((ang - ISO_RADIUS * (0.85 + 0.55 * mass)) / 0.035, 2));
 
+/* NOLLI INVERSION (swarm wave 47): descent flips figure and
+   ground. Giambattista Nolli's 1748 Rome map drew public
+   interiors as white void continuous with the streets — the
+   public realm was the substance, buildings the figure.
+   @GrokSet studies public conversations: the talk happens in
+   the shared space, not inside the towers. So as the dive
+   ramp runs on the selected city only, its tower faces sink
+   toward midnight void (rgb scaled by 1 - NOLLI_VOID) while
+   the street grid, avenues and lamps — drawn before the
+   towers, normally the faintest ink on the plaza — take the
+   light (alpha x 1 + NOLLI_STREET), and the lit windows keep
+   burning inside the void: voices in public space. Ascent
+   reverses it exactly (same dive ramp, no state); hero,
+   bystanders, panel and Index untouched, no chrome/copy. */
+const NOLLI_VOID = 0.78;
+const NOLLI_STREET = 2.6;
+
 /* Rail target per zone. Entries now spread across the whole sphere
    (2026-12-14: "we have a whole globe why are we not using the
    entire globe"), so a zone centroid lands in empty ocean — the
@@ -3379,6 +3396,9 @@ export default function MapPage() {
       const occH = humanOcc(solar) * life * polGain(pol.human);
       const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);
       const beacon = beaconI(solar) * life;
+      /* NOLLI: only the descended city inverts, on the dive ramp */
+      const nolli = selectedRef.current === n.id ? dive : 0;
+      const streetK = 1 + NOLLI_STREET * nolli;
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
         ctx.beginPath();
@@ -3447,7 +3467,7 @@ export default function MapPage() {
            plan-view city read as blocks scattered in an empty
            disc — the parallel streets are what make the towers
            sit in blocks. Chords stop at the plaza ring. */
-        ctx.strokeStyle = `rgba(${INK},${0.11 * fade})`;
+        ctx.strokeStyle = `rgba(${INK},${0.11 * streetK * fade})`;
         ctx.lineWidth = 1.4 / pr;
         ctx.beginPath();
         for (const o of [-0.68, -0.34, 0.34, 0.68]) {
@@ -3456,7 +3476,7 @@ export default function MapPage() {
           ctx.moveTo(o, -chord); ctx.lineTo(o, chord);
         }
         ctx.stroke();
-        ctx.strokeStyle = `rgba(${INK},${0.2 * fade})`;
+        ctx.strokeStyle = `rgba(${INK},${0.2 * streetK * fade})`;
         ctx.lineWidth = 2.4 / pr;
         ctx.beginPath();
         ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0);
@@ -3477,7 +3497,7 @@ export default function MapPage() {
             const lampFlick = reduced.current ? 1
               : 0.72 + 0.28 * Math.sin(now * 0.0016 + (lx + ly) * 23 + i * 1.7);
             ctx.beginPath(); ctx.arc(lx, ly, 1.7 / pr, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(203,234,251,${0.5 * fade * lampFlick})`; ctx.fill();
+            ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick})`; ctx.fill();
           }
         }
         ctx.strokeStyle = `rgba(220,242,255,${0.45 * fade})`;
@@ -3579,21 +3599,22 @@ export default function MapPage() {
            as ice shards/fallen dominoes next to the modelled blue
            plate city. Blue stone keeps the modelling (lit > shade
            > side) and the plate stays the loudest city. */
+        const voidK = 1 - NOLLI_VOID * nolli;
         const litCol = n.plate
-          ? `rgba(${104 + Math.round(t.shade * 26)},${150 + Math.round(t.shade * 30)},${238 + Math.round(t.shade * 14)},${alpha})`
-          : `rgba(${126 + Math.round(t.shade * 22)},${150 + Math.round(t.shade * 20)},${212 + Math.round(t.shade * 18)},${alpha})`;
+          ? `rgba(${Math.round((104 + t.shade * 26) * voidK)},${Math.round((150 + t.shade * 30) * voidK)},${Math.round((238 + t.shade * 14) * voidK)},${alpha})`
+          : `rgba(${Math.round((126 + t.shade * 22) * voidK)},${Math.round((150 + t.shade * 20) * voidK)},${Math.round((212 + t.shade * 18) * voidK)},${alpha})`;
         /* plate shade/side sit in the sandstone luminance band
            (shade ~116-140, side ~74) shifted green — the earlier
            16/124 and 7/78 were far darker than every stone face,
            so at descent the plate towers collapsed into saturated
            slabs with invisible windows while stone cities modelled */
         const shadeCol = n.plate
-          ? `rgba(${44 + Math.round(t.shade * 20)},${92 + Math.round(t.shade * 24)},${176 + Math.round(t.shade * 26)},${alpha})`
-          : `rgba(${72 + Math.round(t.shade * 18)},${94 + Math.round(t.shade * 20)},${158 + Math.round(t.shade * 22)},${alpha})`;
+          ? `rgba(${Math.round((44 + t.shade * 20) * voidK)},${Math.round((92 + t.shade * 24) * voidK)},${Math.round((176 + t.shade * 26) * voidK)},${alpha})`
+          : `rgba(${Math.round((72 + t.shade * 18) * voidK)},${Math.round((94 + t.shade * 20) * voidK)},${Math.round((158 + t.shade * 22) * voidK)},${alpha})`;
         const sideCol = n.plate
-          ? `rgba(${30 + Math.round(t.shade * 14)},${64 + Math.round(t.shade * 18)},${140 + Math.round(t.shade * 22)},${alpha})` : `rgba(38,58,96,${alpha * 0.95})`;
+          ? `rgba(${Math.round((30 + t.shade * 14) * voidK)},${Math.round((64 + t.shade * 18) * voidK)},${Math.round((140 + t.shade * 22) * voidK)},${alpha})` : `rgba(${Math.round(38 * voidK)},${Math.round(58 * voidK)},${Math.round(96 * voidK)},${alpha * 0.95})`;
         const roofCol = n.plate
-          ? `rgba(230,240,255,${alpha})` : `rgba(166,194,240,${alpha})`;
+          ? `rgba(${Math.round(230 * voidK)},${Math.round(240 * voidK)},${Math.round(255 * voidK)},${alpha})` : `rgba(${Math.round(166 * voidK)},${Math.round(194 * voidK)},${Math.round(240 * voidK)},${alpha})`;
         const dep = wpx * 0.42 * clamp(p.z * 1.5, 0, 1);
         /* Plan view under foreshortening: a tower near the disc
            centre points its axis at the viewer, so base->top
@@ -3738,8 +3759,8 @@ export default function MapPage() {
              a full tone over the shade parapet while the SE walls
              and cast shadow carry the height again. */
           const roofField = n.plate
-            ? `rgba(${Math.round(140 - rt * 56)},${Math.round(180 - rt * 42)},${Math.round(242 - rt * 24)},${alpha})`
-            : `rgba(${Math.round(150 - rt * 46)},${Math.round(174 - rt * 42)},${Math.round(230 - rt * 30)},${alpha})`;
+            ? `rgba(${Math.round((140 - rt * 56) * voidK)},${Math.round((180 - rt * 42) * voidK)},${Math.round((242 - rt * 24) * voidK)},${alpha})`
+            : `rgba(${Math.round((150 - rt * 46) * voidK)},${Math.round((174 - rt * 42) * voidK)},${Math.round((230 - rt * 30) * voidK)},${alpha})`;
           quad(1, 0, 0); ctx.fillStyle = shadeCol; ctx.fill();
           ctx.strokeStyle = `rgba(${INK},${0.5 * alpha})`;
           ctx.lineWidth = 1; ctx.stroke();
