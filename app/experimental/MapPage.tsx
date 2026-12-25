@@ -19,7 +19,7 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
 import {
-  EMAIL_HREF, EVIDENCE_ARCS, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
+  EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, bearingOf, courierRoute, planScaleOf,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   replyWave, quoteMatches, stripHtml, tagClass,
@@ -462,8 +462,8 @@ const ARCS: Arc[] = EVIDENCE_ARCS.map(({ a, b, shared }) => ({
 
 /* Next-token navigation (swarm, 2026-12-22): dwell on a city and
    the globe predicts where the conversation goes next — up to
-   three dashed arcs to its real relations only (cross-link
-   partner, zone neighbour, Index successor), rank by alpha/width,
+   three dashed arcs to its retrieved relations only (wave 71
+   RECALL@3 below), rank by alpha/width,
    no labels, no percentages. Dashed = predicted, solid = real;
    that distinction is the whole legibility.
    THE PLANET LEARNS (swarm wave 2): the same scorer feeds the
@@ -484,25 +484,73 @@ interface LearnState {
   last: string | null;
   decayedAt: number;
 }
-function relationCandidates(id: string): { id: string; prior: number }[] {
-  const n = byId[id];
-  if (!n) return [];
-  const best = new Map<string, number>();
-  const push = (t: string | undefined, prior: number) => {
-    if (t && t !== id) best.set(t, Math.max(best.get(t) ?? 0, prior));
-  };
-  for (const [a, b] of LINKS) push(a === id ? b : b === id ? a : undefined, 1);
-  const zone = ORDERED.filter((m) => m.zone === n.zone);
-  const zi = zone.findIndex((m) => m.id === id);
-  push(zone[(zi + 1) % zone.length]?.id, 0.6);
-  push(zone[(zi - 1 + zone.length) % zone.length]?.id, 0.45);
-  const oi = ORDERED.findIndex((m) => m.id === id);
-  push(ORDERED[(oi + 1) % ORDERED.length]?.id, 0.4);
-  push(ORDERED[(oi - 1 + ORDERED.length) % ORDERED.length]?.id, 0.28);
-  return [...best].map(([cid, prior]) => ({ id: cid, prior }));
+/* RECALL@3 (swarm wave 71, 2026-12-25): the panel finally
+   retrieves. The pool was adjacency fiction (cross-link 1, zone
+   neighbour .6/.45, Index neighbour .4/.28) — wave 64 deleted
+   that fiction from the arcs, the footer still ran it: 14 of 38
+   TOP-3 slots shared ZERO content tokens with the open entry,
+   evidence recall 12/16, the epsilon slot had exactly one
+   candidate always, and a trained miss (learnStep pushing a
+   non-pool pick at prior 0.1) weighted a city predictTargets
+   never scored — CORRECT trained into a void, and pruneStep
+   early-returned on it too. Now candidates are retrieved: the
+   12 real entries sharing >= 1 ENTRY_TOKEN, shared-desc,
+   LINKS-then-idx tie-break, pool capped RECALL_POOL, prior
+   min(1, 0.25 + 0.11 * shared) on the scale learn weights
+   already clamp against. Skills/contact are never candidates
+   (hub logic as REPLY_GRAPH/EVIDENCE_ARCS — Toolbox shares >= 1
+   token with 11/13 and would flood the footer); nav/Index/
+   pills still reach both. Contact as SOURCE keeps its editorial
+   pool: its best shared count is 1 in a three-way tie, retrieval
+   there is noise, and Say-hello -> SkillOptimizer/Toolbox is
+   the finale, not a prediction claim — the only 2 zero-shared
+   slots left, by design. Result: slots 38 -> 40, zero-shared
+   14 -> 2, shared sum 90 -> 128, pool 5 for 9 entries (epsilon
+   is a real choice among 3), hub max 6 TOP-3s. The learn union
+   closes the void: trained cities re-enter at prior 0.1 after
+   the cap, so a miss usually reaches the TOP-2 next open and
+   becomes prunable. ERASE_DEP/answeringTargets stay learn-free
+   (static inverse; prior is only a tie-break there). */
+const RECALL_POOL = 5;
+function relationCandidates(
+  id: string, learn?: LearnState,
+): { id: string; prior: number }[] {
+  if (!byId[id]) return [];
+  let pool: { id: string; prior: number }[];
+  if (id === "contact") {
+    pool = [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+  } else {
+    const mine = ENTRY_TOKENS.get(id)!;
+    const linked = new Set(LINKS.flatMap(([a, b]) =>
+      a === id ? [b] : b === id ? [a] : []));
+    pool = ORDERED
+      .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+      .map((m) => {
+        let shared = 0;
+        for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+        return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+      })
+      .filter((c) => c.shared >= 1)
+      .sort((a, b) => b.shared - a.shared ||
+        Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+        a.idx - b.idx)
+      .slice(0, RECALL_POOL)
+      .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+  }
+  if (learn) {
+    const have = new Set(pool.map((c) => c.id));
+    for (const key of learn.weights.keys()) {
+      const [from, to] = key.split(">");
+      if (from === id && to && to !== id && !have.has(to)) {
+        pool.push({ id: to, prior: 0.1 });
+        have.add(to);
+      }
+    }
+  }
+  return pool;
 }
 function predictTargets(id: string, learn?: LearnState): string[] {
-  const scored = relationCandidates(id)
+  const scored = relationCandidates(id, learn)
     .map((c) => ({ ...c, score: c.prior + (learn?.weights.get(`${id}>${c.id}`) ?? 0) }))
     .sort((a, b) => b.score - a.score || b.prior - a.prior);
   if (scored.length <= 2) return scored.map((c) => c.id);
@@ -520,11 +568,13 @@ function predictTargets(id: string, learn?: LearnState): string[] {
    stationary) and the city ablates: its skyline sinks to
    ERASE_SINK of its height, its MARGIN territory drains to a
    dither hole, arcs touching it sever, and every dependent —
-   cities whose real relation candidates (cross-link 1, zone
-   neighbour .6/.45, Index neighbour .4/.28) include it — sinks
+   cities whose retrieved relation candidates include it — sinks
    by ERASE_DEP_SINK x that prior. No invented dependencies:
-   ERASE_DEP is the exact inverse of relationCandidates, every
-   city has 2-3 dependents, cross-linked partners sink most.
+   ERASE_DEP is the inverse of relationCandidates capped at the
+   top-3 dependents by prior (wave 71: retrieved pools make the
+   uncapped inverse near-global — erasing UCSC Researcher would
+   sink 8 cities, a collapse, not an ablation; contact sinks
+   only itself, skills one — honest islands).
    Release (or move >= PIN_MOVE_PX, or Escape) restores exactly;
    nothing is learned, stored or deleted for real. Keyboard:
    focus a pill, hold ArrowDown (ArrowUp plucks, ArrowDown
@@ -534,11 +584,23 @@ const ERASE_HOLD_MS = 1400;
 const ERASE_SINK = 0.15;
 const ERASE_DEP_SINK = 0.45;
 const ERASE_TERRITORY = 0.82;
+const ERASE_DEP_CAP = 3;
 const ERASE_DEP: Record<string, Record<string, number>> = (() => {
-  const out: Record<string, Record<string, number>> = {};
-  for (const n of NODES) out[n.id] = {};
+  const inv: Record<string, { id: string; prior: number }[]> = {};
+  for (const n of NODES) inv[n.id] = [];
   for (const n of NODES)
-    for (const c of relationCandidates(n.id)) out[c.id][n.id] = c.prior;
+    for (const c of relationCandidates(n.id))
+      inv[c.id].push({ id: n.id, prior: c.prior });
+  const out: Record<string, Record<string, number>> = {};
+  for (const n of NODES) {
+    out[n.id] = {};
+    inv[n.id]
+      .sort((a, b) => b.prior - a.prior ||
+        ORDERED.findIndex((m) => m.id === a.id) -
+        ORDERED.findIndex((m) => m.id === b.id))
+      .slice(0, ERASE_DEP_CAP)
+      .forEach((d) => { out[n.id][d.id] = d.prior; });
+  }
   return out;
 })();
 const eraseSink = (id: string, erased: string | null, charge: number) =>
@@ -573,7 +635,7 @@ function learnStep(learn: LearnState, from: string | null, to: string, now: numb
   learn.last = to;
   if (!from || from === to) return;
   const predicted = predictTargets(from, learn);
-  const pool = relationCandidates(from);
+  const pool = relationCandidates(from, learn);
   if (!pool.some((c) => c.id === to)) pool.push({ id: to, prior: 0.1 });
   const scores = pool.map((c) => c.prior + (learn.weights.get(`${from}>${c.id}`) ?? 0));
   const peak = Math.max(...scores);
@@ -618,7 +680,7 @@ const PRUNE_FLICK_V = 0.5;
 const PRUNE_AXIS_PX = 12;
 function pruneStep(learn: LearnState, from: string, to: string, now: number) {
   decayWeights(learn, now);
-  const pool = relationCandidates(from);
+  const pool = relationCandidates(from, learn);
   const hit = pool.findIndex((c) => c.id === to);
   if (hit < 0) return;
   const scores = pool.map((c) => c.prior + (learn.weights.get(`${from}>${c.id}`) ?? 0));
@@ -634,7 +696,7 @@ function pruneStep(learn: LearnState, from: string, to: string, now: number) {
    the renormalized distribution the widths draw. Same scores
    (relation prior + CORRECT weight) as every other surface. */
 function chipShares(id: string, targets: string[], learn: LearnState): number[] {
-  const pool = relationCandidates(id);
+  const pool = relationCandidates(id, learn);
   const scores = targets.map((tid) =>
     (pool.find((c) => c.id === tid)?.prior ?? 0.1) +
     (learn.weights.get(`${id}>${tid}`) ?? 0));
