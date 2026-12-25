@@ -335,6 +335,31 @@ const isoBasin = (mass: number, ang: number) =>
 const isoRimAt = (mass: number, ang: number) =>
   mass * Math.exp(-Math.pow((ang - ISO_RADIUS * (0.85 + 0.55 * mass)) / 0.035, 2));
 
+/* FOURTEEN ISLANDS, ONE OCEAN (swarm wave 59, 2026-12-24): the
+   dither ocean was uniform matter — every dot the same kind of
+   stuff, cities pinned on a ball. A record is not a filled
+   continent; it is islands of work separated by unwritten
+   water, bridged only by the conversation arcs. Land now exists
+   where his history is dense: per-dot potential is the strongest
+   city's gaussian (radius ∝ sqrt(CITY_MASS), the same derived
+   mass gravity/isostasy/pluck/lag use — @GrokSet the big island,
+   Say hello a sandbar), wobbled by the reel-24 noise land field
+   so coastlines are irregular, never circles. Audit before
+   building: ISLE_R 0.36 / ISLE_T 0.42 puts ~22% of dots above
+   the coast (15–35% band), all 14 cities on land, closest city
+   pair 26° apart so no continent blob forms. Unwritten ocean
+   sinks in alpha and cell size; the coast band inks loud-hi.
+   Everything else (ferrofluid, fresnel, fog, arcs, cities)
+   composes on top untouched. Precomputed per dot; geography,
+   so reduced motion keeps it and the idle frame is still. */
+const ISLE_R = 0.36; /* radians at mass 1, ~20.6 degrees */
+const ISLE_T = 0.42; /* coast threshold on the potential */
+const ISLE_NOISE = 0.22; /* land-field wobble on the coastline */
+const ISLE_OCEAN = 0.34; /* alpha floor far from any island */
+const ISLE_COAST = 0.48; /* coast-band ink lift */
+const islePot = (mass: number, ang: number) =>
+  Math.exp(-Math.pow(ang / (ISLE_R * Math.sqrt(mass)), 2));
+
 /* NOLLI INVERSION (swarm wave 47): descent flips figure and
    ground. Giambattista Nolli's 1748 Rome map drew public
    interiors as white void continuous with the streets — the
@@ -1335,7 +1360,7 @@ const popLife = (span: [number, number], year: number) => {
       sstep(span[0], Math.min(span[1], span[0] + 0.6), year);
   return 1 - (1 - POP_RUIN) * sstep(span[1], span[1] + 0.5, year);
 };
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number; iso: number; isoRim: number }
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number; iso: number; isoRim: number; isle: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -1422,7 +1447,7 @@ const DOTS: Dot[] = (() => {
     const caustP1 = valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441) * 2 * Math.PI;
     const caustP2 = valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718) * 2 * Math.PI;
     /* margin map: nearest + second-nearest city by cosine */
-    let owner = 0, top1 = -2, top2 = -2, iso = 0, isoRim = 0;
+    let owner = 0, top1 = -2, top2 = -2, iso = 0, isoRim = 0, isle = 0;
     for (let ni = 0; ni < NODES.length; ni++) {
       const c = NODE_VEC[NODES[ni].id];
       const cos = x * c.x + y * c.y + z * c.z;
@@ -1436,9 +1461,15 @@ const DOTS: Dot[] = (() => {
       if (basin > iso) iso = basin;
       const rim = isoRimAt(mass, ang);
       if (rim > isoRim) isoRim = rim;
+      /* fourteen islands: strongest city wins the potential
+         (islands do not stack into a continent where cities
+         cluster); noise wobble applied after the loop */
+      const pot = islePot(mass, ang);
+      if (pot > isle) isle = pot;
     }
+    isle += ISLE_NOISE * (land - 0.5);
     const margin = clamp((top1 - top2) / MARGIN_SCALE, 0, 1);
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2, owner, margin, iso, isoRim });
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2, owner, margin, iso, isoRim, isle });
   }
   return out;
 })();
@@ -2988,6 +3019,18 @@ export default function MapPage() {
         rad *= 1 - 0.34 * d.iso;
         a *= 1 + ISO_RIM * d.isoRim * p.z;
       }
+      /* fourteen islands (wave 59): unwritten ocean sinks —
+         alpha and cell size fall to the ISLE_OCEAN floor far
+         from any city — and the coast band where potential
+         crosses ISLE_T inks up, so the archipelago's shorelines
+         carry the geography. Fresnel/fog/reflection below still
+         light the water; they compose on the sunk base. */
+      const isleK = clamp((d.isle - ISLE_T) / 0.3 + 0.5, 0, 1);
+      const isleBand = Math.exp(-Math.pow((d.isle - ISLE_T) / 0.07, 2));
+      a *= ISLE_OCEAN + (1 - ISLE_OCEAN) * isleK;
+      a *= 1 + 0.18 * isleK;
+      rad *= 0.78 + 0.22 * isleK;
+      a += ISLE_COAST * isleBand * p.z;
       /* normal-mapped relief (reel 24 #2): rotate the precomputed
          normal into view space, relief = N·L - p·L against the
          fixed upper-left light; slopes facing it ink up, lee
@@ -3286,9 +3329,10 @@ export default function MapPage() {
         const cellX = sx0 + tideX * tideW, cellY = sy0 + tideY * tideW;
         /* deepest landmass takes a green-black tint, tying the
            surface to the loud colour without spending it */
-        const base = d.land > 0.82 ? [92, 150, 246]
-          : d.swell > 0.72 && d.land < 0.42 ? [92, 161, 255]
-            : [203, 234, 251];
+        const base = isleBand > 0.6 ? [107, 167, 255]
+          : d.land > 0.82 ? [92, 150, 246]
+            : d.swell > 0.72 && d.land < 0.42 ? [92, 161, 255]
+              : [203, 234, 251];
         /* margin saturation: boundary dots drain to slate,
            confident territory keeps its colour; the hovered /
            selected territory saturates, other territories mute */
