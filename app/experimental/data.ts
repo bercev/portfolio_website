@@ -535,6 +535,46 @@ export const EVIDENCE_ARCS: { a: string; b: string; shared: number }[] = [];
     x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
 }
 
+/* THIRD VOICE (swarm wave 77, 2026-12-25): multi-party
+   conversation is @GrokSet's thesis; PIN-THEN-COMPARE was
+   still strictly dyadic. While a compare is live the panel
+   footer shows one mediator instead of compare candidates:
+   the real entry sharing tokens with BOTH sides, scored
+   min(sharedA, sharedB) desc, tie sum-desc — min, never max,
+   so a one-sided hub cannot enter a conversation it only
+   half belongs to. Gate min >= 2: audit over the 66 real
+   pairs gives 58 mediated at >=1, 32 at >=2, 6 at >=3;
+   below-gate pairs keep the candidate footer untouched
+   (orchestrade x vitae, the merge pair, is a closed dyad —
+   best min 0, not rescued). Pool is the real 12 only:
+   skills/contact in the pool wins 32/66 and flattens
+   everything (REPLY_EXCLUDED precedent). Both sides must
+   be real too — a mediator for a non-event is a claim the
+   data doesn't make. Retention is mediated in 1/11 pairs:
+   honest island, gate does not lower for it. */
+export const MEDIATOR_MIN_SHARED = 2;
+export function mediatorOf(a: string, b: string): string | null {
+  if (REPLY_EXCLUDED.has(a) || REPLY_EXCLUDED.has(b)) return null;
+  const ta = ENTRY_TOKENS.get(a), tb = ENTRY_TOKENS.get(b);
+  if (!ta || !tb) return null;
+  let best: string | null = null, bestMin = -1, bestSum = -1;
+  for (const n of NODES) {
+    if (n.id === a || n.id === b || REPLY_EXCLUDED.has(n.id)) continue;
+    const t = ENTRY_TOKENS.get(n.id)!;
+    let sharedA = 0, sharedB = 0;
+    for (const tok of t) {
+      if (ta.has(tok)) sharedA += 1;
+      if (tb.has(tok)) sharedB += 1;
+    }
+    const min = Math.min(sharedA, sharedB);
+    const sum = sharedA + sharedB;
+    if (min > bestMin || (min === bestMin && sum > bestSum)) {
+      best = n.id; bestMin = min; bestSum = sum;
+    }
+  }
+  return bestMin >= MEDIATOR_MIN_SHARED ? best : null;
+}
+
 /* EIGHT LANES (swarm wave 62): the Index grouped by zone never
    showed that the record runs eight-deep. Greedy interval
    colouring of the 12 real spans (Toolbox + Say hello excluded —
