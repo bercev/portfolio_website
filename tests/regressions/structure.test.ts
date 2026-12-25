@@ -7546,3 +7546,68 @@ describe("DOWNLINK WINDOW, real passes only (wave 72)", () => {
       );
   });
 });
+
+describe("DEPARTURES, next to join (wave 73)", () => {
+  /* Wave 73: join order printed arrivals, never departures.
+     7 of 12 real entries have ended; each names the next entry
+     to join at/after its end. Failures: >= flipped to > loses
+     Discord->Trustd same-month (2024.75), terminal GenPlay
+     gains an invented successor, still-running or invented-span
+     entries claim a departure, "successor" copy creeps in. */
+  it("7 departed, 6 next-joins, GenPlay terminal, fan-in <=2, discord->trustd same month", async () => {
+    const { NODES, DEPARTURES, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const expectMap: Record<string, string | null> = {
+      discord: "trustd", trustd: "tutor", algoverse: "genplay",
+      retention: "genplay", "ucsc-research": "orchestrade",
+      vitae: "orchestrade", genplay: null,
+    };
+    const fan = new Map<string, number>();
+    for (const next of DEPARTURES.values())
+      if (next) fan.set(next, (fan.get(next) ?? 0) + 1);
+    const ok =
+      DEPARTURES.size === 7 &&
+      [...DEPARTURES.values()].filter((v) => v !== null).length === 6 &&
+      DEPARTURES.get("genplay") === null &&
+      Object.entries(expectMap).every(([k, v]) => DEPARTURES.get(k) === v) &&
+      [...DEPARTURES].every(([id, next]) => {
+        const n = byId.get(id)!;
+        return !LANE_EXCLUDED.has(id) && n.span[1] < 2026.99 &&
+          (next === null ||
+            (byId.get(next)!.span[0] >= n.span[1] &&
+              byId.get(next)!.span[0] - n.span[1] <= 0.171));
+      }) &&
+      NODES.filter((n) => !LANE_EXCLUDED.has(n.id) && n.span[1] >= 2026.99)
+        .every((n) => !DEPARTURES.has(n.id)) &&
+      Math.max(...fan.values()) === 2 &&
+      byId.get("discord")!.span[1] === byId.get("trustd")!.span[0];
+    if (!ok)
+      violation(
+        `departures drifted (size=${DEPARTURES.size} map=${JSON.stringify([...DEPARTURES])} fanMax=${Math.max(...fan.values())})`,
+        "keep DEPARTURES derived in data.ts: real entries ending before 2026.99 map to smallest span start >= end (idx tie-break), GenPlay terminal null, skills/contact excluded, still-running absent",
+        "app/experimental/data.ts",
+      );
+  });
+  it("quiet line wired under kicker, contents link grammar, no successor copy", () => {
+    const data = read("app/experimental/data.ts");
+    const page = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const ok =
+      data.includes("export const DEPARTURES") &&
+      data.includes("m.span[0] >= n.span[1]") &&
+      data.includes("n.span[1] < 2026.99") &&
+      page.includes('className="idx-departure"') &&
+      page.includes("next to join →") &&
+      page.includes('"last departure"') &&
+      page.includes("href={`#idx-${next.id}`}") &&
+      !page.toLowerCase().includes("successor") &&
+      css.includes(".idx-departure{font-family:var(--mono);font-size:11px");
+    if (!ok)
+      violation(
+        "departures wiring drifted (derivation, quiet line, anchor, or successor copy)",
+        "keep DEPARTURES beside JOIN_ORDER in data.ts (>= end, present 2026.99), one .idx-departure mono line under the kicker in Experimental.tsx linking #idx-<next>, label 'next to join' / 'last departure', never 'successor'",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});

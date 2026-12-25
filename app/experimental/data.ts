@@ -635,6 +635,37 @@ export const JOIN_DEPTH = new Map<string, number>(JOIN_ORDER.map((id) => {
     m.id !== id && m.span[0] < n.span[0] && n.span[0] < m.span[1]).length];
 }));
 
+/* DEPARTURES (swarm wave 73): join order printed arrivals but
+   never departures — 7 of the 12 real entries have ended
+   (span end before the 2026.99 present the papers/degree run
+   to, MapPage's POP_T1) and the Index said nothing about what
+   the thread did next. Each departed entry now names the next
+   entry to join at or after its end (smallest span start >=
+   end, idx tie-break as JOIN_ORDER): Discord -> Trustd the
+   same month (2024.75), Trustd -> Course Assistant, Algoverse
+   and Retention -> GenPlay AI, UCSC Researcher and Vitae ->
+   Orchestrade (fan-in max 2), gaps 0-2 months. GenPlay ends
+   last (2026.67, after Orchestrade already joined) — terminal,
+   the last departure, mapped to null. "Next to join", never
+   "successor": nothing here claims one role replaced another,
+   only that the conversation kept going. No dates printed —
+   span ends are exclusive fractional years and deriving a
+   month would lie; the kicker already carries the dates.
+   Skills/contact excluded, LANE_EXCLUDED precedent: not
+   events, no departure claim. Still-running entries absent. */
+export const DEPARTURES = new Map<string, string | null>(
+  NODES
+    .filter((n) => !LANE_EXCLUDED.has(n.id) && n.span[1] < 2026.99)
+    .map((n) => {
+      const next = NODES
+        .filter((m) => !LANE_EXCLUDED.has(m.id) && m.id !== n.id &&
+          m.span[0] >= n.span[1])
+        .sort((a, b) => a.span[0] - b.span[0] ||
+          a.idx.localeCompare(b.idx))[0];
+      return [n.id, next ? next.id : null];
+    }),
+);
+
 /* THE LONG CITIES ARE WIDE (swarm wave 65): mass drives gravity/
    pluck/isostasy/islands/lag and height is content (wave 49), but
    the city PLAN was invented uniform — tier-only plaza radius and
