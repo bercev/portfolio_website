@@ -1301,9 +1301,8 @@ const windowVoice = (hsh: number, seed: number, r: number, c: number,
 /* POPULATION: ONE, SOMETIMES FOUR (swarm wave 38, 2026-12-23):
    every city stood at full height forever, as if all 14 entries
    were concurrent — the work entries never were (never more than four at once).
-   The planet now keeps calendar time: a 75s loop sweeps
-   Sep 2024 -> Dec 2026 in 68s, then rewinds in 7s (a readable
-   time-lapse rewind, never a jump cut). Each city's life is
+   The planet keeps calendar time under the visitor's wheel
+   (CRANK THE YEARS, wave 58 — the wave-38 75s auto loop is deleted). Each city's life is
    derived only from its real span in data.ts: before founding
    it is a low foundation (life POP_FOUND), it grows across its
    span to full height, and after its end it settles to a ruin
@@ -1315,16 +1314,20 @@ const windowVoice = (hsh: number, seed: number, r: number, c: number,
    height, window occupancy and beacon keep the calendar.
    Courier + NOW badge kept until the calendar proves itself.
    Reduced motion freezes at the present (Dec 2026, all founded). */
-const POP_CYCLE_MS = 75000, POP_FWD_MS = 68000;
 const POP_T0 = 2024.58, POP_T1 = 2026.99;
 const POP_FOUND = 0.35, POP_RUIN = 0.62;
-const popYear = (now: number, reduced: boolean) => {
-  if (reduced) return POP_T1;
-  const ph = now % POP_CYCLE_MS;
-  const t = ph < POP_FWD_MS ? ph / POP_FWD_MS
-    : 1 - (ph - POP_FWD_MS) / (POP_CYCLE_MS - POP_FWD_MS);
-  return POP_T0 + (POP_T1 - POP_T0) * t;
-};
+/* CRANK THE YEARS (swarm wave 58, 2026-12-24): the 75s auto
+   time-lapse and wheel-zoom both die. The wheel is a calendar:
+   wheel-up rewinds the cursor from the present, wheel-down
+   cranks forward and at the present releases to page scroll
+   (mistake #33's escape, now the default state). Cities ignite
+   and extinguish on their real spans (popLife), each crossing
+   plucks at the city's mass pitch, and 4s idle eases the
+   cursor home so the calm hero rests at the present exactly.
+   Ctrl-wheel keeps pinch-zoom intent. Audit: max 5 of 14
+   ignitions in any 0.25yr window — a crank, not a light switch. */
+const CRANK_RATE = 0.0012; /* years per wheel px */
+const CRANK_IDLE_MS = 4000;
 const popLife = (span: [number, number], year: number) => {
   if (year < span[0]) return POP_FOUND;
   if (year <= span[1])
@@ -1670,6 +1673,9 @@ export default function MapPage() {
      travelled, the pill onClick consumes it (mistake #36). */
   const suppressPillClick = useRef(false);
   const lastPinch = useRef(0);
+  /* CRANK cursor: rests at the present, wheel moves it */
+  const crank = useRef({ year: POP_T1, at: 0 });
+  const crankToneRef = useRef<(id: string, stretch: number) => void>(() => {});
   const interacted = useRef(false);
   const lastInteract = useRef(0);
   const hoverGlobe = useRef(false);
@@ -3663,7 +3669,7 @@ export default function MapPage() {
          never does. Beacon intensity rides the same solar. */
       const solar = cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
         + cp.z * LIGHT_DIR.z;
-      const life = popLife(n.span, popYear(now, reduced.current));
+      const life = popLife(n.span, crank.current.year);
       /* crossed polarizers (wave 40): yaw is the analyzer, so
          window occupancy per voice also passes Malus — rotate
          45deg and one voice's windows extinguish planet-wide */
@@ -5522,6 +5528,16 @@ export default function MapPage() {
         if (Math.abs(target - f.strength) > 0.004 || f.strength > 0.01 ||
             Math.abs(f.vx) > 0.4 || Math.abs(f.vy) > 0.4) busy = true;
       }
+      /* CRANK ease-home: 4s after the last notch the cursor
+         returns to the present (reduced: discrete snap, no ease) */
+      if (crank.current.year < POP_T1 &&
+          performance.now() - crank.current.at > CRANK_IDLE_MS) {
+        crank.current.year = reduced.current ? POP_T1
+          : Math.min(POP_T1, crank.current.year + 0.02);
+        const cv = canvasRef.current;
+        if (cv) cv.dataset.crankYear = crank.current.year.toFixed(3);
+        busy = true;
+      }
       draw();
       if (busy || pointers.current.size > 0) {
         rafId.current = requestAnimationFrame(step);
@@ -6359,22 +6375,36 @@ export default function MapPage() {
          some mice in pages — normalise to px or the zoom barely
          moves there while Chrome trackpads fly. */
       const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? r.height : 1);
-      /* Scroll release at the zoom limits (mistake #33): wheel-down
-         over the disc shrank the globe to its 0.72 floor and then
-         swallowed every further notch — the natural scroll to the
-         Index trapped on the planet, escapable only by moving the
-         pointer off it. At the floor a downward wheel is a page
-         scroll again (likewise upward at the ceiling once the page
-         is scrolled); ctrl-wheel is pinch-zoom intent and always
-         zooms. */
+      /* CRANK THE YEARS: plain wheel cranks the calendar, never
+         zooms. Scroll release (mistake #33) is now structural:
+         wheel-down at the present (the resting state) falls
+         through to page scroll untouched, so scrolling to the
+         Index can never trap; wheel-up at the 2024 floor falls
+         through too. Ctrl-wheel is pinch-zoom intent and zooms. */
       if (!e.ctrlKey &&
-          ((dy > 0 && rot.current.zoom <= 0.721) ||
-           (dy < 0 && rot.current.zoom >= 1.499 && window.scrollY > 0))) return;
+          ((dy > 0 && crank.current.year >= POP_T1 - 0.001) ||
+           (dy < 0 && crank.current.year <= POP_T0 + 0.001))) return;
       e.preventDefault();
       interacted.current = true;
       lastInteract.current = performance.now();
-      cancelAnimationFrame(anim.current);
-      rot.current.zoom = clamp(rot.current.zoom * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0016)), 0.72, 1.5);
+      if (e.ctrlKey) {
+        cancelAnimationFrame(anim.current);
+        rot.current.zoom = clamp(rot.current.zoom * Math.exp(-dy * 0.01), 0.72, 1.5);
+      } else {
+        const from = crank.current.year;
+        const to = clamp(from + dy * CRANK_RATE, POP_T0, POP_T1);
+        crank.current.year = to;
+        crank.current.at = performance.now();
+        /* ignition/extinction crossings pluck at mass pitch —
+           a fast crank rattles through two years of work */
+        if (!reduced.current && to !== from)
+          for (const n of NODES)
+            for (const edge of n.span)
+              if ((from < edge && to >= edge) || (from > edge && to <= edge))
+                crankToneRef.current(n.id, 24);
+        const cv = canvasRef.current;
+        if (cv) cv.dataset.crankYear = to.toFixed(3);
+      }
       draw();
       kick();
     };
@@ -6407,6 +6437,7 @@ export default function MapPage() {
       if (cv) cv.dataset.pluckHz = pluckHz(id, stretch).toFixed(1);
     } catch { /* audio unavailable: the string still snaps */ }
   };
+  useEffect(() => { crankToneRef.current = pluckTone; });
   const firePluck = () => {
     const pk = pluck.current;
     if (!pk) return;
