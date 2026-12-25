@@ -2004,12 +2004,12 @@ describe("index plate rise keeps degraded states static", () => {
   it("view-timeline rise is supports + no-preference gated, print-static, translate-based", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
-      /@supports \(animation-timeline:view\(\)\)\{\s*@media \(prefers-reduced-motion:no-preference\)\{[\s\S]{0,200}?\.idx-ghost,\.idx-shead,\.idx-colophon\{[^}]*animation:plate-rise/.test(css) &&
+      /@supports \(animation-timeline:view\(\)\)\{\s*@media \(prefers-reduced-motion:no-preference\)\{[\s\S]{0,200}?\.idx-ghost,\.idx-colophon\{[^}]*animation:plate-rise/.test(css) &&
       /@keyframes plate-rise\{\s*from\{opacity:\.12;translate:0 26px\}/.test(css) &&
       !/@keyframes plate-rise\{[^}]*transform:/.test(css) &&
       /\.idx-entry\{view-timeline-name:--idx-entry\}/.test(css) &&
       /\.idx-ghost\{animation-timeline:--idx-entry\}/.test(css) &&
-      /@media print\{\s*\.idx-ghost,\.idx-shead,\.idx-colophon\{animation:none\}/.test(css);
+      /@media print\{\s*\.idx-ghost,\.idx-colophon\{animation:none\}/.test(css);
     if (!ok)
       violation(
         "index plate rise lost a degraded-state guard (reduced-motion/print/unsupported would see half-risen plates, or transform overrode ghost centring)",
@@ -2030,7 +2030,6 @@ describe("anchor arrival is marked", () => {
   it(":target marks zone head and entry, degraded states guarded", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
-      /\.idx-zone:target \.idx-shead\{border-bottom-color:var\(--loud-hi\)\}/.test(css) &&
       /\.idx-entry:target::before\{content:"";position:absolute;left:2px/.test(css) &&
       /\.idx-entry:target \.idx-ghost-num\{-webkit-text-stroke-color:rgba\(92,161,255,\.42\)\}/.test(css) &&
       /@media \(prefers-reduced-motion:no-preference\)\{\s*\.idx-entry:target::before\{animation:arrival-tick/.test(css) &&
@@ -2039,31 +2038,18 @@ describe("anchor arrival is marked", () => {
     if (!ok)
       violation(
         "anchor arrival unmarked or tick leaked into reduced-motion/forced-colors/print",
-        "keep .idx-zone:target azure head rule, .idx-entry:target::before gutter tick + ghost wake, arrival-tick no-preference gated, CanvasText forced-colors, display:none print",
+        "keep .idx-entry:target::before gutter tick + ghost wake, arrival-tick no-preference gated, CanvasText forced-colors, display:none print (zone-head target rule superseded wave 66: zone sections deleted)",
         "app/experimental/experimental.css",
       );
   });
 });
 
-describe("zone head fits the small-phone column", () => {
+describe("small-phone column fits (zone head deleted wave 66)", () => {
   /* Screens slice (2026-12-19): the 38px title floor + nowrap
      count need 327px (EDUCATION row) in a 284px column at 320 —
      the count clipped 25px off the right edge and sat past the
      content edge at 360. Under 400 the title scales with the
      column (9.4vw) and gap/count tracking slim with it. */
-  it("<=400 zone head title is vw-scaled with slim gap and count tracking", () => {
-    const css = stripComments(read("app/experimental/experimental.css"));
-    const ok =
-      /@media \(max-width:400px\)\{[\s\S]{0,600}?\.idx-shead\{gap:10px\}/.test(css) &&
-      /@media \(max-width:400px\)\{[\s\S]{0,600}?\.idx-shead h2\{font-size:min\(38px,9\.4vw\)\}/.test(css) &&
-      /@media \(max-width:400px\)\{[\s\S]{0,600}?\.idx-smeta\{letter-spacing:\.08em\}/.test(css);
-    if (!ok)
-      violation(
-        "zone head count clips off the right edge at 320 (38px title floor + nowrap count wider than the column)",
-        "keep the <=400px .idx-shead h2 min(38px,9.4vw) step-down with gap:10px and .idx-smeta letter-spacing:.08em in experimental.css",
-        "app/experimental/experimental.css",
-      );
-  });
 
   it("<=400 cover name scales with the column and menu foot fits", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
@@ -7092,6 +7078,65 @@ describe("THE LONG CITIES ARE WIDE", () => {
         `plaza plan wiring drifted (pins=${pins})`,
         "keep one hoisted plazaR (tier x planScaleOf) called by both plaza draw and pill clearance (0.9), tower bases spread by planScaleOf with profile on rawDist so heights stay content, and no second 0.132 formula copy in MapPage.tsx",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("JOIN ORDER, Index prints as one thread (wave 66)", () => {
+  /* Wave 66: five zone blocks hid wave 56's genres (register
+     switched 4/13 steps). Entries print in join order now.
+     Failures: zone sections creeping back, order drifting from
+     span starts, same-month joiners counting each other in
+     depth, finale entries claiming a join, genre switches
+     collapsing. */
+  it("join order + depth recompute from spans; genre switches 9/11", async () => {
+    const { NODES, JOIN_ORDER, JOIN_DEPTH, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const real = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+    const expectOrder = [...real]
+      .sort((a, b) => a.span[0] - b.span[0] || a.idx.localeCompare(b.idx))
+      .map((n) => n.id);
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    let switches = 0;
+    JOIN_ORDER.forEach((id, i) => {
+      if (i && byId.get(id)!.zone !== byId.get(JOIN_ORDER[i - 1])!.zone)
+        switches += 1;
+    });
+    const depthOk = JOIN_ORDER.every((id) => {
+      const n = byId.get(id)!;
+      const d = real.filter((m) =>
+        m.id !== id && m.span[0] < n.span[0] && n.span[0] < m.span[1]).length;
+      return JOIN_DEPTH.get(id) === d;
+    });
+    const ok =
+      JSON.stringify(JOIN_ORDER) === JSON.stringify(expectOrder) &&
+      JOIN_ORDER.length === 12 &&
+      JOIN_ORDER[JOIN_ORDER.length - 1] === "orchestrade" &&
+      switches === 9 && depthOk &&
+      JOIN_DEPTH.get("discord") === 0 && JOIN_DEPTH.get("vitae") === 7 &&
+      !JOIN_DEPTH.has("skills") && !JOIN_DEPTH.has("contact");
+    if (!ok)
+      violation(
+        `join order drifted (order=${JOIN_ORDER.join(",")} switches=${switches} depthOk=${depthOk})`,
+        "keep JOIN_ORDER = 12 real entries by span[0] (idx tie-break) and JOIN_DEPTH = strictly-earlier still-open entries in data.ts; skills/contact pinned finale with no depth; genre switches 9/11",
+        "app/experimental/data.ts",
+      );
+  });
+  it("zone sections deleted; thread list + depth dots wired", () => {
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
+      exp.includes('className="idx-thread-list"') &&
+      exp.includes('className="idx-depth"') &&
+      !exp.includes("idx-zone") && !exp.includes("idx-shead") &&
+      !css.includes(".idx-zone") && !css.includes(".idx-shead") &&
+      css.includes(".idx-depth i{");
+    if (!ok)
+      violation(
+        "Index zone sections back or join thread unwired",
+        "print [...JOIN_ORDER, skills, contact] in .idx-thread-list with .idx-depth dots in Experimental.tsx; no .idx-zone/.idx-shead in Experimental.tsx or experimental.css",
+        "app/experimental/Experimental.tsx",
       );
   });
 });

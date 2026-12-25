@@ -12,6 +12,7 @@ import { BibButton } from "./islands";
 import { CalmButton } from "./CalmButton";
 import {
   CONCURRENT, COVERAGE_TOTAL, EMAIL, EMAIL_HREF, GITHUB_HREF,
+  JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, coverageOrder,
   RESUME_HREF, SKILLS, STATS, ZONES, tagClass, tagRegister, type MapNode,
@@ -214,7 +215,20 @@ function Entry({ n }: { n: MapNode }) {
     <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
-      <div className="idx-num">{n.idx}</div>
+      <div className="idx-num">{n.idx}
+        {/* JOIN ORDER (wave 66): one dot per entry already speaking
+            when this one joined the thread — the numeral column
+            shows the conversation it walked into. Finale entries
+            (Toolbox, Say hello) make no join claim, no dots. */}
+        {JOIN_DEPTH.has(n.id) && (
+          <span className="idx-depth" role="img"
+            aria-label={`joined with ${JOIN_DEPTH.get(n.id)} already speaking`}>
+            {Array.from({ length: JOIN_DEPTH.get(n.id)! }, (_, i) => (
+              <i key={i} aria-hidden="true" />
+            ))}
+          </span>
+        )}
+      </div>
       <div className="idx-main">
         <h3>
           {n.link ? (
@@ -718,20 +732,17 @@ function IndexSection() {
           ))}
         </div>
 
-        {ZONES.map((z) => (
-          <div key={z.id} className="idx-zone" id={`zone-${z.id}`}>
-            <div className="idx-shead">
-              <span className="idx-snum">{z.num}</span>
-              <h2>{z.label}</h2>
-              <div className="idx-smeta">
-                {z.count} {z.count === "1" ? "entry" : "entries"}
-              </div>
-            </div>
-            {NODES.filter((n) => n.zone === z.id).map((n) => (
-              <Entry key={n.id} n={n} />
-            ))}
-          </div>
-        ))}
+        {/* JOIN ORDER (swarm wave 66): five zone sections deleted —
+            entries print in the order they joined the thread
+            (data.ts JOIN_ORDER), so the five genre registers switch
+            9 of 11 steps instead of reading as uniform blocks, and
+            the current role lands as the latest turn. Toolbox +
+            Say hello pin as finale (non-events, no join claim). */}
+        <div className="idx-thread-list">
+          {[...JOIN_ORDER, "skills", "contact"].map((id) => (
+            <Entry key={id} n={NODES.find((n) => n.id === id)!} />
+          ))}
+        </div>
 
         <div className="idx-close">
           <div>
