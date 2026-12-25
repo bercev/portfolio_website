@@ -6619,3 +6619,30 @@ describe("CITIES LAG THE PLANET, skylines have inertia", () => {
       );
   });
 });
+
+describe("FIVE GENRES, ONE PAGE, Index registers by zone", () => {
+  /* Wave 56: uniform entry template deleted; genre derived from
+     zone, five CSS registers. Failures: genre hardcoded per entry
+     (new entry gets a costume decision), a register flattening
+     back to the template, or invented furniture creeping in. */
+  it("genre derived from zone, five distinct registers present", () => {
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const pins =
+      exp.includes("genre-${n.zone}") &&
+      !/genre-(research|work|projects|education|contact)"/.test(exp) &&
+      css.includes(".idx-entry.genre-research .idx-authors{font-variant:small-caps;") &&
+      css.includes(".idx-entry.genre-research .idx-main p{text-align:justify;hyphens:auto;max-width:600px}") &&
+      css.includes(".idx-entry.genre-work .idx-main p{border-top:1px solid var(--line);") &&
+      css.includes("counter(clause,decimal-leading-zero)") &&
+      css.includes(".idx-entry.genre-education .idx-main p{border-bottom:1px dotted") &&
+      css.includes(".idx-entry.genre-contact .idx-main{border-left:3px solid var(--loud-hi);") &&
+      css.includes(".idx-entry.genre-research .idx-main p{text-align:left;hyphens:none}");
+    if (!pins)
+      violation(
+        "five-genres register drifted",
+        "keep genre-${n.zone} derived in Experimental.tsx (never hardcoded per entry) and the five CSS registers in experimental.css: journal small-caps/justified, timesheet ruled rows, spec numbered clauses, transcript dotted rows, address loud rule, phone justification off",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
