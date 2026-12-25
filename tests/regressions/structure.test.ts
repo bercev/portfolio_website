@@ -7140,3 +7140,40 @@ describe("JOIN ORDER, Index prints as one thread (wave 66)", () => {
       );
   });
 });
+
+describe("FAR SIDE INCLUSIONS, planet is glass (wave 67)", () => {
+  /* Wave 67: far cities were culled to ghost dots; NOW was
+     invisible at home. Failures: alpha creeping past the SSS
+     cap into a competing skyline, ghost dots returning,
+     inclusions drawn over the surface instead of inside it. */
+  it("inclusion alpha capped under SSS; compression fixed", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const num = (name: string) =>
+      Number(src.match(new RegExp(`const ${name} = ([0-9.]+)`))?.[1]);
+    const ok =
+      num("INCL_K") === 0.55 &&
+      num("INCL_ALPHA") > 0 && num("INCL_ALPHA") <= num("SSS_ALPHA");
+    if (!ok)
+      violation(
+        `inclusion constants drifted (K=${num("INCL_K")} alpha=${num("INCL_ALPHA")} sss=${num("SSS_ALPHA")})`,
+        "keep INCL_K 0.55 and INCL_ALPHA <= SSS_ALPHA in MapPage.tsx so far-side inclusions stay inside the glass, never a second skyline",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("ghost dots deleted; inclusions use real towers, drawn pre-surface", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const incl = src.indexOf("far-side inclusions (wave 67)");
+    const grat = src.indexOf("/* graticule */");
+    const ok =
+      incl > 0 && grat > incl &&
+      src.includes("for (const t of CITIES[n.id])") &&
+      src.includes(".filter((c) => c.p.z < 0)") &&
+      !src.includes("backside ghost markers");
+    if (!ok)
+      violation(
+        "far-side inclusions unwired or ghost dots back",
+        "draw far cities (p.z<0) from CITIES towers before the graticule in MapPage.tsx; no backside ghost markers",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

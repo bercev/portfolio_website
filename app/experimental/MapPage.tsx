@@ -1265,6 +1265,18 @@ const SSS_ALPHA = 0.16, SSS_PEAK = -0.15, SSS_WIDTH = 0.3;
    alpha + slight cell swell, dot keeps its palette colour.
    SSS (#6) capped its limb contribution for this headroom. */
 const FRESNEL_ALPHA = 0.5;
+/* THE FAR SIDE IS INSIDE THE GLASS (swarm wave 67, 2026-12-25):
+   the planet is a solid glass marble, so far-side cities are not
+   culled to ghost dots — they refract through the sphere as
+   inverted miniature skylines (the real wave-49 tower heights,
+   compressed toward the centre, towers hanging inward the way a
+   ball lens inverts its image). At home Orchestrade (NOW) sits
+   on the far side and was invisible at rest; as an inclusion the
+   current role glows inside the glass even rotated away. Alpha
+   stays under the SSS cap so inclusions never compete with the
+   surface cities, pills, or name. */
+const INCL_K = 0.55; /* ball-lens compression toward centre */
+const INCL_ALPHA = 0.16; /* ceiling, under SSS_ALPHA */
 /* PLANAR REFLECTION (reel 24 #7, 2026-12-23): the last painted
    light on the disc was the radial specular pool glued to the
    upper-left — a screen-space blob whatever water rotated under
@@ -3015,15 +3027,42 @@ export default function MapPage() {
       }
     };
 
-    /* backside ghost markers — history on the far side, hinted through
-       the sphere so rotation feels like it reveals, not invents */
-    for (const n of NODES) {
-      const p = project(NODE_VEC[n.id]);
-      if (p.z >= 0) continue;
-      ctx.beginPath();
-      ctx.arc(cx + p.x * R, cy - p.y * R, 3, 0, Math.PI * 2);
-      ctx.fillStyle = n.plate ? `rgba(${LOUD},.20)` : `rgba(${INK},.14)`;
-      ctx.fill();
+    /* far-side inclusions (wave 67) — each far city refracts
+       through the glass marble: centre compressed by INCL_K,
+       tower offsets inverted (ball-lens image), towers hanging
+       toward the disc centre, alpha rising with depth (-z) but
+       capped at INCL_ALPHA. Drawn before graticule/dots so the
+       surface sits over them — inside the glass, not on it.
+       Farthest first so nearer inclusions overlay deeper ones. */
+    const inclusions = NODES
+      .map((n) => ({ n, p: project(NODE_VEC[n.id]) }))
+      .filter((c) => c.p.z < 0)
+      .sort((a, b) => a.p.z - b.p.z);
+    for (const { n, p } of inclusions) {
+      const depth = -p.z;
+      const ix = cx + p.x * R * INCL_K, iy = cy - p.y * R * INCL_K;
+      /* inward = toward disc centre; at dead centre fall back down */
+      let ux = cx - ix, uy = cy - iy;
+      const ul = Math.hypot(ux, uy);
+      if (ul < 1) { ux = 0; uy = 1; } else { ux /= ul; uy /= ul; }
+      const px = -uy, py = ux; /* baseline perpendicular */
+      const a = INCL_ALPHA * (0.35 + 0.65 * depth);
+      ctx.fillStyle = `rgba(${n.plate ? LOUD : INK},${a})`;
+      for (const t of CITIES[n.id]) {
+        const tp = project(t.base);
+        /* inverted, compressed offset from the city centre */
+        const off = ((tp.x - p.x) * px - (tp.y - p.y) * py) * R * INCL_K;
+        const bx = ix - off * px, by = iy - off * py;
+        const len = t.h * R * INCL_K * 0.5;
+        const wid = Math.max(1, t.w * R * INCL_K * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(bx - px * wid / 2, by - py * wid / 2);
+        ctx.lineTo(bx + px * wid / 2, by + py * wid / 2);
+        ctx.lineTo(bx + px * wid / 2 + ux * len, by + py * wid / 2 + uy * len);
+        ctx.lineTo(bx - px * wid / 2 + ux * len, by - py * wid / 2 + uy * len);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     /* graticule */
@@ -3854,7 +3893,7 @@ export default function MapPage() {
     /* mini cities — towers standing along the local normal, ink
        silhouettes with green lit windows, depth-scaled, far cities
        drawn first. The plate city is green; the NOW city gets a green
-       beacon tower. Backside cities stay hidden (ghost dot above). */
+       beacon tower. Backside cities refract as inclusions (wave 67). */
     const cityOrder = NODES
       .map((n) => ({ n, p: project(NODE_VEC[n.id]) }))
       .filter((c) => c.p.z > 0.015)
