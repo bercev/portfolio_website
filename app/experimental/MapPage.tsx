@@ -641,6 +641,54 @@ const FROST_ACCEPT = 0.65;
 const FROST_BRUSH = 30;
 const FROST_TAP_MS = 350;
 
+/* ANNEAL THE PANEL (swarm wave 60, 2026-12-24): the detail panel
+   is stressed glass with a thermal history of attention. A city
+   opened fresh carries azure/ice birefringence fringes — offset
+   elliptical rings densest at the title block, monochrome azure
+   (real birefringence is rainbow; here g>r only) — at opacity
+   (1 - anneal). Anneal 0->1 advances with dwell while the panel
+   is open (ease-out over ANNEAL_FULL_MS, so early reading visibly
+   relaxes the stress; pauses closed/hidden) plus a scroll-depth
+   boost. Per-city session memory: close half-read, reopen, the
+   fringes remember; a fully-read city opens crystal-clear. No
+   copy, no chrome — the material is the read indicator. Reduced
+   motion: fringe static at the current anneal, no transition. */
+const ANNEAL_FULL_MS = 10000;
+const ANNEAL_ALPHA = 0.18;
+const ANNEAL_SCROLL_MS = 5000;
+const annealOf = (dwellMs: number) => {
+  const t = Math.min(1, dwellMs / ANNEAL_FULL_MS);
+  return 1 - (1 - t) * (1 - t);
+};
+/* offset rings, densest near the title (top), relaxing outward */
+const ANNEAL_RINGS = [
+  { cx: 42, cy: 16, rx: 26, ry: 9, c: "107,167,255", o: 1 },
+  { cx: 46, cy: 18, rx: 38, ry: 14, c: "203,234,251", o: 0.85 },
+  { cx: 50, cy: 20, rx: 52, ry: 20, c: "29,107,198", o: 0.9 },
+  { cx: 54, cy: 23, rx: 68, ry: 27, c: "107,167,255", o: 0.7 },
+  { cx: 58, cy: 27, rx: 86, ry: 36, c: "203,234,251", o: 0.55 },
+  { cx: 62, cy: 32, rx: 106, ry: 47, c: "29,107,198", o: 0.45 },
+  { cx: 66, cy: 38, rx: 128, ry: 60, c: "107,167,255", o: 0.35 },
+] as const;
+
+function AnnealFringe({ anneal }: { anneal: number }) {
+  if (anneal >= 1) return null;
+  return (
+    <div className="anneal-fringe" aria-hidden="true"
+      style={{ opacity: 1 - anneal }}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none"
+        style={{ transform: `scale(${1 + anneal * 0.06})` }}>
+        {ANNEAL_RINGS.map((r, i) => (
+          <ellipse key={i} cx={r.cx} cy={r.cy} rx={r.rx} ry={r.ry}
+            fill="none" vectorEffect="non-scaling-stroke"
+            stroke={`rgba(${r.c},${(ANNEAL_ALPHA * r.o).toFixed(3)})`}
+            strokeWidth={1.4} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 function FrostEdit({ from, text, onAccept, onKeep }: {
   from: string; text: string;
   onAccept: () => void; onKeep: () => void;
@@ -1758,6 +1806,41 @@ export default function MapPage() {
      they were walked toward; a direct city click lands from below. */
   const [panelDir, setPanelDir] = useState<-1 | 0 | 1>(0);
   const panelRef = useRef<HTMLElement>(null);
+  /* ANNEAL: per-city dwell memory (session only); the open panel's
+     fringe opacity reads annealOf(dwell). Dwell accrues only while
+     open and the tab is visible; scroll depth boosts it. Reduced
+     motion accrues silently — the fringe stays static at the
+     anneal it opened with until a discrete scroll/reopen. */
+  const annealDwell = useRef(new Map<string, number>());
+  const [anneal, setAnneal] = useState(0);
+  useEffect(() => {
+    if (!selected) return;
+    setAnneal(annealOf(annealDwell.current.get(selected) ?? 0));
+    let last = performance.now();
+    const tick = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(1000, now - last);
+      last = now;
+      if (document.hidden) return;
+      const dwell = Math.min(ANNEAL_FULL_MS,
+        (annealDwell.current.get(selected) ?? 0) + dt);
+      annealDwell.current.set(selected, dwell);
+      if (!reduced.current) setAnneal(annealOf(dwell));
+      if (dwell >= ANNEAL_FULL_MS) clearInterval(tick);
+    }, 120);
+    return () => clearInterval(tick);
+  }, [selected]);
+  const onPanelScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const id = selectedRef.current;
+    if (!id) return;
+    const el = e.currentTarget;
+    const range = el.scrollHeight - el.clientHeight;
+    if (range <= 0) return;
+    const dwell = Math.max(annealDwell.current.get(id) ?? 0,
+      (el.scrollTop / range) * ANNEAL_SCROLL_MS);
+    annealDwell.current.set(id, dwell);
+    setAnneal(annealOf(dwell));
+  }, []);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   /* Focus restore (Escape / keyboard close) lands back on the
      entry's pill; the pill's onFocus flight must not fire for that
@@ -7524,6 +7607,7 @@ export default function MapPage() {
       >
         {sel && (
           <GlassCard live tint={0.68} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
+            <AnnealFringe anneal={anneal} />
             <div className="sheet-grab" aria-hidden="true"><i /></div>
             <button type="button" ref={closeBtnRef} className="pclose" aria-label="Close panel" onClick={(e) => {
               const closingId = selectedRef.current;
@@ -7538,7 +7622,7 @@ export default function MapPage() {
                 as a scroll container the host counted that bleed as
                 content — every fit entry scrolled 11px down and 9px
                 sideways, and the near-fit grow chased the phantom */}
-            <div className="panel-scroll">
+            <div className="panel-scroll" onScroll={onPanelScroll}>
             <div key={compareId ? `${sel.id}+${compareId}` : sel.id}
               className={`panel-body${panelDir === 1 ? " dir-next" : panelDir === -1 ? " dir-prev" : " dir-land"}${repairStage ? ` repair-${repairStage}` : ""}`}>
             {compareId && pinnedId === sel.id ? (
