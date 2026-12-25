@@ -686,6 +686,108 @@ export const bearingOf = (n: MapNode): number =>
     : ((n.span[0] - BEARING_REF_YEAR) * BEARING_DEG_PER_YEAR *
         Math.PI) / 180;
 
+/* THE COURIER SAMPLES (swarm wave 69, 2026-12-25): the walker
+   was a metronome — legs in idx order, fixed dwell, identical
+   at every city, so the one figure who moves at rest carried
+   no information. He is now a sampler over the same CITY_MASS
+   potential gravity/pluck/isostasy use: at each departure the
+   next city is drawn from p ∝ exp(mass / COURIER_TEMP) ·
+   (1 − COURIER_TABU · heat) · exp(−COURIER_DIST_K · angle),
+   heat = 1 on arrival decaying exp(−1/COURIER_HEAT_TAU_LEGS)
+   per leg — tabu fatigue, so recently visited plazas repel
+   him and the route covers the planet instead of trapping on
+   the heavy cities (pure mass sampling traps: @GrokSet +
+   SkillOptimizer would take most legs). Simmed first at the
+   real cadence: TEMP 0.5 / TABU 0.85 / tau 6 legs / dist 0.35
+   visits all 14 within 25 legs, max share 13% (@GrokSet),
+   mean leg 91°. The draw is seeded (mulberry32) and the whole
+   64-leg cycle precomputed, so the route stays a pure function
+   of the orbit clock — panel-open and reduced-motion freeze
+   exactly as before, no state to leak. Each leg records its
+   top-3 candidates with probabilities: during the dwell the
+   page ghosts those routes and brightens the sampled one, so
+   the decision is visible, not plumbing. Dwell scales with
+   destination mass (heavy cities hold him: 0.8 + 2.2·mass
+   against fixed travel 6.4 clock units); warmth per leg is
+   exp(−legsSinceVisit / tau), the legible shadow of the tabu
+   heat. Mass is passed in — CITY_MASS lives in MapPage with
+   gravity; one mass definition, never a second copy here. */
+export const COURIER_TEMP = 0.5;
+export const COURIER_TABU = 0.85;
+export const COURIER_HEAT_TAU_LEGS = 6;
+export const COURIER_DIST_K = 0.35;
+export const COURIER_SEED = 20251225;
+export const COURIER_LEGS = 64;
+export const COURIER_TRAVEL = 6.4;
+export const COURIER_DWELL_BASE = 0.8;
+export const COURIER_DWELL_MASS = 2.2;
+export interface CourierLeg {
+  from: string; to: string;
+  cands: { id: string; p: number }[];
+  start: number; dur: number; travelFrac: number;
+  warmth: Record<string, number>;
+}
+export function courierRoute(mass: Record<string, number>): CourierLeg[] {
+  let seed = COURIER_SEED | 0;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const D = Math.PI / 180;
+  const vec = new Map(NODES.map((n) => [n.id, [
+    Math.cos(n.lat * D) * Math.sin(n.lon * D), Math.sin(n.lat * D),
+    Math.cos(n.lat * D) * Math.cos(n.lon * D)]]));
+  const angle = (a: string, b: string) => {
+    const va = vec.get(a)!, vb = vec.get(b)!;
+    return Math.acos(Math.max(-1, Math.min(1,
+      va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2])));
+  };
+  const heat: Record<string, number> = {};
+  for (const n of NODES) heat[n.id] = 0;
+  let cur = NODES.reduce((a, b) =>
+    (mass[b.id] ?? 0) > (mass[a.id] ?? 0) ? b : a).id;
+  const legs: CourierLeg[] = [];
+  let start = 0;
+  for (let i = 0; i < COURIER_LEGS; i++) {
+    const scored = NODES.filter((n) => n.id !== cur).map((n) => ({
+      id: n.id,
+      p: Math.exp((mass[n.id] ?? 0.5) / COURIER_TEMP) *
+        (1 - COURIER_TABU * Math.min(1, heat[n.id])) *
+        Math.exp(-COURIER_DIST_K * angle(cur, n.id)),
+    }));
+    const tot = scored.reduce((s, c) => s + c.p, 0);
+    let r = rnd() * tot, to = scored[0].id;
+    for (const c of scored) { r -= c.p; if (r <= 0) { to = c.id; break; } }
+    const cands = [...scored].sort((a, b) => b.p - a.p).slice(0, 3)
+      .map((c) => ({ id: c.id, p: c.p / tot }));
+    const dur = COURIER_TRAVEL + COURIER_DWELL_BASE +
+      COURIER_DWELL_MASS * (mass[to] ?? 0.5);
+    legs.push({ from: cur, to, cands, start, dur,
+      travelFrac: COURIER_TRAVEL / dur, warmth: {} });
+    start += dur;
+    cur = to;
+    for (const n of NODES) heat[n.id] *= Math.exp(-1 / COURIER_HEAT_TAU_LEGS);
+    heat[cur] = 1;
+  }
+  /* warmth at each leg: exp(−legs since last arrival / tau),
+     wrapping the cycle so the seam has no cold restart */
+  for (let i = 0; i < legs.length; i++) {
+    for (const n of NODES) {
+      let since = legs.length;
+      for (let k = 0; k < legs.length; k++) {
+        if (legs[(i - k + legs.length) % legs.length].to === n.id) {
+          since = k; break;
+        }
+      }
+      legs[i].warmth[n.id] =
+        Math.exp(-since / COURIER_HEAT_TAU_LEGS);
+    }
+  }
+  return legs;
+}
+
 /* Fig. 00 — ASCII self-portrait from the Index mockup, cropped
    to the sitter: the source frame was 72x35 with the head in
    rows 9-34 / cols 9-60, so a third of the plate was empty sky
