@@ -7033,3 +7033,65 @@ describe("ARCS ARE EVIDENCE, NOT ADJACENCY", () => {
       );
   });
 });
+
+describe("THE LONG CITIES ARE WIDE", () => {
+  /* Wave 65: city footprint was tier-only uniform — 0.17yr discord
+     and the 2.32yr degree occupied identical ground, tier-1
+     orchestrade (0.41yr) the largest plaza. Footprint derives from
+     duration now. Failures: reference-year drift flattening every
+     city to PLAN_MIN, skills/contact (invented spans) becoming the
+     widest cities, plaza spilling past its mass island coast, or
+     pill clearance keeping an unscaled copy of the plaza formula. */
+  it("planScaleOf: duration-derived, pinned pair exactly 1, contained", async () => {
+    const { NODES, PLAN_REF_YEARS, PLAN_MIN, PLAN_MAX, planScaleOf } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const scale = (id: string) => planScaleOf(byId.get(id)!);
+    const scales = NODES.map((n) => planScaleOf(n));
+    const raw = NODES.map((n) =>
+      (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+      0.25 * (n.authors ? n.authors.split(",").length : 0));
+    const maxRaw = Math.max(...raw);
+    /* coast angular radius: islePot crosses ISLE_T 0.42 at
+       ang = ISLE_R 0.36 * sqrt(mass) * sqrt(-ln 0.42) */
+    const contained = NODES.every((n, i) => {
+      const plazaAng = Math.atan(
+        (n.tier === 1 ? 0.15 : 0.132) * planScaleOf(n));
+      const coastAng = 0.36 * Math.sqrt(raw[i] / maxRaw) *
+        Math.sqrt(-Math.log(0.42));
+      return plazaAng < coastAng;
+    });
+    const ok =
+      PLAN_REF_YEARS === 1 && PLAN_MIN === 0.55 && PLAN_MAX === 1.6 &&
+      scale("skills") === 1 && scale("contact") === 1 &&
+      scale("education") === Math.max(...scales) &&
+      scale("discord") === Math.min(...scales) &&
+      scale("orchestrade") < scale("tutor") &&
+      Math.max(...scales) / Math.min(...scales) >= 2.5 &&
+      NODES.filter((n) => Math.abs(planScaleOf(n) - 1) <= 0.1).length === 2 &&
+      contained;
+    if (!ok)
+      violation(
+        `plan scale drifted (edu=${scale("education")} discord=${scale("discord")} contact=${scale("contact")} contained=${contained})`,
+        "keep PLAN_REF_YEARS 1 / PLAN_MIN 0.55 / PLAN_MAX 1.6 with planScaleOf = clamp(sqrt(years)) in data.ts, skills/contact pinned to exactly 1 (invented spans, LANE_EXCLUDED precedent), education widest / discord narrowest, plaza inside island coast",
+        "app/experimental/data.ts",
+      );
+  });
+  it("one plazaR feeds draw + pill clearance; heights stay content", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("const plazaR = (n: MapNode, R: number)") &&
+      src.includes("R * (n.tier === 1 ? 0.15 : 0.132) * planScaleOf(n)") &&
+      src.includes("const pr = plazaR(n, R);") &&
+      src.includes("const pr = plazaR(n, R) * 0.9;") &&
+      src.includes("const dist = rawDist * planScaleOf(n);") &&
+      src.includes("1.05 - rawDist * 5.8") &&
+      (src.match(/0\.132/g) ?? []).length === 1;
+    if (!pins)
+      violation(
+        `plaza plan wiring drifted (pins=${pins})`,
+        "keep one hoisted plazaR (tier x planScaleOf) called by both plaza draw and pill clearance (0.9), tower bases spread by planScaleOf with profile on rawDist so heights stay content, and no second 0.132 formula copy in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
