@@ -5738,7 +5738,7 @@ describe("MARGIN MAP, saturation is classification margin", () => {
       src.includes("const MARGIN_PRESS_MAX_MS = 700;") &&
       src.includes("pressMs >= MARGIN_PRESS_MIN_MS && pressMs < MARGIN_PRESS_MAX_MS") &&
       src.includes("!selectedRef.current && !pinnedRef.current") &&
-      src.includes("owner, margin, iso, isoRim });") && /* #147 supersedes: isostasy fields ride the same precompute */
+      src.includes("owner, margin, iso, isoRim, isle });") && /* #147/#158 supersede: isostasy+island fields ride the same precompute */
       src.includes("desat * 0.1") &&
       !/margin|territory|classif/i.test(
         src.slice(src.indexOf("return ("), src.indexOf("return (") + 4000));
@@ -6704,6 +6704,59 @@ describe("CRANK THE YEARS, the wheel is a calendar", () => {
       violation(
         `crank-the-years drifted (pins=${pins} worstWindow=${worst})`,
         "keep CRANK_RATE 0.0012 / CRANK_IDLE_MS 4000, cursor resting at POP_T1, plain wheel cranking (never zooming), crossing plucks, ease-home, no popYear auto loop in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("FOURTEEN ISLANDS, ONE OCEAN, land where the history is", () => {
+  /* Wave 59: uniform dither ocean replaced by an archipelago —
+     potential = strongest city's gaussian (radius ∝ sqrt mass),
+     noise-wobbled coast, unwritten ocean sunk. Failures: coast
+     threshold drifting to all-land/all-ocean, a city stranded in
+     open water, islands merging into one continent blob. */
+  it("island constants, ocean sink, coast ink, coverage audit", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const pins =
+      src.includes("const ISLE_R = 0.36;") &&
+      src.includes("const ISLE_T = 0.42;") &&
+      src.includes("const ISLE_OCEAN = 0.34;") &&
+      src.includes("Math.exp(-Math.pow(ang / (ISLE_R * Math.sqrt(mass)), 2))") &&
+      src.includes("isle += ISLE_NOISE * (land - 0.5);") &&
+      src.includes("a *= ISLE_OCEAN + (1 - ISLE_OCEAN) * isleK;") &&
+      src.includes("a += ISLE_COAST * isleBand * p.z;");
+    /* audit recompute (mean-mass radius, no noise wobble): land
+       fraction in the archipelago band, closest pair > 20deg */
+    const nodes = [...data.matchAll(/idx: "([\d.]+)"[\s\S]*?lat: (-?[\d.]+), lon: (-?[\d.]+),/g)]
+      .map((m) => ({ lat: +m[2], lon: +m[3] }));
+    const vec = (lat: number, lon: number) => {
+      const la = lat * Math.PI / 180, lo = lon * Math.PI / 180;
+      return [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)];
+    };
+    const vs = nodes.map((n) => vec(n.lat, n.lon));
+    let land = 0; const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
+      const d = [Math.cos(t) * r, y, Math.sin(t) * r];
+      let pot = 0;
+      for (const v of vs) {
+        const ang = Math.acos(Math.min(1, Math.max(-1, d[0] * v[0] + d[1] * v[1] + d[2] * v[2])));
+        pot = Math.max(pot, Math.exp(-Math.pow(ang / (0.36 * Math.sqrt(0.55)), 2)));
+      }
+      if (pot > 0.42) land++;
+    }
+    const frac = land / N;
+    let closest = 180;
+    for (let i = 0; i < vs.length; i++)
+      for (let j = i + 1; j < vs.length; j++) {
+        const c = vs[i][0] * vs[j][0] + vs[i][1] * vs[j][1] + vs[i][2] * vs[j][2];
+        closest = Math.min(closest, Math.acos(Math.min(1, Math.max(-1, c))) * 180 / Math.PI);
+      }
+    if (!pins || nodes.length !== 14 || frac < 0.1 || frac > 0.4 || closest < 20)
+      violation(
+        `fourteen-islands drifted (pins=${pins} frac=${frac.toFixed(3)} closest=${closest.toFixed(1)})`,
+        "keep ISLE_R 0.36 / ISLE_T 0.42 / ISLE_OCEAN 0.34, strongest-city gaussian ∝ sqrt(CITY_MASS), noise-wobbled coast, ocean sink + coast ink in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
