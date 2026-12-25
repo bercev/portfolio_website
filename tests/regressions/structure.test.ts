@@ -5128,19 +5128,33 @@ describe("planar reflection, water mirrors the backdrop", () => {
   });
 });
 
-describe("water caustics, shelf-gated filament web", () => {
-  /* Reel 24 #8 (2026-12-23): static micro-noise alpha shimmer
-     deleted; caustics computed — shelf weight peaked just off
-     the coasts, zero on land, two counter-drifting smooth-noise
-     filament fields through a sharp LUT, incident-gated,
-     after reflection before glint, stack cap a<=0.95. */
-  it("shelf concentration, land/night exactly dark, shimmer gone", () => {
+describe("water caustics, evidence shallows filament web", () => {
+  /* Reel 24 #8 (2026-12-23) computed caustics on a land-shelf
+     weight; swarm wave 77 (2026-12-25) moved the bed: the
+     shallows follow the 8 evidence arcs (corridor gaussian
+     sigma 0.05 segment-clamped, shared/8), floor 0.30, peak
+     clamped to the old shelf ceiling 0.60, zero on land,
+     degree-0 islands in dimmer water. #129 shelf pins
+     superseded by #180. Constants are extracted from source
+     so mutating one moves the recompute, not just the pins. */
+  it("corridor concentration, land/night exactly dark, shimmer gone", async () => {
+    const { EVIDENCE_ARCS, NODES } =
+      await import("../../app/experimental/data");
     const map = read("app/experimental/MapPage.tsx");
+    const num = (name: string) =>
+      Number(map.match(new RegExp(`const ${name} = ([0-9.]+);`))?.[1]);
+    const alpha = num("CAUSTIC_ALPHA"), sigma = num("CAUSTIC_SIGMA");
+    const floor = num("CAUSTIC_FLOOR");
+    /* clamp removal mutation: no Math.min wrapper = no ceiling */
+    const wMax = map.includes("Math.min(CAUSTIC_W_MAX,")
+      ? num("CAUSTIC_W_MAX") : Infinity;
     const pins =
-      map.includes("const CAUSTIC_ALPHA = 0.12;") &&
+      alpha === 0.12 && sigma === 0.05 && floor === 0.3 &&
+      num("CAUSTIC_W_MAX") === 0.6 &&
       map.includes("Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6)") &&
-      map.includes("const shelf = Math.exp(-Math.pow((land - 0.38) / 0.16, 2));") &&
-      map.includes("const caustW = oceanFi * (0.3 + 0.7 * shelf) * (0.5 + 0.5 * swell);") &&
+      !map.includes("const shelf = Math.exp(-Math.pow((land - 0.38) / 0.16, 2));") &&
+      map.includes("oceanFi * (CAUSTIC_FLOOR + (1 - CAUSTIC_FLOOR) * corridor)") &&
+      map.includes("Math.exp(-Math.pow(d / CAUSTIC_SIGMA, 2)) * c.w") &&
       map.includes("valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441)") &&
       map.includes("valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718)") &&
       map.includes("const caust = CAUSTIC_ALPHA * d.caustW * c * incident;") &&
@@ -5180,6 +5194,47 @@ describe("water caustics, shelf-gated filament web", () => {
       }
       return sum / norm;
     };
+    const D2R = Math.PI / 180;
+    const vec = (lat: number, lon: number) => ({
+      x: Math.cos(lat * D2R) * Math.sin(lon * D2R),
+      y: Math.sin(lat * D2R),
+      z: Math.cos(lat * D2R) * Math.cos(lon * D2R),
+    });
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    const degree = new Map(NODES.map((n) => [n.id, 0]));
+    for (const arc of EVIDENCE_ARCS) {
+      degree.set(arc.a, degree.get(arc.a)! + 1);
+      degree.set(arc.b, degree.get(arc.b)! + 1);
+    }
+    const degree0 = NODES.filter((n) => n.id !== "skills" &&
+      n.id !== "contact" && degree.get(n.id) === 0).map((n) => n.id).sort();
+    const frames = EVIDENCE_ARCS.map(({ a, b, shared }) => {
+      const A = vec(byId[a].lat, byId[a].lon);
+      const B = vec(byId[b].lat, byId[b].lon);
+      const cosAB = clamp(A.x * B.x + A.y * B.y + A.z * B.z, -1, 1);
+      let vx = B.x - cosAB * A.x, vy = B.y - cosAB * A.y, vz = B.z - cosAB * A.z;
+      const vl = Math.hypot(vx, vy, vz) || 1;
+      vx /= vl; vy /= vl; vz /= vl;
+      return { A, B, vx, vy, vz,
+        nx: A.y * vz - A.z * vy, ny: A.z * vx - A.x * vz,
+        nz: A.x * vy - A.y * vx,
+        ang: Math.acos(cosAB), w: shared / 8 };
+    });
+    const corridorOf = (x: number, y: number, z: number) => {
+      let best = 0;
+      for (const c of frames) {
+        const theta = Math.atan2(x * c.vx + y * c.vy + z * c.vz,
+          x * c.A.x + y * c.A.y + z * c.A.z);
+        const d = theta >= 0 && theta <= c.ang
+          ? Math.asin(clamp(Math.abs(x * c.nx + y * c.ny + z * c.nz), 0, 1))
+          : Math.min(
+              Math.acos(clamp(x * c.A.x + y * c.A.y + z * c.A.z, -1, 1)),
+              Math.acos(clamp(x * c.B.x + y * c.B.y + z * c.B.z, -1, 1)));
+        const w = Math.exp(-Math.pow(d / sigma, 2)) * c.w;
+        if (w > best) best = w;
+      }
+      return best;
+    };
     const LUT = Array.from({ length: 256 }, (_, i) =>
       Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6));
     const L = { x: -0.451, y: 0.621, z: 0.641 };
@@ -5187,8 +5242,9 @@ describe("water caustics, shelf-gated filament web", () => {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const off1 = 4200 * 0.0009 * 40.7437, off2 = -4200 * 0.00063 * 40.7437;
-    let shelfSum = 0, shelfN = 0, deepSum = 0, deepN = 0;
+    let corrSum = 0, corrN = 0, isleSum = 0, isleN = 0;
     let landMax = 0, nightMax = 0, maxCaust = 0, bright = 0;
+    let wSum = 0, wMaxSeen = 0, corrDots = 0;
     const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < N; i++) {
       const y = 1 - (i / (N - 1)) * 2;
@@ -5198,8 +5254,20 @@ describe("water caustics, shelf-gated filament web", () => {
       const lon = Math.atan2(z, x), lat = Math.asin(clamp(y, -1, 1));
       const swell = Math.pow(0.5 + 0.5 * Math.sin(lat * 9.5 + 2.1 * Math.sin(lon * 2.5 + lat * 3.5)), 4);
       const oceanFi = clamp((0.55 - land) / 0.35, 0, 1);
-      const shelf = Math.exp(-Math.pow((land - 0.38) / 0.16, 2));
-      const caustW = oceanFi * (0.3 + 0.7 * shelf) * (0.5 + 0.5 * swell);
+      const corridor = corridorOf(x, y, z);
+      const caustW = Math.min(wMax,
+        oceanFi * (floor + (1 - floor) * corridor) * (0.5 + 0.5 * swell));
+      wSum += caustW;
+      if (caustW > wMaxSeen) wMaxSeen = caustW;
+      if (corridor > 0.25) { corrDots++; corrSum += caustW; corrN++; }
+      let owner = "", top = -2;
+      for (const n of NODES) {
+        const c = vec(n.lat, n.lon);
+        const cos = x * c.x + y * c.y + z * c.z;
+        if (cos > top) { top = cos; owner = n.id; }
+      }
+      if (degree0.includes(owner)) { isleSum += caustW; isleN++; }
+      if (land >= 0.6 && caustW > landMax) landMax = caustW;
       const p1 = vnoise(x * 9, y * 9, z * 9, 24 + 1441) * 2 * Math.PI;
       const p2 = vnoise(x * 13, y * 13, z * 13, 24 + 2718) * 2 * Math.PI;
       const px1 = x * cy + z * sy, pz1 = -x * sy + z * cy;
@@ -5211,23 +5279,25 @@ describe("water caustics, shelf-gated filament web", () => {
       if (caustW > 0.02 && incident > 0) {
         const c = LUT[(off1 + p1 * 40.7437) & 255]
           * LUT[(off2 + p2 * 40.7437) & 255];
-        caust = 0.12 * caustW * c * incident;
+        caust = alpha * caustW * c * incident;
       }
-      if (land >= 0.22 && land <= 0.5) { shelfSum += caust; shelfN++; }
-      if (land < 0.1) { deepSum += caust; deepN++; }
-      if (land > 0.6 && caust > landMax) landMax = caust;
       if (pdl < -0.2 && caust > nightMax) nightMax = caust;
       if (caust > maxCaust) maxCaust = caust;
       if (caust > 0.02) bright++;
     }
-    const shelfMean = shelfN ? shelfSum / shelfN : 0;
-    const deepMean = deepN ? deepSum / deepN : 0;
-    if (!(pins && shelfMean > deepMean * 1.3 && landMax === 0
-      && nightMax === 0 && maxCaust > 0.02 && maxCaust <= 0.12
-      && bright > 5))
+    const corrMean = corrN ? corrSum / corrN : 0;
+    const isleMean = isleN ? isleSum / isleN : 0;
+    const frac = corrDots / N, meanW = wSum / N;
+    if (!(pins && EVIDENCE_ARCS.length === 8 &&
+      degree0.join(",") === "discord,retention,trustd" &&
+      frac >= 0.07 && frac <= 0.14 &&
+      wMaxSeen <= 0.603 && meanW >= 0.09 && meanW <= 0.14 &&
+      corrMean >= isleMean * 1.8 && landMax === 0 &&
+      nightMax === 0 && maxCaust > 0.02 && maxCaust <= 0.12 &&
+      bright > 5))
       violation(
-        `caustics drifted (pins=${pins}, shelf=${shelfMean.toFixed(5)}/${shelfN}, deep=${deepMean.toFixed(5)}/${deepN}, landMax=${landMax}, nightMax=${nightMax}, max=${maxCaust.toFixed(4)}, bright=${bright})`,
-        "keep CAUSTIC_ALPHA 0.12, shelf exp(-((land-0.38)/0.16)^2) weight oceanFi*(0.3+0.7*shelf)*(0.5+0.5*swell), phase seeds +1441/+2718, LUT ^6, incident clamp(0.15+pdl), reduced fixed phase 4200, ACES shoulder (cap superseded #132), micro alpha shimmer absent in MapPage.tsx",
+        `caustics shallows drifted (pins=${pins}, arcs=${EVIDENCE_ARCS.length}, degree0=${degree0}, frac=${frac.toFixed(3)}, meanW=${meanW.toFixed(3)}, wMax=${wMaxSeen.toFixed(3)}, corr=${corrMean.toFixed(3)}/${corrN}, isle=${isleMean.toFixed(3)}/${isleN}, landMax=${landMax}, nightMax=${nightMax}, max=${maxCaust.toFixed(4)}, bright=${bright})`,
+        "keep CAUSTIC_ALPHA 0.12 / SIGMA 0.05 / FLOOR 0.30 / W_MAX 0.60 clamp, corridor max over 8 EVIDENCE_ARCS exp(-(dPlane/SIGMA)^2)*(shared/8) segment-clamped, shelf formula deleted, phase seeds +1441/+2718, LUT ^6, incident clamp(0.15+pdl), reduced fixed phase 4200, ACES shoulder, micro alpha shimmer absent in MapPage.tsx (#180)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7903,6 +7973,37 @@ describe("TWO-FINGER CRANK, touch gets the calendar (#179)", () => {
       violation(
         `two-finger crank latch drifted (resets=${resets.length}/${pinchResets.length})`,
         "keep CRANK_LATCH_PX 12 (distance-dominant=pinch, centroid-x-dominant=crank), centroid-x only never vertical (pan-y owns y), zoom written only in pinch mode, latch reset wherever lastPinch resets, no crank with panel/menu open (MapPage.tsx)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("EVIDENCE SHALLOWS wiring (#180)", () => {
+  /* Wave 77: the caustic bed moved from noise shelf to the
+     evidence corridors. Failures: shelf formula creeping
+     back beside the corridor (double bed), constants
+     retuned past the audited alpha budget, clamp dropped
+     (peak 0.981 vs ceiling 0.603), draw pass edited so the
+     material change smuggles an alpha change, corridor
+     computed per-frame instead of init-only. */
+  it("constants pinned, shelf absent, clamp present, draw untouched", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("const CAUSTIC_ALPHA = 0.12;") &&
+      map.includes("const CAUSTIC_SIGMA = 0.05;") &&
+      map.includes("const CAUSTIC_FLOOR = 0.30;") &&
+      map.includes("const CAUSTIC_W_MAX = 0.60;") &&
+      !map.includes("const shelf =") &&
+      map.includes("const caustW = Math.min(CAUSTIC_W_MAX,") &&
+      map.includes("const corridor = causticCorridor(x, y, z);") &&
+      map.split("causticCorridor(").length === 2 &&
+      map.includes("if (d.caustW > 0.02) {") &&
+      map.includes("const caust = CAUSTIC_ALPHA * d.caustW * c * incident;") &&
+      map.includes("rad *= 1 + 0.35 * caust;");
+    if (!ok)
+      violation(
+        "evidence shallows wiring drifted (constants/shelf/clamp/draw)",
+        "keep CAUSTIC_ALPHA 0.12 SIGMA 0.05 FLOOR 0.30 W_MAX 0.60, shelf deleted, caustW clamped at init only, draw pass byte-identical in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });

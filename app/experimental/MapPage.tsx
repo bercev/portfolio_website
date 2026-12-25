@@ -1494,24 +1494,74 @@ const ROOT_BEADS = 14;
    blends toward the sampled environment; alpha only rises
    where the reflected sky is bright. Spec pool deleted. */
 const REFL_ALPHA = 0.62;
-/* WATER CAUSTICS (reel 24 #8, 2026-12-23): ocean micro-noise
-   alpha shimmer was static per-dot noise pretending water moves
-   light — it never moved, knew no coast, shone on the night
-   side. Deleted; micro keeps its radius/roughness jobs.
-   Caustics are computed now: sunlight focused on a shallow bed,
-   so the weight peaks on the shelf just off the coasts (where
-   the cities' shores meet the conversation ocean), floors at
-   0.3 in deep water, and is exactly zero on land — shelf-gated,
-   never a uniform pool web. Two counter-drifting filament
-   fields (smooth-noise phases precomputed per dot, sphere-
-   anchored so webs rotate with the planet) multiply through a
-   sharp LUT: bright only where both focus. Incident-gated like
-   the #5 shadows (no sun, no caustics; 0.15 floor whispers at
-   the terminator where #6's SSS band sits). Alpha + slight cell
-   swell, existing palette colour, after reflection and before
-   glint in the ocean alpha stack, ACES shoulder (#12) after
-   all adds. Reduced motion: fixed phase, static web. */
+/* WATER CAUSTICS (reel 24 #8, 2026-12-23; EVIDENCE SHALLOWS
+   swarm wave 77, 2026-12-25): ocean micro-noise alpha shimmer
+   was static per-dot noise pretending water moves light — it
+   never moved, knew no coast, shone on the night side.
+   Deleted; micro keeps its radius/roughness jobs. Caustics
+   are computed: sunlight focused on a shallow bed. The bed
+   used to be the land shelf — a noise contour, geography
+   claiming the light. The shallows are the evidence now:
+   the weight rises in a corridor along each of the 8
+   EVIDENCE_ARCS (wave 64), gaussian in plane distance to
+   the segment (sigma 0.05 rad, segment-clamped so corridors
+   end at their cities), scaled by shared/8 so the strongest
+   talk route carries the brightest water. Floor 0.30 keeps
+   deep water alive (floor 0.10 read as caustics deleted,
+   audited wave 77); W_MAX clamps the peak to the old shelf
+   ceiling — the corridor form unclamped peaks at 0.981 vs
+   the shelf's 0.603, and the alpha ceiling does not move
+   for a material change. Exactly zero on land. Degree-0
+   islands (retention/discord/trustd) sit in dimmer water:
+   honest, their talk routes carry no shallows. Two counter-
+   drifting filament fields (smooth-noise phases precomputed
+   per dot, sphere-anchored so webs rotate with the planet)
+   multiply through a sharp LUT: bright only where both
+   focus — the filament product is what breaks the corridor
+   into glitter instead of a halo bed. Incident-gated like
+   the #5 shadows (no sun, no caustics; 0.15 floor whispers
+   at the terminator where #6's SSS band sits). Alpha +
+   slight cell swell, existing palette colour, after
+   reflection and before glint in the ocean alpha stack,
+   ACES shoulder (#12) after all adds. Reduced motion:
+   fixed phase, static web. Init-only cost, zero per-frame. */
 const CAUSTIC_ALPHA = 0.12;
+const CAUSTIC_SIGMA = 0.05;
+const CAUSTIC_FLOOR = 0.30;
+const CAUSTIC_W_MAX = 0.60;
+/* Corridor frames precomputed once: u = endpoint A, v = the
+   in-plane tangent toward B, n = plane normal. Per dot the
+   arc angle theta = atan2(p.v, p.u) decides segment vs
+   endpoint distance. */
+const CAUSTIC_ARCS = ARCS.map(({ a, b, shared }) => {
+  const A = NODE_VEC[a], B = NODE_VEC[b];
+  const cosAB = clamp(A.x * B.x + A.y * B.y + A.z * B.z, -1, 1);
+  let vx = B.x - cosAB * A.x, vy = B.y - cosAB * A.y, vz = B.z - cosAB * A.z;
+  const vl = Math.hypot(vx, vy, vz) || 1;
+  vx /= vl; vy /= vl; vz /= vl;
+  return {
+    ax: A.x, ay: A.y, az: A.z, bx: B.x, by: B.y, bz: B.z,
+    vx, vy, vz,
+    nx: A.y * vz - A.z * vy, ny: A.z * vx - A.x * vz,
+    nz: A.x * vy - A.y * vx,
+    ang: Math.acos(cosAB), w: shared / 8,
+  };
+});
+const causticCorridor = (x: number, y: number, z: number) => {
+  let best = 0;
+  for (const c of CAUSTIC_ARCS) {
+    const theta = Math.atan2(x * c.vx + y * c.vy + z * c.vz,
+      x * c.ax + y * c.ay + z * c.az);
+    const d = theta >= 0 && theta <= c.ang
+      ? Math.asin(clamp(Math.abs(x * c.nx + y * c.ny + z * c.nz), 0, 1))
+      : Math.min(
+          Math.acos(clamp(x * c.ax + y * c.ay + z * c.az, -1, 1)),
+          Math.acos(clamp(x * c.bx + y * c.by + z * c.bz, -1, 1)));
+    const w = Math.exp(-Math.pow(d / CAUSTIC_SIGMA, 2)) * c.w;
+    if (w > best) best = w;
+  }
+  return best;
+};
 const CAUST_LUT = Array.from({ length: 256 }, (_, i) =>
   Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6));
 /* VOLUMETRIC FOG (reel 24 #10, 2026-12-23): fog is a path
@@ -1762,11 +1812,14 @@ const DOTS: Dot[] = (() => {
     const sssW = clamp(0.85 * coast
       + 0.45 * oceanFi * (0.4 + 0.6 * micro)
       + 0.3 * (1 - land) * swell, 0, 1) * (0.8 + 0.4 * jitter);
-    /* caustics (reel 24 #8): shallow-shelf weight + two smooth-
-       noise phases (neighbours share phase, so filaments form
-       instead of sparkle), all precomputed at init */
-    const shelf = Math.exp(-Math.pow((land - 0.38) / 0.16, 2));
-    const caustW = oceanFi * (0.3 + 0.7 * shelf) * (0.5 + 0.5 * swell);
+    /* caustics (reel 24 #8, wave 77 shallows): evidence-
+       corridor weight + two smooth-noise phases (neighbours
+       share phase, so filaments form instead of sparkle),
+       all precomputed at init */
+    const corridor = causticCorridor(x, y, z);
+    const caustW = Math.min(CAUSTIC_W_MAX,
+      oceanFi * (CAUSTIC_FLOOR + (1 - CAUSTIC_FLOOR) * corridor)
+        * (0.5 + 0.5 * swell));
     const caustP1 = valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441) * 2 * Math.PI;
     const caustP2 = valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718) * 2 * Math.PI;
     /* margin map: nearest + second-nearest city by cosine */
@@ -3671,7 +3724,7 @@ export default function MapPage() {
         envB = Math.round((43 + (198 - 43) * sky) * (1 - iceK) + 251 * iceK);
         a += 0.3 * reflK * sky + 0.18 * reflK * nameBand;
       }
-      /* water caustics (reel 24 #8): shelf-gated filament web,
+      /* water caustics (reel 24 #8): evidence-shallows filament web,
          incident-gated, LUT product of the two drifting fields.
          After reflection, before glint (alpha-stack budget). */
       if (d.caustW > 0.02) {
