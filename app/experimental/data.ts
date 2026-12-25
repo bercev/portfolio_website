@@ -502,6 +502,50 @@ export function replyWave(sourceId: string): Map<string, ReplyHit> {
   }
   return out;
 }
+
+/* EIGHT LANES (swarm wave 62): the Index grouped by zone never
+   showed that the record runs eight-deep. Greedy interval
+   colouring of the 12 real spans (Toolbox + Say hello excluded —
+   non-events with invented full spans; education laned, it is a
+   degree, not wallpaper) yields exactly 8 lanes, and max
+   concurrency is also 8 (Jan 2026), as interval-graph theory
+   requires. Touching is not overlapping (discord ends 2024.75 =
+   trustd starts), so lane-mates only ever claim "never
+   overlapped" — no succession arrows, no merge glyphs. */
+export const LANE_EXCLUDED = new Set(["skills", "contact"]);
+export const LANE_DOMAIN: [number, number] = [2024.5, 2027.0];
+export const LANES: string[][] = [];
+export const LANE_OF = new Map<string, number>();
+export const CONCURRENT = new Map<string, Set<string>>();
+export let LANE_MAX_CONCURRENT = 0;
+export let LANE_MAX_AT = LANE_DOMAIN[0];
+{
+  const laned = NODES.filter((n) => !LANE_EXCLUDED.has(n.id)).sort(
+    (a, b) => a.span[0] - b.span[0] || a.idx.localeCompare(b.idx),
+  );
+  const byId = new Map(NODES.map((n) => [n.id, n]));
+  for (const n of laned) {
+    let lane = LANES.findIndex((ids) =>
+      ids.every((id) => byId.get(id)!.span[1] <= n.span[0]),
+    );
+    if (lane < 0) { LANES.push([]); lane = LANES.length - 1; }
+    LANES[lane].push(n.id);
+    LANE_OF.set(n.id, lane);
+  }
+  for (const a of laned) {
+    const set = new Set<string>([a.id]);
+    for (const b of laned)
+      if (a.id !== b.id && a.span[0] < b.span[1] && b.span[0] < a.span[1])
+        set.add(b.id);
+    CONCURRENT.set(a.id, set);
+  }
+  for (const n of laned) {
+    const t = n.span[0];
+    const c = laned.filter((m) => m.span[0] <= t && t < m.span[1]).length;
+    if (c > LANE_MAX_CONCURRENT) { LANE_MAX_CONCURRENT = c; LANE_MAX_AT = t; }
+  }
+}
+
 /* Fig. 00 — ASCII self-portrait from the Index mockup, cropped
    to the sitter: the source frame was 72x35 with the head in
    rows 9-34 / cols 9-60, so a third of the plate was empty sky

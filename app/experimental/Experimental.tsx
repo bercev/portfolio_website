@@ -11,8 +11,9 @@ import { BibButton } from "./islands";
 // component into the page chunk (136KB -> 260KB raw).
 import { CalmButton } from "./CalmButton";
 import {
-  COVERAGE_TOTAL, EMAIL, EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF,
-  NODES, PORTRAIT, coverageOrder,
+  CONCURRENT, COVERAGE_TOTAL, EMAIL, EMAIL_HREF, GITHUB_HREF,
+  LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
+  LINKEDIN_HREF, NODES, PORTRAIT, coverageOrder,
   RESUME_HREF, SKILLS, STATS, ZONES, tagClass, tagRegister, type MapNode,
 } from "./data";
 
@@ -542,54 +543,84 @@ function ColophonGlobe() {
   );
 }
 
-/* PERMUTATION MARGIN (swarm wave 48): the Index has two orderings
-   and only ever showed one. Printed order groups by zone; start
-   order sorts the same 14 entries by span[0] (ties by idx, so
-   ranks are deterministic). 70 of 91 pairs are inverted between
-   them — the printed Index is nearly reverse-chronological, the
-   thread-order vs timestamp-order tension @GrokSet is made of,
-   and the two-orderings reconciliation Orchestrade merge work
-   does daily. One hairline per entry joins its two ranks; labels
-   are the existing idx numerals only, each line anchors to its
-   entry, so the plate doubles as a start-ordered contents.
-   Static server SVG: no JS, print/no-JS native, no new copy. */
-const PERM_ROW = 22;
-function PermutationPlate() {
-  const printed = ZONES.flatMap((z) => NODES.filter((n) => n.zone === z.id));
-  const started = [...printed].sort(
-    (a, b) => a.span[0] - b.span[0] || a.idx.localeCompare(b.idx),
-  );
-  const rank = new Map(started.map((n, i) => [n.id, i]));
-  let inversions = 0;
-  printed.forEach((a, i) =>
-    printed.slice(i + 1).forEach((b) => {
-      if ((rank.get(a.id) ?? 0) > (rank.get(b.id) ?? 0)) inversions++;
-    }),
-  );
-  const pairs = (printed.length * (printed.length - 1)) / 2;
-  const H = printed.length * PERM_ROW;
+/* EIGHT LANES (swarm wave 62): greedy interval colouring of the
+   12 real spans (data.ts) — the record runs eight-deep in Jan
+   2026, which zone grouping never showed. One bracket per entry
+   in its lane, title+idx only (span is the population convention,
+   so no duration claim in copy), labels alternating above/below
+   within a lane so short segments never collide at 390. Hover or
+   focus dims everything not concurrent with the entry and drops
+   a now-line through its midpoint: generated :has() rules, zero
+   JS, anchors are the existing #idx- entries. */
+const LANE_W = 352;
+const LANE_ROW = 36;
+const LANE_CHAR = 6.35; /* 10.5px mono advance, for label layout */
+function LanesPlate() {
+  const [t0, t1] = LANE_DOMAIN;
+  const x = (t: number) => 3 + ((t - t0) / (t1 - t0)) * (LANE_W - 6);
+  const byId = new Map(NODES.map((n) => [n.id, n]));
+  const month = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL",
+    "AUG", "SEP", "OCT", "NOV", "DEC"][
+    Math.min(11, Math.floor((LANE_MAX_AT % 1) * 12))];
+  /* label layout per lane: prefer above, flip below on overlap,
+     nudge right past a same-side neighbour, clamp to the plate */
+  const placed = new Map<string, { lx: number; above: boolean }>();
+  for (const ids of LANES) {
+    const sides: { end: number }[][] = [[], []];
+    for (const id of ids) {
+      const n = byId.get(id)!;
+      const w = `${n.idx} ${n.title}`.length * LANE_CHAR;
+      const lx0 = Math.max(2, Math.min(x(n.span[0]), LANE_W - w - 2));
+      const need = [0, 1].map((side) =>
+        sides[side].reduce((m, q) => Math.max(m, q.end + 8), lx0));
+      const side = need[1] < need[0] ? 1 : 0;
+      const lx = Math.min(need[side], LANE_W - w - 2);
+      sides[side].push({ end: lx + w });
+      placed.set(id, { lx, above: side === 0 });
+    }
+  }
+  const H = LANES.length * LANE_ROW + 22;
+  const dimCss = LANES.flat().map((id) =>
+    `.idx-lanes:has(a[data-id="${id}"]:hover) a:not([data-conc~="${id}"]),` +
+    `.idx-lanes:has(a[data-id="${id}"]:focus-visible) a:not([data-conc~="${id}"]){opacity:.16}`,
+  ).join("");
   return (
-    <figure className="idx-perm">
+    <figure className="idx-lanes">
+      <style>{dimCss}</style>
       <div className="fig-head">
         <b>FIG. 01</b>
-        <span>{inversions} / {pairs} INVERTED</span>
+        <span>{LANES.length} LANES · {LANE_MAX_CONCURRENT} AT ONCE · {month} {Math.floor(LANE_MAX_AT)}</span>
       </div>
-      <svg viewBox={`0 0 352 ${H}`} role="group"
-        aria-label="Printed Index order against start order">
-        {printed.map((n, i) => {
-          const y1 = i * PERM_ROW + PERM_ROW / 2;
-          const y2 = (rank.get(n.id) ?? 0) * PERM_ROW + PERM_ROW / 2;
+      <svg viewBox={`0 0 ${LANE_W} ${H}`} role="group"
+        aria-label="Index entries as eight concurrent lanes">
+        {[2025, 2026, 2027].map((yr) => (
+          <g key={yr} className="lane-tick">
+            <line x1={x(yr)} x2={x(yr)} y1={H - 18} y2={H - 13} />
+            <text x={yr === 2027 ? LANE_W : x(yr)} y={H - 2}
+              textAnchor={yr === 2027 ? "end" : "middle"}>{yr}</text>
+          </g>
+        ))}
+        {LANES.map((ids, lane) => ids.map((id) => {
+          const n = byId.get(id)!;
+          const top = lane * LANE_ROW;
+          const { lx, above } = placed.get(id)!;
+          const by = top + 18; /* one baseline per lane: labels flip, bars never do */
+          const x1 = x(n.span[0]), x2 = x(Math.min(n.span[1], t1));
           return (
-            <a key={n.id} href={`#idx-${n.id}`}
-              className={n.now ? "perm-now" : n.tier === 1 ? "perm-t1" : "perm-t2"}>
+            <a key={id} href={`#idx-${id}`} data-id={id}
+              data-conc={[...(CONCURRENT.get(id) ?? [])].join(" ")}
+              className={n.now ? "lane-now-seg" : n.tier === 1 ? "lane-t1" : "lane-t2"}>
               <title>{`${n.idx} ${n.title}`}</title>
+              <line className="lane-now" x1={(x1 + x2) / 2} x2={(x1 + x2) / 2}
+                y1={0} y2={LANES.length * LANE_ROW} />
               <path fill="none"
-                d={`M46 ${y1} C150 ${y1}, 202 ${y2}, 306 ${y2}`} />
-              <text x="0" y={y1 + 3.5}>{n.idx}</text>
-              <text x="352" y={y2 + 3.5} textAnchor="end">{n.idx}</text>
+                d={`M${x1} ${by - 4} V${by + 4} M${x1} ${by} H${x2} M${x2} ${by - 4} V${by + 4}`} />
+              <text x={lx} y={above ? top + 11 : top + 32}>
+                {n.idx} {n.title}
+              </text>
             </a>
           );
-        })}
+        }))}
       </svg>
     </figure>
   );
@@ -676,7 +707,7 @@ function IndexSection() {
           </div>
         </div>
 
-        <PermutationPlate />
+        <LanesPlate />
 
         <div className="idx-stats" role="table" aria-label="By the numbers">
           {STATS.map((s) => (
