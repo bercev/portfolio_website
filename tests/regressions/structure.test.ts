@@ -7780,3 +7780,68 @@ describe("ROOTS OF THE THREAD join depth inside the glass (wave 74)", () => {
       );
   });
 });
+
+describe("DIRECTED EVIDENCE arc alpha skew (wave 75)", () => {
+  /* Wave 75 conversation slice: evidence arcs were symmetric though
+     the record has a speaking order — 6 of 8 arcs orient by span
+     start, 2 same-month ties (grokset|algoverse, skillopt|
+     ucsc-research) stay symmetric as the honesty proof. Alpha skews
+     DIR_SKEW_MIN 0.62 -> 1.00 toward the later-joining city, ceiling
+     byte-identical. Failures: skew brightens past today's ceiling,
+     ties gain a direction, prediction/echo arcs inherit a skew they
+     already encode, or cross-link voices skew apart. */
+  it("orientation list recomputes from span starts, skew profile pinned", async () => {
+    const { EVIDENCE_ARCS, NODES } = await import(
+      "../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const min = Number(map.match(/const DIR_SKEW_MIN = ([0-9.]+)/)?.[1]);
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    const dirOf = (a: string, b: string) =>
+      byId[a].span[0] < byId[b].span[0] ? 1
+        : byId[a].span[0] > byId[b].span[0] ? -1 : 0;
+    const ties = EVIDENCE_ARCS.filter(({ a, b }) => dirOf(a, b) === 0)
+      .map(({ a, b }) => [a, b].sort().join("|")).sort();
+    const out = new Map<string, number>(), into = new Map<string, number>();
+    for (const { a, b } of EVIDENCE_ARCS) {
+      const d = dirOf(a, b);
+      if (!d) continue;
+      const [src, sink] = d > 0 ? [a, b] : [b, a];
+      out.set(src, (out.get(src) ?? 0) + 1);
+      into.set(sink, (into.get(sink) ?? 0) + 1);
+    }
+    const ok =
+      EVIDENCE_ARCS.length === 8 &&
+      EVIDENCE_ARCS.filter(({ a, b }) => dirOf(a, b) !== 0).length === 6 &&
+      ties.join(",") === "algoverse|grokset,skillopt|ucsc-research" &&
+      out.get("education") === 2 &&
+      into.get("orchestrade") === 2 &&
+      [...out.values()].filter((v) => v > 1).length === 1 &&
+      [...into.values()].filter((v) => v > 1).length === 1 &&
+      min === 0.62 &&
+      1 / min > 1.5;
+    if (!ok)
+      violation(
+        `directed evidence drifted (min=${min} ties=${ties.join(",")})`,
+        "keep 6/8 arcs orienting by span start with ties grokset|algoverse + skillopt|ucsc-research symmetric, education double source, orchestrade double sink, DIR_SKEW_MIN 0.62 (1.61x source:sink, ceiling 1.00)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("dir derived from spans, skew in drawArc, prediction/echo exempt", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("dir: (byId[a].span[0] < byId[b].span[0] ? 1") &&
+      map.includes(": byId[a].span[0] > byId[b].span[0] ? -1 : 0)") &&
+      map.includes("const skew = arc.dir === 0 ? 1") &&
+      map.includes("DIR_SKEW_MIN + (1 - DIR_SKEW_MIN) *") &&
+      map.includes("(arc.dir > 0 ? t : 1 - t)") &&
+      map.includes("alpha * taper * clear * neckFade * skew") &&
+      (map.match(/cross: false, shared: 0, dir: 0/g) ?? []).length === 2 &&
+      map.includes("drawArc({ ...arc, dir: 0 }, LOUD, ECHO_ALPHA");
+    if (!ok)
+      violation(
+        "directed skew wiring drifted (derivation, drawArc factor, or exemptions)",
+        "derive dir from byId span[0] comparison (never assume EVIDENCE_ARCS order), skew factor DIR_SKEW_MIN+(1-DIR_SKEW_MIN)*t' inside drawArc so cross strands skew together, prediction arcs dir:0 (both sites), pluck echo dir:0",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

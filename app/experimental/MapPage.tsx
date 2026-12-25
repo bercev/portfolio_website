@@ -492,11 +492,22 @@ for (const z of ZONES) {
    Zone-sequential hairlines are deleted: two joined entries
    sharing zero tokens. Cities with no evidence arc stand as
    islands — that is the honest map. */
-interface Arc { id: string; a: string; b: string; cross: boolean; shared: number }
+interface Arc {
+  id: string; a: string; b: string; cross: boolean; shared: number;
+  /* DIRECTED EVIDENCE (swarm wave 75): who spoke first. dir=1 when
+     a joined before b, -1 when b joined first, 0 on a same-month
+     tie. drawArc skews alpha toward the later-joining city — the
+     bright landing is the answering end. Temporal order only,
+     never causation; no arrowheads, asymmetry is the signal. */
+  dir: -1 | 0 | 1;
+}
+const DIR_SKEW_MIN = 0.62;
 const ARCS: Arc[] = EVIDENCE_ARCS.map(({ a, b, shared }) => ({
   id: `${a}|${b}`, a, b, shared,
   cross: LINKS.some(([x, y]) =>
     (x === a && y === b) || (x === b && y === a)),
+  dir: (byId[a].span[0] < byId[b].span[0] ? 1
+    : byId[a].span[0] > byId[b].span[0] ? -1 : 0) as -1 | 0 | 1,
 }));
 
 /* Next-token navigation (swarm, 2026-12-22): dwell on a city and
@@ -3251,6 +3262,14 @@ export default function MapPage() {
              strand reads as a straight laser rule across the sphere,
              strongest exactly where it should hand off to the city */
           const taper = 0.12 + 0.88 * clamp(Math.min(t, 1 - t) / 0.16, 0, 1);
+          /* directed skew (wave 75): alpha redistributes toward the
+             later-joining end, ceiling byte-identical (max factor
+             1.00 at the sink), ties symmetric (factor 1). Cross-link
+             paired strands share this drawArc, so human and model
+             voices skew together — same direction in time. */
+          const skew = arc.dir === 0 ? 1
+            : DIR_SKEW_MIN + (1 - DIR_SKEW_MIN) *
+              (arc.dir > 0 ? t : 1 - t);
           /* meniscus fat at the droplets, necked at the middle;
              long bridges also fade at the neck (surface tension
              losing to span) */
@@ -3261,7 +3280,7 @@ export default function MapPage() {
           ctx.beginPath();
           ctx.moveTo(prev.x, prev.y); ctx.lineTo(sx, sy);
           ctx.strokeStyle =
-            `rgba(${rgb},${alpha * taper * clear * neckFade})`;
+            `rgba(${rgb},${alpha * taper * clear * neckFade * skew})`;
           ctx.lineWidth = width * (0.55 + 0.75 * prof);
           ctx.stroke();
         }
@@ -3962,7 +3981,7 @@ export default function MapPage() {
         if (!arc) return;
         if (reduced.current) {
           if (local < 300)
-            drawArc(arc, LOUD, ECHO_ALPHA * (1 - local / 300), 2, 0);
+            drawArc({ ...arc, dir: 0 }, LOUD, ECHO_ALPHA * (1 - local / 300), 2, 0);
           return;
         }
         const A = NODE_VEC[echo.from], B = NODE_VEC[partner.id];
@@ -4053,7 +4072,7 @@ export default function MapPage() {
             rank += 1;
           }
           const loud = !prunedRef.current.has(key) && rank === 1;
-          drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false, shared: 0 },
+          drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false, shared: 0, dir: 0 },
             loud ? LOUD : INK, alpha * ramp, loud ? 1.8 : 1.2, 0,
             reduced.current || panelPid ? 0 : Math.floor(now / 110) % 6);
           const p = project(NODE_VEC[tid]);
@@ -4070,7 +4089,7 @@ export default function MapPage() {
             now - predict.current.lastPulse >= 2500) {
           predict.current.lastPulse = now;
           pulses.current.push({
-            arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false, shared: 0 },
+            arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false, shared: 0, dir: 0 },
             t: 0, v: 0.007, loud: true,
           });
         }
