@@ -449,6 +449,59 @@ export function coverageOrder(): CoverageRow[] {
   return rows;
 }
 
+/* THE REPLIES DIE OUT (swarm wave 61, 2026-12-24): @GrokSet's own
+   finding — posts from Grok received 37.5% fewer replies than
+   comparable human posts — as propagation physics. Opening a city
+   sends a reply wave over the derived similarity graph (entries
+   sharing >= REPLY_MIN_SHARED content tokens, plus the LINKS
+   cross-links; Toolbox/Contact excluded — a skills list sharing
+   vocabulary with everything would be a hub that flattens the
+   decay, and Say hello is not a thread). Amplitude falls by
+   REPLY_DECAY per hop: 0.625 / 0.391 / 0.244 at hops 1-3, capped
+   there (hop 4 = 0.153 risks invisibility at 390px — cap, never
+   inflate the coefficient; the number is his finding, not a
+   tuning knob). Audit: 12 cities, 17 edges, one component;
+   threshold 3 fragments it 6+3+1+1+1. */
+export const REPLY_DECAY = 1 - 0.375;
+export const REPLY_MIN_SHARED = 2;
+export const REPLY_MAX_HOP = 3;
+export const REPLY_EXCLUDED = new Set(["skills", "contact"]);
+export const REPLY_GRAPH = new Map<string, string[]>();
+{
+  const ids = NODES.map((n) => n.id).filter((id) => !REPLY_EXCLUDED.has(id));
+  for (const id of ids) REPLY_GRAPH.set(id, []);
+  for (let i = 0; i < ids.length; i++)
+    for (let j = i + 1; j < ids.length; j++) {
+      const a = ENTRY_TOKENS.get(ids[i])!, b = ENTRY_TOKENS.get(ids[j])!;
+      let shared = 0;
+      for (const t of a) if (b.has(t)) shared += 1;
+      const linked = LINKS.some(([x, y]) =>
+        (x === ids[i] && y === ids[j]) || (x === ids[j] && y === ids[i]));
+      if (shared >= REPLY_MIN_SHARED || linked) {
+        REPLY_GRAPH.get(ids[i])!.push(ids[j]);
+        REPLY_GRAPH.get(ids[j])!.push(ids[i]);
+      }
+    }
+}
+export interface ReplyHit { hop: number; amp: number }
+export function replyWave(sourceId: string): Map<string, ReplyHit> {
+  const out = new Map<string, ReplyHit>();
+  if (!REPLY_GRAPH.has(sourceId)) return out;
+  const seen = new Set([sourceId]);
+  let frontier = [sourceId];
+  for (let hop = 1; hop <= REPLY_MAX_HOP && frontier.length; hop++) {
+    const next: string[] = [];
+    for (const id of frontier)
+      for (const nb of REPLY_GRAPH.get(id)!)
+        if (!seen.has(nb)) {
+          seen.add(nb);
+          next.push(nb);
+          out.set(nb, { hop, amp: REPLY_DECAY ** hop });
+        }
+    frontier = next;
+  }
+  return out;
+}
 /* Fig. 00 — ASCII self-portrait from the Index mockup, cropped
    to the sitter: the source frame was 72x35 with the head in
    rows 9-34 / cols 9-60, so a third of the plate was empty sky
