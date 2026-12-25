@@ -20,7 +20,7 @@ import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LINKS, LINKEDIN_HREF, NODES,
-  QUOTE_MIN_LEN, bearingOf, courierRoute, planScaleOf,
+  QUOTE_MIN_LEN, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   replyWave, quoteMatches, stripHtml, tagClass,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
@@ -8172,14 +8172,26 @@ export default function MapPage() {
     quoteHits.size >= 2 && !pinnedId && !compareId && !editLive;
   const answering = quoteMode && sel
     ? answeringTargets(sel.id, quoteHits) : null;
+  /* THIRD VOICE (wave 77): while a compare is live, the
+     footer is the mediator alone when the data has one
+     (mediatorOf in data.ts) — chrome shrinks 3 chips -> 1,
+     tap swaps it in through the existing completeCompare
+     click path (swap trains learnStep like any committed
+     pick; the displaced side is not untrained). Below the
+     gate, mediator is null and the candidate footer is
+     byte-identical to before. */
+  const mediator = sel && compareId && pinnedId === sel.id
+    ? mediatorOf(sel.id, compareId) : null;
   const chipTargets = answering
     ? answering.map((a) => a.id)
+    : mediator ? [mediator]
     : sel
       ? predictTargets(sel.id, learnState)
           .filter((tid) => !pruned.has(`${sel.id}>${tid}`))
       : [];
   const chipShare = answering
     ? answering.map((a) => a.n)
+    : mediator ? [1]
     : sel ? chipShares(sel.id, chipTargets, learnState) : [];
 
   const railItems = [
@@ -8679,15 +8691,20 @@ export default function MapPage() {
                 const n = byId[tid];
                 return (
                   <button
-                    key={tid}
+                    /* mediator keeps a stable key so the same
+                       button node (and keyboard focus) survives
+                       a swap instead of dropping to <body> */
+                    key={mediator ? "mediator" : tid}
                     type="button"
                     className="pchip"
                     title={n.title}
                     aria-label={quoteMode
                       ? `Open ${n.title}. Shares the word ${quoteHits.get(tid)?.token} with the quoted text.`
-                      : pinnedId
-                        ? `Compare ${byId[pinnedId].title} with ${n.title}`
-                        : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
+                      : mediator && compareId
+                        ? `Compare ${sel.title} with ${n.title} instead of ${byId[compareId].title}`
+                        : pinnedId
+                          ? `Compare ${byId[pinnedId].title} with ${n.title}`
+                          : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
                     style={{
                       flexGrow: chipShare[i] ?? 1,
                       ...(chipDrag?.id === tid ? {

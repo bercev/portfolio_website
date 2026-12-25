@@ -8008,3 +8008,79 @@ describe("EVIDENCE SHALLOWS wiring (#180)", () => {
       );
   });
 });
+
+describe("THIRD VOICE mediator footer (#181)", () => {
+  /* Wave 77: compare was strictly dyadic though multi-party
+     conversation is the @GrokSet thesis. Failures: max
+     scoring letting a one-sided hub in, gate lowered so
+     closed dyads get rescued, skills/contact entering the
+     pool or either side, mediator chip losing keyboard
+     focus on swap (key change unmounts the button), footer
+     growing instead of shrinking 3 chips -> 1. The audit
+     runs the real mediatorOf so mutations move it. */
+  it("66-pair audit: 32 gated, demos exact, islands honest", async () => {
+    const { ENTRY_TOKENS, NODES, mediatorOf } =
+      await import("../../app/experimental/data");
+    const real = NODES.map((n) => n.id)
+      .filter((id) => id !== "skills" && id !== "contact");
+    const sharedOf = (a: string, b: string) => {
+      let n = 0;
+      for (const t of ENTRY_TOKENS.get(b)!)
+        if (ENTRY_TOKENS.get(a)!.has(t)) n += 1;
+      return n;
+    };
+    const bestMin = (a: string, b: string) => Math.max(...real
+      .filter((id) => id !== a && id !== b)
+      .map((id) => Math.min(sharedOf(a, id), sharedOf(b, id))));
+    let pairs = 0, gated = 0, at1 = 0, at3 = 0, retention = 0;
+    let poolLeak = 0;
+    for (let i = 0; i < real.length; i++)
+      for (let j = i + 1; j < real.length; j++) {
+        pairs++;
+        const m = mediatorOf(real[i], real[j]);
+        if (m) {
+          gated++;
+          if (m === "skills" || m === "contact") poolLeak++;
+          if (real[i] === "retention" || real[j] === "retention")
+            retention++;
+        }
+        if (bestMin(real[i], real[j]) >= 1) at1++;
+        if (bestMin(real[i], real[j]) >= 3) at3++;
+      }
+    const ok =
+      pairs === 66 && gated === 32 && at1 === 58 && at3 === 6 &&
+      mediatorOf("grokset", "education") === "algoverse" &&
+      mediatorOf("skillopt", "algoverse") === "grokset" &&
+      mediatorOf("orchestrade", "genplay") === "trustd" &&
+      mediatorOf("orchestrade", "vitae") === null &&
+      retention === 1 && poolLeak === 0 &&
+      mediatorOf("skills", "grokset") === null &&
+      mediatorOf("grokset", "contact") === null &&
+      mediatorOf("skills", "contact") === null;
+    if (!ok)
+      violation(
+        `third voice audit drifted (pairs=${pairs} gated=${gated} at1=${at1} at3=${at3} retention=${retention} poolLeak=${poolLeak} groksetXeducation=${mediatorOf("grokset", "education")} orchestradeXvitae=${mediatorOf("orchestrade", "vitae")})`,
+        "keep MEDIATOR_MIN_SHARED 2, min(sharedA,sharedB) scoring tie sum-desc, real-12 pool, both-sides-real fence in data.ts mediatorOf",
+        "app/experimental/data.ts",
+      );
+  });
+  it("wiring: gate pinned, lone chip share [1], stable mediator key", () => {
+    const data = read("app/experimental/data.ts");
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      data.includes("export const MEDIATOR_MIN_SHARED = 2;") &&
+      data.includes("const min = Math.min(sharedA, sharedB);") &&
+      data.includes("if (REPLY_EXCLUDED.has(a) || REPLY_EXCLUDED.has(b)) return null;") &&
+      map.includes("? mediatorOf(sel.id, compareId) : null;") &&
+      map.includes(": mediator ? [mediator]") &&
+      map.includes(": mediator ? [1]") &&
+      map.includes('key={mediator ? "mediator" : tid}') &&
+      map.includes("instead of ${byId[compareId].title}");
+    if (!ok)
+      violation(
+        "third voice wiring drifted (gate/min-scoring/fence/share/key/aria)",
+        "keep mediator branch in chipTargets/chipShare ([mediator]/[1]), stable key=\"mediator\" focus fence, instead-of aria-label in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
