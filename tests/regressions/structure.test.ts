@@ -4271,7 +4271,8 @@ describe("query the planet, sampled opens never train", () => {
       !map.includes("SHAKE_") && !map.includes("sampleEntry") &&
       map.includes(".filter(([k]) => k.endsWith(`>${id}`))") &&
       map.includes(".reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);") &&
-      map.includes("(c.base - QUERY_K_DIST * Math.hypot(c.x - qx, c.y - qy) / R) / QUERY_TEMP") &&
+      map.includes("(c.base - QUERY_K_DIST * Math.hypot(c.x - qx, c.y - qy) / R) /") &&
+      map.includes("(QUERY_TEMP * (1 + temp))") && /* wave 75 supersede */
       !/tier === 1 \? 0\.85|WEIGHTS/.test(map) &&
       map.includes("Math.hypot(pr.left + pr.width / 2 - e.clientX,") &&
       map.includes("pr.top + pr.height / 2 - e.clientY) > QUERY_PILL_FENCE_PX;") &&
@@ -7841,6 +7842,64 @@ describe("DIRECTED EVIDENCE arc alpha skew (wave 75)", () => {
       violation(
         "directed skew wiring drifted (derivation, drawArc factor, or exemptions)",
         "derive dir from byId span[0] comparison (never assume EVIDENCE_ARCS order), skew factor DIR_SKEW_MIN+(1-DIR_SKEW_MIN)*t' inside drawArc so cross strands skew together, prediction arcs dir:0 (both sites), pluck echo dir:0",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THROW HOT latched spin temperature (wave 75)", () => {
+  /* Wave 75 gesture slice: spinTemp only flattened prediction
+     alphas; QUERY always sampled at T=0.85 however the planet was
+     caught. Temp now latches at candidate creation (pointer +
+     keyboard Q — latch-at-arm would lose half the heat to the
+     450ms fuse cooling) and T = 0.85*(1+latched). Cold path
+     byte-identical: keyboard/reduced-motion never heat spinTemp.
+     Failures: latch moves to armQuery, mapping reverts to
+     0.7+1.3s re-tuning every ordinary QUERY, or fan/commit
+     distributions diverge. */
+  it("cold distribution identical, hot flattens, mapping pinned", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const T = Number(map.match(/QUERY_TEMP = ([0-9.]+)/)?.[1]);
+    const dist = (temp: number) => {
+      const logits = [0, 0.3, 0.6, 0.9, 1.2, 1.5].map((d) =>
+        (-2.3 * d) / (T * (1 + temp)));
+      const peak = Math.max(...logits);
+      const exps = logits.map((l) => Math.exp(l - peak));
+      const total = exps.reduce((a, b) => a + b, 0);
+      return exps.map((e) => e / total);
+    };
+    const cold = dist(0), hot = dist(1);
+    const entropy = (p: number[]) =>
+      -p.reduce((a, x) => a + x * Math.log(x), 0);
+    const ok =
+      T === 0.85 &&
+      map.includes("(QUERY_TEMP * (1 + temp))") &&
+      !map.includes("0.7 + 1.3") &&
+      Math.abs(Math.max(...cold) - 0.56) < 0.01 &&
+      Math.abs(Math.max(...hot) - 0.366) < 0.01 &&
+      entropy(hot) > entropy(cold) + 0.3 &&
+      Math.abs(cold.reduce((a, b) => a + b, 0) - 1) < 1e-9;
+    if (!ok)
+      violation(
+        `throw-hot mapping drifted (T=${T} coldMax=${Math.max(...cold)} hotMax=${Math.max(...hot)})`,
+        "keep T = QUERY_TEMP*(1+temp) with QUERY_TEMP 0.85 so cold QUERY is byte-identical (p-max .560) and fully hot flattens to p-max .366; never 0.7+1.3s",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("latch at both candidate creations, never at arm, both callers threaded", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const arm = map.slice(map.indexOf("const armQuery"),
+      map.indexOf("const commitQuery"));
+    const ok =
+      (map.match(/temp: spinTemp\.current/g) ?? []).length === 2 &&
+      !arm.includes("spinTemp") &&
+      (map.match(/queryDistribution\(entries, q\.qx, q\.qy, R, q\.temp\)/g) ?? []).length === 2 &&
+      map.includes("canvasRef.current.dataset.queryTemp = q.temp.toFixed(3)") &&
+      map.includes("(0.25 + 0.6 * prog) * (1 + 0.5 * q.temp)");
+    if (!ok)
+      violation(
+        "throw-hot latch wiring drifted (creation latch, arm, or callers)",
+        "latch temp: spinTemp.current at BOTH candidate creations (pointer + keyboard Q), never in armQuery (fuse cooling halves heat), thread q.temp at fan + commitQuery, dataset.queryTemp readout on arm",
         "app/experimental/MapPage.tsx",
       );
   });

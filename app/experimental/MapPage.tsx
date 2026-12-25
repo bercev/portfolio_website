@@ -1225,11 +1225,18 @@ function queryBase(learn: LearnState, id: string): number {
     .reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);
 }
 interface QueryEntry { id: string; x: number; y: number; base: number }
+/* THROW HOT (swarm wave 75): temp is the spin temperature latched
+   at QUERY candidate creation — catch the planet mid-throw and the
+   distribution samples hotter, T = QUERY_TEMP*(1+temp), up to 1.70
+   fully hot. Cold (temp 0, incl. keyboard Q and reduced motion,
+   where spinTemp never heats) is byte-identical to the shipped
+   QUERY. The fan is the thermometer: no readout, tail arcs rise. */
 function queryDistribution(
-  pool: QueryEntry[], qx: number, qy: number, R: number,
+  pool: QueryEntry[], qx: number, qy: number, R: number, temp: number,
 ): { id: string; p: number }[] {
   const logits = pool.map((c) =>
-    (c.base - QUERY_K_DIST * Math.hypot(c.x - qx, c.y - qy) / R) / QUERY_TEMP);
+    (c.base - QUERY_K_DIST * Math.hypot(c.x - qx, c.y - qy) / R) /
+    (QUERY_TEMP * (1 + temp)));
   const peak = Math.max(...logits);
   const exps = logits.map((l) => Math.exp(l - peak));
   const total = exps.reduce((a, b) => a + b, 0);
@@ -2330,7 +2337,7 @@ export default function MapPage() {
     phase: "idle" as "idle" | "candidate" | "armed" | "flash",
     pointerId: null as number | null, key: false, touch: false,
     downX: 0, downY: 0, downAt: 0, timer: 0,
-    qx: 0, qy: 0, rawX: 0, rawY: 0,
+    qx: 0, qy: 0, rawX: 0, rawY: 0, temp: 0,
     pool: [] as string[], flashId: null as string | null,
   });
   /* A committed chip unmounts (its entry is now open); focus lands
@@ -5239,7 +5246,7 @@ export default function MapPage() {
             if (Math.hypot(gx, gy) > 44) continue;
             const hsh = (((gx * 73 + gy * 149) % 97) + 97) % 97 / 97;
             if (hsh > prog) continue;
-            ctx.fillStyle = `rgba(${INK},${0.25 + 0.6 * prog})`;
+            ctx.fillStyle = `rgba(${INK},${Math.min(1, (0.25 + 0.6 * prog) * (1 + 0.5 * q.temp))})`;
             ctx.fillRect(q.qx + gx - 1.6, q.qy + gy - 1.6, 3.2, 3.2);
           }
       } else if (q.phase === "armed" || q.phase === "flash") {
@@ -5260,7 +5267,7 @@ export default function MapPage() {
           return { id, x: cx + pr.x * R, y: cy - pr.y * R,
             base: queryBase(learn.current, id) };
         });
-        const dist = queryDistribution(entries, q.qx, q.qy, R);
+        const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
         const maxP = Math.max(...dist.map((d) => d.p), 0.001);
         dist.forEach((d, i) => {
           const e = entries[i];
@@ -6677,6 +6684,8 @@ export default function MapPage() {
     if (pool.length < 2) { cancelQuery(); return; }
     q.pool = pool;
     q.phase = "armed";
+    if (canvasRef.current)
+      canvasRef.current.dataset.queryTemp = q.temp.toFixed(3);
     vel.current = { yaw: 0, pitch: 0 };
     /* arming clears any pending BACKCHANNEL double-tap sequence;
        the armed release is far past the 250ms tap fence, so it
@@ -6696,7 +6705,7 @@ export default function MapPage() {
       return { id, x: cx + pr.x * R, y: cy - pr.y * R,
         base: queryBase(learn.current, id) };
     });
-    const dist = queryDistribution(entries, q.qx, q.qy, R);
+    const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
     let r = Math.random();
     let pick = dist[dist.length - 1].id;
     for (const d of dist) { r -= d.p; if (r <= 0) { pick = d.id; break; } }
@@ -7122,7 +7131,8 @@ export default function MapPage() {
         query.current = {
           phase: "candidate", pointerId: null, key: true, touch: false,
           downX: cx, downY: cy, downAt: e.timeStamp, timer: 0,
-          qx: cx, qy: cy, rawX: cx, rawY: cy, pool: [], flashId: null,
+          qx: cx, qy: cy, rawX: cx, rawY: cy,
+          temp: spinTemp.current, pool: [], flashId: null,
         };
         query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
         kick();
@@ -7483,7 +7493,8 @@ export default function MapPage() {
           query.current = {
             phase: "candidate", pointerId: e.pointerId, key: false, touch,
             downX: x, downY: y, downAt: e.timeStamp, timer: 0,
-            qx: aim.x, qy: aim.y, rawX: x, rawY: y, pool: [], flashId: null,
+            qx: aim.x, qy: aim.y, rawX: x, rawY: y,
+            temp: spinTemp.current, pool: [], flashId: null,
           };
           query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
         }
