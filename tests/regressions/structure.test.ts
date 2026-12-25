@@ -7441,3 +7441,108 @@ describe("RECALL@3, the panel retrieves (wave 71)", () => {
       );
   });
 });
+
+describe("DOWNLINK WINDOW, real passes only (wave 72)", () => {
+  /* Wave 72: the satellite was a screen ellipse with fake
+     pulsing arcs aimed at nothing (front arc pointed away from
+     the planet, zero tier-1 cities ever reachable). It now
+     flies a real orbit vector; packets mean a real pass.
+     Failures: swath shrinks until tier-1 coverage dies, orbit
+     basis flips so the park lands on a city / name, fake
+     sin-pulse arcs return, beam draws over the open panel. */
+  it("coverage recomputed from NODES: >=8 cities, tier-1 3/3, duty 8-18%, multi <=2%, park clear, first pass @GrokSet <60s", async () => {
+    const { NODES } = await import("../../app/experimental/data");
+    const src = read("app/experimental/MapPage.tsx");
+    const num = (name: string) =>
+      Number(src.match(new RegExp(`const ${name} = ([\\d.]+);`))?.[1]);
+    const vec = (name: string) =>
+      src.match(new RegExp(`const ${name}[^=]*= \\[([^\\]]+)\\]`))?.[1]
+        .split(",").map((v) => Number(v.trim())) ?? [];
+    const e1 = vec("SAT_E1"), e2 = vec("SAT_E2");
+    const satR = num("SAT_R"), u0 = num("SAT_U0"), ang0 = num("SAT_ANG0");
+    const rate = num("SAT_RATE"), cos = num("DOWNLINK_COS");
+    const zMin = num("DOWNLINK_Z_MIN");
+    const D2R = Math.PI / 180;
+    const cityVec = NODES.map((n) => {
+      const la = n.lat * D2R, lo = n.lon * D2R;
+      return { id: n.id, tier: n.tier,
+        x: Math.cos(la) * Math.sin(lo), y: Math.sin(la),
+        z: Math.cos(la) * Math.cos(lo) };
+    });
+    const sdAt = (ang: number) => {
+      const u = u0 - (ang - ang0) * rate;
+      return [0, 1, 2].map((i) => Math.cos(u) * e1[i] + Math.sin(u) * e2[i]);
+    };
+    /* park: SW front clear sky at load / reduced motion */
+    const park = sdAt(ang0);
+    const parkX = satR * park[0], parkY = -satR * park[1];
+    const frames = 120000;
+    let yaw = 0.74, ang = ang0;
+    const pitch = 0.26, cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const hits = new Set<string>();
+    let duty = 0, multi = 0, cur = 0, passSum = 0, passN = 0;
+    let firstAt = -1, firstId = "", loadTarget = false;
+    for (let f = 0; f < frames; f++) {
+      const sd = sdAt(ang);
+      const lit: string[] = [];
+      if (sd[2] > 0) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        for (const c of cityVec) {
+          const x1 = c.x * cy + c.z * sy, z1 = -c.x * sy + c.z * cy;
+          const y2 = c.y * cp - z1 * sp, z2 = c.y * sp + z1 * cp;
+          if (z2 > zMin && x1 * sd[0] + y2 * sd[1] + z2 * sd[2] > cos)
+            lit.push(c.id);
+        }
+      }
+      if (f === 0) loadTarget = lit.length > 0;
+      if (lit.length) {
+        duty += 1; cur += 1;
+        if (lit.length > 1) multi += 1;
+        for (const id of lit) hits.add(id);
+        if (firstAt < 0) { firstAt = f / 60; firstId = lit[0]; }
+      } else if (cur) { passSum += cur; passN += 1; cur = 0; }
+      yaw += 0.00042; ang += 0.0016;
+    }
+    const tier1 = cityVec.filter((c) => c.tier === 1);
+    const meanPass = passN ? passSum / passN / 60 : 0;
+    const ok =
+      hits.size >= 8 &&
+      tier1.every((c) => hits.has(c.id)) &&
+      duty / frames >= 0.08 && duty / frames <= 0.18 &&
+      multi / frames <= 0.02 &&
+      meanPass >= 4 && meanPass <= 20 &&
+      !loadTarget && firstId === "grokset" && firstAt > 0 && firstAt < 60 &&
+      Math.abs(parkX + 1.07) < 0.05 && Math.abs(parkY - 0.62) < 0.05 &&
+      park[2] > 0;
+    if (!ok)
+      violation(
+        `downlink coverage drifted (cities=${hits.size} tier1=${tier1.filter((c) => hits.has(c.id)).length}/3 duty=${(duty / frames).toFixed(3)} multi=${(multi / frames).toFixed(4)} meanPass=${meanPass.toFixed(1)}s first=${firstId}@${firstAt.toFixed(0)}s park=(${parkX.toFixed(2)},${parkY.toFixed(2)}) loadTarget=${loadTarget})`,
+        "keep the real orbit (SAT_E1 [0.8660254, 0.5, 0], SAT_U0 2.618 park SW clear sky, DOWNLINK_COS 0.9511 cos18 swath, z>0.35) so passes cover >=8 cities incl. all tier-1 at 8-18% duty, first pass @GrokSet inside a minute",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("constants pinned, dataset hook present, fake pulse arcs gone, panel/focus fence", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const alpha = src.match(/const DOWNLINK_ALPHA = ([\d.]+);/);
+    const ok =
+      src.includes("const SAT_R = 1.42;") &&
+      src.includes("const SAT_E1: [number, number, number] = [0.8660254, 0.5, 0];") &&
+      src.includes("const SAT_E2: [number, number, number] = [0, 0, 1];") &&
+      src.includes("const SAT_U0 = 2.618;") &&
+      src.includes("const SAT_RATE = 0.62;") &&
+      src.includes("const DOWNLINK_COS = 0.9511;") &&
+      src.includes("const DOWNLINK_Z_MIN = 0.35;") &&
+      src.includes("const DOWNLINK_PACKETS = 3;") &&
+      !!alpha && parseFloat(alpha[1]) <= 0.45 &&
+      src.includes("canvas.dataset.downlink") &&
+      src.includes("if (front && downlink && !selectedRef.current && !focusWithin.current)") &&
+      !src.includes("now * 0.0032") &&
+      !src.includes("w >= 921 ? 3.42");
+    if (!ok)
+      violation(
+        "downlink wiring drifted (constants, dataset hook, fence, or fake arcs back)",
+        "keep SAT_*/DOWNLINK_* constants as audited, dataset.downlink readout on change, beam fenced off while panel open or focus within, no sin(now*0.0032) fake signal arcs, no width-band phase split",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
