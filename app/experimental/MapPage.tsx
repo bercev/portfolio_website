@@ -19,7 +19,8 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
 import {
-  EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES, QUOTE_MIN_LEN,
+  EMAIL_HREF, EVIDENCE_ARCS, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
+  QUOTE_MIN_LEN,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   replyWave, quoteMatches, stripHtml, tagClass,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
@@ -392,16 +393,20 @@ for (const z of ZONES) {
   ZONE_CENTRE[z.id] = { lat: n.lat, lon: n.lon };
 }
 
-/* Arcs: sequential within each zone (the history path) + the meaningful
-   cross-links, which get the paired human/model treatment. */
-interface Arc { id: string; a: string; b: string; cross: boolean }
-const ARCS: Arc[] = [];
-for (const z of ZONES) {
-  const ns = ORDERED.filter((n) => n.zone === z.id);
-  for (let i = 0; i + 1 < ns.length; i++)
-    ARCS.push({ id: `${ns[i].id}>${ns[i + 1].id}`, a: ns[i].id, b: ns[i + 1].id, cross: false });
-}
-for (const [a, b] of LINKS) ARCS.push({ id: `${a}|${b}`, a, b, cross: true });
+/* Arcs are evidence, not adjacency (swarm wave 64): the permanent
+   geography is the derived similarity graph — pairs sharing
+   >= ARC_MIN_SHARED content tokens (EVIDENCE_ARCS in data.ts),
+   stroke weight ∝ shared count. The LINKS cross-links keep the
+   paired human/model treatment; all three pass the same gate.
+   Zone-sequential hairlines are deleted: two joined entries
+   sharing zero tokens. Cities with no evidence arc stand as
+   islands — that is the honest map. */
+interface Arc { id: string; a: string; b: string; cross: boolean; shared: number }
+const ARCS: Arc[] = EVIDENCE_ARCS.map(({ a, b, shared }) => ({
+  id: `${a}|${b}`, a, b, shared,
+  cross: LINKS.some(([x, y]) =>
+    (x === a && y === b) || (x === b && y === a)),
+}));
 
 /* Next-token navigation (swarm, 2026-12-22): dwell on a city and
    the globe predicts where the conversation goes next — up to
@@ -3566,8 +3571,10 @@ export default function MapPage() {
     /* arcs — the cross-links are the conversation itself (human ink
        one way, model green back), so they get an engraved-route
        treatment: a soft underlay bed, the paired strands on top,
-       and a small ring where each route lands on its city. Plain
-       zone arcs stay hairlines. */
+       and a small ring where each route lands on its city. The
+       other evidence arcs are single strands whose width/alpha
+       scale with shared vocabulary (wave 64) — weight is the
+       evidence, capped below the paired strands. */
     for (const arc of ARCS) {
       /* SAY IT BACK: a real arc from the quoted source to a
          ringing match goes lit with the existing treatment */
@@ -3593,7 +3600,9 @@ export default function MapPage() {
           ctx.stroke();
         }
       } else {
-        drawArc(arc, lit ? LOUD : INK, lit ? 0.65 : 0.26 * arcDim, lit ? 1.8 : 1.2, 0);
+        drawArc(arc, lit ? LOUD : INK,
+          lit ? 0.65 : (0.18 + 0.045 * (arc.shared - 3)) * arcDim,
+          lit ? 1.8 : 1.0 + 0.22 * (arc.shared - 3), 0);
       }
     }
 
@@ -3655,7 +3664,7 @@ export default function MapPage() {
             rank += 1;
           }
           const loud = !prunedRef.current.has(key) && rank === 1;
-          drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false },
+          drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false, shared: 0 },
             loud ? LOUD : INK, alpha * ramp, loud ? 1.8 : 1.2, 0,
             reduced.current || panelPid ? 0 : Math.floor(now / 110) % 6);
           const p = project(NODE_VEC[tid]);
@@ -3672,7 +3681,7 @@ export default function MapPage() {
             now - predict.current.lastPulse >= 2500) {
           predict.current.lastPulse = now;
           pulses.current.push({
-            arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false },
+            arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false, shared: 0 },
             t: 0, v: 0.007, loud: true,
           });
         }
