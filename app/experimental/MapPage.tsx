@@ -20,13 +20,20 @@ import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, EVIDENCE_ARCS, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
-  QUOTE_MIN_LEN,
+  QUOTE_MIN_LEN, planScaleOf,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   replyWave, quoteMatches, stripHtml, tagClass,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
+
+/* One plaza radius (wave 65): tier base x planScaleOf (duration).
+   Hoisted because the draw site and pill clearance each carried
+   their own copy of the tier formula — scaling only one would sit
+   pills across the wide cities' towers. */
+const plazaR = (n: MapNode, R: number) =>
+  R * (n.tier === 1 ? 0.15 : 0.132) * planScaleOf(n);
 
 /* Panel arrival lean (swarm wave 3, 2026-12-22 — Liquid Glass
    gather + 60fps shared-element): on a globe->panel commit the
@@ -1648,7 +1655,12 @@ const CITIES: Record<string, Tower[]> = (() => {
          1.08x keeps base+footprint inside the ring; the
          narrower plan footprints keep the streets open at the
          tighter spread. */
-      const dist = Math.hypot(along, across) * 1.08 * (n.tier === 1 ? 1.08 : 1);
+      /* plan footprint = duration (wave 65): bases spread by
+         planScaleOf, plaza scales by the same factor so tower
+         containment is scale-invariant; profile keeps the raw
+         dist so heights stay pure content (wave 49). */
+      const rawDist = Math.hypot(along, across) * 1.08 * (n.tier === 1 ? 1.08 : 1);
+      const dist = rawDist * planScaleOf(n);
       const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
@@ -1658,7 +1670,7 @@ const CITIES: Record<string, Tower[]> = (() => {
       const vl = Math.hypot(v.x, v.y, v.z) || 1;
       /* skyline profile: signature tower at centre, a secondary
          peak, then a falloff to low-rise edges */
-      const profile = i === 0 ? 1.5 : i === 3 ? 1.18 : Math.max(0.4, 1.05 - dist * 5.8);
+      const profile = i === 0 ? 1.5 : i === 3 ? 1.18 : Math.max(0.4, 1.05 - rawDist * 5.8);
       /* taller, narrower towers in a tighter footprint: at descent
          zoom the old wide blocks separated into scattered rubble
          instead of a skyline — width was ~half the height. */
@@ -3909,7 +3921,7 @@ export default function MapPage() {
       const pn = project(NODE_BASIS[n.id].north);
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
-        const pr = R * (n.tier === 1 ? 0.15 : 0.132);
+        const pr = plazaR(n, R);
         /* ground plane belongs ON the surface: plaza disc, shadow,
            streets and trees clip to the planet disc, so a limb city
            no longer spills its plaza past the silhouette like a
@@ -5020,7 +5032,7 @@ export default function MapPage() {
       }
       const pe = project(NODE_BASIS[n.id].east);
       const pn = project(NODE_BASIS[n.id].north);
-      const pr = R * (n.tier === 1 ? 0.15 : 0.132) * 0.9;
+      const pr = plazaR(n, R) * 0.9;
       cityExt = Math.max(cityExt, pr * Math.hypot(
         pe.x * dirx - pe.y * diry, pn.x * dirx - pn.y * diry));
       const escape = Math.min(

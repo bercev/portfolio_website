@@ -611,6 +611,32 @@ export let LANE_MAX_AT = LANE_DOMAIN[0];
   }
 }
 
+/* THE LONG CITIES ARE WIDE (swarm wave 65): mass drives gravity/
+   pluck/isostasy/islands/lag and height is content (wave 49), but
+   the city PLAN was invented uniform — tier-only plaza radius and
+   one tower-spread formula, so a 0.17yr chatbot and the 2.32yr
+   degree occupied identical ground and 0.41yr Orchestrade (tier 1)
+   got the largest plaza on the planet. Duration is the one real
+   quantity geography never used, near-orthogonal to mass (r=0.09),
+   so footprint now derives from it: planScale = clamp(sqrt(years /
+   PLAN_REF_YEARS), PLAN_MIN, PLAN_MAX), one year = a standard city.
+   Long commitments sprawl wide and low (education 1.52, tutor
+   1.32); intense short ones stand dense (orchestrade 0.64, discord
+   clamped 0.55) — ratio 2.76, only the pinned pair near 1.
+   Skills/contact pin to exactly 1: invented full spans, the
+   LANE_EXCLUDED precedent — no duration claim, no wide city.
+   Plaza angular radius stays inside the mass island coast for
+   all 14 (education 11.4deg < 13.6deg coast), so no plaza spills
+   into ocean and no two plazas touch (nearest pair 26.3deg). */
+export const PLAN_REF_YEARS = 1;
+export const PLAN_MIN = 0.55;
+export const PLAN_MAX = 1.6;
+export const planScaleOf = (n: MapNode): number =>
+  LANE_EXCLUDED.has(n.id)
+    ? 1
+    : Math.min(PLAN_MAX, Math.max(PLAN_MIN,
+        Math.sqrt((n.span[1] - n.span[0]) / PLAN_REF_YEARS)));
+
 /* Fig. 00 — ASCII self-portrait from the Index mockup, cropped
    to the sitter: the source frame was 72x35 with the head in
    rows 9-34 / cols 9-60, so a third of the plate was empty sky
