@@ -2093,12 +2093,12 @@ describe("wheel zoom releases the page scroll at its limits", () => {
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ok =
       /e\.deltaMode === 1 \? 33 : e\.deltaMode === 2 \? r\.height : 1/.test(src) &&
-      /!e\.ctrlKey &&\s*\(\(dy > 0 && rot\.current\.zoom <= 0\.721\) \|\|\s*\(dy < 0 && rot\.current\.zoom >= 1\.499 && window\.scrollY > 0\)\)\) return;/.test(src) &&
-      /Math\.exp\(-dy \* \(e\.ctrlKey \? 0\.01 : 0\.0016\)\)/.test(src);
+      /!e\.ctrlKey &&\s*\(\(dy > 0 && crank\.current\.year >= POP_T1 - 0\.001\) \|\|\s*\(dy < 0 && crank\.current\.year <= POP_T0 \+ 0\.001\)\)\) return;/.test(src) &&
+      /Math\.exp\(-dy \* 0\.01\)/.test(src); /* #33 pin superseded by #157 crank form */
     if (!ok)
       violation(
         "wheel over the globe traps the page scroll at the zoom floor (or Firefox line-mode deltaY zooms ~30x too slowly)",
-        "keep the deltaMode normalisation and the !ctrlKey scroll release at zoom <=0.721 (dy>0) / >=1.499 with scrollY>0 (dy<0) before preventDefault in MapPage.tsx onWheel",
+        "keep the deltaMode normalisation and the !ctrlKey scroll release at the crank present/floor before preventDefault in MapPage.tsx onWheel (wave 58 crank form)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -5824,11 +5824,10 @@ describe("POPULATION, cities keep calendar time", () => {
     const src = read("app/experimental/MapPage.tsx");
     const data = read("app/experimental/data.ts");
     const pins =
-      src.includes("const POP_CYCLE_MS = 75000, POP_FWD_MS = 68000;") &&
+      !src.includes("POP_CYCLE_MS") && /* #139 pin superseded by #157: auto loop deleted */
       src.includes("const POP_T0 = 2024.58, POP_T1 = 2026.99;") &&
       src.includes("const POP_FOUND = 0.35, POP_RUIN = 0.62;") &&
-      src.includes("if (reduced) return POP_T1;") &&
-      src.includes("const life = popLife(n.span, popYear(now, reduced.current));") &&
+      src.includes("const life = popLife(n.span, crank.current.year);") &&
       src.includes("const occH = humanOcc(solar) * life * polGain(pol.human);") &&
       src.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);") &&
       src.includes("* (0.45 + 0.55 * life) * eraseSink(n.id, eraseId, eraseCharge);") /* #139 pin superseded by #142 erase sink */ &&
@@ -5856,7 +5855,7 @@ describe("POPULATION, cities keep calendar time", () => {
     if (!ok)
       violation(
         `population drifted (pins=${pins} spans=${spans.length} peak=${peak})`,
-        "keep POP_CYCLE_MS 75000/POP_FWD_MS 68000 rewind loop, POP_FOUND 0.35/POP_RUIN 0.62, span-derived life scaling height+occupancy+beacon, reduced-motion present freeze, 14 real spans in data.ts",
+        "keep POP_FOUND 0.35/POP_RUIN 0.62, span-derived life scaling height+occupancy+beacon from the crank cursor, 14 real spans in data.ts (wave 58: auto loop deleted)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6673,6 +6672,38 @@ describe("SCRATCH THE FROST, the glass is the EDIT button", () => {
       violation(
         "scratch-the-frost drifted",
         "keep FROST_ACCEPT 0.65 / FROST_BRUSH 30 / FROST_TAP_MS 350, rub-accept + tap-keep fences, destination-out erase, blurred inline ghost, touch-action:none, focus-revealed keyboard buttons, and NO pchip-edit chips in MapPage.tsx/experimental.css",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("CRANK THE YEARS, the wheel is a calendar", () => {
+  /* Wave 58: wheel-zoom + 75s auto time-lapse deleted; plain wheel
+     cranks the year cursor, wheel-down at present releases to page
+     scroll, ctrl-wheel zooms, span crossings pluck, 4s idle eases
+     home. Failures: zoom returning on plain wheel, scroll trap at
+     present, cursor resting in the past, invented ignition dates. */
+  it("crank constants, scroll release, ease-home, crossing plucks", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const pins =
+      src.includes("const CRANK_RATE = 0.0012;") &&
+      src.includes("const CRANK_IDLE_MS = 4000;") &&
+      src.includes("const crank = useRef({ year: POP_T1, at: 0 });") &&
+      src.includes("clamp(from + dy * CRANK_RATE, POP_T0, POP_T1)") &&
+      src.includes("performance.now() - crank.current.at > CRANK_IDLE_MS") &&
+      src.includes("crankToneRef.current(n.id, 24)") &&
+      !src.includes("popYear") && !src.includes("e.ctrlKey ? 0.01 : 0.0016");
+    /* audit recompute: max ignitions in any 0.25yr window <= 9 */
+    const starts = [...data.matchAll(/span: \[(\d+\.\d+),/g)]
+      .map((m) => parseFloat(m[1])).sort((a, b) => a - b);
+    let worst = 0;
+    for (const a of starts)
+      worst = Math.max(worst, starts.filter((b) => b >= a && b < a + 0.25).length);
+    if (!pins || worst > 9)
+      violation(
+        `crank-the-years drifted (pins=${pins} worstWindow=${worst})`,
+        "keep CRANK_RATE 0.0012 / CRANK_IDLE_MS 4000, cursor resting at POP_T1, plain wheel cranking (never zooming), crossing plucks, ease-home, no popYear auto loop in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
