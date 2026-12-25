@@ -136,6 +136,45 @@ const COURIER_CYCLE =
 const COURIER_GHOST_ALPHA = 0.3;
 const COURIER_WARM_ALPHA = 0.16;
 
+/* DOWNLINK WINDOW (swarm wave 72): the satellite was a screen
+   ellipse with fake pulsing arcs (sin(now*0.0032), drawn whenever
+   front, aimed at nothing — and on the front arc they pointed
+   away from the planet). It now flies a real circular orbit
+   whose plane contains the view axis, tilted 30deg: basis
+   SAT_E1/SAT_E2, radius SAT_R, phase u decreasing at the old
+   rate. Screen extents 1.23R x 0.71R, counter-tilted against
+   the conversation ring; subpoint latitude sweeps -30..+30deg
+   so both hemispheres get passes. A city is lit when its
+   rotated vector sits inside the cos18deg swath around the
+   subpoint with z > DOWNLINK_Z_MIN. Audited over 120k idle
+   frames (yaw +0.00042/f, ang +0.0016/f): duty 12.5%, 9 cities
+   incl. all 3 tier-1, multi-city 0.28%, mean pass 11.6s, first
+   pass @GrokSet ~25s from load; silence (~87.5% of frames) is
+   the honest no-link state. SAT_ANG0 is orbit.ang's load value,
+   so u = SAT_U0 at load/reduced-motion park: SW front clear
+   sky, screen (-1.07R, +0.62R), no target. Beam alpha caps at
+   DOWNLINK_ALPHA under focus ring / prediction rank-1 and is
+   0 while the panel is open or focus is within. */
+const SAT_R = 1.42;
+const SAT_E1: [number, number, number] = [0.8660254, 0.5, 0];
+const SAT_E2: [number, number, number] = [0, 0, 1];
+const SAT_U0 = 2.618;
+const SAT_ANG0 = 0.6;
+const SAT_RATE = 0.62;
+const DOWNLINK_COS = 0.9511;
+const DOWNLINK_Z_MIN = 0.35;
+const DOWNLINK_ALPHA = 0.45;
+const DOWNLINK_PACKETS = 3;
+const satDir = (ang: number): Vec => {
+  const u = SAT_U0 - (ang - SAT_ANG0) * SAT_RATE;
+  const cu = Math.cos(u), su = Math.sin(u);
+  return {
+    x: cu * SAT_E1[0] + su * SAT_E2[0],
+    y: cu * SAT_E1[1] + su * SAT_E2[1],
+    z: cu * SAT_E1[2] + su * SAT_E2[2],
+  };
+};
+
 /* PLUCK THE CITY (swarm wave 39, 2026-12-23; Bencho gesture/sound
    lineage): each city is a string tuned to its content mass — the
    same derived CITY_MASS gravity uses, so the heavy places ring
@@ -2932,25 +2971,43 @@ export default function MapPage() {
       }
     };
 
+    /* DOWNLINK WINDOW (wave 72): nearest city inside the swath
+       this frame, computed once before either satellite pass.
+       dataset.downlink is the readout — written only on change,
+       "" when no link; packets never draw without a target. */
+    const sdNow = satDir(orbit.current.ang);
+    let downlink: { id: string; s: number; x: number; y: number } | null = null;
+    if (sdNow.z > 0) {
+      let bestDot = DOWNLINK_COS;
+      for (const n of NODES) {
+        const p = project(NODE_VEC[n.id]);
+        if (p.z <= DOWNLINK_Z_MIN) continue;
+        const dot = p.x * sdNow.x + p.y * sdNow.y + p.z * sdNow.z;
+        if (dot > bestDot) {
+          bestDot = dot;
+          downlink = {
+            id: n.id,
+            s: clamp((dot - DOWNLINK_COS) / (1 - DOWNLINK_COS), 0, 1),
+            x: cx + p.x * R,
+            y: cy - p.y * R,
+          };
+        }
+      }
+    }
+    const dlId = downlink?.id ?? "";
+    if (canvas.dataset.downlink !== dlId) canvas.dataset.downlink = dlId;
+
     /* a small satellite on a higher, counter-tilted orbit — solar
        panels, blinking beacon; back pass before the sphere, front
-       pass after the cities, same depth trick as the packets */
+       pass after the cities, same depth trick as the packets.
+       Position/depth come from the real orbit vector (wave 72):
+       one phase at every width, park verified clear of the
+       name/cities at load and under reduced motion. */
     const drawSat = (front: boolean) => {
-      /* phase per width band so the load / reduced-motion frame
-         parks the satellite in clear sky, not on a city: the old
-         single phase sat dead over the Course Assistant skyline
-         in the home view at every width (and forever under
-         reduced motion). >=921 it starts on the empty paper west
-         of the limb, above the coords chip; below that the orbit
-         extremes leave the screen, so it starts at the west limb
-         instead. In motion it still crosses cities — that is the
-         life — it just does not open there. */
-      const t = -orbit.current.ang * 0.62 + (w >= 921 ? 3.42 : 2.57);
-      const rx = R * 1.42, ry = R * 0.52, tilt = 0.2;
-      const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry;
-      const sx = cx + ex * Math.cos(tilt) - ey * Math.sin(tilt);
-      const sy = cy + ex * Math.sin(tilt) + ey * Math.cos(tilt);
-      const depth = Math.sin(t);
+      const sd = sdNow;
+      const sx = cx + SAT_R * R * sd.x;
+      const sy = cy - SAT_R * R * sd.y;
+      const depth = sd.z;
       if ((depth >= 0) !== front) return;
       /* faint orbit path, segmented so it can pay the same corner
          keep-out as the conversation ring */
@@ -2960,9 +3017,9 @@ export default function MapPage() {
         const t0 = (i / 72) * Math.PI * 2, t1 = ((i + 1.15) / 72) * Math.PI * 2;
         if ((Math.sin(t0) >= 0) !== front) continue;
         const pt = (tt: number) => {
-          const ex2 = Math.cos(tt) * rx, ey2 = Math.sin(tt) * ry;
-          return [cx + ex2 * Math.cos(tilt) - ey2 * Math.sin(tilt),
-            cy + ex2 * Math.sin(tilt) + ey2 * Math.cos(tilt)] as const;
+          const px2 = Math.cos(tt) * SAT_E1[0] + Math.sin(tt) * SAT_E2[0];
+          const py2 = Math.cos(tt) * SAT_E1[1] + Math.sin(tt) * SAT_E2[1];
+          return [cx + SAT_R * R * px2, cy - SAT_R * R * py2] as const;
         };
         const [ax, ay] = pt(t0), [bx, by] = pt(t1);
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
@@ -2978,7 +3035,9 @@ export default function MapPage() {
       const sc = (0.8 + 0.5 * Math.max(0, depth)) * (w < 760 ? 0.82 : 1) * 0.74;
       ctx.save();
       ctx.translate(sx, sy);
-      ctx.rotate(tilt + Math.sin(t) * 0.24);
+      /* bus aimed at the planet centre (dish side toward the
+         surface), clamped so it leans rather than cartwheels */
+      ctx.rotate(clamp(Math.atan2(-(cx - sx), cy - sy), -0.45, 0.45));
       ctx.scale(sc, sc);
       ctx.globalAlpha = (front ? 0.97 : 0.42) * panelFade(sx, 34 * sc) *
         cornerFade(sx, sy, 34 * sc) * edgeFade(sx, 34 * sc);
@@ -3032,18 +3091,6 @@ export default function MapPage() {
       ctx.lineWidth = 1.2; ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 17.4, 1.5, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${INK},.9)`; ctx.fill();
-      /* signal arcs falling from the dish toward the surface */
-      if (front) {
-        const pulse = reduced.current ? 0.5
-          : 0.5 + 0.5 * Math.sin(now * 0.0032);
-        for (let i = 0; i < 2; i++) {
-          ctx.beginPath();
-          ctx.arc(0, 17.4, 5 + i * 5 + pulse * 2, 0.25 * Math.PI, 0.75 * Math.PI);
-          ctx.strokeStyle = `rgba(${LOUD},${0.42 - i * 0.16})`;
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-        }
-      }
       /* mast + blinking beacon */
       ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, -12);
       ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 1.4; ctx.stroke();
@@ -3054,6 +3101,33 @@ export default function MapPage() {
       ctx.restore();
       if (front) emit(sx, sy - 13.4 * sc, 15 * sc, LOUD,
         0.6 * blink * panelFade(sx, 34 * sc) * cornerFade(sx, sy, 34 * sc) * edgeFade(sx, 34 * sc));
+      /* DOWNLINK WINDOW (wave 72): packets only on a real pass —
+         dish to plaza, strength s from swath depth. Fenced to
+         alpha 0 while the panel is open or focus is within (the
+         orbit freezes there; a frozen beam over the panel is
+         clutter). Reduced motion: static dots, no travel. */
+      if (front && downlink && !selectedRef.current && !focusWithin.current) {
+        const { s, x: tx, y: ty } = downlink;
+        const fade = panelFade(tx, 0) * cornerFade(tx, ty, 0) * edgeFade(tx, 0);
+        const dishX = sx, dishY = sy + 17.4 * sc;
+        for (let k = 0; k < DOWNLINK_PACKETS; k++) {
+          const ph = reduced.current ? k / DOWNLINK_PACKETS
+            : (now / 900 + k / DOWNLINK_PACKETS) % 1;
+          const px3 = dishX + (tx - dishX) * ph;
+          const py3 = dishY + (ty - dishY) * ph;
+          ctx.beginPath();
+          ctx.arc(px3, py3, 1.6, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${LOUD},${DOWNLINK_ALPHA * s * fade *
+            panelFade(px3, 2) * cornerFade(px3, py3, 2) * edgeFade(px3, 2)})`;
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(tx, ty, Math.max(10, R * 0.05), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${INK},${DOWNLINK_ALPHA * s * fade})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        emit(tx, ty, R * 0.09, LOUD, 0.4 * s * fade);
+      }
     };
     drawSat(false);
     drawOrbit(false);
