@@ -7366,8 +7366,8 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
     const ok =
       src.includes("const f = f1 * Math.pow(2, shared / 12);") &&
       src.includes("return f > ECHO_FOLD_HZ ? f / 2 : f;") &&
-      src.includes("pluckTone(pk.id, pk.stretch, true);") &&
-      src.split("pluckTone(pk.id, pk.stretch, true);").length === 2 &&
+      src.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
+      src.split("pluckTone(pk.id, pk.stretch, true, true);").length === 2 &&
       src.includes("crankToneRef.current(n.id, 24);") &&
       src.includes("dataset.pluckEcho") &&
       !!alpha && parseFloat(alpha[1]) <= 0.45;
@@ -8145,6 +8145,62 @@ describe("NON-SEQUITUR SEAMS join-order borders (#182)", () => {
         "seam wiring drifted (class derivation or border/gap rules)",
         "keep seam-0 dashed+18px / seam-1 faded / seam-strong double in experimental.css, class from SEAM_SHARED in Experimental.tsx Entry",
         "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("PALM MUTE ocean damp (#183)", () => {
+  /* Wave 78: a rung city + echo partners could not be stopped —
+     sound was the only verb with no inverse. Failures: pluck
+     voices routing back to destination (mute ramps an empty bus),
+     ocean fence dropping so pill taps mute instead of opening,
+     crank tones getting muted/chorded, bus restored early letting
+     decaying voices back in, keyboard ArrowUp re-plucking over
+     the ring, mute eating the drag/backchannel/QUERY arming. */
+  it("wiring: bus routing, ocean fence, 80ms ramp, keyboard parity", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("const pluckBus = useRef<GainNode | null>(null);") &&
+      map.includes("pluckBus.current.connect(ac.destination);") &&
+      map.includes("gain.connect(bus && pluckBus.current") &&
+      map.includes("? pluckBus.current : ac.destination);") &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
+      map.includes("crankToneRef.current(n.id, 24);") &&
+      map.includes("pluckBus.current.gain.setValueAtTime(1, t);") &&
+      map.includes("pluckBus.current.gain.linearRampToValueAtTime(0, t + 0.08);") &&
+      map.includes("if (pluckSpring.current) pluckSpring.current.t0 -= 500;") &&
+      map.includes("pluckEcho.current = null;") &&
+      map.includes("cv.dataset.pluckMute = ringing.id;") &&
+      map.includes("if (!onPill && ringingRef.current &&") &&
+      map.includes("performance.now() < ringingRef.current.until) mutePluck();") &&
+      map.includes("if (ringingRef.current?.id === n.id &&") &&
+      map.includes("palmMutedKey.current = n.id;");
+    if (!ok)
+      violation(
+        "palm mute wiring drifted (bus/fence/ramp/keyboard)",
+        "keep pluck+echo on pluckBus (crank two-arg on destination), ocean-only fence, 80ms ramp, dataset.pluckMute, ArrowUp mute parity in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("ring window exact: 1200 + 160*(partners-1), degree <= 3", async () => {
+    const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const degree = new Map<string, number>();
+    for (const arc of EVIDENCE_ARCS) {
+      degree.set(arc.a, (degree.get(arc.a) ?? 0) + 1);
+      degree.set(arc.b, (degree.get(arc.b) ?? 0) + 1);
+    }
+    const maxDegree = Math.max(...degree.values());
+    const ok =
+      maxDegree <= 3 &&
+      1200 + 160 * Math.max(0, maxDegree - 1) <= 1520 &&
+      map.includes("until: performance.now() + 1200 +") &&
+      map.includes("ECHO_STEP_MS * Math.max(0, partners.length - 1),");
+    if (!ok)
+      violation(
+        `palm mute ring window drifted (maxDegree=${maxDegree})`,
+        "ringingRef.until = now + 1200 + ECHO_STEP_MS*max(0,partners-1) in firePluck, echo degree <= 3",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

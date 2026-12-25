@@ -2105,6 +2105,13 @@ export default function MapPage() {
     amp: number; t0: number;
   } | null>(null);
   const pluckAudio = useRef<AudioContext | null>(null);
+  /* PALM MUTE (wave 78): pluck+echo voices route through one bus
+     gain so a palm on the ocean can damp the string; crank tones
+     stay on destination, never muted. ringingRef is the exact
+     audible window (1.2s decay + echo stagger). */
+  const pluckBus = useRef<GainNode | null>(null);
+  const ringingRef = useRef<{ id: string; until: number } | null>(null);
+  const palmMutedKey = useRef<string | null>(null);
   /* SECOND PLUCK echo: partners answering the last fired pluck */
   const pluckEcho = useRef<{
     from: string; t0: number;
@@ -7381,18 +7388,30 @@ export default function MapPage() {
 
   /* PLUCK tone: one soft sine+triangle, gain decaying ~1.2s;
      context created lazily inside the release gesture only */
-  const pluckTone = (id: string, stretch: number, echo = false) => {
+  const pluckTone = (id: string, stretch: number, echo = false,
+    bus = false) => {
     try {
       pluckAudio.current ??= new AudioContext();
       const ac = pluckAudio.current;
       if (ac.state === "suspended") void ac.resume();
       const t = ac.currentTime;
+      if (bus) {
+        if (!pluckBus.current) {
+          pluckBus.current = ac.createGain();
+          pluckBus.current.connect(ac.destination);
+        }
+        /* restore before new voices start — restoring earlier
+           would let the muted, still-decaying voices back in */
+        pluckBus.current.gain.cancelScheduledValues(t);
+        pluckBus.current.gain.setValueAtTime(1, t);
+      }
       const voice = (freq: number, start: number, peak: number) => {
         const gain = ac.createGain();
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
-        gain.connect(ac.destination);
+        gain.connect(bus && pluckBus.current
+          ? pluckBus.current : ac.destination);
         for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
           const osc = ac.createOscillator();
           osc.type = type;
@@ -7432,8 +7451,42 @@ export default function MapPage() {
       const cv = canvasRef.current;
       if (cv) cv.dataset.pluckEcho =
         `${pk.id}>${partners.map((p) => `${p.id}:${p.shared}`).join(",")}`;
-      pluckTone(pk.id, pk.stretch, true);
+      ringingRef.current = {
+        id: pk.id,
+        until: performance.now() + 1200 +
+          ECHO_STEP_MS * Math.max(0, partners.length - 1),
+      };
+      pluckTone(pk.id, pk.stretch, true, true);
     }
+    kick();
+  };
+
+  /* PALM MUTE (wave 78): sound was the only verb with no inverse —
+     a rung city + echo partners could not be stopped. Flat hand on
+     the ocean (not pill/chrome, so no timer/click collision) damps
+     the string: 80ms bus ramp to 0, spring flattened not snapped
+     (t0 -= 500 into exp(-age/240)), echo pulses cut with the sound.
+     Eats nothing: drag/backchannel/QUERY arming proceed untouched.
+     Keyboard parity: ArrowUp on the ringing pill mutes instead of
+     re-plucking. Reduced motion identical (tones sound under RM). */
+  const mutePluck = () => {
+    const ringing = ringingRef.current;
+    if (!ringing) return;
+    ringingRef.current = null;
+    try {
+      const ac = pluckAudio.current;
+      if (ac && pluckBus.current) {
+        const t = ac.currentTime;
+        pluckBus.current.gain.cancelScheduledValues(t);
+        pluckBus.current.gain.setValueAtTime(
+          pluckBus.current.gain.value, t);
+        pluckBus.current.gain.linearRampToValueAtTime(0, t + 0.08);
+      }
+    } catch { /* audio unavailable: visuals still flatten */ }
+    if (pluckSpring.current) pluckSpring.current.t0 -= 500;
+    pluckEcho.current = null;
+    const cv = canvasRef.current;
+    if (cv) cv.dataset.pluckMute = ringing.id;
     kick();
   };
 
@@ -7450,6 +7503,12 @@ export default function MapPage() {
        pill; moves/up bubble to the view handlers anyway. */
     const onPill = !!(e.target as HTMLElement).closest(".globe-node");
     if (!onPill && (e.target as HTMLElement).closest("a,button")) return;
+    /* PALM MUTE: ocean press while a pluck rings damps it and
+       eats nothing — the drag/backchannel/QUERY arming below
+       proceeds exactly as if the string were silent. Pill and
+       chrome presses never mute (panel-open click stays clean). */
+    if (!onPill && ringingRef.current &&
+        performance.now() < ringingRef.current.until) mutePluck();
     /* QUERY flash: input fenced until the sampled panel lands.
        A second pointer while candidate/armed cancels the query
        (pinch then proceeds as pinch). */
@@ -8370,6 +8429,16 @@ export default function MapPage() {
               }
               if (e.key !== "ArrowUp" || selectedRef.current) return;
               e.preventDefault();
+              /* PALM MUTE keyboard parity: ArrowUp on the ringing
+                 pill damps instead of re-plucking; repeats of the
+                 same hold stay swallowed until keyup. */
+              if (palmMutedKey.current === n.id) return;
+              if (ringingRef.current?.id === n.id &&
+                  performance.now() < ringingRef.current.until) {
+                palmMutedKey.current = n.id;
+                mutePluck();
+                return;
+              }
               const cs = cityScreen.current.get(n.id);
               if (!cs) return;
               if (!pluck.current || pluck.current.id !== n.id) {
@@ -8388,6 +8457,9 @@ export default function MapPage() {
               kick();
             }}
             onKeyUp={(e) => {
+              if (e.key === "ArrowUp" &&
+                  palmMutedKey.current === n.id)
+                palmMutedKey.current = null;
               if (e.key === "ArrowUp" && pluck.current?.key &&
                   pluck.current.id === n.id) firePluck();
               if (e.key === "ArrowDown" &&
