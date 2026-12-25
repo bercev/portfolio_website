@@ -6893,3 +6893,85 @@ describe("THE REPLIES DIE OUT, 37.5% fewer replies as physics", () => {
       );
   });
 });
+
+describe("CONDITION ON A PREFIX, typing narrows the candidate set", () => {
+  /* Wave 63: hero typing conditions on a true title prefix.
+     Failures: substring matching ("rok" lighting @GrokSet),
+     the near-antipodal g-pair hiding its far-side match (no
+     limb bead), q/b/p firing mid-prefix, typing hijacking a
+     form field, or an input box/chrome sneaking in. Matcher
+     recomputed over the real 14 titles; fences source-scanned. */
+  it("matcher: unique <=3, @-optional, g-pair, never substring", async () => {
+    const { NODES, prefixMatches, prefixFillLen, prefixNorm } =
+      await import("../../app/experimental/data");
+    const set = (p: string) => [...prefixMatches(p)].sort().join(",");
+    const unique3 = NODES.every((n) => {
+      const t = prefixNorm(n.title);
+      return [1, 2, 3].some((k) => set(t.slice(0, k)) === n.id);
+    });
+    const firsts = new Map<string, number>();
+    for (const n of NODES) {
+      const c = prefixNorm(n.title)[0];
+      firsts.set(c, (firsts.get(c) ?? 0) + 1);
+    }
+    const pairs = [...firsts].filter(([, v]) => v === 2)
+      .map(([k]) => k).sort().join("");
+    const ok =
+      prefixMatches("").length === 14 &&
+      set("g") === "genplay,grokset" &&
+      set("@g") === "genplay,grokset" &&
+      set("GROK") === "grokset" &&
+      set("ge") === "genplay" &&
+      set("uc") === "education,ucsc-research" &&
+      set("uc ") === "education" &&
+      set("ucs") === "ucsc-research" &&
+      prefixMatches("rok").length === 0 &&
+      prefixMatches("play").length === 0 &&
+      prefixMatches("anta").length === 0 &&
+      prefixMatches("x").length === 0 &&
+      unique3 && pairs === "agstu" &&
+      prefixFillLen("@GrokSet", "g") === 2 &&
+      prefixFillLen("@GrokSet", "@gr") === 3 &&
+      prefixFillLen("GenPlay AI", "ge") === 2 &&
+      prefixFillLen("GenPlay AI", "gr") === 0 &&
+      prefixFillLen("UC Santa Cruz", "uc ") === 3;
+    if (!ok)
+      violation(
+        `prefix matcher drifted (g=${set("g")} uc=${set("uc")} rok=${prefixMatches("rok").length} unique3=${unique3} pairs=${pairs})`,
+        "keep prefixMatches a case-insensitive @-optional true prefix (startsWith, never includes) over real titles in data.ts; every title unique within 3 chars, five first-letter pairs a/g/s/t/u",
+        "app/experimental/data.ts",
+      );
+  });
+  it("fences, limb bead, refused shake, no input box", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const pins =
+      src.includes("prefixMatches, prefixNorm") &&
+      src.includes('t.closest("input,textarea,select")') &&
+      src.includes("!t.isContentEditable") &&
+      src.includes("query.current.phase === \"idle\"") &&
+      src.includes("!selectedRef.current && !pinnedRef.current") &&
+      src.includes("!compareRef.current && !menuOpenRef.current") &&
+      src.includes("!insertionRef.current") &&
+      src.includes("!/^[qbp]$/i.test(e.key)") &&
+      src.includes("!prefixRef.current") &&
+      src.includes('e.key === "Backspace"') &&
+      src.includes('e.key === "Enter"') &&
+      src.includes("const PREFIX_REFUSE_MS = 240, PREFIX_REFUSE_PX = 2;") &&
+      src.includes("const PREFIX_BEAD_Z = 0.37;") &&
+      src.includes("canvas.dataset.prefixBeads = beadIds.join(\",\");") &&
+      src.includes("delete canvas.dataset.prefix;") &&
+      src.includes('" prefix-hit"') &&
+      src.includes("prefixTitle(n.title, prefix)") &&
+      !src.includes("<input") &&
+      css.includes(".globe-node .gn-fill{color:var(--loud-hi);") &&
+      css.includes(".globe-node.prefix-hit{border-color:var(--loud-hi);") &&
+      css.includes(".globe-node.prefix-hit{outline:2px solid Highlight");
+    if (!pins)
+      violation(
+        `prefix conditioning drifted (pins=${pins})`,
+        "keep form/modifier/panel/menu/pin/compare/QUERY/insertion fences, q/b/p literal while prefix non-empty, far-side limb bead at PREFIX_BEAD_Z with dataset readout deleted at rest, 2px refused shake, gn-fill/prefix-hit CSS, and no <input> in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

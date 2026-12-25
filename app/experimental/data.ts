@@ -449,6 +449,36 @@ export function coverageOrder(): CoverageRow[] {
   return rows;
 }
 
+/* CONDITION ON A PREFIX (swarm wave 63, 2026-12-25): typing
+   letters on the hero conditions the planet on a prefix, as a
+   model conditions on a prompt — matched prefix letters fill
+   inside the existing pills, non-matches dim, Enter completes
+   to the front-most match, Backspace repairs by deletion, a
+   keystroke that would empty the set is refused. The matcher
+   is a true prefix, never substring ("rok" conditions on
+   nothing), case-insensitive, leading @ optional on both
+   sides. Audit over the real 14 titles: every title unique
+   within <= 3 chars (max "uc " vs "ucs"); five first-letter
+   pairs (a/g/s/t/u) — the g-pair @GrokSet/GenPlay AI is
+   near-antipodal (coherence 0.135), so far-side matches render
+   as limb beads or the candidate set would lie. Empty prefix
+   matches all 14: the calm hero is the unconditioned state. */
+export const prefixNorm = (s: string) =>
+  s.toLowerCase().replace(/^@/, "");
+export function prefixMatches(prefix: string): string[] {
+  const p = prefixNorm(prefix);
+  if (!p) return NODES.map((n) => n.id);
+  return NODES
+    .filter((n) => prefixNorm(n.title).startsWith(p))
+    .map((n) => n.id);
+}
+/* chars of the printed title the prefix has filled — the @
+   fills with the first letter whether it was typed or not */
+export function prefixFillLen(title: string, prefix: string): number {
+  const p = prefixNorm(prefix);
+  if (!p || !prefixNorm(title).startsWith(p)) return 0;
+  return p.length + (title.startsWith("@") ? 1 : 0);
+}
 /* THE REPLIES DIE OUT (swarm wave 61, 2026-12-24): @GrokSet's own
    finding — posts from Grok received 37.5% fewer replies than
    comparable human posts — as propagation physics. Opening a city

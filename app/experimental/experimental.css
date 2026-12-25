@@ -188,6 +188,14 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    insertion ring: a receipt, not a question. */
 .globe-node.quote-hit{border-color:var(--loud-hi);filter:none;
   box-shadow:0 14px 34px rgba(6,11,26,.34),0 0 0 2px rgba(107,167,255,.55),0 0 26px rgba(92,161,255,.22),inset 0 1px 0 rgba(203,234,251,.35)}
+/* CONDITION ON A PREFIX (wave 63): the matched letters fill
+   loud-hi inside the pill, the candidate rim lights; non-matches
+   take dim-soft above. Instant fill — reduced motion needs
+   nothing extra (the refused shake is canvas-side). */
+.globe-node .gn-fill{color:var(--loud-hi);
+  text-shadow:0 0 12px rgba(107,167,255,.55)}
+.globe-node.prefix-hit{border-color:var(--loud-hi);filter:none;
+  box-shadow:0 14px 34px rgba(6,11,26,.34),0 0 0 1px rgba(107,167,255,.5),0 0 26px rgba(92,161,255,.24),inset 0 1px 0 rgba(203,234,251,.35)}
 /* the hero section is user-select:none for drag-spin; the panel's
    reading surface must select or there is nothing to quote
    (sheet grab + chips keep none, outside .panel-scroll) */
@@ -1208,6 +1216,8 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .globe-canvas{display:none !important}
   .globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
   .globe-node.quote-hit{outline:2px solid Highlight;outline-offset:2px}
+  .globe-node.prefix-hit{outline:2px solid Highlight;outline-offset:2px}
+  .globe-node .gn-fill{color:Highlight;text-shadow:none}
 }
 @media (prefers-reduced-transparency: reduce){
   .globe-node,a.skip{background:#1e2c52}
