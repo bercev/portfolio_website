@@ -738,6 +738,14 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   border:1px solid rgba(107,167,255,.5);border-radius:999px;padding:4px 11px;font-weight:700}
 .idx-when{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:8px}
 .idx-when .seg{white-space:nowrap}
+/* DEPARTURES (wave 73): quieter than the kicker — smaller, dim,
+   lowercase — the thread continuing, not a headline. Link takes
+   the contents grammar (accent cnum, muted title, ink hover). */
+.idx-departure{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--dim);margin-top:6px}
+.idx-departure a{color:var(--muted);transition:color .2s}
+.idx-departure a:hover{color:var(--ink)}
+.idx-departure .cnum{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.idx-departure a{transition:none}}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
 /* pretty wrap on reading prose: greedy left single-word last

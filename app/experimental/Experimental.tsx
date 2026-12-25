@@ -11,7 +11,7 @@ import { BibButton } from "./islands";
 // component into the page chunk (136KB -> 260KB raw).
 import { CalmButton } from "./CalmButton";
 import {
-  CONCURRENT, COVERAGE_TOTAL, EMAIL, EMAIL_HREF, GITHUB_HREF,
+  CONCURRENT, COVERAGE_TOTAL, DEPARTURES, EMAIL, EMAIL_HREF, GITHUB_HREF,
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, coverageOrder,
@@ -264,6 +264,29 @@ function Entry({ n }: { n: MapNode }) {
             )}
           </span>
         </div>
+        {/* DEPARTURES (wave 73): departed entries name the next
+            entry to join at/after their end (data.ts DEPARTURES)
+            — one quiet mono line under the kicker, contents link
+            grammar (cnum + title, #idx- anchor). GenPlay, the
+            last departure, has no next join and says so. No
+            dates: the kicker carries them. */}
+        {DEPARTURES.has(n.id) && (() => {
+          const nextId = DEPARTURES.get(n.id);
+          const next = nextId ? NODES.find((m) => m.id === nextId) : null;
+          return (
+            <div className="idx-departure">
+              {next ? (
+                <>next to join →{" "}
+                  <a href={`#idx-${next.id}`}>
+                    <span className="cnum">{next.idx}</span> {next.title}
+                  </a>
+                </>
+              ) : (
+                "last departure"
+              )}
+            </div>
+          );
+        })()}
         {n.authors && (
           <p className="idx-authors" dangerouslySetInnerHTML={{ __html: n.authors }} />
         )}
