@@ -6806,3 +6806,55 @@ describe("ANNEAL THE PANEL, stressed glass remembers reading", () => {
       );
   });
 });
+
+describe("THE REPLIES DIE OUT, 37.5% fewer replies as physics", () => {
+  /* Wave 61: the decay coefficient is his @GrokSet finding, never
+     tuned for looks; Toolbox-as-hub would flatten the decay;
+     threshold drift fragments the graph so replies stop reaching
+     most of the record; the wave must exist only after a panel
+     open (calm hero untouched) and stand static under reduced
+     motion. */
+  it("decay 1-0.375, excluded hubs, connected 12-city graph, capped hops", async () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const { REPLY_DECAY, REPLY_MIN_SHARED, REPLY_MAX_HOP, REPLY_EXCLUDED,
+      REPLY_GRAPH, replyWave } = await import("../../app/experimental/data");
+    const pins =
+      data.includes("export const REPLY_DECAY = 1 - 0.375;") &&
+      src.includes("const REPLY_MS = 1600;") &&
+      src.includes("const REPLY_STAGGER_MS = 140;") &&
+      src.includes("hits: replyWave(id)") &&
+      src.includes("rw.source === selectedRef.current") &&
+      src.includes("if (!reduced.current) {") &&
+      src.includes("REPLY_MS + 3 * REPLY_STAGGER_MS) busy = true;");
+    const edges = [...REPLY_GRAPH.values()]
+      .reduce((s, v) => s + v.length, 0) / 2;
+    /* one component over the 12 non-excluded cities */
+    const seen = new Set<string>();
+    const queue = [[...REPLY_GRAPH.keys()][0]];
+    while (queue.length) {
+      const u = queue.pop()!;
+      if (seen.has(u)) continue;
+      seen.add(u);
+      queue.push(...REPLY_GRAPH.get(u)!);
+    }
+    const graphOk = REPLY_GRAPH.size === 12 && edges === 17 &&
+      seen.size === 12 &&
+      !REPLY_GRAPH.has("skills") && !REPLY_GRAPH.has("contact") &&
+      REPLY_EXCLUDED.has("skills") && REPLY_EXCLUDED.has("contact");
+    const wave = replyWave("grokset");
+    const waveOk = REPLY_DECAY === 1 - 0.375 && REPLY_MIN_SHARED === 2 &&
+      REPLY_MAX_HOP === 3 &&
+      !wave.has("grokset") && !wave.has("skills") && !wave.has("contact") &&
+      [...wave.values()].every((h) =>
+        h.hop >= 1 && h.hop <= 3 && h.amp === REPLY_DECAY ** h.hop) &&
+      wave.get("algoverse")?.hop === 1 &&
+      replyWave("skills").size === 0 && replyWave("contact").size === 0;
+    if (!pins || !graphOk || !waveOk)
+      violation(
+        `replies-die-out drifted (pins=${pins} graph=${graphOk} wave=${waveOk} edges=${edges} seen=${seen.size})`,
+        "keep REPLY_DECAY = 1 - 0.375 (his finding, never tune), REPLY_MIN_SHARED 2 + LINKS, skills/contact excluded, 12 cities / 17 edges / one component, hops capped at 3, panel-open trigger + reduced-motion static rings in data.ts/MapPage.tsx",
+        "app/experimental/data.ts",
+      );
+  });
+});

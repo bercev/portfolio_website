@@ -20,8 +20,8 @@ import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES, QUOTE_MIN_LEN,
-  RESUME_HREF, STATS, ZONES, quoteMatches, stripHtml, tagClass,
-  tagRegister, type MapNode, type QuoteHit, type ZoneId,
+  RESUME_HREF, STATS, ZONES, replyWave, quoteMatches, stripHtml, tagClass,
+  tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n])) as Record<string, MapNode>;
@@ -660,6 +660,19 @@ const annealOf = (dwellMs: number) => {
   const t = Math.min(1, dwellMs / ANNEAL_FULL_MS);
   return 1 - (1 - t) * (1 - t);
 };
+
+/* THE REPLIES DIE OUT (swarm wave 61, 2026-12-24): opening a city
+   sends one reply wave across the derived similarity graph
+   (data.ts replyWave — amplitude 0.625^hop, his @GrokSet 37.5%
+   fewer-replies finding, never tuned). Each reached city rings
+   once, loud-hi, amplitude-scaled, staggered REPLY_STAGGER_MS per
+   hop so the dying-out travels; envelope REPLY_MS rise-and-fall.
+   Panel-open only — the calm hero at rest is untouched, quote
+   rings keep their own job. Reduced motion: static amplitude
+   rings while the panel is open, no travel. Courier keeps its
+   idle routes (busy-ness judged from the capture, not assumed). */
+const REPLY_MS = 1600;
+const REPLY_STAGGER_MS = 140;
 /* offset rings, densest near the title (top), relaxing outward */
 const ANNEAL_RINGS = [
   { cx: 42, cy: 16, rx: 26, ry: 9, c: "107,167,255", o: 1 },
@@ -1800,6 +1813,13 @@ export default function MapPage() {
       setQuoteHits(hits);
       setQuoteSrc(source ? { id: source, panel } : null);
     }, []);
+  /* REPLIES DIE OUT: the open city's reply wave (id -> hop +
+     amplitude) and its start time, ref-only for the canvas pass.
+     Set on every panel open/walk, cleared on close. */
+  const replyWaveRef = useRef<{
+    source: string | null; start: number;
+    hits: ReadonlyMap<string, ReplyHit>;
+  }>({ source: null, start: 0, hits: new Map() });
   const [menuOpen, setMenuOpen] = useState(false);
   const [railOn, setRailOn] = useState<string>("overview");
   /* Panel walk direction: chip/arrow arrivals slide from the side
@@ -4419,6 +4439,40 @@ export default function MapPage() {
     }
 
 
+    /* REPLIES DIE OUT: one ring + glow per city the open city's
+       reply wave reaches, alpha and radius scaled by amplitude
+       0.625^hop, staggered per hop, envelope REPLY_MS. The
+       source city itself never rings — it is the post, not a
+       reply. Backside cities stay hidden like every other mark.
+       Reduced motion: static rings at full amplitude envelope
+       while the panel is open. */
+    {
+      const rw = replyWaveRef.current;
+      if (rw.source && rw.source === selectedRef.current) {
+        for (const [id, hit] of rw.hits) {
+          let env = 1, grow = 0;
+          if (!reduced.current) {
+            const t = (now - rw.start - hit.hop * REPLY_STAGGER_MS) / REPLY_MS;
+            if (t <= 0 || t >= 1) continue;
+            env = Math.sin(Math.PI * t);
+            grow = t * 12;
+          }
+          const p = project(NODE_VEC[id]);
+          if (p.z <= 0.05) continue;
+          const a = hit.amp * env * clamp(0.35 + p.z, 0, 1);
+          if (a < 0.02) continue;
+          const x = cx + p.x * R, y = cy - p.y * R;
+          emit(x, y, (0.05 + 0.09 * hit.amp) * R, LOUD, 0.55 * hit.amp * env);
+          ctx.beginPath();
+          ctx.arc(x, y, (0.09 + 0.08 * hit.amp) * R + grow * 2, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${LOUD},${a})`;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+      }
+    }
+
+
     /* THE WALKER — a tiny courier walks the great-circle routes
        between cities carrying a message (his "something walking"
        + the conversation research): legs swing, footprints fade
@@ -5564,6 +5618,10 @@ export default function MapPage() {
          idle-stop mid-gesture */
       if (query.current.phase !== "idle") busy = true;
       if (ripples.current.length) busy = true;
+      /* REPLIES DIE OUT: keep drawing until the wave has died */
+      if (!reduced.current && replyWaveRef.current.hits.size &&
+          performance.now() - replyWaveRef.current.start <
+            REPLY_MS + 3 * REPLY_STAGGER_MS) busy = true;
       if (pluck.current?.engaged || pluckSpring.current) busy = true;
       if (erase.current.target > 0 ||
           Math.abs(erase.current.charge - erase.current.target) > 0.005)
@@ -5867,6 +5925,8 @@ export default function MapPage() {
       }, 650);
       setSelected(null);
       selectedRef.current = null;
+      /* REPLIES DIE OUT: the thread closes with the panel */
+      replyWaveRef.current = { source: null, start: 0, hits: new Map() };
       /* ascent: closing the panel pulls back out to orbit */
       if (move && rot.current.zoom > 1.03)
         flyTo(rot.current.yaw, rot.current.pitch, 1, 860);
@@ -5926,6 +5986,12 @@ export default function MapPage() {
     }
     setSelected(id);
     selectedRef.current = id;
+    /* REPLIES DIE OUT: the opened city answers, and the answer
+       dies out across its similarity graph (empty for the
+       excluded Toolbox/Contact — not threads) */
+    replyWaveRef.current = {
+      source: id, start: performance.now(), hits: replyWave(id),
+    };
     burst(id);
     setRailOn(byId[id].zone);
     if (move) {
