@@ -246,6 +246,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    on the inner .panel-scroll; the host is just the glass face */
 .panel-card{border-radius:22px}
 .panel-scroll{border-radius:22px;padding:24px 30px 0;max-height:calc(100dvh - 102px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
+.map-panel .panel-scroll{position:relative;z-index:1}
+/* ANNEAL THE PANEL (wave 60): birefringence fringe overlay — above
+   the glass face, behind the text (panel-scroll z-index 1), never
+   intercepts input; opacity is (1 - anneal) from MapPage */
+.anneal-fringe{position:absolute;inset:0;z-index:0;border-radius:22px;
+  overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+.anneal-fringe svg{display:block;width:100%;height:100%;transform-origin:50% 16%}
 /* Kicker: two deliberate rows (idx · kind, then when) at
    10.5px/.05em — the longest when row ("ICML 2026 · AIWILD
    WORKSHOP", ~185px) and longest top row with its copy-link

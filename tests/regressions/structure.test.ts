@@ -6761,3 +6761,48 @@ describe("FOURTEEN ISLANDS, ONE OCEAN, land where the history is", () => {
       );
   });
 });
+
+describe("ANNEAL THE PANEL, stressed glass remembers reading", () => {
+  /* Wave 60: panel fringes could intercept input, sit over text,
+     exceed the alpha cap, drift off-palette (rainbow birefringence),
+     forget per-city dwell across close/reopen, anneal while closed
+     or hidden, or animate under reduced motion. */
+  it("anneal constants, fringe overlay fence, per-city memory", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const fringe = css.match(/\.anneal-fringe\{[^}]*\}/)?.[0] ?? "";
+    const pins =
+      src.includes("const ANNEAL_FULL_MS = 10000;") &&
+      src.includes("const ANNEAL_ALPHA = 0.18;") &&
+      src.includes("const ANNEAL_SCROLL_MS = 5000;") &&
+      src.includes("return 1 - (1 - t) * (1 - t);") &&
+      src.includes("annealDwell.current.get(selected)") &&
+      src.includes("if (document.hidden) return;") &&
+      src.includes("if (!reduced.current) setAnneal(annealOf(dwell));") &&
+      src.includes("(el.scrollTop / range) * ANNEAL_SCROLL_MS") &&
+      src.includes('className="anneal-fringe" aria-hidden="true"') &&
+      src.includes("style={{ opacity: 1 - anneal }}") &&
+      src.includes("if (anneal >= 1) return null;") &&
+      fringe.includes("pointer-events:none") &&
+      fringe.includes("mix-blend-mode:screen") &&
+      fringe.includes("z-index:0") &&
+      css.includes(".map-panel .panel-scroll{position:relative;z-index:1}");
+    /* every fringe colour blue-leaning (g > r), alpha capped */
+    const rings = [...src.matchAll(/c: "(\d+),(\d+),(\d+)", o: ([\d.]+)/g)];
+    const paletteOk = rings.length === 7 &&
+      rings.every((m) => +m[2] > +m[1] && 0.18 * +m[4] <= 0.18);
+    /* ease-out recompute: early change visible, full at 10s */
+    const annealOf = (d: number) => {
+      const t = Math.min(1, d / 10000);
+      return 1 - (1 - t) * (1 - t);
+    };
+    const curveOk = annealOf(0) === 0 && annealOf(10000) === 1 &&
+      annealOf(2500) > 0.4 && annealOf(5000) === 0.75;
+    if (!pins || !paletteOk || !curveOk)
+      violation(
+        `anneal-the-panel drifted (pins=${pins} palette=${paletteOk} curve=${curveOk})`,
+        "keep ANNEAL_FULL_MS 10000 / ANNEAL_ALPHA 0.18 / ANNEAL_SCROLL_MS 5000, ease-out annealOf, per-city annealDwell memory, hidden-pause, reduced-motion static, fringe pointer-events:none + screen blend + z-index 0 behind panel-scroll text in MapPage.tsx/experimental.css",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
