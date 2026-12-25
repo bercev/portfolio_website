@@ -611,6 +611,30 @@ export let LANE_MAX_AT = LANE_DOMAIN[0];
   }
 }
 
+/* JOIN ORDER (swarm wave 66): the Index printed five zone blocks,
+   so wave 56's five document genres changed register only 4 times
+   in 13 steps and each block read uniform — organization hiding
+   the typography. The 12 real entries now print in the order they
+   joined the thread (span start, idx tie-break): genre switches
+   9 of 11 steps, Orchestrade (NOW) is the latest turn, and each
+   entry carries its join depth — how many entries were already
+   speaking when it arrived (strictly earlier start, still open;
+   same-month joiners do not count each other). Depth runs 0
+   (Discord, first voice) to 7 (Vitae). Toolbox + Say hello pin
+   as finale: non-events with invented spans, the LANE_EXCLUDED
+   precedent — no join claim. Zone survives as genre, globe nav,
+   and idx citation; only the Index's zone sections die. */
+export const JOIN_ORDER: string[] = NODES
+  .filter((n) => !LANE_EXCLUDED.has(n.id))
+  .sort((a, b) => a.span[0] - b.span[0] || a.idx.localeCompare(b.idx))
+  .map((n) => n.id);
+export const JOIN_DEPTH = new Map<string, number>(JOIN_ORDER.map((id) => {
+  const n = NODES.find((m) => m.id === id)!;
+  const real = NODES.filter((m) => !LANE_EXCLUDED.has(m.id));
+  return [id, real.filter((m) =>
+    m.id !== id && m.span[0] < n.span[0] && n.span[0] < m.span[1]).length];
+}));
+
 /* THE LONG CITIES ARE WIDE (swarm wave 65): mass drives gravity/
    pluck/isostasy/islands/lag and height is content (wave 49), but
    the city PLAN was invented uniform — tier-only plaza radius and

@@ -590,11 +590,13 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-stat+.idx-stat{border-left:1px solid var(--line)}
 .idx-stat b{display:block;font-size:40px;font-weight:800;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums}
 .idx-stat span{font-family:var(--mono);font-size:11.5px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;line-height:1.55;display:block;margin-top:6px}
-.idx-zone{padding-top:72px;scroll-margin-top:8px}
-.idx-shead{display:flex;align-items:baseline;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:14px}
-.idx-snum{font-family:var(--mono);font-size:14px;color:var(--accent)}
-.idx-shead h2{font-size:clamp(38px,5.4vw,64px);font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--ink);text-transform:uppercase}
-.idx-smeta{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:right;white-space:nowrap}
+/* JOIN ORDER (wave 66): zone sections/heads deleted — entries
+   print as one thread in join order (data.ts). Depth dots under
+   the numeral: one per entry already speaking at join. */
+.idx-thread-list{margin-top:24px}
+.idx-depth{display:flex;flex-direction:column;gap:5px;margin-top:12px}
+.idx-depth i{width:5px;height:5px;border-radius:50%;background:var(--loud-hi);opacity:.75}
+.idx-entry.plate .idx-depth i{background:#ffffff}
 .idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
 /* right inset, not flush: at 2px the entry's overflow:hidden sheared
    the last digit's outline flat against the container edge.
@@ -1090,9 +1092,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
      needs 32px) + 10.5px/.04em puts every entry's kind + date on
      one line at 360. */
   .idx-when{font-size:10.5px;letter-spacing:.04em}
-  /* zone head at 360: RESEARCH + "2 / ENTRIES" wrapped the count;
-     slimmer gap keeps numeral, title and count on one baseline */
-  .idx-shead{gap:12px}
   .idx-entry.plate{margin:12px -6px;padding-left:18px;padding-right:18px;border-radius:16px}
   .idx-skills{grid-template-columns:1fr}
   .idx-skillcol+.idx-skillcol{border-left:0;border-top:1px solid var(--line)}
@@ -1105,15 +1104,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
 @media (max-width:400px){
   .map-nav nav{padding:0 6px 0 16px}
   .map-nav .brand{font-size:15px}
-  /* zone head: the 38px title floor + nowrap count need 327px
-     (EDUCATION row) in a 284px column at 320 — the count clipped
-     25px off the right edge, and sat 3px past the content edge
-     even at 360. Title scales with the column under 400 (9.4vw:
-     36.7px at 390, 30.1px at 320), gap and count tracking slim
-     with it; longest row measures ~275px at 320. */
-  .idx-shead{gap:10px}
-  .idx-shead h2{font-size:min(38px,9.4vw)}
-  .idx-smeta{letter-spacing:.08em}
   /* cover name: the 64px floor makes ERCEVIK ~317px in a 284px
      column at 320 — the K clipped off the right edge (7px slack
      even at 360). Scales with the column under 400, capped at
@@ -1380,7 +1370,6 @@ footer{border-top:0}
 .idx-authors{line-height:1.7}
 .idx-tags{margin-top:20px}
 .idx-stat{padding:24px 20px 20px}
-.idx-zone{padding-top:88px}
 .idx-close-links{align-items:center;gap:12px}
 
 /* Tip 10: cursor parallax layers (vars eased in MapPage; mouse
@@ -2836,7 +2825,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 @supports (animation-timeline:view()){
   @media (prefers-reduced-motion:no-preference){
     .idx-entry{view-timeline-name:--idx-entry}
-    .idx-ghost,.idx-shead,.idx-colophon{
+    .idx-ghost,.idx-colophon{
       animation:plate-rise linear both;
       animation-timeline:view();
       animation-range:entry 5% entry 85%;
@@ -2849,7 +2838,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   }
 }
 @media print{
-  .idx-ghost,.idx-shead,.idx-colophon{animation:none}
+  .idx-ghost,.idx-colophon{animation:none}
 }
 
 /* Chrome hit floor (mistake #30, second surface): the pill fix gave
@@ -2885,8 +2874,6 @@ a.skip{padding:12px 18px}
    targeted entry gets a chart tick in the numeral gutter and
    wakes its ghost/number like hover does. Static under reduced
    motion, CanvasText in forced colors, never printed. */
-.idx-zone:target .idx-shead{border-bottom-color:var(--loud-hi)}
-.idx-zone:target .idx-snum{color:var(--loud-hi)}
 .idx-entry:target::before{content:"";position:absolute;left:2px;top:42px;bottom:42px;
   width:3px;border-radius:999px;background:var(--loud-hi)}
 .idx-entry.plate:target::before{left:14px;background:#eef8ff}
@@ -3094,9 +3081,6 @@ a.skip{padding:12px 18px}
   .idx-stat{padding:12px 14px 10px}
   .idx-stat b{font-size:30px}
   .idx-stat span{font-size:9.5px}
-  .idx-zone{padding-top:36px}
-  .idx-shead{break-after:avoid}
-  .idx-shead h2{font-size:40px}
   .idx-entry{padding:20px 6px;break-inside:avoid}
   .idx-strand,.idx-strand-dot{display:none}
   .idx-linkrows a{grid-template-columns:64px 1fr auto;gap:10px}
