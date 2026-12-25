@@ -531,10 +531,10 @@ describe("closing surname + dot clear the colophon plate", () => {
   });
   it("stacked cover side fills the tablet column, no dead right field", () => {
     /* 2026-12-18, third surface of the dead-field class: the
-       stacked cover capped Fig. 00 + contents at 420px,
-       stranding ~290-420px right of it at 768-920 under
-       full-width link rows. Side spans the column, plate and
-       contents side by side. */
+       stacked cover capped Fig. 00 at 420px, stranding
+       ~290-420px right of it at 768-920 under full-width
+       link rows. Side spans the column; wave 76 centres the
+       plate and spans the one table full width under it. */
     if (
       !/\.idx-cover-side\{max-width:none;display:grid;\s*grid-template-columns:1\.18fr \.82fr;/.test(
         css,
@@ -542,7 +542,7 @@ describe("closing surname + dot clear the colophon plate", () => {
     )
       violation(
         "tablet cover side back to the 420px cap — dead field right of Fig. 00 at 768-920",
-        "keep the 761-920px .idx-cover-side grid (max-width:none, plate left, contents right)",
+        "keep the 761-920px .idx-cover-side grid (max-width:none, plate centred, one table full width — wave 76)",
         "app/experimental/experimental.css",
       );
     /* fourth surface, same day: the cap also stranded 144-304px
@@ -559,30 +559,6 @@ describe("closing surname + dot clear the colophon plate", () => {
       violation(
         "cover side back to the 420px cap below 761 — dead field right of Fig. 00 at 521-760",
         "keep the 641-760px cover split + 521-640px full-width stacked side (max-width:none)",
-        "app/experimental/experimental.css",
-      );
-    /* fifth surface, 2026-12-19: the split contents track was
-       modelled at >=256px but measures 224px at 641, and the
-       761-920 band never got the tightened row at all — the
-       Education dotted leader measured -13px at 641 (label
-       overflowing its cell) and 6px at 761 against its own
-       24px floor. Both split bands tighten the row; the lower
-       band also steps label/count down. */
-    if (
-      !/\.idx-cover-side \.idx-contents a\{grid-template-columns:28px 1fr auto 14px;gap:8px;padding-inline:6px\}/.test(
-        css,
-      ) ||
-      !/\.idx-cover-side \.idx-contents a\{grid-template-columns:22px 1fr auto 12px;gap:6px;padding-inline:4px\}/.test(
-        css,
-      ) ||
-      !/\.idx-cover-side \.idx-contents b\{font-size:15\.5px\}/.test(css) ||
-      !/@media \(min-width:641px\) and \(max-width:920px\)\{\s*\.idx-cover-side \.idx-contents a b\{gap:8px\}/.test(
-        css,
-      )
-    )
-      violation(
-        "split-band contents row back to desktop geometry — Education leader squeezed under its 24px floor at 641-800",
-        "keep the tightened contents rows in both split bands (28px/8px/6px at 761-920, 22px/6px/4px + 15.5px label at 641-760, label gap 8px across 641-920)",
         "app/experimental/experimental.css",
       );
   });
@@ -1884,11 +1860,11 @@ describe("print link rows keep their own labels", () => {
       /#index a\{text-decoration:none !important\}/.test(blocks) &&
       /#index \.idx-entry h3 a::after\{content:none\}/.test(blocks) &&
       /\.idx-cover-side\{display:block;max-width:none\}/.test(blocks) &&
-      /\.idx-contents small\{white-space:nowrap\}/.test(blocks);
+      /\.idx-finale small\{white-space:nowrap\}/.test(blocks);
     if (!ok)
       violation(
-        "print expands labelled link rows/entry titles with duplicate URLs or squeezes the contents track at print width (root print stylesheet leak)",
-        "add @media print #index .idx-linkrows a::after,#index .idx-close-links a::after,#index .idx-entry h3 a::after{content:none}, #index a{text-decoration:none !important}, .idx-cover-side{display:block;max-width:none} and .idx-contents small{white-space:nowrap} in experimental.css",
+        "print expands labelled link rows/entry titles with duplicate URLs or squeezes the cover side at print width (root print stylesheet leak)",
+        "add @media print #index .idx-linkrows a::after,#index .idx-close-links a::after,#index .idx-entry h3 a::after{content:none}, #index a{text-decoration:none !important}, .idx-cover-side{display:block;max-width:none} and .idx-finale small{white-space:nowrap} in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -6509,86 +6485,57 @@ describe("THE ANSWERING TURN, a panel quote takes the footer", () => {
   });
 });
 
-describe("THE COVERAGE ORDER, contents is a sampler", () => {
-  /* Wave 52: contents lists entries in greedy max-coverage order
-     over the one token matcher in data.ts. Failures: order
-     degenerating to printed order, gains not summing to the
-     vocabulary, a second matcher copy returning to MapPage, or
-     contents duplicating zone anchors again. Derivation is
-     extracted from data.ts and run on real NODES. */
-  it("greedy permutation + one-matcher rule hold", () => {
-    const src = read("app/experimental/MapPage.tsx");
+describe("ONE TABLE OF TITLES, cover lists each title once (#178)", () => {
+  /* Wave 76 supersedes #153 (coverage contents): the cover
+     printed all 14 titles in coverage rows under the plate
+     AND 12 of them again in the lanes plate below the cover.
+     One table now inside .idx-cover-side: lanes (12 real
+     spans) + two quiet finale rows (skills/contact), exactly
+     14 unique #idx- anchors. Failures: a second contents
+     table creeping back, lanes leaving the cover side, a
+     finale row dropping/duplicating a title, coverage code
+     returning to data.ts, tablet lanes squeezed in a split
+     track, or lane anchors losing their focus outline. */
+  it("no second table, lanes inside cover side in source order", () => {
     const exp = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
     const data = read("app/experimental/data.ts");
-    const strip = (h: string) =>
-      h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
-        .replace(/&nbsp;/g, " ").trim();
-    const m = data.match(/export const QUOTE_MIN_LEN[\s\S]*?\n\}\nexport interface CoverageRow[\s\S]*?export function coverageOrder/);
-    const cm = data.match(/export function coverageOrder\(\)[\s\S]*?\n\}\n/);
-    let ids: string[] = [], gains: number[] = [], total = -1,
-      lastCum = -1, first = "", last = "";
-    if (m && cm) {
-      const nodes = [...data.matchAll(
-        /id: "([\w-]+)", zone: "\w+", idx: "[\d.]+", kind: "[^"]+",\s*span: \[[^\]]+\],\s*when: "[^"]+", title: "([^"]+)"/g,
-      )].map((x) => ({ id: x[1], title: x[2], meta: [] as string[],
-        body: [] as string[], tags: [] as string[] }));
-      const blocks = data.split(/\n  \{\n    id: "/).slice(1);
-      for (const b of blocks) {
-        const id = b.slice(0, b.indexOf('"'));
-        const node = nodes.find((n) => n.id === id);
-        if (!node) continue;
-        const arr = (key: string) => {
-          const a = b.match(new RegExp(key + ": \\[([\\s\\S]*?)\\],"));
-          return a ? [...a[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)]
-            .map((x) => x[1]) : [];
-        };
-        node.meta = arr("meta"); node.body = arr("body");
-        node.tags = arr("tags");
-      }
-      const js = (m[0].replace(/export interface CoverageRow[^\n]*\n/, "")
-        .replace(/\nexport function coverageOrder$/, "") +
-        "\n" + cm[0])
-        .replace(/export /g, "")
-        .replace(/: Map<string, QuoteHit>/g, "")
-        .replace(/Map<string, QuoteHit>/g, "Map")
-        .replace(/\.get\(([\w.]+)\)!/g, ".get($1)")
-        .replace(/: CoverageRow\[\]/g, "")
-        .replace(/Set<string>/g, "Set")
-        .replace(/: string/g, "");
-      const fns = new Function("NODES", "stripHtml",
-        js + "; return { coverageOrder, COVERAGE_TOTAL };")(nodes, strip) as {
-          coverageOrder: () => { id: string; gain: number; cumulative: number }[];
-          COVERAGE_TOTAL: number;
-        };
-      const rows = fns.coverageOrder();
-      ids = rows.map((r) => r.id);
-      gains = rows.map((r) => r.gain);
-      total = fns.COVERAGE_TOTAL;
-      lastCum = rows[rows.length - 1]?.cumulative ?? -1;
-      first = ids[0] ?? ""; last = ids[ids.length - 1] ?? "";
-    }
-    const printed = [...data.matchAll(/id: "([\w-]+)", zone:/g)]
-      .map((x) => x[1]);
-    const pins =
-      !src.includes("const QUOTE_STOP") &&
-      !src.includes("const quoteTokens") &&
-      src.includes("quoteMatches, stripHtml") &&
-      exp.includes("CONTENTS · COVERAGE ORDER") &&
-      exp.includes("href={`#idx-${r.id}`}") &&
-      !exp.includes("href={`#zone-${z.id}`}");
-    const ok = pins && !!m && !!cm &&
-      ids.length === 14 && new Set(ids).size === 14 &&
-      printed.every((id) => ids.includes(id)) &&
-      ids.join(",") !== printed.join(",") &&
-      gains.reduce((a, b) => a + b, 0) === total && total > 200 &&
-      gains.every((g, i) => i === 0 || g <= gains[i - 1]) &&
-      Math.abs(lastCum - 1) < 1e-9 &&
-      first === "genplay" && last === "skills";
+    const order = ['className="idx-cover-side"', 'className="plate-fig"',
+      'className="idx-table"', "<LanesPlate />", 'className="idx-finale"',
+      'className="idx-thread-list"'].map((x) => exp.indexOf(x));
+    const ok =
+      !exp.includes("idx-contents") && !css.includes(".idx-contents") &&
+      !exp.includes("coverageOrder") && !data.includes("coverageOrder") &&
+      !data.includes("COVERAGE_TOTAL") && data.includes("ENTRY_TOKENS") &&
+      (exp.match(/<LanesPlate \/>/g) ?? []).length === 1 &&
+      order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])) &&
+      exp.includes('<nav className="idx-table" aria-label="Index contents">');
     if (!ok)
       violation(
-        `coverage-order drifted (pins=${pins}, ids=${ids}, gains=${gains}, total=${total}, lastCum=${lastCum})`,
-        "keep greedy max-coverage contents over the single data.ts matcher (contentTokens/ENTRY_TOKENS/coverageOrder), gains non-increasing summing to COVERAGE_TOTAL, cumulative ending 100%, rows anchoring #idx-<id>, no local QUOTE_STOP/quoteTokens in MapPage (data.ts/Experimental.tsx/MapPage.tsx)",
-        "app/experimental/data.ts",
+        `one-table drifted (order=${order})`,
+        "keep exactly one cover table: no .idx-contents/coverageOrder anywhere, ENTRY_TOKENS stays, single <LanesPlate /> inside nav.idx-table in .idx-cover-side under the plate, finale rows after it (Experimental.tsx/data.ts/experimental.css)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+  it("14 unique anchors: 12 lanes + skills/contact finale", async () => {
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { NODES, LANES } = await import("../../app/experimental/data");
+    const anchors = [...LANES.flat(), "skills", "contact"];
+    const ok =
+      anchors.length === 14 && new Set(anchors).size === 14 &&
+      NODES.every((n) => anchors.includes(n.id)) &&
+      exp.includes('{["skills", "contact"].map((id) => {') &&
+      exp.includes("href={`#idx-${id}`}") &&
+      css.includes(".idx-cover-side .idx-lanes{margin:0;max-width:100%}") &&
+      css.includes(".idx-lanes a:focus-visible{outline:2px solid var(--loud-hi)") &&
+      /@media \(min-width:641px\) and \(max-width:920px\)\{[\s\S]*?\.idx-cover-side \.idx-table\{grid-column:1\/-1/.test(css) &&
+      css.includes("@media print{.idx-lanes a{opacity:1!important}");
+    if (!ok)
+      violation(
+        `one-table anchors drifted (anchors=${anchors})`,
+        "keep 12 lane anchors + skills/contact finale rows = 14 unique #idx- anchors covering every NODES id, lanes in-column with focus outline, tablet table grid-column:1/-1, print lanes reset (Experimental.tsx/experimental.css)",
+        "app/experimental/Experimental.tsx",
       );
   });
 });

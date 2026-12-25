@@ -11,10 +11,10 @@ import { BibButton } from "./islands";
 // component into the page chunk (136KB -> 260KB raw).
 import { CalmButton } from "./CalmButton";
 import {
-  CONCURRENT, COVERAGE_TOTAL, DEPARTURES, EMAIL, EMAIL_HREF, GITHUB_HREF,
+  CONCURRENT, DEPARTURES, EMAIL, EMAIL_HREF, GITHUB_HREF,
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
-  LINKEDIN_HREF, NODES, PORTRAIT, coverageOrder,
+  LINKEDIN_HREF, NODES, PORTRAIT,
   RESUME_HREF, SKILLS, tagClass, tagRegister, type MapNode,
 } from "./data";
 
@@ -719,32 +719,31 @@ function IndexSection() {
                 : run)}</pre>
               <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 64 columns.</figcaption>
             </figure>
-            {/* Contents under the plate (wave 52): coverage order —
-                each entry adds the most unseen content tokens, bar =
-                marginal gain, % = cumulative vocabulary covered.
-                Jump links to the entries themselves. */}
-            <nav className="idx-contents coverage" aria-label="Index contents in coverage order">
-              <div className="fig-head"><b>CONTENTS · COVERAGE ORDER</b><span>{COVERAGE_TOTAL} TOKENS</span></div>
-              {(() => { const rows = coverageOrder(); const maxGain = Math.max(...rows.map((x) => x.gain)); return rows.map((r, i) => {
-                const n = NODES.find((x) => x.id === r.id)!;
-                const pct = Math.round(r.cumulative * 100);
-                return (
-                  <a key={r.id} href={`#idx-${r.id}`}
-                    aria-label={`${n.title}, adds ${r.gain} new tokens, ${pct}% covered`}>
-                    <span className="cnum">{n.idx}</span>
-                    <b>{n.title}</b>
-                    <span className="cov-bar" aria-hidden="true">
-                      <i style={{ width: `${(r.gain / maxGain) * 100}%` }} />
-                    </span>
-                    <small className={i === 4 || i === 9 || i === 13 ? "cov-pct loud" : "cov-pct"}>{pct}%</small>
-                  </a>
-                );
-              }); })()}
+            {/* ONE TABLE OF TITLES (wave 76): the coverage contents
+                listed all 14 titles a second time under the plate
+                while the lanes plate below the cover listed 12 of
+                them again. One table now: lanes (12 real spans)
+                plus two quiet finale rows for the invented-span
+                pair, so the cover carries exactly 14 unique
+                #idx- anchors and every title is printed once. */}
+            <nav className="idx-table" aria-label="Index contents">
+              <LanesPlate />
+              <div className="idx-finale">
+                {["skills", "contact"].map((id) => {
+                  const n = NODES.find((x) => x.id === id)!;
+                  return (
+                    <a key={id} href={`#idx-${id}`}>
+                      <span className="cnum">{n.idx}</span>
+                      <b>{n.title}</b>
+                      <small>{n.kind}</small>
+                      <i aria-hidden="true">↓</i>
+                    </a>
+                  );
+                })}
+              </div>
             </nav>
           </div>
         </div>
-
-        <LanesPlate />
 
 
         {/* JOIN ORDER (swarm wave 66): five zone sections deleted —

@@ -379,21 +379,11 @@ export const SKILLS: { head: string; items: string[] }[] = [
 ];
 
 
-/* THE COVERAGE ORDER (swarm wave 52, 2026-12-24): the Index
-   contents duplicated the zone headers below it. It now lists
-   entries in greedy max-coverage reading order — each next entry
-   adds the most not-yet-seen content tokens (sampling without
-   replacement over the record's vocabulary; SkillOptimizer
-   coverage + TOP-K + @GrokSet corpus in one derivation). The
-   token matcher moved here from MapPage so quote rings (wave
-   50), the answering turn (wave 51) and this contents share ONE
-   token definition. Audit: 263 distinct tokens; GenPlay +34,
-   @GrokSet +33, UCSC +27, Retention +27, Orchestrade +25 (55.5%
-   at step 5, 88.6% at step 10); Algoverse +5 (@GrokSet already
-   said it), Toolbox +3 last — the skills list is redundant with
-   the entries, which is what a skills list should be. Gain
-   correlates with entry length; bars + COVERAGE head frame it as
-   disclosure order, never a ranking — no hand-tuning. */
+/* ONE token matcher (waves 50-52): quote rings and the
+   answering turn share this content-token definition.
+   (Wave 76 deleted the coverage-order contents that also
+   read it — the lanes plate is the cover's one table now;
+   ENTRY_TOKENS stays for quoteMatches.) */
 export const stripHtml = (h: string) => h
   .replace(/<[^>]+>/g, "")
   .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
@@ -424,29 +414,6 @@ export function quoteMatches(text: string, sourceId: string): Map<string, QuoteH
     if (shared) out.set(n.id, { token, n: shared });
   }
   return out;
-}
-export interface CoverageRow { id: string; gain: number; cumulative: number }
-export const COVERAGE_TOTAL = new Set(
-  [...ENTRY_TOKENS.values()].flatMap((t) => [...t])).size;
-export function coverageOrder(): CoverageRow[] {
-  const seen = new Set<string>();
-  const left = [...NODES];
-  const rows: CoverageRow[] = [];
-  while (left.length) {
-    let best = left[0], bestGain = -1;
-    for (const n of left) {
-      let gain = 0;
-      for (const t of ENTRY_TOKENS.get(n.id)!) if (!seen.has(t)) gain += 1;
-      /* tie-break printed idx: NODES order is printed order and
-         strict > keeps the earliest on ties */
-      if (gain > bestGain) { best = n; bestGain = gain; }
-    }
-    for (const t of ENTRY_TOKENS.get(best.id)!) seen.add(t);
-    rows.push({ id: best.id, gain: bestGain,
-      cumulative: seen.size / COVERAGE_TOTAL });
-    left.splice(left.indexOf(best), 1);
-  }
-  return rows;
 }
 
 /* CONDITION ON A PREFIX (swarm wave 63, 2026-12-25): typing
