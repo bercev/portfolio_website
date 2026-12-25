@@ -865,7 +865,10 @@ describe("walker parks in clear disc in the home frame", () => {
      Project his home-frame position (orbit ang .6, HOME yaw/pitch)
      from the phase offset + node coords and require clear disc:
      near-side, away from the name band and the limb. */
-  it("home-frame walker projection is near-side and off the name/limb", () => {
+  it("home-frame walker projection is near-side and off the name/limb", async () => {
+    /* Wave 69 supersede: legs are the seeded sampled route
+       (courierRoute), not idx order — project from that route,
+       same clear-disc bounds. */
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const data = read("app/experimental/data.ts");
     const off = src.match(/const wt = orbit\.current\.ang \* 9 \+ ([\d.]+);/);
@@ -883,11 +886,21 @@ describe("walker parks in clear disc in the home frame", () => {
       Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D),
       Math.cos(lat * D) * Math.cos(lon * D)];
     const wt = 0.6 * 9 + parseFloat(off![1]);
-    const leg = Math.floor(wt / 8) % nodes.length;
-    const travel = Math.min(((wt % 8) / 8) / 0.8, 1);
+    const { NODES, courierRoute } = await import("../../app/experimental/data");
+    const raw = NODES.map((n) => (n.tier === 1 ? 3 : 1) +
+      0.5 * n.tags.length + 0.5 * n.body.length +
+      0.25 * (n.authors ? n.authors.split(",").length : 0));
+    const mx = Math.max(...raw);
+    const mass = Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / mx]));
+    const route = courierRoute(mass);
+    const cycle = route[route.length - 1].start + route[route.length - 1].dur;
+    const ct = ((wt % cycle) + cycle) % cycle;
+    const cleg = route.find((l) => ct >= l.start && ct < l.start + l.dur)!;
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const travel = Math.min(((ct - cleg.start) / cleg.dur) / cleg.travelFrac, 1);
     const te = travel * travel * (3 - 2 * travel);
-    const A = vec(nodes[leg].lat, nodes[leg].lon);
-    const B = vec(nodes[(leg + 1) % nodes.length].lat, nodes[(leg + 1) % nodes.length].lon);
+    const A = vec(byId.get(cleg.from)!.lat, byId.get(cleg.from)!.lon);
+    const B = vec(byId.get(cleg.to)!.lat, byId.get(cleg.to)!.lon);
     const dot = Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]));
     const om = Math.acos(dot), so = Math.sin(om);
     const ka = Math.sin((1 - te) * om) / so, kb = Math.sin(te * om) / so;
@@ -7224,6 +7237,72 @@ describe("FOUNDING BEARING, city plans rotate by founding date (wave 68)", () =>
       violation(
         "founding bearing wiring drifted (towers/plaza rotation split or pill basis rotated)",
         "rotate tower ground offsets by bearingOf(n) in the CITIES precompute and draw plaza/streets/lamps/trees through CITY_BASIS (NODE_BASIS rotated by the same theta) in MapPage.tsx; pill clearance keeps plain NODE_BASIS (plaza disc extent is rotation-invariant, pills stay parked)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE COURIER SAMPLES, seeded route over mass (wave 69)", () => {
+  /* Wave 69: walker was an idx-order metronome with fixed dwell.
+     Failures: sampler trapping on heavy cities (tabu removed /
+     temp collapsed), route going stateful (panel/reduced-motion
+     freeze breaks), candidate ghosts or warmth rings creeping
+     over the evidence arcs / into a selection read, dwell
+     flattening back to fixed. */
+  it("route covers all 14, no trap, dwell scales with mass, deterministic", async () => {
+    const { NODES, COURIER_TEMP, COURIER_TABU, courierRoute } =
+      await import("../../app/experimental/data");
+    const raw = NODES.map((n) => (n.tier === 1 ? 3 : 1) +
+      0.5 * n.tags.length + 0.5 * n.body.length +
+      0.25 * (n.authors ? n.authors.split(",").length : 0));
+    const mx = Math.max(...raw);
+    const mass = Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / mx]));
+    const route = courierRoute(mass);
+    const again = courierRoute(mass);
+    const visits = new Map<string, number>();
+    for (const l of route) visits.set(l.to, (visits.get(l.to) ?? 0) + 1);
+    const seen = new Set<string>([route[0].from]);
+    let legsToAll = Infinity;
+    route.forEach((l, i) => {
+      seen.add(l.to);
+      if (seen.size === 14 && legsToAll === Infinity) legsToAll = i + 1;
+    });
+    const maxShare = Math.max(...visits.values()) / route.length;
+    const dwell = (id: string) =>
+      route.find((l) => l.to === id)!.dur -
+      route.find((l) => l.to === id)!.travelFrac *
+        route.find((l) => l.to === id)!.dur;
+    const ok =
+      COURIER_TEMP === 0.5 && COURIER_TABU === 0.85 &&
+      route.length === 64 && visits.size === 14 &&
+      legsToAll <= 32 && maxShare <= 0.25 &&
+      route.every((l, i) => l.from !== l.to &&
+        (i === 0 || route[i - 1].to === l.from) &&
+        l.cands.length === 3 &&
+        l.cands[0].p >= l.cands[1].p && l.cands[1].p >= l.cands[2].p) &&
+      dwell("grokset") > dwell("contact") + 1 &&
+      JSON.stringify(route) === JSON.stringify(again);
+    if (!ok)
+      violation(
+        `courier sampler drifted (legsToAll=${legsToAll} maxShare=${maxShare.toFixed(2)} visits=${visits.size})`,
+        "keep COURIER_TEMP 0.5 / COURIER_TABU 0.85 tabu-fatigue sampler in data.ts courierRoute (seeded, precomputed 64-leg cycle, dwell 0.8+2.2*mass): all 14 visited within 32 legs, max share <=25%, top-3 candidates per leg, deterministic across calls",
+        "app/experimental/data.ts",
+      );
+  });
+  it("ghost + warmth alphas capped; walker reads the sampled route", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ghost = src.match(/COURIER_GHOST_ALPHA = ([\d.]+)/);
+    const warm = src.match(/COURIER_WARM_ALPHA = ([\d.]+)/);
+    const ok =
+      !!ghost && parseFloat(ghost[1]) <= 0.3 &&
+      !!warm && parseFloat(warm[1]) <= 0.16 &&
+      src.includes("const COURIER_ROUTE = courierRoute(CITY_MASS);") &&
+      src.includes("const A = NODE_VEC[cleg.from];") &&
+      !src.includes("ORDERED[(leg + 1) % ORDERED.length]");
+    if (!ok)
+      violation(
+        "courier ghost/warmth caps or route wiring drifted",
+        "keep COURIER_GHOST_ALPHA <= 0.3 and COURIER_WARM_ALPHA <= 0.16 in MapPage.tsx (decision ghosts under evidence arcs, warmth never a selection read) and the walker on COURIER_ROUTE legs, never back to idx-order legs",
         "app/experimental/MapPage.tsx",
       );
   });

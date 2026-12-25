@@ -20,7 +20,7 @@ import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, EVIDENCE_ARCS, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
-  QUOTE_MIN_LEN, bearingOf, planScaleOf,
+  QUOTE_MIN_LEN, bearingOf, courierRoute, planScaleOf,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   replyWave, quoteMatches, stripHtml, tagClass,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
@@ -121,6 +121,20 @@ const CITY_MASS: Record<string, number> = (() => {
   const max = Math.max(...raw);
   return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
 })();
+
+/* THE COURIER SAMPLES (swarm wave 69): seeded route over the
+   CITY_MASS potential with tabu fatigue — sampler + audit in
+   data.ts (courierRoute). Precomputed once; the walker stays a
+   pure function of the orbit clock. Ghost candidate arcs cap
+   at COURIER_GHOST_ALPHA so the decision reads under the
+   evidence arcs, never over them; warmth rings cap lower —
+   a plaza cooling, not a selection state. */
+const COURIER_ROUTE = courierRoute(CITY_MASS);
+const COURIER_CYCLE =
+  COURIER_ROUTE[COURIER_ROUTE.length - 1].start +
+  COURIER_ROUTE[COURIER_ROUTE.length - 1].dur;
+const COURIER_GHOST_ALPHA = 0.3;
+const COURIER_WARM_ALPHA = 0.16;
 
 /* PLUCK THE CITY (swarm wave 39, 2026-12-23; Bencho gesture/sound
    lineage): each city is a string tuned to its content mass — the
@@ -4624,21 +4638,82 @@ export default function MapPage() {
        open / reduced-motion exactly like the packets. */
     {
       /* phase offset parks him in clear disc in the load /
-         reduced-motion frame (Toolbox -> Say hello leg, x .51
-         y -.04 z .97 at home): the old +6 left him a speck on
-         the NE limb astride the 180°W label and ERCEVIK's E at
-         short heights, frozen there under reduced motion — the
-         same treatment the satellite phase already had.
-         Regression #25 projects this frame and keeps it clear. */
-      const wt = orbit.current.ang * 9 + 93;
-      const legDur = 8;
-      const leg = Math.floor(wt / legDur) % ORDERED.length;
-      const local = (wt % legDur) / legDur;
-      const A = NODE_VEC[ORDERED[leg].id];
-      const B = NODE_VEC[ORDERED[(leg + 1) % ORDERED.length].id];
-      const travel = clamp(local / 0.8, 0, 1);
+         reduced-motion frame (SkillOptimizer -> UCSC Research
+         sampled leg, x .35 y -.18 z 1.05 at home, mid-travel):
+         frozen there under reduced motion — the same treatment
+         the satellite phase already had. Regression #25
+         projects this frame from the sampled route and keeps
+         it clear. Route itself: wave 69 sampler in data.ts —
+         legs drawn from the CITY_MASS potential with tabu
+         fatigue, dwell ∝ destination mass, seeded so the
+         walker stays a pure function of the orbit clock. */
+      const wt = orbit.current.ang * 9 + 348;
+      const ct = ((wt % COURIER_CYCLE) + COURIER_CYCLE) % COURIER_CYCLE;
+      let legIdx = COURIER_ROUTE.length - 1;
+      for (let i = 0; i < COURIER_ROUTE.length; i++) {
+        if (ct < COURIER_ROUTE[i].start + COURIER_ROUTE[i].dur) {
+          legIdx = i; break;
+        }
+      }
+      const cleg = COURIER_ROUTE[legIdx];
+      const local = (ct - cleg.start) / cleg.dur;
+      const A = NODE_VEC[cleg.from];
+      const B = NODE_VEC[cleg.to];
+      const travel = clamp(local / cleg.travelFrac, 0, 1);
       const te = travel * travel * (3 - 2 * travel);
       const walking = travel > 0.001 && travel < 0.999 && !reduced.current;
+      if (!reduced.current) {
+        /* warmth: plazas he visited recently cool visibly —
+           the tabu heat's legible shadow, alpha capped under
+           any selection read */
+        for (const n of ORDERED) {
+          const warm = cleg.warmth[n.id] ?? 0;
+          if (warm < 0.3) continue;
+          const pp = project(NODE_VEC[n.id]);
+          if (pp.z <= 0.1) continue;
+          ctx.beginPath();
+          ctx.arc(cx + pp.x * R, cy - pp.y * R,
+            R * (0.035 + 0.03 * Math.sqrt(CITY_MASS[n.id])),
+            0, Math.PI * 2);
+          ctx.strokeStyle =
+            `rgba(${LOUD},${COURIER_WARM_ALPHA * warm * clamp(pp.z * 2, 0, 1)})`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+        /* the decision, visible: during the dwell at B the
+           next leg's top-3 candidate routes ghost out of the
+           plaza (alpha ∝ sampled probability); rejects fade
+           in the last third while the sampled route brightens
+           — TOP-K applied to the walker */
+        if (travel >= 1) {
+          const nxt = COURIER_ROUTE[(legIdx + 1) % COURIER_ROUTE.length];
+          const dwellP = clamp(
+            (local - cleg.travelFrac) / (1 - cleg.travelFrac), 0, 1);
+          const env = Math.sin(Math.PI * Math.min(1, dwellP * 1.15));
+          const pmax = nxt.cands[0]?.p || 1;
+          for (const cand of nxt.cands) {
+            const chosen = cand.id === nxt.to;
+            const settle = chosen
+              ? 0.45 + 0.55 * dwellP
+              : 1 - clamp((dwellP - 0.62) / 0.38, 0, 1);
+            const a = COURIER_GHOST_ALPHA * (cand.p / pmax) * env * settle;
+            if (a < 0.008) continue;
+            const C = NODE_VEC[cand.id];
+            ctx.beginPath();
+            let pen = false;
+            for (let s = 0; s <= 24; s++) {
+              const gp = project(arcPoint(B, C, s / 24));
+              if (gp.z <= 0.04) { pen = false; continue; }
+              const gx = cx + gp.x * R, gy = cy - gp.y * R;
+              if (!pen) { ctx.moveTo(gx, gy); pen = true; }
+              else ctx.lineTo(gx, gy);
+            }
+            ctx.strokeStyle = `rgba(${LOUD},${a})`;
+            ctx.lineWidth = chosen ? 1.8 : 1.1;
+            ctx.stroke();
+          }
+        }
+      }
       /* footprints along the route just travelled */
       for (let k = 1; k <= 11; k++) {
         const ft = te - k * 0.013;
