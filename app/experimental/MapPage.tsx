@@ -20,7 +20,8 @@ import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES, QUOTE_MIN_LEN,
-  RESUME_HREF, STATS, ZONES, replyWave, quoteMatches, stripHtml, tagClass,
+  RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
+  replyWave, quoteMatches, stripHtml, tagClass,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
@@ -1015,6 +1016,33 @@ function turnStep(h: TurnBody, m: TurnBody, drive: number): boolean {
    Reduced motion: fuse instant-full, static arcs/disc, 60ms
    flash, sample still opens. POWDERFALL dies with SHAKE — no
    agitation is re-hosted anywhere. */
+/* CONDITION ON A PREFIX (swarm wave 63, 2026-12-25): typing
+   letters on the hero conditions the planet on a prefix — the
+   distribution narrows in place, the planet never moves (no
+   centroid rotation: the g-pair's coherence is 0.135, its
+   centre is empty ocean). Matched prefix letters fill loud-hi
+   inside the existing pills, non-matches dim-soft; a far-side
+   match (pill limb-faded below PREFIX_BEAD_Z) renders a loud-hi
+   limb bead at its true bearing, crossfading with the pill, so
+   the candidate set is always fully visible. Enter completes
+   to the front-most match via select() (a sole far-side match
+   still opens — descent rotates it home); Backspace repairs;
+   Escape clears; a keystroke that would empty the set is
+   refused with a 2px pill shake (reduced motion: dim pulse).
+   No input box, no copy, no chrome; empty prefix = zero DOM
+   change. Fences: form targets, modifiers, panel/menu/pin/
+   compare/QUERY/insertion active, hero off-screen; while the
+   prefix is non-empty q/b/p/+/- are literal chars, while empty
+   they keep their verbs. Matcher + audit in data.ts. */
+const PREFIX_REFUSE_MS = 240, PREFIX_REFUSE_PX = 2;
+const PREFIX_BEAD_Z = 0.37; /* pill readable above, bead below */
+const prefixTitle = (title: string, prefix: string) => {
+  const k = prefixFillLen(title, prefix);
+  return k ? (
+    <><span className="gn-fill">{title.slice(0, k)}</span>{title.slice(k)}</>
+  ) : title;
+};
+
 const QUERY_ARM_MS = 450, QUERY_STILL_PX = 8, QUERY_PILL_FENCE_PX = 64;
 const QUERY_DISCARD_R = 1.05, QUERY_AIM_CLAMP_R = 0.98;
 const QUERY_K_DIST = 2.3, QUERY_TEMP = 0.85;
@@ -1788,12 +1816,23 @@ export default function MapPage() {
   const groundedRef = useRef<ReadonlySet<string>>(new Set());
   const [panelElided, setPanelElided] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
+  /* CONDITION ON A PREFIX (wave 63): the typed prefix, ref-
+     mirrored for the canvas bead/dim pass and the key handler;
+     refused keystrokes shake the surviving candidate pills. */
+  const [prefix, setPrefix] = useState("");
+  const prefixRef = useRef("");
+  const prefixRefuse = useRef<{ ids: ReadonlySet<string>; start: number }>(
+    { ids: new Set(), start: -1e9 });
+  const setPrefixBoth = useCallback((v: string) => {
+    prefixRef.current = v; setPrefix(v);
+  }, []);
   /* INSERTION: the two tied candidates awaiting resolution */
   const [insertion, setInsertion] = useState<readonly [string, string] | null>(null);
   const insertionRef = useRef<readonly [string, string] | null>(null);
   const setInsert = useCallback((v: readonly [string, string] | null) => {
     insertionRef.current = v; setInsertion(v);
-  }, []);
+    if (v) setPrefixBoth(""); /* one question at a time */
+  }, [setPrefixBoth]);
   /* SAY IT BACK: quoted-phrase matches (id -> shared token +
      count) + source and its origin (open panel vs Index — only
      a panel quote takes the footer, wave 51), ref-mirrored for
@@ -2410,11 +2449,19 @@ export default function MapPage() {
        bystanders still recede at dimF. */
     const focusIds = [hoverRef.current, selectedRef.current]
       .filter((id): id is string => !!id);
-    const focusKeep = focusIds.length
-      ? new Set(focusIds.flatMap((id) => [id, ...LINKS.flatMap(([a, b]) =>
-          a === id ? [b] : b === id ? [a] : [])]))
-      : zoneKeep;
+    /* CONDITION ON A PREFIX: while typing, the candidate set is
+       the keep-set — matches stay full, everything else recedes
+       (pills, cities, arcs together); hover cannot steal it */
+    const prefixIds = prefixRef.current
+      ? prefixMatches(prefixRef.current) : null;
+    const focusKeep = prefixIds
+      ? new Set(prefixIds)
+      : focusIds.length
+        ? new Set(focusIds.flatMap((id) => [id, ...LINKS.flatMap(([a, b]) =>
+            a === id ? [b] : b === id ? [a] : [])]))
+        : zoneKeep;
     const dimF = selectedRef.current ? 0.4
+      : prefixIds ? 0.55
       : zoneKeep ? 1 - clamp(dive / 0.75, 0, 1) * 0.58 : 0.72;
     /* panel keep-out for canvas life: the pills fade before the open
        panel's edge, but the walker, satellite and orbit packets did
@@ -5426,8 +5473,17 @@ export default function MapPage() {
       /* declutter may have pushed a pill up into the nav band after
          its fade was computed — cap it there too */
       q.op = Math.min(q.op, navFade(q));
+      /* refused keystroke: the surviving candidates shake 2px
+         (reduced motion: a brief dim pulse instead) */
+      const refuseAge = now - prefixRefuse.current.start;
+      let refuseX = 0;
+      if (refuseAge < PREFIX_REFUSE_MS && prefixRefuse.current.ids.has(q.id)) {
+        if (reduced.current) { if (refuseAge < 90) q.op *= 0.55; }
+        else refuseX = Math.sin(refuseAge / PREFIX_REFUSE_MS * Math.PI * 3) *
+          PREFIX_REFUSE_PX * (1 - refuseAge / PREFIX_REFUSE_MS);
+      }
       q.el.style.transform =
-        `translate(${q.lx}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
+        `translate(${q.lx + refuseX}px,${q.ly}px) translate(-50%,-50%) scale(${q.scale})`;
       /* touch target: extend the hit area to 44px tall whatever
          the depth scale shrank the visual pill to (see the
          .globe-node::after rule); clamped so a front pill that
@@ -5486,6 +5542,44 @@ export default function MapPage() {
       ctx.stroke();
     }
 
+    /* CONDITION ON A PREFIX: far-side matches bead on the limb
+       at their true bearing (capillary-bead language, wave 45),
+       crossfading with the pill as it limb-fades — the g-pair
+       is near-antipodal, so without this the candidate set
+       would silently hide a match. Dataset is the gate readout;
+       deleted at rest so the calm hero stays byte-identical. */
+    if (prefixIds) {
+      const beadIds: string[] = [];
+      for (const id of prefixIds) {
+        const p = project(NODE_VEC[id]);
+        if (p.z >= PREFIX_BEAD_Z) continue;
+        const ul = Math.hypot(p.x, p.y);
+        const ux = ul > 1e-4 ? p.x / ul : 0;
+        const uy = ul > 1e-4 ? -p.y / ul : -1;
+        const bx = cx + ux * R * 0.995, by = cy + uy * R * 0.995;
+        const a = clamp((PREFIX_BEAD_Z - p.z) / 0.12, 0, 1);
+        ctx.beginPath();
+        ctx.arc(bx, by, 10.5, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${LOUD},${0.55 * a})`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${LOUD},${0.95 * a})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${INK},${0.95 * a})`;
+        ctx.fill();
+        beadIds.push(id);
+      }
+      canvas.dataset.prefix = prefixRef.current;
+      canvas.dataset.prefixBeads = beadIds.join(",");
+    } else if (canvas.dataset.prefix) {
+      delete canvas.dataset.prefix;
+      delete canvas.dataset.prefixBeads;
+    }
+
     if (coordsRef.current) {
       const latC = rot.current.pitch / D2R;
       let lonC = -rot.current.yaw / D2R;
@@ -5520,7 +5614,7 @@ export default function MapPage() {
       const canAuto = !reduced.current && visible.current && !document.hidden &&
         !selectedRef.current && !hoverGlobe.current && !focusWithin.current &&
         pointers.current.size === 0 && idleFor > 2600 &&
-        !insertionRef.current &&
+        !insertionRef.current && !prefixRef.current &&
         query.current.phase === "idle";
       let busy = false;
       if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
@@ -5617,6 +5711,8 @@ export default function MapPage() {
       /* QUERY candidate fuse / armed fan / flash must never
          idle-stop mid-gesture */
       if (query.current.phase !== "idle") busy = true;
+      if (performance.now() - prefixRefuse.current.start < PREFIX_REFUSE_MS)
+        busy = true; /* refused-keystroke shake must land */
       if (ripples.current.length) busy = true;
       /* REPLIES DIE OUT: keep drawing until the wave has died */
       if (!reduced.current && replyWaveRef.current.hits.size &&
@@ -5883,6 +5979,7 @@ export default function MapPage() {
   ) => {
     setPanelDir(dir);
     setRepair(null);
+    setPrefixBoth(""); /* completion consumes the prefix */
     setInsert(null); /* any selection resolves/lapses insertion */
     lastInteract.current = performance.now();
     if (!id) {
@@ -6034,7 +6131,7 @@ export default function MapPage() {
         } catch { /* graceful fallback: current arrival */ }
       });
     }
-  }, [burst, flyTo, kick, panelHeadRect, spawnGhost, setInsert]);
+  }, [burst, flyTo, kick, panelHeadRect, setPrefixBoth, spawnGhost, setInsert]);
 
   /* ---------- QUERY THE PLANET (swarm wave 11) ---------- */
   const queryAim = useCallback((x: number, y: number, touch: boolean) => {
@@ -6074,8 +6171,9 @@ export default function MapPage() {
        can never record a tap either */
     back.current.lastTap = null;
     back.current.press = null;
+    setPrefixBoth(""); /* QUERY owns the distribution now */
     kick();
-  }, [cancelQuery, kick, project]);
+  }, [cancelQuery, kick, project, setPrefixBoth]);
   const commitQuery = useCallback(() => {
     const q = query.current;
     if (q.phase !== "armed") return;
@@ -6414,6 +6512,10 @@ export default function MapPage() {
         /* Esc unpins first; the panel stays open */
         clearPin();
       }
+      else if (e.key === "Escape" && prefixRef.current) {
+        /* Esc un-conditions first; the hero returns to rest */
+        setPrefixBoth(""); kick();
+      }
       else if (e.key === "Escape") {
         const closingId = selectedRef.current;
         select(null);
@@ -6421,6 +6523,69 @@ export default function MapPage() {
         else if (document.getElementById("map-menu"))
           document.getElementById("map-menu-btn")?.focus({ preventScroll: true });
         setMenuOpen(false);
+      }
+      /* CONDITION ON A PREFIX (wave 63): typing narrows the
+         candidate set in place. Fences first — form targets
+         returned above; panel/menu/pin/compare/QUERY/insertion
+         and an off-screen hero never condition. While the
+         prefix is non-empty every printable char is literal
+         (q/b/p/+/- included: refused shake, never a verb);
+         while empty q/b/p keep their verbs and a letter with
+         no match (x) does nothing at all. */
+      else if ((prefixRef.current || /^[a-z@ ]$/i.test(e.key)) &&
+               !t.isContentEditable &&
+               query.current.phase === "idle" &&
+               !selectedRef.current && !pinnedRef.current &&
+               !compareRef.current && !menuOpenRef.current &&
+               !insertionRef.current &&
+               (secRef.current?.getBoundingClientRect().bottom ?? 0) >
+                 window.innerHeight * 0.35 &&
+               (e.key === "Backspace" || e.key === "Enter" ||
+                e.key.length === 1) &&
+               (prefixRef.current ||
+                !/^[qbp]$/i.test(e.key))) {
+        const cur = prefixRef.current;
+        if (e.key === "Backspace") {
+          if (cur) {
+            e.preventDefault();
+            setPrefixBoth(cur.slice(0, -1));
+            lastInteract.current = performance.now();
+            kick();
+          }
+        } else if (e.key === "Enter") {
+          if (cur) {
+            e.preventDefault();
+            /* completion: front-most match; a sole far-side
+               match still opens, descent rotates it home */
+            const ids = prefixMatches(cur);
+            const front = ids.reduce((a, b) =>
+              project(NODE_VEC[b]).z > project(NODE_VEC[a]).z ? b : a);
+            const pill = project(NODE_VEC[front]).z > PREFIX_BEAD_Z
+              ? labelRefs.current.get(front) : undefined;
+            const r = pill?.getBoundingClientRect();
+            select(front, true, 0,
+              r ? { x: r.left, y: r.top, w: r.width, h: r.height }
+                : undefined);
+          }
+        } else if (/^[a-z@ ]$/i.test(e.key) || cur) {
+          const cand = cur + e.key.toLowerCase();
+          if (prefixNorm(cand) && prefixMatches(cand).length) {
+            e.preventDefault(); /* space never scrolls/activates */
+            setPrefixBoth(cand);
+            lastInteract.current = performance.now();
+            kick();
+          } else if (cur) {
+            /* refused: the set would empty — shake the survivors,
+               never fire the char's empty-prefix verb */
+            e.preventDefault();
+            prefixRefuse.current = {
+              ids: new Set(prefixMatches(cur)),
+              start: performance.now(),
+            };
+            kick();
+          }
+          /* empty prefix + no match: nothing, no shake storm */
+        }
       }
       /* Zoom/home keys belong to the hero (60fps pattern): they
          were global, so pressing "-" while reading the Index
@@ -6457,7 +6622,8 @@ export default function MapPage() {
         const r = viewRef.current?.getBoundingClientRect();
         if (r) encourage(r.left + r.width / 2, r.top + r.height / 2);
       }
-      else if ((e.key === "p" || e.key === "P") && !e.repeat) {
+      else if ((e.key === "p" || e.key === "P") && !e.repeat &&
+               !prefixRef.current) {
         const pill = (t.closest(".globe-node") as HTMLElement | null)
           ?.dataset.node;
         const target = pill ?? selectedRef.current;
@@ -6532,7 +6698,8 @@ export default function MapPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage,
-    armQuery, cancelQuery, geom, kick, queryAim, setInsert]);
+    armQuery, cancelQuery, geom, kick, project, queryAim, setInsert,
+    setPrefixBoth]);
   useEffect(() => {
     const onKeyUp = (e: KeyboardEvent) => {
       /* ERASE keyboard release lives globally: focus can move
@@ -7293,6 +7460,10 @@ export default function MapPage() {
   /* union, not hover || selected — see the canvas focusKeep note:
      a bystander sliding under a still cursor during descent must
      not saturate-dim the selected pill */
+  /* CONDITION ON A PREFIX: candidate set for pill fill/dim;
+     null at rest so the calm hero renders byte-identical */
+  const prefixSet = useMemo(
+    () => prefix ? new Set(prefixMatches(prefix)) : null, [prefix]);
   const dimNodes = useMemo(() => {
     const ids = [hover, selected].filter((id): id is string => !!id);
     if (!ids.length) return null;
@@ -7427,7 +7598,11 @@ export default function MapPage() {
               aria-expanded={menuOpen}
               aria-controls="map-menu"
               aria-label="Toggle navigation menu"
-              onClick={() => setMenuOpen(!menuOpen)}
+              onClick={() => {
+                /* the menu is a fence, not a layer over a live prefix */
+                if (!menuOpen) setPrefixBoth("");
+                setMenuOpen(!menuOpen);
+              }}
             >
               {menuOpen ? "✕" : "☰"}
             </CalmButton>
@@ -7500,7 +7675,7 @@ export default function MapPage() {
             ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
             type="button"
             data-node={n.id}
-            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}${quoteHits.has(n.id) ? " quote-hit" : ""}`}
+            className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : prefixSet && !prefixSet.has(n.id) ? " dim-soft" : ""}${prefixSet?.has(n.id) ? " prefix-hit" : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}${quoteHits.has(n.id) ? " quote-hit" : ""}`}
             aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}${quoteHits.has(n.id) ? `. Shares the word ${quoteHits.get(n.id)?.token} with the quoted text` : ""}`}
             aria-pressed={selected === n.id}
             onClick={(e) => {
@@ -7581,7 +7756,7 @@ export default function MapPage() {
             onBlur={() => setHover(null)}
           >
             <span className="gn-idx">{n.idx}</span>
-            <span className="gn-title">{n.title}{repair?.id === n.id && <span className="repair-q" aria-hidden="true">?</span>}</span>
+            <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && <span className="repair-q" aria-hidden="true">?</span>}</span>
             {n.now && <span className="gn-now">NOW</span>}
             {n.tier === 1 && !n.now && <span className="gn-meta">{n.kind}</span>}
             {(pinHoldId === n.id || pinnedId === n.id) && (
