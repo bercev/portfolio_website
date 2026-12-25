@@ -1423,6 +1423,24 @@ const FRESNEL_ALPHA = 0.5;
    surface cities, pills, or name. */
 const INCL_K = 0.55; /* ball-lens compression toward centre */
 const INCL_ALPHA = 0.16; /* ceiling, under SSS_ALPHA */
+/* CRITICAL ANGLE (swarm wave 74, 2026-12-25): the pill face was
+   the hero's one material lie — a fixed .82-.86 slab at disc
+   centre fading to a clickable-but-illegible ghost at the limb
+   (element op .35 = title ~2.9:1 dark grounds, 2.07 bright limb),
+   while the disc's own fresnel silvers at grazing incidence.
+   Invert both channels so they agree: face alpha rises toward
+   the limb (centre .66 clear glass, clickable limb z.31 -> .80;
+   ^2 stylisation — true Schlick ^5 moves .04->.19, invisible),
+   and element opacity snaps over the clickable threshold to a
+   .70 floor (title 4.50:1 on the bright limb at face .80),
+   smoothed over op .25-.45 so rotation silvers instead of
+   popping. Dim hierarchy compresses, order preserved; pointer
+   threshold stays on the original op (dimmed bystanders are
+   deliberately clickable). Meta sheds below scale .85 in the
+   placement loop — 7.7px type no floor can save. */
+const PILL_FACE_FLOOR = 0.66;
+const PILL_FACE_SPAN = 0.30;
+const PILL_OP_FLOOR = 0.70;
 /* PLANAR REFLECTION (reel 24 #7, 2026-12-23): the last painted
    light on the disc was the radial specular pool glued to the
    upper-left — a screen-space blob whatever water rotated under
@@ -5299,7 +5317,7 @@ export default function MapPage() {
     /* position DOM labels by the same projection, then declutter:
        pills that would overlap push apart vertically (the mobile
        top cluster used to stack UCSC/Toolbox/Orchestrade). */
-    interface Placed { el: HTMLButtonElement; id: string; lx: number; ly: number; sx: number; sy: number; half: number; hh: number; scale: number; op: number; z: number; plate: boolean; cityL: number; cityR: number }
+    interface Placed { el: HTMLButtonElement; id: string; lx: number; ly: number; sx: number; sy: number; half: number; hh: number; scale: number; op: number; opBase: number; z: number; plate: boolean; cityL: number; cityR: number }
     /* short-landscape pill floor under the backdrop name (mistake
        #13, eighth surface): the flat ly>=104 floor put the AI
        Discord pill's top at y=90 against a name baseline of ~95
@@ -5451,7 +5469,7 @@ export default function MapPage() {
          clamp pinned every pill to one row at ly=92. */
       const ly = clamp(sy + diry * off, h < 520 ? landFloor((size.h * scale) / 2) : 84,
         h - (h < 520 ? 150 : w < 760 ? 292 : 150));
-      placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh, scale, op, z: p.z, plate: !!n.plate, cityL, cityR });
+      placed.push({ el, id: n.id, lx, ly, sx, sy, half, hh, scale, op, opBase: op, z: p.z, plate: !!n.plate, cityL, cityR });
     }
     /* short landscape: the north cluster projects into the ~280px
        channel between the side cards — seven pills crushed into one
@@ -5886,6 +5904,21 @@ export default function MapPage() {
          already clears 44 barely grows into its neighbours */
       const hit = clamp((44 - q.hh * 2) / (2 * q.scale), 2, 18);
       q.el.style.setProperty("--hit", `${hit.toFixed(1)}px`);
+      /* critical angle: face alpha from sphere position, quantised
+         to .01 and skipped when unchanged (the --dive pattern) so
+         idle frames write nothing; shadow alpha couples to
+         absorption (clearer centre glass casts less). Meta sheds
+         under scale .85 — the aria-label still carries the kind. */
+      const face = Math.round((PILL_FACE_FLOOR + PILL_FACE_SPAN *
+        (1 - clamp(q.z, 0, 1)) ** 2) * 100) / 100;
+      if (q.el.dataset.face !== String(face)) {
+        q.el.dataset.face = String(face);
+        q.el.style.setProperty("--face", String(face));
+        q.el.style.setProperty("--shadow-a",
+          (0.42 * face / 0.86).toFixed(3));
+      }
+      const shed = q.scale < 0.85 ? "1" : "";
+      if (q.el.dataset.shed !== shed) q.el.dataset.shed = shed;
       /* INSERTION candidates rise: never limb-faded while the
          question is open, so both answers stay clickable */
       if (insertionRef.current?.includes(q.id)) q.op = Math.max(q.op, 0.97);
@@ -5893,7 +5926,25 @@ export default function MapPage() {
          enough opacity for its ring to read, under insertion's
          rise so the calm hierarchy holds */
       if (quoteRef.current.hits.has(q.id)) q.op = Math.max(q.op, 0.85);
-      q.el.style.opacity = String(q.op);
+      /* critical-angle snap, write site only: q.op internal values
+         (declutter rank, leader-line alpha, pointer threshold)
+         stay original. The snap remaps the MATERIAL opacity
+         (limb fade x dimF, opBase); spatial fades multiplied into
+         q.op since (nav/panel-edge/sheet/corner) re-apply as a
+         ratio, so a pill sliding under the panel still dissolves
+         instead of silvering back. Insertion/quote floors then
+         re-assert on the written value, hierarchy intact. */
+      const snapT = clamp((q.opBase - 0.25) / 0.2, 0, 1);
+      const snapS = snapT * snapT * (3 - 2 * snapT);
+      const snapped = q.opBase < 0.35 ? q.opBase
+        : PILL_OP_FLOOR + (1 - PILL_OP_FLOOR) * (q.opBase - 0.35) / 0.65;
+      let writeOp = (q.opBase + (snapped - q.opBase) * snapS) *
+        (q.opBase > 0.001 ? clamp(q.op / q.opBase, 0, 1) : 0);
+      if (insertionRef.current?.includes(q.id))
+        writeOp = Math.max(writeOp, 0.97);
+      if (quoteRef.current.hits.has(q.id))
+        writeOp = Math.max(writeOp, 0.85);
+      q.el.style.opacity = String(writeOp);
       q.el.style.zIndex = insertionRef.current?.includes(q.id)
         ? "30" : quoteRef.current.hits.has(q.id)
         ? "24" : String(10 + Math.round(q.z * 8));

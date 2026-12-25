@@ -7658,3 +7658,68 @@ describe("COLOPHON + STATS DELETED, duplicates only (wave 73)", () => {
       );
   });
 });
+
+describe("CRITICAL ANGLE pill material (wave 74)", () => {
+  /* Wave 74 glass slice: pill face was a fixed .82-.86 slab at
+     disc centre and a clickable-but-illegible ghost at the limb
+     (op .35, title ~2.9:1 dark / 2.07 bright limb) — the inverse
+     of the disc's own fresnel. Face alpha now rises toward the
+     limb, element opacity snaps to a .70 floor over the clickable
+     threshold, meta sheds under scale .85, pill shadows fall SE
+     at k*SUN_SHADOW. Failures: floor sinks back into illegibility,
+     snap eats the spatial fades (nav/panel/sheet), pointer
+     threshold moves onto snapped op (bystanders un-click), or
+     straight-down pill shadows return. */
+  it("face fresnel + op snap constants and write-site wiring", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const num = (name: string) =>
+      Number(map.match(new RegExp(`const ${name} = ([0-9.]+)`))?.[1]);
+    const floor = num("PILL_FACE_FLOOR");
+    const span = num("PILL_FACE_SPAN");
+    const opFloor = num("PILL_OP_FLOOR");
+    const ok =
+      floor >= 0.66 &&
+      floor + span <= 0.97 &&
+      opFloor >= 0.7 &&
+      map.includes("PILL_FACE_FLOOR + PILL_FACE_SPAN *") &&
+      map.includes("(1 - clamp(q.z, 0, 1)) ** 2") &&
+      map.includes('q.el.style.setProperty("--face"') &&
+      map.includes('q.el.style.setProperty("--shadow-a"') &&
+      map.includes('const shed = q.scale < 0.85 ? "1" : ""') &&
+      map.includes("q.el.dataset.shed = shed") &&
+      map.includes("PILL_OP_FLOOR + (1 - PILL_OP_FLOOR) * (q.opBase - 0.35) / 0.65") &&
+      map.includes("clamp(q.op / q.opBase, 0, 1)") &&
+      map.includes("q.el.style.opacity = String(writeOp)") &&
+      map.includes('q.el.style.pointerEvents = q.op > 0.35 ? "auto" : "none"');
+    if (!ok)
+      violation(
+        `critical-angle wiring drifted (faceFloor=${floor} span=${span} opFloor=${opFloor})`,
+        "keep PILL_FACE_FLOOR>=.66, floor+span<=.97, PILL_OP_FLOOR>=.70 in MapPage.tsx; --face/--shadow-a written quantised in placement loop, data-shed at scale<.85, op snap on opBase with spatial-fade ratio at write site only, pointer threshold on original q.op>.35",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("pill CSS reads var(--face), sun-true shadows, focus pin, meta shed", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      css.includes("rgba(36,52,92,var(--face,.86))") &&
+      css.includes("backdrop-filter:blur(14px)") &&
+      css.includes('.globe-node[data-shed="1"] .gn-meta{display:none}') &&
+      css.includes(".globe-node:focus-visible{--face:.86 !important}") &&
+      css.includes("box-shadow:5.9px 8.1px 26px") &&
+      css.includes("1.2px 1.6px 6px") &&
+      css.includes("box-shadow:8.2px 11.3px 34px") &&
+      css.includes("box-shadow:7.1px 9.7px 30px") &&
+      css.includes("inset 1px 1px 0 rgba(203,234,251,.12)") &&
+      !css.includes("box-shadow:0 10px 26px") &&
+      !css.includes("box-shadow:0 14px 34px") &&
+      !css.includes("box-shadow:0 12px 30px") &&
+      css.lastIndexOf("@media (forced-colors:active){.globe-node{background:Canvas") >
+        css.lastIndexOf("rgba(36,52,92,var(--face,.86))");
+    if (!ok)
+      violation(
+        "pill face/shadow CSS drifted (var(--face), sun offsets, focus pin, or forced-colors order)",
+        "keep pill gradient stops on var(--face) with blur(14px), shadows at k*SUN_SHADOW (5.9/8.1 rest, 8.2/11.3 hover/sel, 7.1/9.7 plate, inset 1px 1px NW), data-shed + focus --face pin, forced-colors re-assert after the pill override; no straight-down pill shadow",
+        "app/experimental/experimental.css",
+      );
+  });
+});

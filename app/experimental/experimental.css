@@ -140,14 +140,14 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    transform/opacity per frame; CSS owns the face. */
 .globe-node{position:absolute;left:0;top:0;z-index:10;display:inline-flex;align-items:center;gap:8px;
   white-space:nowrap;cursor:pointer;font-family:var(--sans);color:var(--ink);
-  background:linear-gradient(180deg,rgba(36,52,92,.96),rgba(25,36,64,.94) 40%,rgba(20,29,54,.96));
+  background:linear-gradient(180deg,rgba(36,52,92,var(--face,.86)),rgba(25,36,64,calc(var(--face,.86) - .04)) 40%,rgba(20,29,54,var(--face,.86)));
   border:1px solid var(--line2);border-radius:999px;padding:7px 14px 7px 9px;
-  box-shadow:0 10px 26px rgba(3,6,16,.5),0 2px 6px rgba(3,6,16,.4),inset 0 1px 0 rgba(203,234,251,.28);
+  box-shadow:5.9px 8.1px 26px rgba(3,6,16,.5),1.2px 1.6px 6px rgba(3,6,16,.4),inset 1px 1px 0 rgba(203,234,251,.28);
   opacity:0;will-change:transform,opacity;transition:border-color .2s,box-shadow .2s,filter .3s}
 .globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.7);
-  box-shadow:0 14px 34px rgba(6,11,26,.28),0 0 0 1px rgba(203,234,251,.16),inset 0 1px 0 rgba(203,234,251,.3)}
+  box-shadow:8.2px 11.3px 34px rgba(6,11,26,.28),0 0 0 1px rgba(203,234,251,.16),inset 1px 1px 0 rgba(203,234,251,.3)}
 .globe-node.sel{border-color:var(--loud-hi);
-  box-shadow:0 14px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
+  box-shadow:8.2px 11.3px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
 .globe-node .gn-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
   background:rgba(203,234,251,.06);border:1px solid rgba(203,234,251,.24);border-radius:999px;padding:2px 7px}
 .globe-node .gn-title{font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1}
@@ -163,7 +163,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* plate label: same glass face as every label (calm chrome order —
    no solid tinted buttons); emphasis is tier size, azure rim, glow */
 .globe-node.plate{border-color:rgba(107,167,255,.75);
-  box-shadow:0 12px 30px rgba(3,6,16,.5),0 0 0 1px rgba(107,167,255,.28),0 0 26px rgba(29,107,198,.35),inset 0 1px 0 rgba(203,234,251,.35)}
+  box-shadow:7.1px 9.7px 30px rgba(3,6,16,.5),0 0 0 1px rgba(107,167,255,.28),0 0 26px rgba(29,107,198,.35),inset 1px 1px 0 rgba(203,234,251,.35)}
 .globe-node.plate .gn-idx{color:var(--loud-hi);background:rgba(29,107,198,.22);border-color:rgba(107,167,255,.5)}
 .globe-node.plate .gn-meta{color:var(--loud-hi)}
 .globe-node.plate.sel{border-color:var(--ink)}
@@ -179,7 +179,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    with a loud-hi ring; every other pill quiets. No new chrome —
    the real pills are the clarifying question. */
 .globe-node.insertion{border-color:var(--loud-hi);
-  box-shadow:0 14px 34px rgba(6,11,26,.34),0 0 0 2px rgba(107,167,255,.75),0 0 38px rgba(92,161,255,.3),inset 0 1px 0 rgba(203,234,251,.35)}
+  box-shadow:8.2px 11.3px 34px rgba(6,11,26,.34),0 0 0 2px rgba(107,167,255,.75),0 0 38px rgba(92,161,255,.3),inset 1px 1px 0 rgba(203,234,251,.35)}
 .globe-node.insertion-dim{filter:saturate(.3) brightness(.72)}
 /* SAY IT BACK (wave 50): a city sharing vocabulary with the
    quoted phrase rings in loud-hi — static ring, no pulse, so
@@ -187,7 +187,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    selected-panel dim so the answer reads. Quieter than the
    insertion ring: a receipt, not a question. */
 .globe-node.quote-hit{border-color:var(--loud-hi);filter:none;
-  box-shadow:0 14px 34px rgba(6,11,26,.34),0 0 0 2px rgba(107,167,255,.55),0 0 26px rgba(92,161,255,.22),inset 0 1px 0 rgba(203,234,251,.35)}
+  box-shadow:8.2px 11.3px 34px rgba(6,11,26,.34),0 0 0 2px rgba(107,167,255,.55),0 0 26px rgba(92,161,255,.22),inset 1px 1px 0 rgba(203,234,251,.35)}
 /* CONDITION ON A PREFIX (wave 63): the matched letters fill
    loud-hi inside the pill, the candidate rim lights; non-matches
    take dim-soft above. Instant fill — reduced motion needs
@@ -195,7 +195,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .globe-node .gn-fill{color:var(--loud-hi);
   text-shadow:0 0 12px rgba(107,167,255,.55)}
 .globe-node.prefix-hit{border-color:var(--loud-hi);filter:none;
-  box-shadow:0 14px 34px rgba(6,11,26,.34),0 0 0 1px rgba(107,167,255,.5),0 0 26px rgba(92,161,255,.24),inset 0 1px 0 rgba(203,234,251,.35)}
+  box-shadow:8.2px 11.3px 34px rgba(6,11,26,.34),0 0 0 1px rgba(107,167,255,.5),0 0 26px rgba(92,161,255,.24),inset 1px 1px 0 rgba(203,234,251,.35)}
 /* the hero section is user-select:none for drag-spin; the panel's
    reading surface must select or there is nothing to quote
    (sheet grab + chips keep none, outside .panel-scroll) */
@@ -1315,7 +1315,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   linear-gradient(180deg,#0d1228,var(--bg) 22%,#0c1024);
   background-blend-mode:overlay,normal,normal,normal,normal}
 .globe-name svg{filter:drop-shadow(0 0 22px rgba(29,107,198,.55))}
-.globe-node.sel{box-shadow:0 14px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55)}
+.globe-node.sel{box-shadow:8.2px 11.3px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55)}
 /* Tip 3: legend dots are plain dots, no halo rings */
 .hero-roleblock .legend .h i,.hero-roleblock .legend .m i{box-shadow:none;width:8px;height:8px}
 
@@ -2240,11 +2240,25 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    ink lifts muted -> #b7c4e8 (still under the title, over the
    limb). Modelled worst case (150,190,230 limb): meta ~6.3:1. */
 .globe-node{
-  background:linear-gradient(180deg,rgba(36,52,92,.86),rgba(25,36,64,.82) 40%,rgba(20,29,54,.86));
+  background:linear-gradient(180deg,rgba(36,52,92,var(--face,.86)),rgba(25,36,64,calc(var(--face,.86) - .04)) 40%,rgba(20,29,54,var(--face,.86)));
   border-color:rgba(203,234,251,.16);
-  box-shadow:0 10px 26px rgba(3,6,16,.42),0 2px 6px rgba(3,6,16,.32),inset 0 1px 0 rgba(203,234,251,.12);
+  box-shadow:5.9px 8.1px 26px rgba(3,6,16,var(--shadow-a,.42)),1.2px 1.6px 6px rgba(3,6,16,calc(var(--shadow-a,.42)*.76)),inset 1px 1px 0 rgba(203,234,251,.12);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .globe-node .gn-meta{color:#b7c4e8}
+/* CRITICAL ANGLE (wave 74): face alpha is JS-written per pill
+   (--face .66 centre -> .96 far limb, MapPage placement loop);
+   meta sheds under scale .85 (7.7px type at the clickable
+   threshold, aria-label carries kind); keyboard focus pins the
+   face so a tabbed-to limb pill is never read through silver
+   (!important beats the inline custom property). Pill shadows
+   above fall SE at k*SUN_SHADOW (.588,.809) like every canvas
+   cast shadow — chrome shadows stay straight-down, screen-space.
+   Forced-colors / reduced-transparency re-asserted here because
+   this override block sits after their earlier rules. */
+.globe-node[data-shed="1"] .gn-meta{display:none}
+.globe-node:focus-visible{--face:.86 !important}
+@media (forced-colors:active){.globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media (prefers-reduced-transparency:reduce){.globe-node{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}}
 /* Pill hover wake: border .16 -> .42 alone left rest and hover
    near-identical in side-by-side crops (face unchanged) — the one
    control family whose press target did not answer the pointer
@@ -2253,7 +2267,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    shadow transitions, gradient stops do not), azure glow ring,
    idx chip wakes to the plate wash. Transform stays JS-owned. */
 .globe-node:hover,.globe-node:focus-visible{border-color:rgba(203,234,251,.55);
-  box-shadow:0 14px 34px rgba(3,6,16,.46),0 0 0 1px rgba(107,167,255,.35),0 0 22px rgba(29,107,198,.38),inset 0 1px 0 rgba(203,234,251,.3),inset 0 0 0 999px rgba(107,167,255,.1)}
+  box-shadow:8.2px 11.3px 34px rgba(3,6,16,calc(var(--shadow-a,.42)*1.1)),0 0 0 1px rgba(107,167,255,.35),0 0 22px rgba(29,107,198,.38),inset 1px 1px 0 rgba(203,234,251,.3),inset 0 0 0 999px rgba(107,167,255,.1)}
 .globe-node:hover .gn-idx,.globe-node:focus-visible .gn-idx{color:var(--loud-hi);background:rgba(29,107,198,.3);border-color:rgba(107,167,255,.55)}
 .globe-node:hover .gn-meta,.globe-node:focus-visible .gn-meta{color:var(--body)}
 .globe-node .gn-idx,.globe-node .gn-meta{transition:color .2s,background .2s,border-color .2s}
@@ -2642,9 +2656,9 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 .sheet-grab{display:none}
 .pill-ghost{position:fixed;z-index:40;pointer-events:none;display:flex;align-items:center;gap:8px;
   white-space:nowrap;overflow:hidden;color:var(--ink);font-family:var(--sans);
-  background:linear-gradient(180deg,rgba(36,52,92,.96),rgba(25,36,64,.94) 40%,rgba(20,29,54,.96));
+  background:linear-gradient(180deg,rgba(36,52,92,.86),rgba(25,36,64,.82) 40%,rgba(20,29,54,.86));
   border:1px solid var(--loud-hi);border-radius:999px;padding:7px 14px 7px 9px;
-  box-shadow:0 14px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
+  box-shadow:8.2px 11.3px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
 .pill-ghost .pg-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
   background:rgba(203,234,251,.06);border:1px solid rgba(203,234,251,.24);border-radius:999px;padding:2px 7px}
 .pill-ghost .pg-title{font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1}
