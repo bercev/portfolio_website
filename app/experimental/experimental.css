@@ -3165,9 +3165,21 @@ a.skip{padding:12px 18px}
 .map-panel .edit-from{color:var(--muted);text-decoration:line-through;
   text-decoration-color:rgba(203,234,251,.55);text-decoration-thickness:1px}
 .map-panel .edit-to{color:var(--loud-hi);text-decoration:none}
-.map-panel .pchip-edit{flex:1 1 0}
-.map-panel .pchip-edit-text{white-space:normal;line-height:1.35}
-.map-panel .pchip-edit-use{border-color:rgba(107,167,255,.55);color:var(--body)}
+.map-panel .edit-frosted{filter:blur(7px);opacity:.4;user-select:none}
+.map-panel .frost-edit{position:relative;flex:1 1 100%;min-height:58px;
+  display:flex;align-items:center;padding:10px 14px;border-radius:14px;
+  border:1px solid rgba(107,167,255,.45);overflow:hidden;cursor:pointer;
+  touch-action:none;-webkit-tap-highlight-color:transparent}
+.map-panel .frost-text{color:var(--loud-hi);line-height:1.35;font-size:.92rem}
+.map-panel .frost-canvas{position:absolute;inset:0;width:100%;height:100%}
+.map-panel .frost-key{position:absolute;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0;padding:0;background:none}
+.map-panel .frost-key:focus-visible{position:absolute;z-index:2;width:auto;height:auto;
+  clip-path:none;left:10px;bottom:8px;padding:6px 14px;border-radius:999px;
+  border:1px solid rgba(203,234,251,.6);color:var(--body);
+  background:rgba(16,21,43,.85);cursor:pointer}
+.map-panel .frost-key-use:focus-visible{left:auto;right:10px;
+  border-color:rgba(107,167,255,.8)}
 /* SAY IT AGAIN (swarm wave 42): repair initiation on the open
    city. Stage 1 redoes the turn (entrance stagger replayed under
    a distinct keyframe name so adding the class retriggers it),

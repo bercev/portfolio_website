@@ -5440,12 +5440,13 @@ describe("THE EDIT, panel as a draft the visitor judges", () => {
       map.includes("const EDIT_DELAY_MS = 900;") &&
       map.includes("const EDIT_TASTE_STEP = 0.34;") &&
       map.includes('className="edit-from"') &&
-      map.includes('className="edit-to"') &&
-      map.includes("pchip pchip-edit") &&
+      map.includes('className="edit-to edit-frosted"') &&
+      map.includes("<FrostEdit from={editLive.from}") &&
+      !map.includes("pchip-edit") &&
       (map.match(/className="pchips"/g) ?? []).length === 1 &&
       map.includes("editedRef.current.has(n.id)") &&
       css.includes(".map-panel .edit-from{") &&
-      css.includes(".map-panel .pchip-edit-text{white-space:normal");
+      css.includes(".map-panel .frost-edit{position:relative;flex:1 1 100%");
     /* taste: accept plain -> next leans plain; keep plain -> dense */
     const step = (t: number, lean: string, use: boolean) =>
       Math.min(1, Math.max(-1,
@@ -5456,7 +5457,7 @@ describe("THE EDIT, panel as a draft the visitor judges", () => {
     if (!(pairsOk && pins && learns))
       violation(
         `THE EDIT drifted (edited=${edited.length}, pairsOk=${pairsOk}, pins=${pins}, learns=${learns})`,
-        "keep >=8 nodes with edit.from an exact body substring, plain!=dense, EDIT_DELAY_MS 900, EDIT_TASTE_STEP 0.34, strike/ins render, edit chips inside the one .pchips footer, beacon tick in MapPage.tsx/data.ts",
+        "keep >=8 nodes with edit.from an exact body substring, plain!=dense, EDIT_DELAY_MS 900, EDIT_TASTE_STEP 0.34, strike/ins render, frost judgement inside the one .pchips footer (wave 57 superseded chips), beacon tick in MapPage.tsx/data.ts",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6643,6 +6644,36 @@ describe("FIVE GENRES, ONE PAGE, Index registers by zone", () => {
         "five-genres register drifted",
         "keep genre-${n.zone} derived in Experimental.tsx (never hardcoded per entry) and the five CSS registers in experimental.css: journal small-caps/justified, timesheet ruled rows, spec numbered clauses, transcript dotted rows, address loud rule, phone justification off",
         "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("SCRATCH THE FROST, the glass is the EDIT button", () => {
+  /* Wave 57: EDIT judgement chips deleted; candidate under frost,
+     rub >= FROST_ACCEPT accepts, tap keeps, keyboard buttons
+     focus-revealed. Failures: chips returning as duplicate chrome,
+     accept threshold drifting to tap-accept, frost leaking into
+     scroll (touch-action), candidate readable inline (theatre). */
+  it("frost constants, no chips, tap/rub fences, ghost inline", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const pins =
+      map.includes("const FROST_ACCEPT = 0.65;") &&
+      map.includes("const FROST_BRUSH = 30;") &&
+      map.includes("const FROST_TAP_MS = 350;") &&
+      map.includes("cleared() >= FROST_ACCEPT") &&
+      map.includes("d.path < 8 && performance.now() - d.t < FROST_TAP_MS && cleared() < 0.05") &&
+      map.includes('className="edit-to edit-frosted"') &&
+      map.includes('globalCompositeOperation = "destination-out"') &&
+      !map.includes("pchip-edit") &&
+      css.includes("touch-action:none") &&
+      css.includes(".map-panel .edit-frosted{filter:blur(7px);opacity:.4") &&
+      css.includes(".map-panel .frost-key:focus-visible{");
+    if (!pins)
+      violation(
+        "scratch-the-frost drifted",
+        "keep FROST_ACCEPT 0.65 / FROST_BRUSH 30 / FROST_TAP_MS 350, rub-accept + tap-keep fences, destination-out erase, blurred inline ghost, touch-action:none, focus-revealed keyboard buttons, and NO pchip-edit chips in MapPage.tsx/experimental.css",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
