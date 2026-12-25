@@ -7723,3 +7723,60 @@ describe("CRITICAL ANGLE pill material (wave 74)", () => {
       );
   });
 });
+
+describe("ROOTS OF THE THREAD join depth inside the glass (wave 74)", () => {
+  /* Wave 74 world slice: JOIN_DEPTH (wave 66 Index dots) becomes
+     radial dither roots inside the glass marble (wave 67) —
+     Discord depth 0 rootless, Vitae depth 7 to r 0.38, bimodal
+     strata (nobody at depth 3-4), skills/contact no join claim
+     no root. Failures: invented-span entries grow roots, alpha
+     climbs over the inclusion cap and roots read as cracks,
+     far roots detach from their compressed inclusions, or the
+     pass moves over the surface dots. */
+  it("rooted set and endpoint radii recompute from JOIN_DEPTH", async () => {
+    const { JOIN_DEPTH } = await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const frac = Number(
+      map.match(/const ROOT_MAX_DEPTH_FRAC = ([0-9.]+)/)?.[1]);
+    const rooted = [...JOIN_DEPTH].filter(([, d]) => d > 0);
+    const rEnd = (id: string) =>
+      1 - ((JOIN_DEPTH.get(id) ?? 0) / 7) * frac;
+    const ok =
+      JOIN_DEPTH.get("discord") === 0 &&
+      !JOIN_DEPTH.has("skills") &&
+      !JOIN_DEPTH.has("contact") &&
+      rooted.length === 11 &&
+      Math.abs(rEnd("vitae") - 0.38) <= 0.02 &&
+      Math.abs(rEnd("education") - 0.91) <= 0.02 &&
+      ![...JOIN_DEPTH.values()].some((d) => d === 3 || d === 4);
+    if (!ok)
+      violation(
+        `roots drifted (frac=${frac} rooted=${rooted.length} vitae rEnd=${rEnd("vitae")})`,
+        "keep roots on JOIN_DEPTH depth>0 only (11 rooted, discord 0 rootless, skills/contact absent), ROOT_MAX_DEPTH_FRAC 0.62 so Vitae ends r0.38 and depth-1 r0.91, bimodal strata intact",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("draw pass beside inclusions, alpha under inclusion cap", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const num = (name: string) =>
+      Number(map.match(new RegExp(`const ${name} = ([0-9.]+)`))?.[1]);
+    const ok =
+      num("ROOT_ALPHA") <= num("INCL_ALPHA") &&
+      num("ROOT_BEADS") === 14 &&
+      map.includes("const jd = JOIN_DEPTH.get(n.id);") &&
+      map.includes("if (!jd) continue;") &&
+      map.includes("const rEnd = 1 - (jd / 7) * ROOT_MAX_DEPTH_FRAC;") &&
+      map.includes("ROOT_ALPHA * (0.55 + 0.45 * Math.abs(p.z))") &&
+      map.includes("n.plate ? LOUD : INK") &&
+      map.indexOf("roots of the thread (wave 74)") <
+        map.indexOf("far-side inclusions (wave 67)") &&
+      map.indexOf("far-side inclusions (wave 67)") <
+        map.indexOf("/* graticule */");
+    if (!ok)
+      violation(
+        "roots draw pass drifted (alpha cap, beads, colour rule, or pass order)",
+        "keep ROOT_ALPHA<=INCL_ALPHA, ROOT_BEADS 14, depth>0 gate, rEnd formula, inclusion alpha ramp, INK/LOUD-plate colour, pass before inclusions and graticule/dots",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

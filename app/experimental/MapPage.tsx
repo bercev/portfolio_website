@@ -19,7 +19,7 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
 import {
-  EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
+  EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, bearingOf, courierRoute, planScaleOf,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   replyWave, quoteMatches, stripHtml, tagClass,
@@ -1441,6 +1441,24 @@ const INCL_ALPHA = 0.16; /* ceiling, under SSS_ALPHA */
 const PILL_FACE_FLOOR = 0.66;
 const PILL_FACE_SPAN = 0.30;
 const PILL_OP_FLOOR = 0.70;
+/* ROOTS OF THE THREAD (swarm wave 74, 2026-12-25): join depth
+   (wave 66, Index dots) becomes depth inside the glass marble
+   (wave 67). Each real city grows a dither-beaded root from its
+   plaza toward the core, length = how many voices were already
+   speaking when it joined — Discord (depth 0, first voice) is
+   rootless on the surface, the depth-1 founding layer hairline,
+   Vitae (7) past halfway in. Bimodal by data: nobody joined at
+   depth 3-4, so the interior reads as two strata, not a gradient;
+   depth is concurrency-at-arrival, not the calendar (GenPlay
+   joined after SkillOptimizer, roots deeper). Toolbox/Say hello
+   have no JOIN_DEPTH entry — invented spans, no join claim, no
+   root. Drawn with the inclusions before graticule/dots, alpha
+   under the inclusion cap; far roots compress by INCL_K with
+   their cities. Pure function of rotation — reduced motion
+   static by construction. */
+const ROOT_MAX_DEPTH_FRAC = 0.62;
+const ROOT_ALPHA = 0.14; /* under INCL_ALPHA */
+const ROOT_BEADS = 14;
 /* PLANAR REFLECTION (reel 24 #7, 2026-12-23): the last painted
    light on the disc was the radial specular pool glued to the
    upper-left — a screen-space blob whatever water rotated under
@@ -3266,6 +3284,33 @@ export default function MapPage() {
         }
       }
     };
+
+    /* roots of the thread (wave 74): radial dither beads from
+       each rooted city's plaza toward the disc centre, inner
+       radius 1-(depth/7)*ROOT_MAX_DEPTH_FRAC of the surface
+       point. Far side compresses by INCL_K like the inclusions
+       (blended over z 0..-.25 so crossing the limb doesn't snap
+       the root inward), alpha mirrors the inclusion ramp
+       ROOT_ALPHA*(0.35+0.65*|z|) so front/far agree at the limb.
+       Inclusions carry no panel/dive fade — roots mirror that;
+       the dive zoom scales them with R. */
+    for (const n of NODES) {
+      const jd = JOIN_DEPTH.get(n.id);
+      if (!jd) continue;
+      const p = project(NODE_VEC[n.id]);
+      const k = p.z >= 0 ? 1
+        : INCL_K + (1 - INCL_K) * clamp(1 + p.z / 0.25, 0, 1);
+      const rEnd = 1 - (jd / 7) * ROOT_MAX_DEPTH_FRAC;
+      const a = ROOT_ALPHA * (0.55 + 0.45 * Math.abs(p.z));
+      ctx.fillStyle = `rgba(${n.plate ? LOUD : INK},${a})`;
+      for (let i = 0; i < ROOT_BEADS; i++) {
+        const t = i / (ROOT_BEADS - 1);
+        const f = k * (1 - t * (1 - rEnd));
+        const bx = cx + p.x * R * f, by = cy - p.y * R * f;
+        const br = 1.6 - 0.9 * t; /* taper 1.6 -> 0.7px */
+        ctx.fillRect(bx - br, by - br, br * 2, br * 2);
+      }
+    }
 
     /* far-side inclusions (wave 67) — each far city refracts
        through the glass marble: centre compressed by INCL_K,
