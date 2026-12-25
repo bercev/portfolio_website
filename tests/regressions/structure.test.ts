@@ -8084,3 +8084,67 @@ describe("THIRD VOICE mediator footer (#181)", () => {
       );
   });
 });
+
+describe("NON-SEQUITUR SEAMS join-order borders (#182)", () => {
+  /* Wave 78: the Index braid claimed one continuous conversation
+     while 6 of 11 consecutive join-order turns share zero
+     vocabulary. Failures: seam derivation creeping across the
+     finale boundary (orchestrade->skills / skills->contact are
+     non-events), strong threshold lowered so one-word threads
+     read as evidence joins, seam living only in the braid (hidden
+     <=920), a hue/copy/control sneaking in with the border. The
+     audit recomputes from real ENTRY_TOKENS + JOIN_ORDER and
+     cross-checks the exported SEAM_SHARED map. */
+  it("11 seams trimodal {0:6, 1:2, strong:3}, finale fenced out", async () => {
+    const { ENTRY_TOKENS, JOIN_ORDER, SEAM_SHARED, SEAM_STRONG_MIN } =
+      await import("../../app/experimental/data");
+    const recomputed = new Map<string, number>();
+    for (let i = 0; i < JOIN_ORDER.length - 1; i++) {
+      const a = ENTRY_TOKENS.get(JOIN_ORDER[i])!;
+      const b = ENTRY_TOKENS.get(JOIN_ORDER[i + 1])!;
+      let shared = 0;
+      for (const t of a) if (b.has(t)) shared += 1;
+      recomputed.set(JOIN_ORDER[i], shared);
+    }
+    const vals = [...SEAM_SHARED.values()];
+    const strong = [...SEAM_SHARED.entries()]
+      .filter(([, v]) => v >= SEAM_STRONG_MIN).map(([k]) => k).sort();
+    const ok =
+      SEAM_SHARED.size === 11 &&
+      vals.filter((v) => v === 0).length === 6 &&
+      vals.filter((v) => v === 1).length === 2 &&
+      vals.filter((v) => v >= SEAM_STRONG_MIN).length === 3 &&
+      SEAM_STRONG_MIN === 3 &&
+      strong.join(",") === "genplay,grokset,skillopt" &&
+      SEAM_SHARED.get("grokset") === 8 &&
+      SEAM_SHARED.get("skillopt") === 5 &&
+      SEAM_SHARED.get("genplay") === 6 &&
+      !SEAM_SHARED.has("orchestrade") &&
+      !SEAM_SHARED.has("skills") && !SEAM_SHARED.has("contact") &&
+      [...recomputed.entries()].every(([k, v]) => SEAM_SHARED.get(k) === v);
+    if (!ok)
+      violation(
+        `seam audit drifted (size=${SEAM_SHARED.size} zeros=${vals.filter((v) => v === 0).length} ones=${vals.filter((v) => v === 1).length} strong=${strong.join(",")} min=${SEAM_STRONG_MIN})`,
+        "derive SEAM_SHARED over consecutive JOIN_ORDER pairs only (finale fenced), SEAM_STRONG_MIN = ARC_MIN_SHARED = 3 in data.ts",
+        "app/experimental/data.ts",
+      );
+  });
+  it("wiring: seam classes on Entry, border/gap CSS, no hue", () => {
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      exp.includes("const seam = SEAM_SHARED.get(n.id);") &&
+      exp.includes('seam === 0 ? " seam-0"') &&
+      exp.includes('seam >= SEAM_STRONG_MIN ? " seam-strong" : " seam-1"') &&
+      css.includes(".idx-entry.seam-0{border-bottom:1px dashed var(--line2);margin-bottom:18px}") &&
+      css.includes(".idx-entry.seam-1{border-bottom-color:color-mix(in srgb,var(--line) 45%,transparent)}") &&
+      css.includes(".idx-entry.seam-strong{border-bottom:3px double var(--line2)}") &&
+      css.includes(".idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,.55)}");
+    if (!ok)
+      violation(
+        "seam wiring drifted (class derivation or border/gap rules)",
+        "keep seam-0 dashed+18px / seam-1 faded / seam-strong double in experimental.css, class from SEAM_SHARED in Experimental.tsx Entry",
+        "app/experimental/experimental.css",
+      );
+  });
+});

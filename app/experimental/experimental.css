@@ -614,6 +614,17 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    16px into the first digit (measured 1280/1440, regression #17).
    With the gutter the mask only softens the numeral's left edge,
    and the outline carries as a deliberate right column. */
+/* NON-SEQUITUR SEAMS (wave 78): border/gap carries the seam so it
+   survives <=920 where the braid hides. 0 shared tokens: dashed
+   rule + 18px topic-break air (6 seams, the conversation visibly
+   restarts). 1 shared word: faded solid, a thread barely. Strong
+   (>=3): double rule, entries butt together like the evidence
+   arcs. Existing --line/--line2 only, no hue; print-safe (the
+   print block remaps --line/--line2 to greys). */
+.idx-entry.seam-0{border-bottom:1px dashed var(--line2);margin-bottom:18px}
+.idx-entry.seam-1{border-bottom-color:color-mix(in srgb,var(--line) 45%,transparent)}
+.idx-entry.seam-strong{border-bottom:3px double var(--line2)}
+.idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,.55)}
 .idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:flex-end;gap:8px;
   pointer-events:none;user-select:none}
