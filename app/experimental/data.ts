@@ -533,6 +533,41 @@ export function replyWave(sourceId: string): Map<string, ReplyHit> {
   return out;
 }
 
+/* ARCS ARE EVIDENCE, NOT ADJACENCY (swarm wave 64, 2026-12-25):
+   the planet's permanent arc geography used to be zone-sequential
+   hairlines — invented adjacency. Two of the nine joined entries
+   sharing zero content tokens (tutor-trustd, retention-discord),
+   three more shared only 2, while real evidence routes went
+   undrawn. The arcs are now the derived similarity graph at
+   >= ARC_MIN_SHARED shared ENTRY_TOKENS among the 12 real entries
+   (skills/contact excluded as in REPLY_GRAPH — Toolbox shares
+   vocabulary with everything and would hub). Audit with the exact
+   matcher: >=1: 31/66 pairs, >=2: 17 (the reply graph), >=3:
+   exactly 8 — grokset-algoverse 8, education-tutor 8,
+   orchestrade-genplay 6, skillopt-ucsc-research 5,
+   skillopt-grokset 4, ucsc-research-algoverse 4,
+   education-algoverse 3, orchestrade-vitae 3. All three LINKS
+   cross-links independently pass the gate (8/5/8), so the paired
+   conversation strands are evidence too, not editorial picks.
+   Degree max 3 (algoverse); trustd/retention/discord get no arc —
+   honest islands, a bridge to nothing-shared would be the fiction.
+   Arc weight = shared vocabulary: attention made geographic. */
+export const ARC_MIN_SHARED = 3;
+export const EVIDENCE_ARCS: { a: string; b: string; shared: number }[] = [];
+{
+  const ids = NODES.map((n) => n.id).filter((id) => !REPLY_EXCLUDED.has(id));
+  for (let i = 0; i < ids.length; i++)
+    for (let j = i + 1; j < ids.length; j++) {
+      const a = ENTRY_TOKENS.get(ids[i])!, b = ENTRY_TOKENS.get(ids[j])!;
+      let shared = 0;
+      for (const t of a) if (b.has(t)) shared += 1;
+      if (shared >= ARC_MIN_SHARED)
+        EVIDENCE_ARCS.push({ a: ids[i], b: ids[j], shared });
+    }
+  EVIDENCE_ARCS.sort((x, y) => y.shared - x.shared ||
+    x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
+}
+
 /* EIGHT LANES (swarm wave 62): the Index grouped by zone never
    showed that the record runs eight-deep. Greedy interval
    colouring of the 12 real spans (Toolbox + Say hello excluded —

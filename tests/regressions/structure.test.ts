@@ -6975,3 +6975,61 @@ describe("CONDITION ON A PREFIX, typing narrows the candidate set", () => {
       );
   });
 });
+
+describe("ARCS ARE EVIDENCE, NOT ADJACENCY", () => {
+  /* Wave 64: permanent arcs are the derived >=3-shared-token graph,
+     not zone-sequential hairlines (two joined zero-shared entries).
+     Failures: threshold drift (2 = the 17-edge reply graph, a
+     hairball), a LINKS strand losing its evidence, skills/contact
+     hubbing, the zone loop creeping back, or weight formulas
+     flattening so shared vocabulary stops reading as weight. */
+  it("evidence graph: 8 arcs, LINKS subset, no hub, no excluded endpoints", async () => {
+    const { EVIDENCE_ARCS, ARC_MIN_SHARED, LINKS } =
+      await import("../../app/experimental/data");
+    const key = (a: string, b: string) => [a, b].sort().join("|");
+    const arcKeys = new Set(EVIDENCE_ARCS.map((e) => key(e.a, e.b)));
+    const deg = new Map<string, number>();
+    for (const e of EVIDENCE_ARCS) {
+      deg.set(e.a, (deg.get(e.a) ?? 0) + 1);
+      deg.set(e.b, (deg.get(e.b) ?? 0) + 1);
+    }
+    const sorted = [...EVIDENCE_ARCS].sort((x, y) => y.shared - x.shared ||
+      x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
+    const ok =
+      ARC_MIN_SHARED === 3 &&
+      EVIDENCE_ARCS.length === 8 &&
+      Math.min(...EVIDENCE_ARCS.map((e) => e.shared)) >= 3 &&
+      Math.max(...EVIDENCE_ARCS.map((e) => e.shared)) === 8 &&
+      LINKS.every(([a, b]) => arcKeys.has(key(a, b))) &&
+      EVIDENCE_ARCS.every((e) =>
+        e.a !== "skills" && e.b !== "skills" &&
+        e.a !== "contact" && e.b !== "contact") &&
+      Math.max(...deg.values()) <= 3 &&
+      JSON.stringify(EVIDENCE_ARCS) === JSON.stringify(sorted);
+    if (!ok)
+      violation(
+        `evidence arcs drifted (n=${EVIDENCE_ARCS.length} min=${ARC_MIN_SHARED} maxDeg=${Math.max(...deg.values())})`,
+        "keep ARC_MIN_SHARED 3 with exactly 8 EVIDENCE_ARCS derived from ENTRY_TOKENS in data.ts (skills/contact excluded, LINKS all pass 8/5/8, degree max 3, shared-desc order) — threshold 2 duplicates the reply graph",
+        "app/experimental/data.ts",
+      );
+  });
+  it("no zone-sequential arc construction; weight formulas pinned", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const pins =
+      src.includes("EVIDENCE_ARCS.map(({ a, b, shared })") &&
+      src.includes("cross: LINKS.some(([x, y])") &&
+      !src.includes("ns[i].id}>${ns[i + 1].id}") &&
+      !src.includes("sequential within each zone") &&
+      !src.includes("Plain\n       zone arcs stay hairlines") &&
+      src.includes("(0.18 + 0.045 * (arc.shared - 3)) * arcDim") &&
+      src.includes("1.0 + 0.22 * (arc.shared - 3)") &&
+      src.includes("lit ? 0.65") &&
+      src.includes("cross: false, shared: 0");
+    if (!pins)
+      violation(
+        `evidence arc draw drifted (pins=${pins})`,
+        "build ARCS only from EVIDENCE_ARCS with cross = pair in LINKS, no zone-sequential loop, non-cross width 1.0+0.22*(shared-3) and rest alpha (0.18+0.045*(shared-3))*arcDim with lit 0.65/1.8 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
