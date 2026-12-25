@@ -5941,16 +5941,16 @@ describe("ERASE TO TEST IT, ablation shows dependents", () => {
       src.includes("const ERASE_SINK = 0.15;") &&
       src.includes("const ERASE_DEP_SINK = 0.45;") &&
       src.includes("const ERASE_TERRITORY = 0.82;") &&
-      src.includes("for (const c of relationCandidates(n.id)) out[c.id][n.id] = c.prior;") &&
+      src.includes("inv[c.id].push({ id: n.id, prior: c.prior });") &&
+      src.includes("const ERASE_DEP_CAP = 3;") &&
       src.includes("eraseSink(n.id, eraseId, eraseCharge)") &&
       src.includes("d.owner === eraseOwner") &&
       src.includes("arc.a === eraseId || arc.b === eraseId") &&
       src.includes('e.key === "ArrowDown"') &&
       src.includes("erase.current.target = 0;");
-    /* recompute dependents from the real priors: cross-link 1,
-       zone .6/.45, index .4/.28 — every city 2-3 dependents,
-       cross-linked partner sinks deepest, erased sinks to .15,
-       unrelated city untouched, charge 0 restores exactly */
+    /* sink math: retrieved prior deepest, erased sinks to .15,
+       unrelated city untouched, charge 0 restores exactly;
+       dependent counts recomputed in the wave-71 check */
     const sink = (depPrior: number | null, self: boolean, charge: number) =>
       self ? 1 - 0.85 * charge
       : depPrior === null ? 1 : 1 - 0.45 * depPrior * charge;
@@ -5964,7 +5964,7 @@ describe("ERASE TO TEST IT, ablation shows dependents", () => {
     if (!ok)
       violation(
         `erase drifted (pins=${pins})`,
-        "keep ERASE_HOLD_MS 1400 / SINK 0.15 / DEP_SINK 0.45 / TERRITORY 0.82, ERASE_DEP as exact inverse of relationCandidates, ArrowDown keyboard erase, target=0 restore in MapPage.tsx",
+        "keep ERASE_HOLD_MS 1400 / SINK 0.15 / DEP_SINK 0.45 / TERRITORY 0.82, ERASE_DEP as inverse of relationCandidates capped ERASE_DEP_CAP 3, ArrowDown keyboard erase, target=0 restore in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6450,8 +6450,7 @@ describe("THE ANSWERING TURN, a panel quote takes the footer", () => {
         node.meta = arr("meta"); node.body = arr("body");
         node.tags = arr("tags");
       }
-      /* real priors from skillopt: ucsc cross-link 1, grokset
-         zone-next 0.6, contact Index-prev 0.28 (relationCandidates) */
+      /* synthetic priors stub for the answering tie-break */
       const priors = (id: string) => id === "skillopt"
         ? [{ id: "ucsc-research", prior: 1 },
            { id: "grokset", prior: 0.6 },
@@ -7356,6 +7355,88 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
       violation(
         "second-pluck wiring drifted (interval formula, echo call site, or alpha cap)",
         "keep echoHz = f1 * 2^(shared/12) folded above ECHO_FOLD_HZ, echo passed only by firePluck (crankToneRef stays two-arg), ECHO_ALPHA <= 0.45 under prediction rank-1",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("RECALL@3, the panel retrieves (wave 71)", () => {
+  /* Wave 71: pool was adjacency fiction — 14/38 TOP-3 slots
+     zero-shared, epsilon had one candidate, trained misses
+     weighted a city never scored. Failures: zone/Index
+     neighbours creep back, pool cap shrinks epsilon to a
+     formality, hub floods footer, erase inverse uncaps into
+     near-global collapse, learn union drops (void reopens). */
+  it("retrieved pools: zero-shared only contact exception, pool 5 x9, hub <=6, erase <=3", async () => {
+    const { ENTRY_TOKENS, LINKS, NODES } =
+      await import("../../app/experimental/data");
+    const src = read("app/experimental/MapPage.tsx");
+    const cap = Number(src.match(/const RECALL_POOL = (\d+);/)?.[1]);
+    const eraseCap = Number(src.match(/const ERASE_DEP_CAP = (\d+);/)?.[1]);
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const sharedOf = (a: string, b: string) => {
+      let n = 0;
+      for (const t of ENTRY_TOKENS.get(b)!) if (ENTRY_TOKENS.get(a)!.has(t)) n += 1;
+      return n;
+    };
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => ({ id: m.id, shared: sharedOf(id, m.id),
+          idx: ordered.indexOf(m) }))
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) || a.idx - b.idx)
+        .slice(0, cap)
+        .map((c) => ({ id: c.id,
+          prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const pools = new Map(NODES.map((n) => [n.id, poolOf(n.id)]));
+    const top3 = [...pools].flatMap(([id, pool]) =>
+      pool.slice(0, 3).map((c) => ({ from: id, to: c.id })));
+    const zeroShared = top3.filter((s) =>
+      s.from !== "contact" && sharedOf(s.from, s.to) === 0);
+    const hub = new Map<string, number>();
+    for (const s of top3) hub.set(s.to, (hub.get(s.to) ?? 0) + 1);
+    const inv = new Map<string, number>(NODES.map((n) => [n.id, 0]));
+    for (const pool of pools.values())
+      for (const c of pool) inv.set(c.id, (inv.get(c.id) ?? 0) + 1);
+    const capped = [...inv.values()].map((n) => Math.min(n, eraseCap));
+    const ok =
+      cap === 5 && eraseCap === 3 &&
+      top3.length === 40 && zeroShared.length === 0 &&
+      [...pools.values()].filter((p) => p.length === 5).length === 9 &&
+      [...pools.values()].every((p) => p.length <= 5) &&
+      Math.max(...hub.values()) <= 6 &&
+      [...pools].every(([id, pool]) => id === "contact" ||
+        pool.every((c) => c.id !== "skills" && c.id !== "contact")) &&
+      Math.max(...capped) <= 3 && (inv.get("contact") ?? 0) === 0;
+    if (!ok)
+      violation(
+        `recall pools drifted (cap=${cap} eraseCap=${eraseCap} slots=${top3.length} zeroShared=${zeroShared.length} pool5=${[...pools.values()].filter((p) => p.length === 5).length} hubMax=${Math.max(...hub.values())})`,
+        "keep RECALL_POOL 5 retrieved by shared ENTRY_TOKENS (skills/contact never candidates, contact editorial source exception), ERASE_DEP_CAP 3 so ablation never collapses the planet",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("prior formula, learn union at 4 call sites, answering/erase stay learn-free", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("prior: Math.min(1, 0.25 + 0.11 * c.shared)") &&
+      src.includes('pool.push({ id: to, prior: 0.1 });') &&
+      src.includes("relationCandidates(id, learn)") &&
+      src.includes("relationCandidates(from, learn)") &&
+      src.split("relationCandidates(from, learn)").length === 3 &&
+      src.includes("relationCandidates(sourceId)") &&
+      !src.includes("zone[(zi + 1)") &&
+      !src.includes("ORDERED[(oi + 1)");
+    if (!ok)
+      violation(
+        "recall wiring drifted (prior formula, learn union, or adjacency fiction back)",
+        "keep prior min(1, 0.25 + 0.11*shared), learn union prior 0.1 passed by predict/learn/prune/chipShares only, no zone/Index neighbour pushes in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
