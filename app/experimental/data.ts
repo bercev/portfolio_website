@@ -673,6 +673,33 @@ export const DEPARTURES = new Map<string, string | null>(
     }),
 );
 
+/* NON-SEQUITUR SEAMS (swarm wave 78): the Index braid claims one
+   continuous conversation, but consecutive join-order turns often
+   share no vocabulary at all. Audit with the one matcher over the
+   11 consecutive JOIN_ORDER pairs: 6 share 0 content tokens
+   (education->trustd, trustd->tutor, tutor->grokset,
+   retention->skillopt, ucsc-research->vitae, vitae->genplay), 2
+   share exactly 1 (discord->education "assistant",
+   algoverse->retention "study"), 3 are strong at >= ARC_MIN_SHARED
+   (grokset->algoverse 8, skillopt->ucsc-research 5,
+   genplay->orchestrade 6) — cleanly trimodal, nothing in 2-4.
+   SEAM_SHARED keys each seam by the earlier entry; the Index typesets
+   it in the border/gap (dashed + topic-break air at 0, faded thread
+   at 1, double rule butt-joined when strong) instead of claiming a
+   continuity the data doesn't have. Finale fence: orchestrade->
+   skills and skills->contact get no seam — non-events with invented
+   spans, the LANE_EXCLUDED precedent. */
+export const SEAM_STRONG_MIN = ARC_MIN_SHARED;
+export const SEAM_SHARED = new Map<string, number>(
+  JOIN_ORDER.slice(0, -1).map((id, i) => {
+    const a = ENTRY_TOKENS.get(id)!;
+    const b = ENTRY_TOKENS.get(JOIN_ORDER[i + 1])!;
+    let shared = 0;
+    for (const t of a) if (b.has(t)) shared += 1;
+    return [id, shared];
+  }),
+);
+
 /* THE LONG CITIES ARE WIDE (swarm wave 65): mass drives gravity/
    pluck/isostasy/islands/lag and height is content (wave 49), but
    the city PLAN was invented uniform — tier-only plaza radius and

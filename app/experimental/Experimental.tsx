@@ -14,7 +14,7 @@ import {
   CONCURRENT, DEPARTURES, EMAIL, EMAIL_HREF, GITHUB_HREF,
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
-  LINKEDIN_HREF, NODES, PORTRAIT,
+  LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, SKILLS, tagClass, tagRegister, type MapNode,
 } from "./data";
 
@@ -211,8 +211,16 @@ function Entry({ n }: { n: MapNode }) {
      anchors, one palette, one type family — only the register
      changes. Genre is derived from n.zone, never per-entry, so a
      new entry inherits its form instead of a costume decision. */
+  /* NON-SEQUITUR SEAMS (wave 78): the border after this entry
+     prints whether the next join-order turn actually connects —
+     seam-0 dashed + air, seam-1 faded thread, seam-strong double
+     rule butt-joined. Finale entries carry no seam claim. */
+  const seam = SEAM_SHARED.get(n.id);
+  const seamClass = seam === undefined ? ""
+    : seam === 0 ? " seam-0"
+    : seam >= SEAM_STRONG_MIN ? " seam-strong" : " seam-1";
   return (
-    <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
+    <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}${seamClass}`} id={`idx-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
       <div className="idx-num">{n.idx}
