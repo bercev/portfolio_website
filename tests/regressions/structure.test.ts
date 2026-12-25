@@ -6556,3 +6556,66 @@ describe("THE COVERAGE ORDER, contents is a sampler", () => {
       );
   });
 });
+
+describe("CITIES LAG THE PLANET, skylines have inertia", () => {
+  /* Wave 55: skyline spring lag ∝ spin velocity x CITY_MASS^2.
+     Failures: mass term flattening to a constant (every city
+     trails alike, contact as much as @GrokSet), cap escaping
+     the plaza, spring never settling to exact 0 (idle hero
+     drifts / loop never stops), lag leaking into pill/plaza,
+     or reduced-motion deformation. Helpers extracted + run. */
+  it("mass ordering, cap, settle and fences hold", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const m = src.match(/const LAG_K[\s\S]*?\n\};\nconst lagStep[\s\S]*?\n\};/);
+    let heavy = -1, light = -1, mid = -1, cap390 = -1,
+      settle = -1, overshoot = false, restExact = false;
+    if (m) {
+      const js = m[0]
+        .replace(/: number/g, "")
+        .replace(/s: \{[^}]*\}/, "s")
+        .replace(/t: \{[^}]*\}/, "t");
+      const fns = new Function(
+        js + "; return { lagTarget, lagStep };")() as {
+          lagTarget: (vy: number, vp: number, R: number, mass: number) =>
+            { x: number; y: number };
+          lagStep: (s: { x: number; y: number; vx: number; vy: number },
+            t: { x: number; y: number }, mass: number) =>
+            { x: number; y: number; vx: number; vy: number };
+        };
+      heavy = Math.abs(fns.lagTarget(0.01, 0, 364, 1).x);
+      mid = Math.abs(fns.lagTarget(0.01, 0, 364, 0.6).x);
+      light = Math.abs(fns.lagTarget(0.01, 0, 364, 0.313).x);
+      cap390 = Math.hypot(...Object.values(
+        fns.lagTarget(0.022, 0.02, 177, 1)));
+      restExact = fns.lagTarget(0, 0, 364, 1).x === 0;
+      let s = { x: 0, y: 0, vx: 0, vy: 0 };
+      const t = fns.lagTarget(0.01, 0, 364, 1);
+      for (let f = 0; f < 20; f++) s = fns.lagStep(s, t, 1);
+      for (let f = 0; f < 54; f++) {
+        s = fns.lagStep(s, { x: 0, y: 0 }, 1);
+        if (s.x > 0.2) overshoot = true;
+      }
+      settle = Math.abs(s.x);
+    }
+    const pins =
+      src.includes("const LAG_K = 2.2") &&
+      src.includes("const LAG_CAP_R = 0.017") &&
+      src.includes("const LAG_LEAN = 0.6") &&
+      src.includes("ground(lag.x, lag.y)") &&
+      src.includes("lag.x * (1 + LAG_LEAN)") &&
+      src.includes("cityLag.current[n.id] = { x: 0, y: 0, vx: 0, vy: 0 }") &&
+      /* reduced motion zeroes the springs in the loop */
+      /if \(reduced\.current\) \{\s*if \(cur\.x/.test(src) &&
+      /* pill placement never reads lag */
+      !/labelSize[\s\S]{0,400}lag\./.test(src);
+    const ok = pins && !!m &&
+      heavy >= 4 && light <= 1 && heavy > mid && mid > light &&
+      cap390 <= 3.01 && restExact && overshoot && settle < 0.05;
+    if (!ok)
+      violation(
+        `city-lag drifted (pins=${pins}, heavy=${heavy}, mid=${mid}, light=${light}, cap390=${cap390}, settle=${settle}, overshoot=${overshoot}, rest=${restExact})`,
+        "keep lagTarget ∝ vel x CITY_MASS^2 capped min(9, R*LAG_CAP_R), lagStep spring settling to exact 0, towers/streets lagging with LAG_LEAN while plaza/pill stay rigid, reduced-motion zeroing (MapPage.tsx)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

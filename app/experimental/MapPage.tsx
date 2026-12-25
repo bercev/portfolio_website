@@ -144,6 +144,43 @@ const pluckHz = (id: string, stretch: number) =>
   PLUCK_BASE_HZ * Math.pow(2, CITY_MASS[id] ?? 0.5) *
   Math.sqrt(1 + stretch / PLUCK_FIRE_PX);
 
+/* CITIES LAG THE PLANET (swarm wave 55, 2026-12-24): skylines
+   were rigidly bolted to the crust — drag the planet and the
+   buildings teleported with it, a texture not a place. Each
+   skyline now rides a spring: target lag opposite the spin
+   velocity, amplitude ∝ CITY_MASS^2 (the same derived mass
+   gravity captures with, isostasy sinks under, pluck rings —
+   now dynamics), capped inside the plaza ring so no cluster
+   escapes its ground. Towers lean into the lag (top travels
+   LAG_LEAN further than base); streets/lamps/trees sway with
+   the base; plaza disc, pill, territory and hit target stay
+   rigid and true. Heavy cities (@GrokSet mass 1) trail ~6px
+   mid-flick and overshoot-settle once; Say hello (0.313)
+   moves <1px and snaps back. Idle auto-rotation carries no
+   vel, so the calm hero at rest is byte-identical; descent
+   fades lag out with the dive; reduced motion disables it. */
+const LAG_K = 2.2;
+const LAG_CAP_R = 0.017;
+const LAG_LEAN = 0.6;
+const lagTarget = (vy: number, vp: number, R: number, mass: number) => {
+  const cap = Math.min(9, R * LAG_CAP_R);
+  const k = -LAG_K * R * mass * mass;
+  let x = vy * k, y = vp * k;
+  const m = Math.hypot(x, y);
+  if (m > cap) { x *= cap / m; y *= cap / m; }
+  return { x, y };
+};
+const lagStep = (
+  s: { x: number; y: number; vx: number; vy: number },
+  t: { x: number; y: number }, mass: number,
+) => {
+  const stiff = 0.16 / (0.45 + mass);
+  const keep = 1 - (0.16 + 0.1 * mass);
+  const vx = (s.vx + (t.x - s.x) * stiff) * keep;
+  const vy = (s.vy + (t.y - s.y) * stiff) * keep;
+  return { x: s.x + vx, y: s.y + vy, vx, vy };
+};
+
 /* CROSSED POLARIZERS (swarm wave 40, 2026-12-24): the two voices
    are orthogonally polarized and the globe's yaw is the analyzer.
    Malus's law: transmission = cos^2(phi) for the human voice,
@@ -1929,6 +1966,9 @@ export default function MapPage() {
   const sinter = useRef({ discs: new Map<string, SinterDisc>(),
     active: null as string | null, heatAt: 0, last: 0, busy: false });
   const cityGrow = useRef<Record<string, number>>({});
+  /* skyline inertia springs (wave 55), stepped in the motion loop */
+  const cityLag = useRef<Record<string,
+    { x: number; y: number; vx: number; vy: number }>>({});
   /* phone-sheet pill fade (mistake #15, eighth surface): 1 = pills
      live, 0 = sheet open. Lerped in the motion loop like cityGrow. */
   const sheetPills = useRef(1);
@@ -3501,6 +3541,9 @@ export default function MapPage() {
       /* NOLLI: only the descended city inverts, on the dive ramp */
       const nolli = selectedRef.current === n.id ? dive : 0;
       const streetK = 1 + NOLLI_STREET * nolli;
+      /* skyline lag (wave 55): towers/streets/trees sway, the
+         plaza disc and pill never do */
+      const lag = cityLag.current[n.id] ?? { x: 0, y: 0 };
       if (isFocus) {
         /* static ring — no breathing/pulsing indicators (unslop tip 3) */
         ctx.beginPath();
@@ -3564,6 +3607,7 @@ export default function MapPage() {
         ctx.beginPath(); ctx.arc(0, 0, 0.97, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = `rgba(${INK},${0.15 * fade})`;
         ctx.beginPath(); ctx.arc(0, 0, 0.62, 0, Math.PI * 2); ctx.stroke();
+        ground(lag.x, lag.y); /* streets/lamps/trees lag (wave 55) */
         /* streets along the two avenues the towers snap to, plus
            the block grid between them: with only the cross, the
            plan-view city read as blocks scattered in an empty
@@ -3624,10 +3668,11 @@ export default function MapPage() {
         .filter((x) => x.p.z > 0)
         .sort((a, b) => a.p.z - b.p.z);
       for (const { t, p } of towers) {
-        const bx = cx + p.x * R, by = cy - p.y * R;
+        const bx = cx + p.x * R + lag.x, by = cy - p.y * R + lag.y;
         let hScale = (0.24 + 0.76 * clamp(p.z * 1.6, 0, 1)) * (1 + 0.24 * grow) * (0.45 + 0.55 * life) * eraseSink(n.id, eraseId, eraseCharge);
         let top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
-        let tx = cx + top.x * R, ty = cy - top.y * R;
+        let tx = cx + top.x * R + lag.x * (1 + LAG_LEAN),
+          ty = cy - top.y * R + lag.y * (1 + LAG_LEAN);
         /* backdrop-name keep-out, sixteenth surface of mistake #13:
            the pills shelf clear of the inner letters, but the limb
            cities themselves stood over them — UC Santa Cruz towers
@@ -3665,7 +3710,8 @@ export default function MapPage() {
         if (nameK > 0) {
           hScale *= 1 - 0.55 * nameK;
           top = project({ x: t.base.x * (1 + t.h * hScale), y: t.base.y * (1 + t.h * hScale), z: t.base.z * (1 + t.h * hScale) });
-          tx = cx + top.x * R; ty = cy - top.y * R;
+          tx = cx + top.x * R + lag.x * (1 + LAG_LEAN);
+          ty = cy - top.y * R + lag.y * (1 + LAG_LEAN);
         }
         const depth = 0.45 + 0.55 * p.z;
         const wpx = Math.max(3, t.w * R * depth);
@@ -5287,6 +5333,38 @@ export default function MapPage() {
         if (Math.abs(target - cur) > 0.01) {
           cityGrow.current[n.id] = cur + (target - cur) * 0.11;
           busy = true;
+        }
+      }
+      /* cities lag the planet (wave 55): spring each skyline
+         toward its velocity target; snap to exact 0 at rest so
+         the idle hero is byte-identical and the loop can stop */
+      {
+        const { R } = geom();
+        const diveK = clamp((1.16 - rot.current.zoom) / 0.16, 0, 1);
+        for (const n of NODES) {
+          const cur = cityLag.current[n.id] ??
+            { x: 0, y: 0, vx: 0, vy: 0 };
+          if (reduced.current) {
+            if (cur.x || cur.y || cur.vx || cur.vy)
+              cityLag.current[n.id] = { x: 0, y: 0, vx: 0, vy: 0 };
+            continue;
+          }
+          const t = lagTarget(vel.current.yaw * diveK,
+            vel.current.pitch * diveK, R, CITY_MASS[n.id]);
+          if (!t.x && !t.y && !cur.x && !cur.y && !cur.vx && !cur.vy)
+            continue;
+          const nxt = lagStep(cur, t, CITY_MASS[n.id]);
+          const cap = Math.min(9, R * LAG_CAP_R);
+          const m = Math.hypot(nxt.x, nxt.y);
+          if (m > cap) { nxt.x *= cap / m; nxt.y *= cap / m; }
+          if (!t.x && !t.y && Math.abs(nxt.x) < 0.05 &&
+              Math.abs(nxt.y) < 0.05 && Math.abs(nxt.vx) < 0.02 &&
+              Math.abs(nxt.vy) < 0.02) {
+            cityLag.current[n.id] = { x: 0, y: 0, vx: 0, vy: 0 };
+          } else {
+            cityLag.current[n.id] = nxt;
+            busy = true;
+          }
         }
       }
       if (!reduced.current) {
