@@ -1973,7 +1973,7 @@ describe("panel and menu keep keyboard focus", () => {
          global while arrows were .mapsec-scoped — "-" in the
          Index zoomed the unseen globe, "0" reset it. Gate on
          the hero still occupying the viewport. */
-      /\(e\.key === "\+" \|\| e\.key === "=" \|\| e\.key === "-" \|\| e\.key === "0"\) &&\s*\(secRef\.current\?\.getBoundingClientRect\(\)\.bottom \?\? 0\) <= window\.innerHeight \* 0\.35\) return;/.test(src);
+      /\(e\.key === "\+" \|\| e\.key === "=" \|\| e\.key === "-" \|\| e\.key === "0" \|\|\s*e\.key === "\[" \|\| e\.key === "\]"\) &&\s*\(secRef\.current\?\.getBoundingClientRect\(\)\.bottom \?\? 0\) <= window\.innerHeight \* 0\.35\) return;/.test(src);
     if (!ok)
       violation(
         "panel/menu focus lifecycle broken (Tab after open flies the globe away; Escape drops focus to body)",
@@ -7847,6 +7847,62 @@ describe("THROW HOT latched spin temperature (wave 75)", () => {
       violation(
         "throw-hot latch wiring drifted (creation latch, arm, or callers)",
         "latch temp: spinTemp.current at BOTH candidate creations (pointer + keyboard Q), never in armQuery (fuse cooling halves heat), thread q.temp at fan + commitQuery, dataset.queryTemp readout on arm",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("TWO-FINGER CRANK, touch gets the calendar (#179)", () => {
+  /* Wave 76: the crank was wheel-only; touch pinch zoomed and
+     one finger spun, so phone visitors never saw the years
+     move. Two fingers sliding sideways now crank through the
+     same crankTo writer as wheel and [ ]. Failures: a second
+     direct year writer diverging (plucks/dataset), the 12px
+     latch dropping so pinch and crank fight, vertical
+     centroid stealing pan-y scroll, zoom moving while
+     cranking, latch surviving pointer end, or cranking under
+     an open panel/menu. */
+  it("crankTo is sole writer besides ease-home; all verbs route through it", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const writers = src.match(/crank\.current\.year =/g) ?? [];
+    const ok =
+      writers.length === 2 &&
+      src.includes("const crankTo = useCallback((toIn: number) => {") &&
+      src.includes("crankTo(clamp(from + dy * CRANK_RATE, POP_T0, POP_T1))") &&
+      src.includes("crankTo(crank.current.year + (cx - pm.lastCx) * CRANK_TOUCH_RATE)") &&
+      src.includes('e.key === "]" ? CRANK_KEY_STEP : -CRANK_KEY_STEP') &&
+      src.includes("const CRANK_TOUCH_RATE = 0.0036;") &&
+      src.includes("const CRANK_KEY_STEP = 0.12;");
+    if (!ok)
+      violation(
+        `two-finger crank writers drifted (writers=${writers.length})`,
+        "keep crankTo the sole crank-year writer besides idle ease-home; wheel, centroid-x slide (0.0036yr/px) and [ ] (-/+0.12yr) all route through crankTo (MapPage.tsx)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("12px latch, centroid-x only, zoom frozen, resets + fences", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const twoStart = src.indexOf("if (pointers.current.size === 2) {");
+    const two = src.slice(twoStart, src.indexOf("const { R } = geom();", twoStart));
+    const resets = src.match(/pinchMode\.current\.mode = "";/g) ?? [];
+    const pinchResets = src.match(/lastPinch\.current = 0;/g) ?? [];
+    const ok =
+      src.includes("const CRANK_LATCH_PX = 12;") &&
+      two.includes("const cx = (a.x + b.x) / 2;") &&
+      !two.includes("(a.y + b.y)") && !/cy0|lastCy/.test(two) &&
+      two.includes("Math.max(dd, dcx) >= CRANK_LATCH_PX") &&
+      two.includes('pm.mode = dd >= dcx ? "pinch" : "crank";') &&
+      (two.match(/rot\.current\.zoom =/g) ?? []).length === 1 &&
+      two.includes('if (pm.mode === "pinch")') &&
+      two.includes('else if (pm.mode === "crank" &&') &&
+      two.includes("!selectedRef.current && !menuOpenRef.current") &&
+      resets.length === pinchResets.length && resets.length >= 4 &&
+      src.includes('e.key === "[" || e.key === "]") &&') &&
+      src.includes("!selectedRef.current && !menuOpenRef.current) {\n        /* [ ] crank");
+    if (!ok)
+      violation(
+        `two-finger crank latch drifted (resets=${resets.length}/${pinchResets.length})`,
+        "keep CRANK_LATCH_PX 12 (distance-dominant=pinch, centroid-x-dominant=crank), centroid-x only never vertical (pan-y owns y), zoom written only in pinch mode, latch reset wherever lastPinch resets, no crank with panel/menu open (MapPage.tsx)",
         "app/experimental/MapPage.tsx",
       );
   });
