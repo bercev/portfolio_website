@@ -250,6 +250,14 @@ surfaces under ice text).
   azure, a targeted entry (`#idx-*` deep link) gets a gutter tick
   and wakes its ghost numeral like hover; static under reduced
   motion, CanvasText in forced colors, never printed.
+- Index entries are five document genres, one per zone, derived
+  from the zone (never per-entry): research = journal (ruled
+  running head, small-caps authors, justified 600px measure),
+  work = timesheet (date stamp, ruled line items), projects =
+  spec (numbered clauses), education = transcript (dotted rows),
+  contact = address block (narrow, loud rule). Copy/DOM/anchors
+  unchanged; no invented furniture (mastheads, grades, DOIs);
+  phone drops justification. (Wave 56.)
 - Index gutter carries the two-voice strand braid (ice/azure,
   knots at entry borders, double-ring node on cross-linked
   entries); static, aria-hidden, gone <=920px/print/forced-colors.

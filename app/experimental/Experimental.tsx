@@ -199,8 +199,18 @@ function Strand({ id }: { id: string }) {
 }
 
 function Entry({ n }: { n: MapNode }) {
+  /* FIVE GENRES, ONE PAGE (swarm wave 56, 2026-12-24): the Index
+     set every entry in one uniform template — a paper, a job, a
+     project, a degree and an address block all wearing the same
+     card. Each entry now carries its zone as a document genre
+     (research=journal, work=timesheet, projects=spec,
+     education=transcript, contact=address block) and CSS typesets
+     the form it actually is: same copy, same DOM order, same
+     anchors, one palette, one type family — only the register
+     changes. Genre is derived from n.zone, never per-entry, so a
+     new entry inherits its form instead of a costume decision. */
   return (
-    <article className={`idx-entry${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
+    <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}`} id={`idx-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
       <div className="idx-num">{n.idx}</div>
