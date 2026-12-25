@@ -15,7 +15,7 @@ import {
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, coverageOrder,
-  RESUME_HREF, SKILLS, STATS, ZONES, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, SKILLS, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip: same seeded-cluster idea as
@@ -746,14 +746,6 @@ function IndexSection() {
 
         <LanesPlate />
 
-        <div className="idx-stats" role="table" aria-label="By the numbers">
-          {STATS.map((s) => (
-            <div key={s.num} className="idx-stat">
-              <b>{s.num}</b>
-              <span>{s.label}</span>
-            </div>
-          ))}
-        </div>
 
         {/* JOIN ORDER (swarm wave 66): five zone sections deleted —
             entries print in the order they joined the thread
@@ -807,18 +799,13 @@ function IndexSection() {
             <div className="sig">— berat ercevik, santa cruz</div>
           </div>
           {/* Colophon plate, mirroring the cover's Fig. 00 plate: the
-              closing's right half was empty void next to BERAT. — the
-              Index's own counts close the book instead. */}
+              closing's right half was empty void next to BERAT.
+              Wave 73 deleted its 5-row counts dl — every row
+              duplicated print elsewhere (entries/zones/papers/
+              span/base); the globe at rest closes the book alone. */}
           <aside className="idx-colophon" aria-label="Index colophon">
             <div className="fig-head"><b>COLOPHON</b><span>END OF INDEX</span></div>
             <ColophonGlobe />
-            <dl>
-              <div><dt>Entries</dt><dd>{NODES.length}</dd></div>
-              <div><dt>Zones</dt><dd>{ZONES.length}</dd></div>
-              <div><dt>Papers</dt><dd>{NODES.filter((n) => n.kind === "Paper").length}</dd></div>
-              <div><dt>Span</dt><dd>2024 — 2026</dd></div>
-              <div><dt>Base</dt><dd>Santa Cruz, California</dd></div>
-            </dl>
           </aside>
         </div>
       </div>

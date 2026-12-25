@@ -3587,13 +3587,15 @@ describe("index stats grid blowout at 320", () => {
   /* Mistake #101 (2026-12-21): .idx-stat had no min-width:0, so
      grid items sized to min-content — at 320 the first column blew
      out to 166px and pushed the second stat to x=323, past the
-     viewport, columns visibly unequal (166/139). */
-  it("idx-stat can shrink below min-content", () => {
+     viewport, columns visibly unequal (166/139). Superseded
+     wave 73: the idx-stats band duplicated hero STATS 4/4 and
+     was deleted whole; the guard is now its absence. */
+  it("idx-stat band deleted, no dead CSS (wave 73 supersede)", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
-    if (!css.includes(".idx-stat{padding:18px 20px 16px;min-width:0}"))
+    if (css.includes(".idx-stat"))
       violation(
-        "index stats columns blow out past the viewport at 320 (grid min-content sizing)",
-        "keep min-width:0 on .idx-stat in experimental.css",
+        "idx-stats band CSS back — the band duplicated hero STATS 4/4 and was deleted wave 73",
+        "keep .idx-stat/.idx-stats out of experimental.css; the numbers live once, in the hero STATS",
         "app/experimental/experimental.css",
       );
   });
@@ -7607,6 +7609,51 @@ describe("DEPARTURES, next to join (wave 73)", () => {
       violation(
         "departures wiring drifted (derivation, quiet line, anchor, or successor copy)",
         "keep DEPARTURES beside JOIN_ORDER in data.ts (>= end, present 2026.99), one .idx-departure mono line under the kicker in Experimental.tsx linking #idx-<next>, label 'next to join' / 'last departure', never 'successor'",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("COLOPHON + STATS DELETED, duplicates only (wave 73)", () => {
+  /* Wave 73 deletive slice: the colophon plate's 5-row dl
+     duplicated print elsewhere 5/5 (Entries 14, Zones 5,
+     Papers 2, Span 2024-2026, Base Santa Cruz) and the
+     idx-stats band duplicated hero STATS 4/4 exactly
+     (1.09M, 100+, +40%, 4.0). Both deleted; Fig. 06 globe +
+     caption and hero STATS stay. Failures: either duplicate
+     creeps back, dead CSS returns, or the deletion takes the
+     surviving original with it. */
+  it("colophon keeps Fig. 06 globe + caption, no dl counts", () => {
+    const page = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      page.includes('className="idx-colophon"') &&
+      page.includes("Fig. 06 — The globe, at rest.") &&
+      page.includes("<ColophonGlobe />") &&
+      !page.includes("<dl>") &&
+      !css.includes(".idx-colophon dl") &&
+      !css.includes(".idx-colophon dt") &&
+      !css.includes(".idx-colophon dd");
+    if (!ok)
+      violation(
+        "colophon counts dl back, or Fig. 06 globe/caption deleted with it",
+        "keep the colophon as fig-head + ColophonGlobe + Fig. 06 caption only — the 5 counts rows duplicated print elsewhere 5/5 (wave 73)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+  it("idx-stats band absent, hero STATS survives once", () => {
+    const page = read("app/experimental/Experimental.tsx");
+    const map = read("app/experimental/MapPage.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      !page.includes("idx-stats") &&
+      !page.includes("idx-stat") &&
+      !css.includes(".idx-stat") &&
+      map.includes("STATS.map");
+    if (!ok)
+      violation(
+        "idx-stats band back, or hero STATS deleted with its duplicate",
+        "keep the numbers once: hero STATS in MapPage.tsx only, no idx-stats band or CSS in the Index (wave 73)",
         "app/experimental/Experimental.tsx",
       );
   });
