@@ -661,6 +661,31 @@ export const planScaleOf = (n: MapNode): number =>
     : Math.min(PLAN_MAX, Math.max(PLAN_MIN,
         Math.sqrt((n.span[1] - n.span[0]) / PLAN_REF_YEARS)));
 
+/* FOUNDING BEARING (swarm wave 68): footprint is duration
+   (wave 65) and height is content (wave 49), but every city plan
+   still faced the same way — avenue cross aligned to local
+   east/north everywhere, so the planet's street grids carried no
+   information. Now the whole plan (towers, streets, lamps,
+   trees) rotates by founding date: theta = (span[0] -
+   BEARING_REF_YEAR) * BEARING_DEG_PER_YEAR, so same-era cities
+   share an orientation like strata — the 2025.42 trio
+   (@GrokSet/Algoverse/Retention) identical at -12deg, Discord
+   -42, UCSC -39, Trustd -36, Tutor -18, SkillOpt/UCSC-Research
+   0, Vitae +9, GenPlay +18, Orchestrade +30; 72deg spread.
+   36deg/yr, not 48: the avenue cross has 90deg symmetry, so a
+   faster rate aliases — at 48 the 2yr founding range wraps past
+   90 and old cities read as new ones rotated the other way.
+   Skills/contact pin to exactly 0: invented spans, the
+   LANE_EXCLUDED precedent — no founding claim, no bearing.
+   Returns radians for the ground-plane rotation. */
+export const BEARING_REF_YEAR = 2025.75;
+export const BEARING_DEG_PER_YEAR = 36;
+export const bearingOf = (n: MapNode): number =>
+  LANE_EXCLUDED.has(n.id)
+    ? 0
+    : ((n.span[0] - BEARING_REF_YEAR) * BEARING_DEG_PER_YEAR *
+        Math.PI) / 180;
+
 /* Fig. 00 — ASCII self-portrait from the Index mockup, cropped
    to the sitter: the source frame was 72x35 with the head in
    rows 9-34 / cols 9-60, so a third of the plate was empty sky
