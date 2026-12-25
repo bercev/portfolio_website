@@ -7307,3 +7307,56 @@ describe("THE COURIER SAMPLES, seeded route over mass (wave 69)", () => {
       );
   });
 });
+
+describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
+  /* Wave 70: a plucked city rang alone; evidence partners now
+     answer at shared-semitone intervals. Failures: interval
+     hardcoded/tuned instead of derived from arc.shared, crank
+     year-crossings triggering echo chords, degree creep turning
+     answers into a fan, unfolded answer going shrill, echo
+     alpha creeping over prediction rank-1. */
+  it("evidence intervals are real: 8 arcs, shared 3-8, degree <=3, >=5 distinct, fold caps worst case", async () => {
+    const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
+    const degree = new Map<string, number>();
+    for (const a of EVIDENCE_ARCS) {
+      degree.set(a.a, (degree.get(a.a) ?? 0) + 1);
+      degree.set(a.b, (degree.get(a.b) ?? 0) + 1);
+    }
+    const distinct = new Set(EVIDENCE_ARCS.map((a) => a.shared));
+    /* worst answer: mass 1, max stretch 140, widest interval */
+    const f1 = 196 * 2 * Math.sqrt(1 + 140 / 56);
+    const raw = f1 * Math.pow(2, Math.max(...distinct) / 12);
+    const folded = raw > 990 ? raw / 2 : raw;
+    const ok =
+      EVIDENCE_ARCS.length === 8 &&
+      EVIDENCE_ARCS.every((a) => a.shared >= 3 && a.shared <= 8) &&
+      Math.max(...degree.values()) <= 3 &&
+      distinct.size >= 5 &&
+      folded <= 990 &&
+      ["trustd", "retention", "discord"].every((id) => !degree.has(id));
+    if (!ok)
+      violation(
+        `second-pluck interval data drifted (arcs=${EVIDENCE_ARCS.length} distinct=${[...distinct]} maxDegree=${Math.max(...degree.values())} folded=${folded.toFixed(0)})`,
+        "keep EVIDENCE_ARCS at 8 arcs with shared 3-8, degree <=3, >=5 distinct shared counts so the semitone interval encoding stays legible; arcless cities ring alone",
+        "app/experimental/data.ts",
+      );
+  });
+  it("interval derives from arc.shared; echo only from firePluck, never crank", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const alpha = src.match(/ECHO_ALPHA = ([\d.]+)/);
+    const ok =
+      src.includes("const f = f1 * Math.pow(2, shared / 12);") &&
+      src.includes("return f > ECHO_FOLD_HZ ? f / 2 : f;") &&
+      src.includes("pluckTone(pk.id, pk.stretch, true);") &&
+      src.split("pluckTone(pk.id, pk.stretch, true);").length === 2 &&
+      src.includes("crankToneRef.current(n.id, 24);") &&
+      src.includes("dataset.pluckEcho") &&
+      !!alpha && parseFloat(alpha[1]) <= 0.45;
+    if (!ok)
+      violation(
+        "second-pluck wiring drifted (interval formula, echo call site, or alpha cap)",
+        "keep echoHz = f1 * 2^(shared/12) folded above ECHO_FOLD_HZ, echo passed only by firePluck (crankToneRef stays two-arg), ECHO_ALPHA <= 0.45 under prediction rank-1",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

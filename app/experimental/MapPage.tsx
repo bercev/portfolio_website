@@ -167,6 +167,37 @@ const pluckHz = (id: string, stretch: number) =>
   PLUCK_BASE_HZ * Math.pow(2, CITY_MASS[id] ?? 0.5) *
   Math.sqrt(1 + stretch / PLUCK_FIRE_PX);
 
+/* SECOND PLUCK TUNED BY EVIDENCE (swarm wave 70, 2026-12-25):
+   a plucked city rang alone, but the record is a conversation —
+   the entries that share its vocabulary answer. For each
+   evidence arc touching the plucked city (wave 64 graph, max
+   degree 3) a sympathetic tone sounds ECHO_STEP_MS apart at
+   f1 * 2^(shared/12): the interval in semitones IS the shared-
+   token count (data holds {3,4,5,6,8} — minor 3rd to minor
+   6th, no perfect fifth), gain scaled by shared/8 and decaying
+   per answer. A dither pulse travels the real arc and the
+   partner plaza rings on arrival, so the answer is visible
+   muted. Arcless cities (trustd/retention/discord, skills/
+   contact) ring alone — honest islands, audible as silence.
+   Above ECHO_FOLD_HZ the answer folds down an octave (interval
+   class preserved) so a max-stretch @GrokSet pluck never goes
+   shrill. Echo fires only from firePluck — the year crank
+   reuses pluckTone and must never become a chord machine.
+   Reduced motion: tones still sound (wave 39 precedent), the
+   arc brightens statically instead of carrying a pulse. */
+const ECHO_STEP_MS = 160;
+const ECHO_TRAVEL_MS = 480;
+const ECHO_ALPHA = 0.45;
+const ECHO_FOLD_HZ = 990;
+const echoPartners = (id: string) => EVIDENCE_ARCS
+  .filter((a) => a.a === id || a.b === id)
+  .map((a) => ({ id: a.a === id ? a.b : a.a, shared: a.shared }))
+  .sort((x, y) => y.shared - x.shared || (x.id < y.id ? -1 : 1));
+const echoHz = (f1: number, shared: number) => {
+  const f = f1 * Math.pow(2, shared / 12);
+  return f > ECHO_FOLD_HZ ? f / 2 : f;
+};
+
 /* CITIES LAG THE PLANET (swarm wave 55, 2026-12-24): skylines
    were rigidly bolted to the crust — drag the planet and the
    buildings teleported with it, a texture not a place. Each
@@ -1856,6 +1887,11 @@ export default function MapPage() {
     amp: number; t0: number;
   } | null>(null);
   const pluckAudio = useRef<AudioContext | null>(null);
+  /* SECOND PLUCK echo: partners answering the last fired pluck */
+  const pluckEcho = useRef<{
+    from: string; t0: number;
+    partners: { id: string; shared: number }[];
+  } | null>(null);
   /* ERASE state: charge eases toward target in draw; timer is
      the long-hold fuse armed on pill press */
   const erase = useRef<{ id: string | null; charge: number;
@@ -3705,6 +3741,59 @@ export default function MapPage() {
           lit ? 0.65 : (0.18 + 0.045 * (arc.shared - 3)) * arcDim,
           lit ? 1.8 : 1.0 + 0.22 * (arc.shared - 3), 0);
       }
+    }
+
+    /* SECOND PLUCK echo (wave 70): a dither pulse travels each
+       evidence arc from the plucked city to the answering
+       partner, staggered ECHO_STEP_MS, plaza ring on arrival;
+       alpha capped below prediction rank-1 so an answer never
+       reads as a forecast. Reduced motion: static brighten. */
+    if (pluckEcho.current) {
+      const echo = pluckEcho.current;
+      const age = performance.now() - echo.t0;
+      const total = ECHO_STEP_MS * Math.max(0, echo.partners.length - 1) +
+        ECHO_TRAVEL_MS + 420;
+      if (age > total) pluckEcho.current = null;
+      else echo.partners.forEach((partner, k) => {
+        const local = age - k * ECHO_STEP_MS;
+        if (local < 0) return;
+        const arc = ARCS.find((a) =>
+          (a.a === echo.from && a.b === partner.id) ||
+          (a.b === echo.from && a.a === partner.id));
+        if (!arc) return;
+        if (reduced.current) {
+          if (local < 300)
+            drawArc(arc, LOUD, ECHO_ALPHA * (1 - local / 300), 2, 0);
+          return;
+        }
+        const A = NODE_VEC[echo.from], B = NODE_VEC[partner.id];
+        const head = clamp(local / ECHO_TRAVEL_MS, 0, 1);
+        for (let d = 0; d < 5; d++) {
+          const t = head - d * 0.045;
+          if (t < 0 || t > 1) continue;
+          const p = project(arcPoint(A, B, t));
+          if (p.z <= -0.02) continue;
+          ctx.beginPath();
+          ctx.arc(cx + p.x * R, cy - p.y * R, 2.6 - d * 0.4,
+            0, Math.PI * 2);
+          ctx.fillStyle =
+            `rgba(${d === 0 ? INK : LOUD},${ECHO_ALPHA * (1 - d / 5)})`;
+          ctx.fill();
+        }
+        if (local >= ECHO_TRAVEL_MS) {
+          const ringAge = (local - ECHO_TRAVEL_MS) / 420;
+          const p = project(B);
+          if (ringAge < 1 && p.z > 0.05) {
+            ctx.beginPath();
+            ctx.arc(cx + p.x * R, cy - p.y * R,
+              6 + ringAge * 16, 0, Math.PI * 2);
+            ctx.strokeStyle =
+              `rgba(${LOUD},${ECHO_ALPHA * (1 - ringAge)})`;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+        }
+      });
     }
 
     /* next-token prediction: after a 600ms dwell on a city (hover
@@ -5889,7 +5978,8 @@ export default function MapPage() {
       if (!reduced.current && replyWaveRef.current.hits.size &&
           performance.now() - replyWaveRef.current.start <
             REPLY_MS + 3 * REPLY_STAGGER_MS) busy = true;
-      if (pluck.current?.engaged || pluckSpring.current) busy = true;
+      if (pluck.current?.engaged || pluckSpring.current ||
+          pluckEcho.current) busy = true;
       if (erase.current.target > 0 ||
           Math.abs(erase.current.charge - erase.current.target) > 0.005)
         busy = true;
@@ -6945,27 +7035,38 @@ export default function MapPage() {
 
   /* PLUCK tone: one soft sine+triangle, gain decaying ~1.2s;
      context created lazily inside the release gesture only */
-  const pluckTone = (id: string, stretch: number) => {
+  const pluckTone = (id: string, stretch: number, echo = false) => {
     try {
       pluckAudio.current ??= new AudioContext();
       const ac = pluckAudio.current;
       if (ac.state === "suspended") void ac.resume();
       const t = ac.currentTime;
-      const gain = ac.createGain();
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-      gain.connect(ac.destination);
-      for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
-        const osc = ac.createOscillator();
-        osc.type = type;
-        osc.frequency.value = pluckHz(id, stretch) * mul;
-        const og = ac.createGain(); og.gain.value = g;
-        osc.connect(og); og.connect(gain);
-        osc.start(t); osc.stop(t + 1.25);
-      }
+      const voice = (freq: number, start: number, peak: number) => {
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
+        gain.connect(ac.destination);
+        for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
+          const osc = ac.createOscillator();
+          osc.type = type;
+          osc.frequency.value = freq * mul;
+          const og = ac.createGain(); og.gain.value = g;
+          osc.connect(og); og.connect(gain);
+          osc.start(start); osc.stop(start + 1.25);
+        }
+      };
+      const f1 = pluckHz(id, stretch);
+      voice(f1, t, 0.16);
+      /* SECOND PLUCK: evidence partners answer at shared-semitone
+         intervals; only firePluck passes echo, never the crank */
+      if (echo) echoPartners(id).forEach((partner, k) => {
+        voice(echoHz(f1, partner.shared),
+          t + (k * ECHO_STEP_MS) / 1000,
+          0.16 * (partner.shared / 8) * Math.pow(0.7, k));
+      });
       const cv = canvasRef.current;
-      if (cv) cv.dataset.pluckHz = pluckHz(id, stretch).toFixed(1);
+      if (cv) cv.dataset.pluckHz = f1.toFixed(1);
     } catch { /* audio unavailable: the string still snaps */ }
   };
   useEffect(() => { crankToneRef.current = pluckTone; });
@@ -6979,7 +7080,13 @@ export default function MapPage() {
         id: pk.id, ax: pk.ax, ay: pk.ay, ux: pk.ux, uy: pk.uy,
         amp: pk.stretch, t0: performance.now(),
       };
-      pluckTone(pk.id, pk.stretch);
+      const partners = echoPartners(pk.id);
+      pluckEcho.current = partners.length
+        ? { from: pk.id, t0: performance.now(), partners } : null;
+      const cv = canvasRef.current;
+      if (cv) cv.dataset.pluckEcho =
+        `${pk.id}>${partners.map((p) => `${p.id}:${p.shared}`).join(",")}`;
+      pluckTone(pk.id, pk.stretch, true);
     }
     kick();
   };
