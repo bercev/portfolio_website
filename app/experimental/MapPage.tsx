@@ -601,6 +601,139 @@ const PIN_LIFE_MS = 6000;
 const EDIT_DELAY_MS = 900;
 const EDIT_TASTE_STEP = 0.34;
 
+/* SCRATCH THE FROST (swarm wave 57, 2026-12-24): the EDIT
+   judgement chips are deleted — the glass is the button. The
+   candidate phrasing arrives under frost in the footer (inline
+   insertion blurred to a ghost, so the reveal is real); rubbing
+   clears the frost where the finger passes and clearing
+   FROST_ACCEPT of it accepts the edit — evaluation by touch,
+   SkillOptimizer's judged revision made material. A plain tap
+   keeps the original wording. Partial rubs persist until judged
+   or the panel closes; keyboard keeps two real buttons (focus-
+   revealed), so the function survives without touch exactly
+   once per modality. No hint copy: frost invites rubbing. */
+const FROST_ACCEPT = 0.65;
+const FROST_BRUSH = 30;
+const FROST_TAP_MS = 350;
+
+function FrostEdit({ from, text, onAccept, onKeep }: {
+  from: string; text: string;
+  onAccept: () => void; onKeep: () => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const dragRef = useRef<{ id: number; x: number; y: number; t: number; path: number } | null>(null);
+  const doneRef = useRef(false);
+  useEffect(() => {
+    const box = boxRef.current, canvas = canvasRef.current;
+    if (!box || !canvas) return;
+    const paint = () => {
+      const r = box.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = "rgba(203,234,251,0.94)";
+      ctx.fillRect(0, 0, r.width, r.height);
+      let seed = 57;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+      for (let i = 0; i < 900; i++) {
+        const x = rnd() * r.width, y = rnd() * r.height, rad = 0.6 + rnd() * 2.2;
+        ctx.fillStyle = rnd() > 0.82
+          ? "rgba(107,167,255,0.35)" : "rgba(255,255,255,0.5)";
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 14; i++) {
+        const x = rnd() * r.width, y = rnd() * r.height;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        ctx.lineTo(x + (rnd() - 0.5) * 46, y + (rnd() - 0.5) * 18); ctx.stroke();
+      }
+    };
+    paint();
+    const ro = new ResizeObserver(() => { if (!dragRef.current && !doneRef.current) paint(); });
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [text]);
+  const cleared = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx || !canvas.width) return 0;
+    const step = 6;
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let clear = 0, total = 0;
+    for (let y = 0; y < canvas.height; y += step)
+      for (let x = 0; x < canvas.width; x += step) {
+        total++;
+        if (data[(y * canvas.width + x) * 4 + 3] < 128) clear++;
+      }
+    return total ? clear / total : 0;
+  };
+  const erase = (x0: number, y0: number, x1: number, y1: number) => {
+    const box = boxRef.current, canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!box || !canvas || !ctx) return;
+    const r = box.getBoundingClientRect();
+    const dpr = canvas.width / Math.max(1, r.width);
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.strokeStyle = "rgba(0,0,0,1)";
+    ctx.lineWidth = FROST_BRUSH * dpr;
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x0 * dpr, y0 * dpr); ctx.lineTo(x1 * dpr, y1 * dpr);
+    ctx.stroke();
+    ctx.restore();
+  };
+  return (
+    <div ref={boxRef} className="frost-edit" role="group"
+      aria-label={`Proposed wording under frost: ${text}. Rub to clear and use it, tap to keep: ${from}`}
+      onPointerDown={(e) => {
+        if (doneRef.current) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        dragRef.current = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now(), path: 0 };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        erase(dragRef.current.x, dragRef.current.y, dragRef.current.x, dragRef.current.y);
+      }}
+      onPointerMove={(e) => {
+        const d = dragRef.current;
+        if (!d || d.id !== e.pointerId || doneRef.current) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        d.path += Math.hypot(x - d.x, y - d.y);
+        erase(d.x, d.y, x, y);
+        d.x = x; d.y = y;
+        if (cleared() >= FROST_ACCEPT) { doneRef.current = true; onAccept(); }
+      }}
+      onPointerUp={(e) => {
+        const d = dragRef.current;
+        dragRef.current = null;
+        if (!d || d.id !== e.pointerId || doneRef.current) return;
+        if (d.path < 8 && performance.now() - d.t < FROST_TAP_MS && cleared() < 0.05) {
+          doneRef.current = true; onKeep();
+        }
+      }}
+      onPointerCancel={() => { dragRef.current = null; }}>
+      <span className="frost-text" aria-hidden="true">{text}</span>
+      <canvas ref={canvasRef} className="frost-canvas" aria-hidden="true" />
+      <button type="button" className="frost-key"
+        aria-label={`Keep the original wording: ${from}`}
+        onClick={() => { if (!doneRef.current) { doneRef.current = true; onKeep(); } }}>
+        Keep
+      </button>
+      <button type="button" className="frost-key frost-key-use"
+        aria-label={`Use the revised wording: ${text}`}
+        onClick={() => { if (!doneRef.current) { doneRef.current = true; onAccept(); } }}>
+        Use
+      </button>
+    </div>
+  );
+}
+
 /* SINTER THE POWDER (swarm wave 8, 2026-12-22): dither dots are
    loose powder; sustained attention on a city (600ms hover/focus
    dwell or a PIN hold) fuses grains under it into a solid disc
@@ -7409,7 +7542,7 @@ export default function MapPage() {
                     <li key={i}>
                       <span dangerouslySetInnerHTML={{ __html: pre }} />
                       <s className="edit-from">{ed.from}</s>{" "}
-                      <ins className="edit-to">{ed[editLean]}</ins>
+                      <ins className="edit-to edit-frosted" aria-hidden="true">{ed[editLean]}</ins>
                       <span dangerouslySetInnerHTML={{ __html: post }} />
                     </li>
                   );
@@ -7490,18 +7623,11 @@ export default function MapPage() {
               </span>
             </div>
             <div className="pchips">
-              {editLive ? (<>
-                <button type="button" className="pchip pchip-edit"
-                  aria-label={`Keep the original wording: ${editLive.from}`}
-                  onClick={() => decideEdit(false)}>
-                  <span className="pchip-edit-text">{editLive.from}</span>
-                </button>
-                <button type="button" className="pchip pchip-edit pchip-edit-use"
-                  aria-label={`Use the revised wording: ${editLive[editLean]}`}
-                  onClick={() => decideEdit(true)}>
-                  <span className="pchip-edit-text">{editLive[editLean]}</span>
-                </button>
-              </>) : chipTargets.map((tid, i) => {
+              {editLive ? (
+                <FrostEdit from={editLive.from} text={editLive[editLean]}
+                  onAccept={() => decideEdit(true)}
+                  onKeep={() => decideEdit(false)} />
+              ) : chipTargets.map((tid, i) => {
                 const n = byId[tid];
                 return (
                   <button
