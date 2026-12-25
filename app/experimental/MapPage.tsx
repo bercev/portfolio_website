@@ -20,7 +20,7 @@ import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, EVIDENCE_ARCS, GITHUB_HREF, LINKS, LINKEDIN_HREF, NODES,
-  QUOTE_MIN_LEN, planScaleOf,
+  QUOTE_MIN_LEN, bearingOf, planScaleOf,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   replyWave, quoteMatches, stripHtml, tagClass,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
@@ -1673,7 +1673,16 @@ const CITIES: Record<string, Tower[]> = (() => {
          dist so heights stay pure content (wave 49). */
       const rawDist = Math.hypot(along, across) * 1.08 * (n.tier === 1 ? 1.08 : 1);
       const dist = rawDist * planScaleOf(n);
-      const a = Math.cos(ang) * dist, b = Math.sin(ang) * dist;
+      /* founding bearing (wave 68): rotate the ground offset by
+         theta so the tower grid turns with the plaza streets
+         (CITY_BASIS below applies the same rotation) — rotating
+         only one would detach buildings from their avenues.
+         Far-side inclusions (wave 67) read these same bases, so
+         they inherit the bearing for free. */
+      const th = bearingOf(n);
+      const a0 = Math.cos(ang) * dist, b0 = Math.sin(ang) * dist;
+      const a = a0 * Math.cos(th) - b0 * Math.sin(th);
+      const b = a0 * Math.sin(th) + b0 * Math.cos(th);
       const v: Vec = {
         x: c.x + east.x * a + north.x * b,
         y: c.y + east.y * a + north.y * b,
@@ -1723,6 +1732,33 @@ const NODE_BASIS: Record<string, { east: Vec; north: Vec }> = (() => {
         x: c.y * east.z - c.z * east.y,
         y: c.z * east.x - c.x * east.z,
         z: c.x * east.y - c.y * east.x,
+      },
+    };
+  }
+  return out;
+})();
+
+/* City ground basis (wave 68): NODE_BASIS rotated by the founding
+   bearing, so plaza streets/lamps/trees turn with the tower grid
+   precomputed above. Pill clearance deliberately keeps the plain
+   NODE_BASIS — it only measures the plaza disc's extent, a circle,
+   which rotation cannot change, and pills stay parked against
+   name/nav by the existing geometry. */
+const CITY_BASIS: Record<string, { east: Vec; north: Vec }> = (() => {
+  const out: Record<string, { east: Vec; north: Vec }> = {};
+  for (const n of NODES) {
+    const { east, north } = NODE_BASIS[n.id];
+    const th = bearingOf(n), c = Math.cos(th), s = Math.sin(th);
+    out[n.id] = {
+      east: {
+        x: east.x * c + north.x * s,
+        y: east.y * c + north.y * s,
+        z: east.z * c + north.z * s,
+      },
+      north: {
+        x: -east.x * s + north.x * c,
+        y: -east.y * s + north.y * c,
+        z: -east.z * s + north.z * c,
       },
     };
   }
@@ -3956,8 +3992,8 @@ export default function MapPage() {
          soft cast shadow is thrown down-right in ground space,
          away from the upper-left light. Radius is in surface units
          so it tracks the tower footprint at any zoom. */
-      const pe = project(NODE_BASIS[n.id].east);
-      const pn = project(NODE_BASIS[n.id].north);
+      const pe = project(CITY_BASIS[n.id].east);
+      const pn = project(CITY_BASIS[n.id].north);
       {
         const px0 = cx + cp.x * R, py0 = cy - cp.y * R;
         const pr = plazaR(n, R);

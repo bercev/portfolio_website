@@ -7177,3 +7177,54 @@ describe("FAR SIDE INCLUSIONS, planet is glass (wave 67)", () => {
       );
   });
 });
+
+describe("FOUNDING BEARING, city plans rotate by founding date (wave 68)", () => {
+  /* Wave 68: every avenue cross faced local east/north, so street
+     grids carried no information. Theta = (span[0] - 2025.75) *
+     36deg/yr; same-era cities share orientation like strata.
+     Failures: rate creeping to 48 (aliases past the cross's 90deg
+     symmetry — old cities read as new), invented-span pair
+     claiming a bearing, towers rotating without streets (or the
+     reverse) so buildings detach from avenues, pill clearance
+     rotating with the plan and unparking pills from name/nav. */
+  it("bearingOf: founding-derived, trio identical, pinned pair 0, no alias", async () => {
+    const { NODES, BEARING_REF_YEAR, BEARING_DEG_PER_YEAR, bearingOf } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const deg = (id: string) => (bearingOf(byId.get(id)!) * 180) / Math.PI;
+    const degs = NODES.map((n) => (bearingOf(n) * 180) / Math.PI);
+    const spread = Math.max(...degs) - Math.min(...degs);
+    const ok =
+      BEARING_REF_YEAR === 2025.75 && BEARING_DEG_PER_YEAR === 36 &&
+      Math.abs(deg("discord") - -42) < 1 &&
+      Math.abs(deg("orchestrade") - 30) < 1 &&
+      Math.abs(deg("grokset") - -12) < 1 &&
+      deg("grokset") === deg("algoverse") &&
+      deg("grokset") === deg("retention") &&
+      deg("skillopt") === 0 && deg("ucsc-research") === 0 &&
+      deg("skills") === 0 && deg("contact") === 0 &&
+      spread > 60 && spread <= 80;
+    if (!ok)
+      violation(
+        `founding bearing drifted (discord=${deg("discord")} orchestrade=${deg("orchestrade")} grokset=${deg("grokset")} spread=${spread})`,
+        "keep BEARING_REF_YEAR 2025.75 / BEARING_DEG_PER_YEAR 36 with bearingOf = (span[0]-ref)*rate in data.ts (48 aliases against the avenue cross's 90deg symmetry), 2025.42 trio identical, skills/contact pinned to exactly 0 (invented spans, LANE_EXCLUDED precedent), spread <= 80deg",
+        "app/experimental/data.ts",
+      );
+  });
+  it("towers + plaza rotate together; pill basis untouched", () => {
+    const src = read("app/experimental/MapPage.tsx");
+    const ok =
+      src.includes("const th = bearingOf(n);") &&
+      src.includes("const a = a0 * Math.cos(th) - b0 * Math.sin(th);") &&
+      src.includes("const CITY_BASIS") &&
+      src.includes("project(CITY_BASIS[n.id].east)") &&
+      src.includes("project(CITY_BASIS[n.id].north)") &&
+      (src.match(/project\(NODE_BASIS/g) ?? []).length === 2;
+    if (!ok)
+      violation(
+        "founding bearing wiring drifted (towers/plaza rotation split or pill basis rotated)",
+        "rotate tower ground offsets by bearingOf(n) in the CITIES precompute and draw plaza/streets/lamps/trees through CITY_BASIS (NODE_BASIS rotated by the same theta) in MapPage.tsx; pill clearance keeps plain NODE_BASIS (plaza disc extent is rotation-invariant, pills stay parked)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
