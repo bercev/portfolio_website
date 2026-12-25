@@ -6206,42 +6206,77 @@ describe("NOLLI INVERSION, descent flips figure and ground", () => {
   });
 });
 
-describe("PERMUTATION MARGIN, printed order vs start order", () => {
-  /* Wave 48: the Index showed only its zone-grouped order; 70 of
-     91 entry pairs are inverted against start order. Failure:
-     plate ranks drifting from span data, a hardcoded order, or
-     lines that stop anchoring to their entries. */
-  it("ranks derive from span[0] (ties by idx), 70/91 inverted, lines anchor", () => {
-    const src = read("app/experimental/Experimental.tsx");
-    const css = read("app/experimental/experimental.css");
-    const data = read("app/experimental/data.ts");
-    const pins =
-      src.includes("a.span[0] - b.span[0] || a.idx.localeCompare(b.idx)") &&
-      src.includes("ZONES.flatMap((z) => NODES.filter((n) => n.zone === z.id))") &&
-      src.includes("href={`#idx-${n.id}`}") &&
-      src.includes("INVERTED") &&
-      css.includes(".idx-perm svg:has(a:hover) a:not(:hover)");
-    const nodes = [...data.matchAll(
-      /id: "([\w-]+)", zone: "(\w+)", idx: "([\d.]+)"[\s\S]*?span: \[([\d.]+),/g,
-    )].map((m) => ({ id: m[1], zone: m[2], idx: m[3], start: +m[4] }));
-    const zones = ["research", "work", "projects", "education", "contact"];
-    const printed = zones.flatMap((z) => nodes.filter((n) => n.zone === z));
-    const started = [...printed].sort(
-      (a, b) => a.start - b.start || a.idx.localeCompare(b.idx),
-    );
-    const rank = new Map(started.map((n, i) => [n.id, i]));
-    let inv = 0;
-    printed.forEach((a, i) =>
-      printed.slice(i + 1).forEach((b) => {
-        if ((rank.get(a.id) ?? 0) > (rank.get(b.id) ?? 0)) inv++;
-      }),
-    );
-    const ok = pins && printed.length === 14 && inv === 70 &&
-      started[0].idx === "03.3" && started[13].idx === "02.1";
+describe("EIGHT LANES, eight at once in Jan 2026", () => {
+  /* Wave 62: interval colouring of the 12 real spans (skills +
+     contact excluded as non-events, education laned) must stay
+     exactly 8 lanes with max concurrency 8 — wave-61's strata
+     form silently made both numbers 7. Lane-mates never overlap
+     (touching allowed); CONCURRENT is symmetric and honest. */
+  it("8 lanes / 12 laned, lane count == sweep max concurrency == 8", async () => {
+    const { NODES, LANE_EXCLUDED, LANES, LANE_OF, CONCURRENT,
+      LANE_MAX_CONCURRENT, LANE_MAX_AT } =
+      await import("../../app/experimental/data");
+    const laned = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const flat = LANES.flat();
+    let sweep = 0;
+    for (const n of laned)
+      sweep = Math.max(sweep, laned.filter(
+        (m) => m.span[0] <= n.span[0] && n.span[0] < m.span[1]).length);
+    const noLaneOverlap = LANES.every((ids) =>
+      ids.every((a, i) => ids.slice(i + 1).every((b) =>
+        byId.get(a)!.span[1] <= byId.get(b)!.span[0] ||
+        byId.get(b)!.span[1] <= byId.get(a)!.span[0])));
+    const concOk = laned.every((a) => {
+      const set = CONCURRENT.get(a.id)!;
+      return set.has(a.id) && laned.every((b) => {
+        const overlap = a.id === b.id ||
+          (a.span[0] < b.span[1] && b.span[0] < a.span[1]);
+        return set.has(b.id) === overlap &&
+          CONCURRENT.get(b.id)!.has(a.id) === overlap;
+      });
+    });
+    const ok = LANES.length === 8 && flat.length === 12 &&
+      new Set(flat).size === 12 && LANE_OF.size === 12 &&
+      LANE_EXCLUDED.has("skills") && LANE_EXCLUDED.has("contact") &&
+      !LANE_EXCLUDED.has("education") && flat.includes("education") &&
+      sweep === 8 && LANE_MAX_CONCURRENT === 8 &&
+      LANES.length === sweep && LANE_MAX_AT === 2026 &&
+      noLaneOverlap && concOk;
     if (!ok)
       violation(
-        `permutation margin drifted (pins=${pins}, n=${printed.length}, inv=${inv})`,
-        "keep span[0] sort with idx tie-break, zone-grouped printed order, #idx- anchors, hover isolation in Experimental.tsx/experimental.css",
+        `eight-lanes derivation drifted (lanes=${LANES.length} laned=${flat.length} sweep=${sweep} max=${LANE_MAX_CONCURRENT} at=${LANE_MAX_AT} overlap=${noLaneOverlap} conc=${concOk})`,
+        "keep LANE_EXCLUDED = skills+contact only (education laned), greedy interval colouring by span[0] ties by idx, touching allowed, CONCURRENT symmetric incl. self in data.ts",
+        "app/experimental/data.ts",
+      );
+  });
+  it("plate replaces permutation, anchors + :has dimming, colours g>r", async () => {
+    const src = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { LANES } = await import("../../app/experimental/data");
+    const anchorsOk = LANES.flat().length === 12 &&
+      src.includes("id={`idx-${n.id}`}") &&
+      src.includes("href={`#idx-${id}`}");
+    const laneCss = css.split("\n").filter((l) => l.includes(".idx-lanes"));
+    const coloursOk = laneCss.every((l) =>
+      [...l.matchAll(/rgba?\((\d+),(\d+),(\d+)/g)]
+        .every((m) => +m[2] > +m[1]));
+    const pins =
+      src.includes("function LanesPlate()") &&
+      src.includes("<LanesPlate />") &&
+      src.includes("data-conc=") &&
+      src.includes(':has(a[data-id="${id}"]:hover)') &&
+      src.includes(':has(a[data-id="${id}"]:focus-visible)') &&
+      src.includes("LANES.length} LANES") &&
+      src.includes("AT ONCE") &&
+      !src.includes("PermutationPlate") && !src.includes("idx-perm") &&
+      !css.includes(".idx-perm") &&
+      css.includes(".idx-lanes .lane-now{") &&
+      css.includes("@media print{.idx-lanes a{opacity:1!important}");
+    if (!pins || !anchorsOk || !coloursOk)
+      violation(
+        `eight-lanes plate drifted (pins=${pins} anchors=${anchorsOk} colours=${coloursOk})`,
+        "keep LanesPlate in the FIG. 01 slot replacing PermutationPlate, generated :has concurrency dimming + now-line, #idx- anchors, azure/ice g>r only, print reset",
         "app/experimental/Experimental.tsx",
       );
   });
