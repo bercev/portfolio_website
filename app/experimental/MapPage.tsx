@@ -1666,6 +1666,16 @@ const POP_FOUND = 0.35, POP_RUIN = 0.62;
    ignitions in any 0.25yr window — a crank, not a light switch. */
 const CRANK_RATE = 0.0012; /* years per wheel px */
 const CRANK_IDLE_MS = 4000;
+/* TWO-FINGER CRANK (wave 76): touch had no calendar verb —
+   pinch zoomed, one finger spun, the years were wheel-only.
+   Two fingers sliding sideways crank: mode latches after
+   12px (distance-dominant = pinch, centroid-x-dominant =
+   crank, zoom frozen while cranking). Centroid-x only,
+   never y: vertical two-finger travel belongs to pan-y
+   page scroll. [ ] step the same cursor for keyboards. */
+const CRANK_TOUCH_RATE = 0.0036; /* years per centroid-x px */
+const CRANK_LATCH_PX = 12;
+const CRANK_KEY_STEP = 0.12; /* years per [ ] press */
 const popLife = (span: [number, number], year: number) => {
   if (year < span[0]) return POP_FOUND;
   if (year <= span[1])
@@ -2063,6 +2073,9 @@ export default function MapPage() {
      travelled, the pill onClick consumes it (mistake #36). */
   const suppressPillClick = useRef(false);
   const lastPinch = useRef(0);
+  /* two-finger mode latch: "" until 12px decides pinch/crank */
+  const pinchMode = useRef({ mode: "" as "" | "pinch" | "crank",
+    cx0: 0, d0: 0, lastCx: 0 });
   /* CRANK cursor: rests at the present, wheel moves it */
   const crank = useRef({ year: POP_T1, at: 0 });
   const crankToneRef = useRef<(id: string, stretch: number) => void>(() => {});
@@ -2073,6 +2086,25 @@ export default function MapPage() {
   const reduced = useRef(false);
   const visible = useRef(true);
   const zoneRef = useRef<string | null>(null);
+  /* crankTo: sole writer of the crank cursor besides the idle
+     ease-home — wheel, two-finger slide and [ ] all route
+     through it, so crossing plucks + dataset readout can
+     never diverge between verbs. */
+  const crankTo = useCallback((toIn: number) => {
+    const from = crank.current.year;
+    const to = clamp(toIn, POP_T0, POP_T1);
+    crank.current.year = to;
+    crank.current.at = performance.now();
+    /* ignition/extinction crossings pluck at mass pitch —
+       a fast crank rattles through two years of work */
+    if (!reduced.current && to !== from)
+      for (const n of NODES)
+        for (const edge of n.span)
+          if ((from < edge && to >= edge) || (from > edge && to <= edge))
+            crankToneRef.current(n.id, 24);
+    const cv = canvasRef.current;
+    if (cv) cv.dataset.crankYear = to.toFixed(3);
+  }, []);
 
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -7115,7 +7147,8 @@ export default function MapPage() {
          scoped to .mapsec, these were not. Gate on the hero
          still occupying the viewport, not focus: after a drag
          focus sits on <body> and the keys must keep working. */
-      else if ((e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0") &&
+      else if ((e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0" ||
+                e.key === "[" || e.key === "]") &&
                (secRef.current?.getBoundingClientRect().bottom ?? 0) <= window.innerHeight * 0.35) return;
       else if ((e.key === "q" || e.key === "Q") && !e.repeat &&
                query.current.phase === "idle" &&
@@ -7153,6 +7186,16 @@ export default function MapPage() {
           if (pinnedRef.current === target) clearPin();
           else pinEntry(target);
         }
+      }
+      else if ((e.key === "[" || e.key === "]") &&
+               query.current.phase === "idle" &&
+               !selectedRef.current && !menuOpenRef.current) {
+        /* [ ] crank the calendar (wave 76): same hero gate as
+           +/-/0 above, never with panel/menu open */
+        crankTo(crank.current.year +
+          (e.key === "]" ? CRANK_KEY_STEP : -CRANK_KEY_STEP));
+        lastInteract.current = performance.now();
+        draw(); kick();
       }
       else if (e.key === "+" || e.key === "=") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom * 1.25, 520);
       else if (e.key === "-") flyTo(rot.current.yaw, rot.current.pitch, rot.current.zoom / 1.25, 520);
@@ -7220,8 +7263,8 @@ export default function MapPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage,
-    armQuery, cancelQuery, geom, kick, project, queryAim, setInsert,
-    setPrefixBoth]);
+    armQuery, cancelQuery, crankTo, draw, geom, kick, project, queryAim,
+    setInsert, setPrefixBoth]);
   useEffect(() => {
     const onKeyUp = (e: KeyboardEvent) => {
       /* ERASE keyboard release lives globally: focus can move
@@ -7274,25 +7317,14 @@ export default function MapPage() {
         rot.current.zoom = clamp(rot.current.zoom * Math.exp(-dy * 0.01), 0.72, 1.5);
       } else {
         const from = crank.current.year;
-        const to = clamp(from + dy * CRANK_RATE, POP_T0, POP_T1);
-        crank.current.year = to;
-        crank.current.at = performance.now();
-        /* ignition/extinction crossings pluck at mass pitch —
-           a fast crank rattles through two years of work */
-        if (!reduced.current && to !== from)
-          for (const n of NODES)
-            for (const edge of n.span)
-              if ((from < edge && to >= edge) || (from > edge && to <= edge))
-                crankToneRef.current(n.id, 24);
-        const cv = canvasRef.current;
-        if (cv) cv.dataset.crankYear = to.toFixed(3);
+        crankTo(clamp(from + dy * CRANK_RATE, POP_T0, POP_T1));
       }
       draw();
       kick();
     };
     view.addEventListener("wheel", onWheel, { passive: false });
     return () => view.removeEventListener("wheel", onWheel);
-  }, [draw, geom, kick]);
+  }, [crankTo, draw, geom, kick]);
 
   /* PLUCK tone: one soft sine+triangle, gain decaying ~1.2s;
      context created lazily inside the release gesture only */
@@ -7613,8 +7645,27 @@ export default function MapPage() {
           query.current.phase === "armed") cancelQuery();
       const [a, b] = [...pointers.current.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (lastPinch.current)
-        rot.current.zoom = clamp(rot.current.zoom * (d / lastPinch.current), 0.72, 1.5);
+      /* TWO-FINGER CRANK: centroid-x only (vertical travel is
+         pan-y scroll, never read here). 12px latch decides:
+         distance-dominant pinches, centroid-x-dominant cranks
+         with zoom frozen; no crank with panel/menu open. */
+      const cx = (a.x + b.x) / 2;
+      const pm = pinchMode.current;
+      if (!lastPinch.current) {
+        pm.mode = ""; pm.cx0 = cx; pm.d0 = d; pm.lastCx = cx;
+      } else {
+        if (!pm.mode) {
+          const dd = Math.abs(d - pm.d0), dcx = Math.abs(cx - pm.cx0);
+          if (Math.max(dd, dcx) >= CRANK_LATCH_PX)
+            pm.mode = dd >= dcx ? "pinch" : "crank";
+        }
+        if (pm.mode === "pinch")
+          rot.current.zoom = clamp(rot.current.zoom * (d / lastPinch.current), 0.72, 1.5);
+        else if (pm.mode === "crank" &&
+                 !selectedRef.current && !menuOpenRef.current)
+          crankTo(crank.current.year + (cx - pm.lastCx) * CRANK_TOUCH_RATE);
+        pm.lastCx = cx;
+      }
       lastPinch.current = d;
       dragMoved.current += 10;
       draw();
@@ -7639,6 +7690,7 @@ export default function MapPage() {
         pluck.current.pointerId === e.pointerId) {
       pointers.current.delete(e.pointerId);
       lastPinch.current = 0;
+      pinchMode.current.mode = "";
       setDragging(false);
       suppressPillClick.current = true;
       back.current.press = null;
@@ -7656,6 +7708,7 @@ export default function MapPage() {
       const r = view?.getBoundingClientRect();
       pointers.current.delete(e.pointerId);
       lastPinch.current = 0;
+      pinchMode.current.mode = "";
       setDragging(false);
       suppressPillClick.current = true;
       back.current.press = null;
@@ -7716,6 +7769,7 @@ export default function MapPage() {
     if (wasDrag && insertionRef.current) setInsert(null);
     pointers.current.delete(e.pointerId);
     lastPinch.current = 0;
+      pinchMode.current.mode = "";
     if (pointers.current.size) return;
     setDragging(false);
     lastInteract.current = performance.now();
@@ -7781,6 +7835,7 @@ export default function MapPage() {
         query.current.pointerId === e.pointerId) cancelQuery();
     pointers.current.delete(e.pointerId);
     lastPinch.current = 0;
+      pinchMode.current.mode = "";
     if (pointers.current.size) return;
     vel.current = { yaw: 0, pitch: 0 };
     setDragging(false);
