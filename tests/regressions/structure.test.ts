@@ -9286,3 +9286,79 @@ describe("CONCURRENT AVENUES (#202)", () => {
       );
   });
 });
+
+describe("SEE ALSO (#203)", () => {
+  /* Wave 88: globe drew 8 evidence arcs, Index named none.
+     SEE_ALSO prints the full arc set in departure grammar.
+     Failures: ARC_MIN_SHARED drifting to 2 (17 arcs, islands
+     vanish), sort inversion (weakest neighbour first), island
+     fence dropped (empty line on trustd/retention/discord),
+     count numerals creeping in, phone line wrapping to 3. */
+  it("evidence neighbours printed, islands absent, widths model", async () => {
+    const tsx = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { NODES, ENTRY_TOKENS, SEE_ALSO, ARC_MIN_SHARED } =
+      await import("../../app/experimental/data");
+    /* recompute arcs from ENTRY_TOKENS, real 12 only */
+    const real = NODES.filter((n) => n.id !== "skills" && n.id !== "contact");
+    const idxOf = new Map(NODES.map((n) => [n.id, n.idx]));
+    const acc = new Map<string, { id: string; shared: number }[]>();
+    let arcCount = 0;
+    for (let i = 0; i < real.length; i++)
+      for (let j = i + 1; j < real.length; j++) {
+        const a = ENTRY_TOKENS.get(real[i].id)!;
+        const b = ENTRY_TOKENS.get(real[j].id)!;
+        let shared = 0;
+        for (const t of a) if (b.has(t)) shared += 1;
+        if (shared < 3) continue;
+        arcCount += 1;
+        for (const [from, to] of [[real[i].id, real[j].id],
+          [real[j].id, real[i].id]] as const) {
+          const list = acc.get(from) ?? [];
+          list.push({ id: to, shared });
+          acc.set(from, list);
+        }
+      }
+    const want = new Map([...acc].map(([id, list]) => [id, list
+      .sort((x, y) => y.shared - x.shared ||
+        idxOf.get(x.id)!.localeCompare(idxOf.get(y.id)!))
+      .map((x) => x.id)]));
+    const degrees = Object.fromEntries(NODES.map((n) =>
+      [n.id, SEE_ALSO.get(n.id)?.length ?? 0]));
+    /* longest printed line + phone idx-only line, in ch */
+    const line = (id: string, titles: boolean) => "see also " +
+      SEE_ALSO.get(id)!.map((m) => {
+        const node = NODES.find((x) => x.id === m)!;
+        return titles ? `${node.idx} ${node.title}` : node.idx;
+      }).join(" · ");
+    const longest = Math.max(...[...SEE_ALSO.keys()].map(
+      (id) => line(id, true).length));
+    const longestPhone = Math.max(...[...SEE_ALSO.keys()].map(
+      (id) => line(id, false).length));
+    const ok =
+      ARC_MIN_SHARED === 3 && arcCount === 8 &&
+      JSON.stringify([...SEE_ALSO].sort()) ===
+        JSON.stringify([...want].sort()) &&
+      degrees.algoverse === 3 &&
+      ["skillopt", "grokset", "education", "orchestrade",
+        "ucsc-research"].every((id) => degrees[id] === 2) &&
+      ["tutor", "genplay", "vitae"].every((id) => degrees[id] === 1) &&
+      ["trustd", "retention", "discord", "skills", "contact"]
+        .every((id) => !SEE_ALSO.has(id)) &&
+      longest <= 66 && longest * 7.48 <= 602 &&
+      longestPhone <= 28 && longestPhone * 7.48 <= 296 &&
+      tsx.includes("{SEE_ALSO.has(n.id) && (") &&
+      tsx.includes('className="idx-seealso"') &&
+      tsx.includes("href={`#idx-${m.id}`}") &&
+      !/see also[^<]*\{[^}]*shared/.test(tsx) &&
+      css.includes(".idx-seealso{font-family:var(--mono);font-size:11px;letter-spacing:.08em;") &&
+      css.includes("@media (max-width:560px){.idx-seealso-title{display:none}}") &&
+      css.includes("@media print{.idx-seealso-title{display:inline}}");
+    if (!ok)
+      violation(
+        `see also drifted (arcs=${arcCount} degrees=${JSON.stringify(degrees)} longest=${longest}ch phone=${longestPhone}ch)`,
+        "keep SEE_ALSO derived from EVIDENCE_ARCS in data.ts (ARC_MIN_SHARED 3, 8 arcs, algoverse 3 / five 2 / three 1, trustd+retention+discord islands absent, shared-desc then idx, no count numerals), departure-grammar .idx-seealso line with #idx- anchors in Experimental.tsx, titles hidden <=560 and full in print in experimental.css",
+        "app/experimental/data.ts + Experimental.tsx + experimental.css",
+      );
+  });
+});

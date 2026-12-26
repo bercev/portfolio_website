@@ -612,6 +612,34 @@ export const EVIDENCE_ARCS: { a: string; b: string; shared: number }[] = [];
     x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
 }
 
+/* SEE ALSO (swarm wave 88): the globe draws 8 evidence arcs;
+   the Index — the print/no-JS record — named none of them.
+   Departures print the temporal next turn; nothing printed
+   the topical neighbours, and the strand braid's double-ring
+   (the LINKS subset, all three pairs passing the arc gate)
+   had no printed referent. SEE_ALSO is the full arc set
+   printed: neighbours ordered shared-desc then idx, no
+   shared-count numerals (order carries it; an unexplained
+   number is noise). Degrees: algoverse 3; skillopt/grokset/
+   education/orchestrade/ucsc-research 2; tutor/genplay/
+   vitae 1; trustd/retention/discord 0 — honest islands,
+   absent from the map, no line rendered. */
+export const SEE_ALSO: Map<string, string[]> = (() => {
+  const idxOf = new Map(NODES.map((n) => [n.id, n.idx]));
+  const acc = new Map<string, { id: string; shared: number }[]>();
+  for (const arc of EVIDENCE_ARCS) {
+    for (const [from, to] of [[arc.a, arc.b], [arc.b, arc.a]] as const) {
+      const list = acc.get(from) ?? [];
+      list.push({ id: to, shared: arc.shared });
+      acc.set(from, list);
+    }
+  }
+  return new Map([...acc].map(([id, list]) => [id, list
+    .sort((x, y) => y.shared - x.shared ||
+      idxOf.get(x.id)!.localeCompare(idxOf.get(y.id)!))
+    .map((x) => x.id)]));
+})();
+
 /* THIRD VOICE (swarm wave 77, 2026-12-25): multi-party
    conversation is @GrokSet's thesis; PIN-THEN-COMPARE was
    still strictly dyadic. While a compare is live the panel

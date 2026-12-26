@@ -15,7 +15,7 @@ import {
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, RESULT_META, SKILLS, SPAN_BRACKET, printedSkyline, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SPAN_BRACKET, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip, flattened into the Index's
@@ -359,6 +359,29 @@ function Entry({ n }: { n: MapNode }) {
             </div>
           );
         })()}
+        {/* SEE ALSO (wave 88): the evidence graph, printed —
+            departure grammar exactly, refs ordered shared-desc
+            then idx, no count numerals. Islands (trustd/
+            retention/discord) get no line. Phone shows idx-only
+            refs (CSS hides titles <=560; idx is the citation,
+            title lives at the target); print keeps full titles. */}
+        {SEE_ALSO.has(n.id) && (
+          <div className="idx-seealso">
+            see also{" "}
+            {SEE_ALSO.get(n.id)!.map((id, i) => {
+              const m = NODES.find((x) => x.id === id)!;
+              return (
+                <span key={id}>
+                  {i > 0 && " · "}
+                  <a href={`#idx-${m.id}`}>
+                    <span className="cnum">{m.idx}</span>
+                    <span className="idx-seealso-title"> {m.title}</span>
+                  </a>
+                </span>
+              );
+            })}
+          </div>
+        )}
         {n.authors && (
           <p className="idx-authors" dangerouslySetInnerHTML={{ __html: n.authors }} />
         )}
