@@ -22,7 +22,7 @@ import {
   EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
-  contentHOf, contentItemsOf, replyWave, quoteMatches, stripHtml, tagClass,
+  contentHOf, contentItemsOf, replyWave, quoteMatches, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
@@ -677,6 +677,7 @@ interface LearnState {
   visits: Map<string, number>;
   updates: number;
   last: string | null;
+  prev: string | null;
   decayedAt: number;
 }
 /* RECALL@3 (swarm wave 71, 2026-12-25): the panel finally
@@ -744,9 +745,15 @@ function relationCandidates(
   }
   return pool;
 }
+/* One scorer everywhere (TRANSFER, wave 82): prior + learned
+   weight + grounded-token carry from the previous city. */
+function scoreOf(id: string, cand: string, prior: number, learn?: LearnState): number {
+  return prior + (learn?.weights.get(`${id}>${cand}`) ?? 0) +
+    transferBonus(learn?.prev ?? null, id, cand);
+}
 function predictTargets(id: string, learn?: LearnState): string[] {
   const scored = relationCandidates(id, learn)
-    .map((c) => ({ ...c, score: c.prior + (learn?.weights.get(`${id}>${c.id}`) ?? 0) }))
+    .map((c) => ({ ...c, score: scoreOf(id, c.id, c.prior, learn) }))
     .sort((a, b) => b.score - a.score || b.prior - a.prior);
   if (scored.length <= 2) return scored.map((c) => c.id);
   const top = scored.slice(0, 2);
@@ -832,7 +839,7 @@ function learnStep(learn: LearnState, from: string | null, to: string, now: numb
   const predicted = predictTargets(from, learn);
   const pool = relationCandidates(from, learn);
   if (!pool.some((c) => c.id === to)) pool.push({ id: to, prior: 0.1 });
-  const scores = pool.map((c) => c.prior + (learn.weights.get(`${from}>${c.id}`) ?? 0));
+  const scores = pool.map((c) => scoreOf(from, c.id, c.prior, learn));
   const peak = Math.max(...scores);
   const exps = scores.map((v) => Math.exp(v - peak));
   const total = exps.reduce((a, b) => a + b, 0);
@@ -878,7 +885,7 @@ function pruneStep(learn: LearnState, from: string, to: string, now: number) {
   const pool = relationCandidates(from, learn);
   const hit = pool.findIndex((c) => c.id === to);
   if (hit < 0) return;
-  const scores = pool.map((c) => c.prior + (learn.weights.get(`${from}>${c.id}`) ?? 0));
+  const scores = pool.map((c) => scoreOf(from, c.id, c.prior, learn));
   const peak = Math.max(...scores);
   const exps = scores.map((v) => Math.exp(v - peak));
   const p = exps[hit] / exps.reduce((a, b) => a + b, 0);
@@ -893,8 +900,7 @@ function pruneStep(learn: LearnState, from: string, to: string, now: number) {
 function chipShares(id: string, targets: string[], learn: LearnState): number[] {
   const pool = relationCandidates(id, learn);
   const scores = targets.map((tid) =>
-    (pool.find((c) => c.id === tid)?.prior ?? 0.1) +
-    (learn.weights.get(`${id}>${tid}`) ?? 0));
+    scoreOf(id, tid, pool.find((c) => c.id === tid)?.prior ?? 0.1, learn));
   const peak = Math.max(...scores);
   const exps = scores.map((v) => Math.exp(v - peak));
   const total = exps.reduce((a, b) => a + b, 0);
@@ -2559,7 +2565,7 @@ export default function MapPage() {
      prediction rank alphas toward equal, release re-sharpens.
      Neither is ever displayed as a number. */
   const [learnState, setLearnState] = useState<LearnState>(() => ({
-    weights: new Map(), visits: new Map(), updates: 0, last: null, decayedAt: 0,
+    weights: new Map(), visits: new Map(), updates: 0, last: null, prev: null, decayedAt: 0,
   }));
   const learn = useRef(learnState);
   const spinTemp = useRef(0);
@@ -6857,10 +6863,15 @@ export default function MapPage() {
        opens never train either: choice trains, sampling does
        not — weights/visits/updates stay byte-identical, only
        learn.last moves so the next prediction has a context. */
-    if (deepLinkOpen.current || sampled) learn.current.last = id;
-    else {
-      learnStep(learn.current, selectedRef.current ?? learn.current.last,
-        id, performance.now());
+    const transferFrom = selectedRef.current ?? learn.current.last;
+    if (deepLinkOpen.current || sampled) {
+      learn.current.prev = learn.current.last;
+      learn.current.last = id;
+    } else {
+      learnStep(learn.current, transferFrom, id, performance.now());
+      /* prev set AFTER learnStep: its internal predictTargets(from)
+         must see prev-of-from, the distribution actually shown */
+      learn.current.prev = transferFrom;
       setLearnState({ ...learn.current });
     }
     /* pill -> panel header continuity on a fresh open (desktop;
@@ -7048,6 +7059,7 @@ export default function MapPage() {
     setCompareId(id);
     /* a committed second pick trains the scorer like any pick */
     learnStep(learn.current, pinned, id, performance.now());
+    learn.current.prev = pinned;
     setLearnState({ ...learn.current });
     burst(id);
     lastInteract.current = performance.now();

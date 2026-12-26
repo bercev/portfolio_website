@@ -3787,7 +3787,8 @@ describe("planet learns session-only, clamped, epsilon third", () => {
       map.includes("clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2)") &&
       map.includes("Math.pow(0.5, (now - learn.decayedAt) / 240000)") &&
       map.includes("/* epsilon slot: least-visited remaining real relation */") &&
-      map.includes("learnStep(learn.current, selectedRef.current ?? learn.current.last,") &&
+      map.includes("const transferFrom = selectedRef.current ?? learn.current.last;") && /* #190 supersede */
+      map.includes("learnStep(learn.current, transferFrom, id, performance.now());") &&
       !map.includes("localStorage") && !map.includes("sessionStorage");
     if (!ok)
       violation(
@@ -4235,7 +4236,7 @@ describe("query the planet, sampled opens never train", () => {
     const render = map.slice(map.indexOf('className={`map-view'));
     const sampledPath = map.slice(
       map.indexOf("if (deepLinkOpen.current || sampled)"),
-      map.indexOf("\n    else {", map.indexOf("if (deepLinkOpen.current || sampled)")));
+      map.indexOf("} else {", map.indexOf("if (deepLinkOpen.current || sampled)"))); /* #190 supersede */
     const ok =
       map.includes("const QUERY_ARM_MS = 450, QUERY_STILL_PX = 8, QUERY_PILL_FENCE_PX = 64;") &&
       map.includes("const QUERY_DISCARD_R = 1.05, QUERY_AIM_CLAMP_R = 0.98;") &&
@@ -4254,7 +4255,7 @@ describe("query the planet, sampled opens never train", () => {
       map.includes("pr.top + pr.height / 2 - e.clientY) > QUERY_PILL_FENCE_PX;") &&
       map.includes("y - QUERY_TOUCH_LIFT_PX") &&
       map.includes("rawDist > R * QUERY_DISCARD_R && qDist >= R * 0.97") &&
-      map.includes("if (deepLinkOpen.current || sampled) learn.current.last = id;") &&
+      map.includes("learn.current.prev = learn.current.last;") && /* #190 supersede: sampled sets prev+last, trains nothing */
       !sampledPath.includes("learnStep") &&
       !sampledPath.includes("visits") &&
       map.includes("prunedRef.current = new Set();\n      setPruned(new Set());\n      pruneAnim.current = null;\n      select(pick, true, 0, undefined, true);") &&
@@ -8605,6 +8606,75 @@ describe("PRINTED CITY index skyline from real content (#189)", () => {
         `printed city drifted (counts=${JSON.stringify(counts)} maxH=${Math.max(...allH).toFixed(1)} wiring=${wiring})`,
         "keep one tower per content item via printedSkyline in data.ts (papers 14, retention 4, contact 3, skills 8), absolute heights 14-40 never renormalised (node hs=1), slot min(34,236/count), node prop on entry Skyline, CONTENT_* single-defined in data.ts with MapPage importing contentHOf/contentItemsOf",
         "app/experimental/data.ts + Experimental.tsx + MapPage.tsx",
+      );
+  });
+});
+
+describe("TRANSFER order-2 prediction (#190)", () => {
+  /* Wave 82: prediction was Markov order-1. Grounded tokens
+     (A n B) carry into B's prediction decayed by REPLY_DECAY.
+     Failures: step tuned down (flips vanish), bonus widened to
+     shared(A,C) (context swamps current city), back-boost fence
+     dropped ("go back" becomes the prediction), a score site
+     bypassing scoreOf (widths contradict order), prev set before
+     learnStep (trains against a distribution never shown). */
+  it("flips recomputed from ENTRY_TOKENS + scoreOf wiring", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS, TRANSFER_STEP, transferBonus } =
+      await import("../../app/experimental/data");
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ORDERED
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) || a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const rank1 = (prev: string | null, curr: string) =>
+      poolOf(curr)
+        .map((c) => ({ ...c, score: c.prior + transferBonus(prev, curr, c.id) }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior)[0]?.id;
+    const real = NODES.map((n) => n.id)
+      .filter((id) => id !== "skills" && id !== "contact");
+    let flips = 0, total = 0;
+    for (const a of real) for (const b of real) {
+      if (a === b) continue;
+      total += 1;
+      if (rank1(a, b) !== rank1(null, b)) flips += 1;
+    }
+    const ok =
+      TRANSFER_STEP === 0.22 && total === 132 && flips === 12 &&
+      rank1(null, "discord") === "genplay" &&
+      rank1("education", "discord") === "tutor" &&
+      transferBonus(null, "discord", "tutor") === 0 &&
+      transferBonus("education", "discord", "education") === 0 &&
+      transferBonus("skills", "discord", "tutor") === 0 &&
+      transferBonus("education", "contact", "skillopt") === 0 &&
+      transferBonus("education", "discord", "skills") === 0;
+    const map = read("app/experimental/MapPage.tsx");
+    const wiring =
+      (map.match(/scoreOf\(/g) ?? []).length === 5 &&
+      map.includes("transferBonus(learn?.prev ?? null, id, cand)") &&
+      map.includes("prev: string | null;") &&
+      map.indexOf("learnStep(learn.current, transferFrom, id") <
+        map.indexOf("learn.current.prev = transferFrom;") &&
+      map.includes("learn.current.prev = pinned;");
+    if (!(ok && wiring))
+      violation(
+        `transfer drifted (flips=${flips}/${total} step=${TRANSFER_STEP} wiring=${wiring})`,
+        "keep TRANSFER_STEP 0.22, bonus = step*REPLY_DECAY*|A n B n C| with cand===prev + skills/contact fenced to 0 (12/132 rank-1 flips, education->discord predicts tutor not genplay), one scoreOf at predict/learn/prune/chipShares, prev assigned after learnStep in select + completeCompare",
+        "app/experimental/data.ts + MapPage.tsx",
       );
   });
 });

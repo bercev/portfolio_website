@@ -488,6 +488,31 @@ export const REPLY_DECAY = 1 - 0.375;
 export const REPLY_MIN_SHARED = 2;
 export const REPLY_MAX_HOP = 3;
 export const REPLY_EXCLUDED = new Set(["skills", "contact"]);
+/* TRANSFER (swarm wave 82, 2026-12-25): prediction was Markov
+   order-1 — where you go next depended only on where you are.
+   Tokens grounded in the A->B transition (present in both)
+   carry into B's prediction, decayed once by REPLY_DECAY:
+   bonus = TRANSFER_STEP * REPLY_DECAY * |A n B n C| per
+   grounded token. TRANSFER_STEP 0.22 = 2x the 0.11 prior step
+   (two-witness evidence). Keep-A form: A stays in B's pool
+   with bonus 0 (no back-boost — "go back" is not a prediction);
+   excl-A collapsed sparse cities to 1 chip. Audit: 12/132
+   rank-1 flips, 24/132 top-3 changes, min chips unchanged.
+   Skills/contact fenced (hub/finale); prev null = rest frame. */
+export const TRANSFER_STEP = 0.22;
+export function transferBonus(
+  prev: string | null, curr: string, cand: string,
+): number {
+  if (!prev || cand === prev) return 0;
+  if (REPLY_EXCLUDED.has(prev) || REPLY_EXCLUDED.has(curr) ||
+      REPLY_EXCLUDED.has(cand)) return 0;
+  const a = ENTRY_TOKENS.get(prev), b = ENTRY_TOKENS.get(curr),
+    c = ENTRY_TOKENS.get(cand);
+  if (!a || !b || !c) return 0;
+  let grounded = 0;
+  for (const t of a) if (b.has(t) && c.has(t)) grounded += 1;
+  return TRANSFER_STEP * REPLY_DECAY * grounded;
+}
 export const REPLY_GRAPH = new Map<string, string[]>();
 {
   const ids = NODES.map((n) => n.id).filter((id) => !REPLY_EXCLUDED.has(id));
