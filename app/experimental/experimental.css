@@ -831,6 +831,13 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-entry.genre-research .idx-main p{text-align:justify;hyphens:auto;max-width:600px}
 .idx-entry.genre-work .idx-when{display:inline-block;background:rgba(29,107,198,.16);
   border:1px solid rgba(107,167,255,.35);padding:4px 10px}
+/* ROLE ROW (wave 84): on phone the role segment takes its own
+   line inside the pill instead of wrapping mid-kicker, and its
+   separator drops with it — never a line opening on "·". */
+@media (max-width:560px){
+  .idx-when .idx-role-seg{display:block}
+  .idx-when .idx-role-seg .idx-sep{display:none}
+}
 .idx-entry.genre-work .idx-main p{border-top:1px solid var(--line);
   padding-top:12px;margin-top:12px}
 .idx-entry.genre-projects .idx-main{counter-reset:clause}
