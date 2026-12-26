@@ -1911,6 +1911,21 @@ const popLife = (span: [number, number], year: number) => {
       sstep(span[0], Math.min(span[1], span[0] + 0.6), year);
   return 1 - (1 - POP_RUIN) * sstep(span[1], span[1] + 0.5, year);
 };
+/* CRANK PROSODY (swarm wave 84): every crank crossing sounded
+   identical — founding, ending and both rewind reversals at
+   mass pitch, the record read aloud with no intonation, every
+   turn-final flat. The edge kind + direction is real data the
+   crank threw away. The tone now glides from today's exact
+   onset pitch by pluckHz's own tension law sqrt(1+x) over the
+   popLife levels crossed: founding POP_FOUND->1 rises x1.217
+   (+3.40 st, continuation rise), ending 1->POP_RUIN falls
+   x0.900 (-1.82 st, final fall), reversals invert. No tuned
+   constants — POP_* levels, the tension law, ECHO_STEP_MS
+   glide. Sentinel POP_T1 ends and the invented skills/contact
+   spans never sound: returning to the present used to fire 7
+   tones for endings that never happened. */
+const crankContour = (from: number, to: number) =>
+  Math.sqrt((1 + to) / (1 + from));
 interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number; iso: number; isoRim: number; isle: number; isleOwner: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -2315,7 +2330,9 @@ export default function MapPage() {
     cx0: 0, d0: 0, lastCx: 0 });
   /* CRANK cursor: rests at the present, wheel moves it */
   const crank = useRef({ year: POP_T1, at: 0 });
-  const crankToneRef = useRef<(id: string, stretch: number) => void>(() => {});
+  const crankToneRef = useRef<
+    (id: string, stretch: number, contour: number) => void
+  >(() => {});
   const interacted = useRef(false);
   const lastInteract = useRef(0);
   const hoverGlobe = useRef(false);
@@ -2332,14 +2349,32 @@ export default function MapPage() {
     const to = clamp(toIn, POP_T0, POP_T1);
     crank.current.year = to;
     crank.current.at = performance.now();
-    /* ignition/extinction crossings pluck at mass pitch —
-       a fast crank rattles through two years of work */
-    if (!reduced.current && to !== from)
-      for (const n of NODES)
-        for (const edge of n.span)
-          if ((from < edge && to >= edge) || (from > edge && to <= edge))
-            crankToneRef.current(n.id, 24);
+    /* ignition/extinction crossings pluck at mass pitch with
+       CRANK PROSODY (wave 84) — a fast crank rattles through
+       two years of work, foundings rising, endings falling.
+       Skills/contact invented spans and sentinel POP_T1 ends
+       never sound. */
     const cv = canvasRef.current;
+    if (!reduced.current && to !== from)
+      for (const n of NODES) {
+        if (n.id === "skills" || n.id === "contact") continue;
+        n.span.forEach((edge, k) => {
+          if (edge >= POP_T1) return;
+          if (!((from < edge && to >= edge) ||
+            (from > edge && to <= edge))) return;
+          const fwd = to > from;
+          const lifeFrom = k === 0
+            ? (fwd ? POP_FOUND : 1)
+            : (fwd ? 1 : POP_RUIN);
+          const lifeTo = k === 0
+            ? (fwd ? 1 : POP_FOUND)
+            : (fwd ? POP_RUIN : 1);
+          const ratio = crankContour(lifeFrom, lifeTo);
+          crankToneRef.current(n.id, 24, ratio);
+          if (cv) cv.dataset.crankContour =
+            `${n.id}:${ratio.toFixed(3)}`;
+        });
+      }
     if (cv) cv.dataset.crankYear = to.toFixed(3);
   }, []);
 
@@ -7620,7 +7655,7 @@ export default function MapPage() {
   /* PLUCK tone: one soft sine+triangle, gain decaying ~1.2s;
      context created lazily inside the release gesture only */
   const pluckTone = (id: string, stretch: number, echo = false,
-    bus = false) => {
+    bus = false, contour = 1) => {
     try {
       pluckAudio.current ??= new AudioContext();
       const ac = pluckAudio.current;
@@ -7668,7 +7703,8 @@ export default function MapPage() {
           else delete cv.dataset.pluckDuck;
         }
       }
-      const voice = (freq: number, start: number, peak: number) => {
+      const voice = (freq: number, start: number, peak: number,
+        glide = 1) => {
         const gain = ac.createGain();
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
@@ -7677,14 +7713,19 @@ export default function MapPage() {
         for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
           const osc = ac.createOscillator();
           osc.type = type;
-          osc.frequency.value = freq * mul;
+          /* CRANK PROSODY glide (wave 84): onset is today's
+             exact pitch, trajectory over one conversational
+             step; glide 1 = byte-identical behaviour. */
+          osc.frequency.setValueAtTime(freq * mul, start);
+          osc.frequency.exponentialRampToValueAtTime(
+            freq * mul * glide, start + ECHO_STEP_MS / 1000);
           const og = ac.createGain(); og.gain.value = g;
           osc.connect(og); og.connect(gain);
           osc.start(start); osc.stop(start + 1.25);
         }
       };
       const f1 = pluckHz(id, stretch);
-      voice(f1, t, 0.16);
+      voice(f1, t, 0.16, contour);
       /* SECOND PLUCK: evidence partners answer at shared-semitone
          intervals; only firePluck passes echo, never the crank */
       if (echo) echoPartners(id).forEach((partner, k) => {
@@ -7696,7 +7737,12 @@ export default function MapPage() {
       if (cv) cv.dataset.pluckHz = f1.toFixed(1);
     } catch { /* audio unavailable: the string still snaps */ }
   };
-  useEffect(() => { crankToneRef.current = pluckTone; });
+  /* crank contour rides the 5th pluckTone param — echo/bus
+     stay false, so crank tones never echo, duck or mute. */
+  useEffect(() => {
+    crankToneRef.current = (id, stretch, contour) =>
+      pluckTone(id, stretch, false, false, contour);
+  });
   const firePluck = () => {
     const pk = pluck.current;
     if (!pk) return;
