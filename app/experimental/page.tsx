@@ -29,10 +29,10 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/assets/og-experimental.png",
+        url: "/assets/og-experimental.jpg",
         width: 1200,
         height: 630,
-        alt: "Berat Ercevik — globe of papers, roles, and projects on a midnight-azure gradient",
+        alt: "Berat Ercevik — ferrofluid world of papers, roles, and projects on a midnight-azure gradient",
       },
     ],
   },
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     title: "Berat Ercevik — Software Engineer & LLM Researcher",
     description:
       "I study how people really talk to AI in the wild — and how AI gets better at the skills they ask for.",
-    images: ["/assets/og-experimental.png"],
+    images: ["/assets/og-experimental.jpg"],
   },
 };
 

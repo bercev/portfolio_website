@@ -1401,28 +1401,47 @@ describe("calm chrome: no duplicate controls, one button family", () => {
         "app/experimental/experimental.css",
       );
   });
-  it("OG card shows the calm hero, not the deleted chrome", () => {
-    /* Seventh surface (found 2026-12-19): the shared-link card was
-       captured before the calm pass, so every share still showed
-       the bottom rail, zoom/FIT dock, hero pill row with solid
-       azure Resume and the solid @GrokSet pill — the exact chrome
-       deleted 2026-12-17, on the page's most-shared surface. A
-       PNG cannot be source-scanned, so the reviewed capture is
-       hash-pinned: regenerating the card must update this pin in
-       the same commit, after looking at the new capture.
-       Regenerated 2026-12-20 (second surface): the pinned card
-       still showed the pre-slate solid-ice walker bubble and
-       solid orbit packets (#53/#54) under heavy scanlines; the
-       new capture is the current hero — slate packets/bubble,
-       clear-glass pills, final stat values. Regenerated 2026-12-21
-       with the fewer/larger mini-city towers (#81). */
-    const png = readFileSync(join(ROOT, "public/assets/og-experimental.png"));
-    const hash = createHash("sha256").update(png).digest("hex");
-    if (hash !== "686b20367aacb74280e75113ffb390d8dfe1024868c45041d233ff0998f220d9")
+  it("OG card shows the current world, not a deleted page (#216)", () => {
+    /* Seventh surface (found 2026-12-19, recaptured wave 94
+       2026-12-26): the shared-link card was a pre-deslop,
+       pre-ferrofluid hero — numbered nav, numbered pills,
+       longitude readouts, hero stats band, dither-dot globe —
+       every element deleted by the 2026-12-26 deslop order, on
+       the page's most-shared surface, and the hash pin protected
+       it. An image cannot be source-scanned, so the reviewed
+       capture is hash-pinned: regenerating must update this pin
+       in the same commit, after looking at the new capture
+       (name once in backdrop, ferrofluid body, no numbering /
+       stats / readouts). JPEG q88 over PNG: 114,827 vs 1,129,721
+       bytes; over WebP because some scrapers reject WebP OG. */
+    const jpg = readFileSync(join(ROOT, "public/assets/og-experimental.jpg"));
+    const hash = createHash("sha256").update(jpg).digest("hex");
+    /* JPEG SOF0/SOF2 header carries height/width */
+    let dims: [number, number] | null = null;
+    for (let k = 2; k + 9 < jpg.length;) {
+      if (jpg[k] !== 0xff) break;
+      const marker = jpg[k + 1];
+      const len = jpg.readUInt16BE(k + 2);
+      if (marker === 0xc0 || marker === 0xc2) {
+        dims = [jpg.readUInt16BE(k + 7), jpg.readUInt16BE(k + 5)];
+        break;
+      }
+      k += 2 + len;
+    }
+    const page = read("app/experimental/page.tsx");
+    const ok =
+      hash === "f1b4e62eb40598b3ad5de7f5670c473196f91dbf93ae7cb72809ca1ac95b0f3c" &&
+      dims !== null && dims[0] === 1200 && dims[1] === 630 &&
+      jpg.length <= 300000 &&
+      !exists("public/assets/og-experimental.png") &&
+      (page.match(/og-experimental\.jpg/g) ?? []).length === 2 &&
+      !page.includes("og-experimental.png") &&
+      page.includes("ferrofluid world of papers, roles, and projects");
+    if (!ok)
       violation(
-        "OG card changed without review — it may show deleted chrome (rail/dock/pill row/solid buttons) again",
-        "capture the calm hero at 1200x630, inspect it (one nav, quiet links, no rail/dock/pills), then update the hash pin in structure.test.ts",
-        "public/assets/og-experimental.png",
+        `OG card drifted (hash=${hash.slice(0, 12)} dims=${dims} bytes=${jpg.length})`,
+        "capture the current hero at 1200x630, inspect it (name once, ferrofluid body, no numbering/stats/readouts), encode JPEG q88 <=300KB as og-experimental.jpg, point page.tsx at it, then update the hash pin in structure.test.ts (#216)",
+        "public/assets/og-experimental.jpg",
       );
   });
 });
