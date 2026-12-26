@@ -7715,10 +7715,37 @@ export default function MapPage() {
     const view = viewRef.current;
     if (view) {
       const r = view.getBoundingClientRect();
-      const nx = e.clientX - r.left, ny = e.clientY - r.top;
+      let nx = e.clientX - r.left, ny = e.clientY - r.top;
       /* hand outranks keyboard: pointermove clears the focus
          magnet before its own ferro writes, uncontested */
       focusMagRef.current = null;
+      /* TWO HANDS, ONE FIELD (wave 100): this block runs before
+         the size===2 pinch/crank branch and wrote f.x/y from
+         whichever finger moved last, so two-handed the Gaussian
+         centre teleported the full finger separation per event,
+         the lean flipped with it, and the >16px dwell reset made
+         the dwell bonus unaccruable. Two hands now share one
+         field at their centroid — the same point the crank
+         reads, so the field rides the years as they scrub —
+         composed from the event position plus the OTHER pointer
+         in the map (the map is one event stale for the mover).
+         Strength replaces the flat 1.15 press boost with
+         0.9 + 0.25*clamp(sep/R, 0, 1): hands together softer than
+         one press, parted to a full disc exactly today's 1.15,
+         never above; dwell cap 1.15*1.35 unchanged. Declared
+         snaps: 1->2 and 2->1 hand over sep/2 on the next move
+         (onPointerDown writes no ferro state); size>=3 keeps
+         last-mover. Single-pointer/hover/rest byte-identical. */
+      const twoHand = pointers.current.size === 2 &&
+        pointers.current.has(e.pointerId);
+      let sep = 0;
+      if (twoHand) {
+        const other = [...pointers.current.entries()]
+          .find(([id]) => id !== e.pointerId)![1];
+        sep = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+        nx = (nx + other.x - r.left) / 2;
+        ny = (ny + other.y - r.top) / 2;
+      }
       const f = ferro.current;
       if (f.x > -9000) {
         f.vx = clamp(f.vx * 0.6 + (nx - f.x) * 0.9, -46, 46);
@@ -7729,7 +7756,9 @@ export default function MapPage() {
       const dCentre = Math.hypot(nx - cx, ny - cy);
       f.target = reduced.current || query.current.phase === "armed" ||
           query.current.phase === "flash" ? 0
-        : clamp(1.25 - dCentre / (R * 1.18), 0, 1) * (pointers.current.size ? 1.15 : 1);
+        : clamp(1.25 - dCentre / (R * 1.18), 0, 1) *
+          (twoHand ? 0.9 + 0.25 * clamp(sep / R, 0, 1)
+            : pointers.current.size ? 1.15 : 1);
       pointer.current = { x: nx, y: ny, t: performance.now() };
       if (Math.hypot(nx - dwell.current.x, ny - dwell.current.y) > 16)
         dwell.current = { x: nx, y: ny, since: performance.now() };

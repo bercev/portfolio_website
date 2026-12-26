@@ -10273,3 +10273,84 @@ describe("INTERRUPTION KEEPS ITS PROSODY (#227, wave 100, 2026-12-26)", () => {
       );
   });
 });
+
+describe("TWO HANDS, ONE FIELD (#228, wave 100, 2026-12-26)", () => {
+  /* The ferro block runs at the top of onPointerMove, before
+     the size===2 pinch/crank branch, and wrote f.x/y from
+     whichever finger moved last at a flat 1.15 press boost, with
+     the dwell reset on every >16px jump — two-handed, the
+     Gaussian centre teleported the full finger separation per
+     event, the lean flipped with it, and the dwell bonus could
+     never accrue. Two hands now share one field at their
+     centroid (the same point the two-finger crank reads, so the
+     field rides the years as they scrub), composed from the
+     event position plus the OTHER pointer in the map (the map
+     is one event stale for the mover, so a map-only centroid
+     lags one event). Strength: distance law x (0.9 +
+     0.25*clamp(sep/R, 0, 1)) replacing flat 1.15 — cap is
+     today's press boost, never above; dwell stack cap
+     1.15*1.35 = 1.5525 identical to single-press today.
+     pointer/dwell read the centroid, so dwell accrues under a
+     held two-hand grip. focusMag clear stays first (any
+     pointermove kills the keyboard field); query/reduced fence
+     inherited (first two-hand move of an armed query writes 0,
+     declared); size>=3 keeps last-mover, declared; 1->2 / 2->1
+     hand over sep/2 on the next move, declared snap.
+     Single-pointer/hover/rest byte-identical. Failures:
+     map-only centroid (one-event lag), cap dropped (factor
+     grows past 1.15), fence size>=1 (single finger regresses),
+     flat 1.15 restored, focusMag clear dropped/moved after the
+     block (keyboard field fights the hand). */
+  it("centroid/factor table recomputed; fence/compose/clear pins", () => {
+    const map = mapSrc();
+    const clamp = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    const factor = (sepOverR: number) =>
+      +(0.9 + 0.25 * clamp(sepOverR, 0, 1)).toFixed(4);
+    const base = (dOverR: number) =>
+      +clamp(1.25 - dOverR / 1.18, 0, 1).toFixed(4);
+    const ok =
+      // separation factor: together softer, parted = today's cap
+      [0, 0.4, 1, 1.5].map(factor).join() === "0.9,1,1.15,1.15" &&
+      // centroid distance law: centre / limb / floor
+      [0, 1, 1.475].map(base).join() === "1,0.4025,0" &&
+      // centred + sep>=R: target 1.15, spike term +0.575
+      +(base(0) * factor(1)).toFixed(4) === 1.15 &&
+      +(0.5 * 1.15).toFixed(4) === 0.575 &&
+      // limb + sep>=R
+      +(clamp(1.25 - 1 / 1.18, 0, 1) * 1.15).toFixed(3) === 0.463 &&
+      // dwell stack cap identical to single-press today
+      +(1.15 * 1.35).toFixed(4) === 1.5525 &&
+      +(0.5 * 1.5525).toFixed(3) === 0.776 &&
+      // fence: exactly two pointers, mover among them
+      map.includes("const twoHand = pointers.current.size === 2 &&") &&
+      map.includes("pointers.current.has(e.pointerId);") &&
+      // event-composed centroid: other from map, mover from event
+      map.includes(".find(([id]) => id !== e.pointerId)![1];") &&
+      map.includes("sep = Math.hypot(e.clientX - other.x, e.clientY - other.y);") &&
+      map.includes("nx = (nx + other.x - r.left) / 2;") &&
+      map.includes("ny = (ny + other.y - r.top) / 2;") &&
+      // capped separation factor replaces flat 1.15 two-handed;
+      // single-pointer factor untouched
+      map.includes("(twoHand ? 0.9 + 0.25 * clamp(sep / R, 0, 1)") &&
+      map.includes(": pointers.current.size ? 1.15 : 1);") &&
+      // query/reduced fence preserved ahead of the factor
+      map.includes("f.target = reduced.current || query.current.phase") &&
+      map.includes('query.current.phase === "flash" ? 0') &&
+      // focusMag clear first, ahead of the two-hand compose
+      map.indexOf("focusMagRef.current = null;") >= 0 &&
+      map.indexOf("focusMagRef.current = null;") <
+        map.indexOf("const twoHand =") &&
+      map.indexOf("const twoHand =") <
+        map.indexOf("f.target = reduced.current || query.current.phase") &&
+      // pointer/dwell read the (possibly centroid) nx/ny
+      map.includes("pointer.current = { x: nx, y: ny, t: performance.now() };") &&
+      map.includes("if (Math.hypot(nx - dwell.current.x, ny - dwell.current.y) > 16)");
+    if (!ok)
+      violation(
+        `two-hands field drifted (factor=${[0, 0.4, 1, 1.5].map(factor)} base=${[0, 1, 1.475].map(base)})`,
+        "keep the size===2 + has(e.pointerId) fence, centroid composed from event position + other pointer from the map, strength clamp(1.25-dCentre/(R*1.18),0,1) * (0.9 + 0.25*clamp(sep/R,0,1)) two-handed with single-pointer 1.15/1 untouched, focusMag clear ahead of the block, query/reduced fence, pointer/dwell reading centroid nx/ny (#228)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
