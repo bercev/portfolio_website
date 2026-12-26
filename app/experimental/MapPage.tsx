@@ -7843,12 +7843,22 @@ export default function MapPage() {
      still tracks the finger (direct manipulation) but the
      release outcome is instant — no spring, no travel. */
   const sheetDrag = useRef<{
-    id: number; y0: number; dy: number;
+    id: number; y0: number; dy: number; baseRaw: number;
     samples: { t: number; y: number }[]; h: number;
   } | null>(null);
   const sheetAnim = useRef(0);
+  /* THE SHEET REMEMBERS WHERE YOUR HAND CAUGHT IT (swarm wave
+     96): the displayed y, written only by setSheetY (the one
+     funnel drag, rubber-band, spring and dismiss flight share)
+     and cleared where the dismiss flight clears the transform
+     directly. Grabbing mid-spring or mid-dismiss used to seed
+     dy=0, so the first move snapped the sheet to rest — 37px
+     catching a settle 100ms in, the whole 200px catching a
+     dismiss flight. The hand catches the sheet where it is. */
+  const sheetYRef = useRef(0);
   const sheetEnabled = () => window.innerWidth <= 760 && window.innerHeight > 500;
   const setSheetY = (y: number) => {
+    sheetYRef.current = y;
     const el = panelRef.current;
     if (!el) return;
     el.style.transform = y ? `translateY(${y.toFixed(1)}px)` : "";
@@ -7909,8 +7919,17 @@ export default function MapPage() {
     cancelAnimationFrame(sheetAnim.current);
     el.style.transition = "none";
     try { el.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
+    /* Seed from the caught position. Above rest the display is
+       the rubber band -min(38, (-dy)^0.72 * 2.4), so the raw dy
+       that reproduces it is the inverse -(|base|/2.4)^(1/0.72);
+       seeding dy=base there would snap up to 5px at the cap.
+       Below rest display is 1:1, raw = base. dy starts at
+       baseRaw so a catch-and-release with no move verdicts from
+       where the sheet actually is. */
+    const base = sheetYRef.current;
+    const baseRaw = base >= 0 ? base : -Math.pow(-base / 2.4, 1 / 0.72);
     sheetDrag.current = {
-      id: e.pointerId, y0: e.clientY, dy: 0,
+      id: e.pointerId, y0: e.clientY, dy: baseRaw, baseRaw,
       samples: [{ t: performance.now(), y: e.clientY }],
       h: el.offsetHeight,
     };
@@ -7923,7 +7942,7 @@ export default function MapPage() {
     s.samples.push({ t: now, y: e.clientY });
     while (s.samples.length && s.samples[0].t < now - RELEASE_WINDOW_MS)
       s.samples.shift();
-    s.dy = e.clientY - s.y0;
+    s.dy = s.baseRaw + (e.clientY - s.y0);
     /* rubber band above the resting edge, 1:1 below it */
     setSheetY(s.dy >= 0 ? s.dy : -Math.min(38, Math.pow(-s.dy, 0.72) * 2.4));
     lastInteract.current = now;
@@ -7939,6 +7958,7 @@ export default function MapPage() {
     const from = s.dy >= 0 ? s.dy : -Math.min(38, Math.pow(-s.dy, 0.72) * 2.4);
     if (dismiss) {
       springSheet(from, s.h + 56, Math.max(vy, 0.4), () => {
+        sheetYRef.current = 0;
         if (el) { el.style.transform = ""; el.style.transition = ""; }
         skipExit.current = true; /* already off-screen under the finger */
         select(null);
@@ -7948,6 +7968,24 @@ export default function MapPage() {
         if (el) el.style.transition = "";
       });
     }
+  };
+
+  /* A CANCELLED SHEET IS NOT A DISMISSAL (swarm wave 96): a
+     pointercancel — browser claims the gesture, OS interruption,
+     palm — is not a release, so it never runs the dismiss
+     verdict. Same principle the globe states ("Cancel only
+     releases the pointer; it never selects") and the chips
+     already follow; the sheet was the one surface where cancel
+     committed. Spring back to rest from the displayed y with
+     vy=0; reduced motion settles instantly inside springSheet. */
+  const onSheetCancel = (e: React.PointerEvent) => {
+    const s = sheetDrag.current;
+    if (!s || s.id !== e.pointerId) return;
+    sheetDrag.current = null;
+    const el = panelRef.current;
+    springSheet(sheetYRef.current, 0, 0, () => {
+      if (el) el.style.transition = "";
+    });
   };
 
   /* ---------- prune the chips (swarm wave 5) ----------
@@ -8442,7 +8480,7 @@ export default function MapPage() {
         onPointerDown={onSheetDown}
         onPointerMove={onSheetMove}
         onPointerUp={onSheetUp}
-        onPointerCancel={onSheetUp}
+        onPointerCancel={onSheetCancel}
       >
         {sel && (
           <GlassCard live tint={0.68} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">

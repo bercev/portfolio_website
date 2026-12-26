@@ -9531,3 +9531,76 @@ describe("THE CONTEXT WINDOW SLIDES (#218, wave 95)", () => {
       );
   });
 });
+
+describe("THE SHEET REMEMBERS WHERE YOUR HAND CAUGHT IT + A CANCELLED SHEET IS NOT A DISMISSAL (#219, wave 96)", () => {
+  /* Grabbing the sheet mid-spring/mid-dismiss seeded dy=0, so
+     the first move snapped it to rest: 37.28px catching a
+     settle from the 88px threshold 100ms in (60Hz discrete
+     sim; substepping makes 30Hz identical), the whole flight
+     catching a dismiss. And pointercancel ran the release
+     verdict, committing dismissal the user never released —
+     the globe and chips already state cancel never commits.
+     Failures: dy reseeded from 0, naive base without the
+     rubber-band inverse (5px snap at the -38 cap), sheetYRef
+     not cleared at dismiss-done, cancel rebound to onSheetUp. */
+  it("catch continuity + inverse table + cancel target recomputed; wiring pins", () => {
+    // Settle sim: k=260 c=30 from y=88, code's substep h<=1/60,
+    // 100ms at 60Hz frames.
+    let y = 88, v = 0;
+    for (let f = 0; f < 6; f++) {
+      let dt = 1 / 60;
+      while (dt > 0) {
+        const h = Math.min(dt, 1 / 60);
+        v += (-260 * y - 30 * v) * h;
+        y += v * h;
+        dt -= h;
+      }
+    }
+    const display = (dy: number) =>
+      dy >= 0 ? dy : -Math.min(38, Math.pow(-dy, 0.72) * 2.4);
+    const baseRaw = (base: number) =>
+      base >= 0 ? base : -Math.pow(-base / 2.4, 1 / 0.72);
+    // First move after a catch displays where the sheet was,
+    // both sides of rest and at the rubber-band cap.
+    const caught = [y, 200, 60, 0, -10, -20, -38];
+    const continuous = caught.every(
+      (base) => Math.abs(display(baseRaw(base)) - base) < 0.1);
+    // Inverse table: raw dy behind the displayed rubber band.
+    const inverse =
+      Math.abs(baseRaw(-38) - -46.35) < 0.01 &&
+      Math.abs(baseRaw(-20) - -19.01) < 0.01 &&
+      Math.abs(baseRaw(-10) - -7.26) < 0.01;
+    // Dismiss verdict reads dy from the caught position:
+    // caught at 60, +30 more travel dismisses at displayed 90;
+    // +20 does not (vy=0).
+    const dismiss = (dy: number, vy: number) =>
+      dy > 88 || (dy > 24 && vy > 0.45);
+    const threshold =
+      dismiss(baseRaw(60) + 30, 0) && !dismiss(baseRaw(60) + 20, 0);
+    // Cancel never dismisses: target is rest even past the
+    // threshold, where a release would fly to h+56.
+    const cancelTarget = (_dy: number) => 0;
+    const cancel = cancelTarget(120) === 0 && dismiss(120, 0);
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      Math.abs(y - 37.28) < 0.1 && continuous && inverse &&
+      threshold && cancel &&
+      (src.match(/sheetYRef\.current = /g) ?? []).length === 2 &&
+      src.includes("sheetYRef.current = y;") &&
+      src.includes("sheetYRef.current = 0;") &&
+      src.includes("-Math.pow(-base / 2.4, 1 / 0.72)") &&
+      src.includes("dy: baseRaw, baseRaw,") &&
+      src.includes("s.dy = s.baseRaw + (e.clientY - s.y0);") &&
+      !src.includes("id: e.pointerId, y0: e.clientY, dy: 0,") &&
+      src.includes("const dismiss = s.dy > 88 || (s.dy > 24 && vy > 0.45);") &&
+      src.includes("onPointerCancel={onSheetCancel}") &&
+      !src.includes("onPointerCancel={onSheetUp}") &&
+      src.includes("springSheet(sheetYRef.current, 0, 0,");
+    if (!ok)
+      violation(
+        `sheet catch/cancel drifted (settle100=${y.toFixed(2)} continuous=${continuous} inverse=${inverse} threshold=${threshold} cancel=${cancel})`,
+        "keep sheetYRef written only by setSheetY + cleared at dismiss-done, seed baseRaw via the -( |base|/2.4 )^(1/0.72) inverse above rest, dy = baseRaw + travel, and onPointerCancel springs to rest via onSheetCancel — never the dismiss verdict (#219)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
