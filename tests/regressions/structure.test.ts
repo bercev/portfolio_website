@@ -3429,14 +3429,14 @@ describe("pill face legibility over the bright limb", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       css.includes(
-        "background:linear-gradient(180deg,rgba(36,52,92,.86),rgba(25,36,64,.82) 40%,rgba(20,29,54,.86))",
+        "background:linear-gradient(180deg,rgba(36,52,92,var(--face,.86)),rgba(25,36,64,calc(var(--face,.86) - .04)) 40%,rgba(20,29,54,var(--face,.86)))",
       ) &&
       css.includes("backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}") &&
       css.includes(".globe-node .gn-meta{color:#b7c4e8}");
     if (!ok)
       violation(
         "pill meta washed out over the bright limb again (PAPER ~3.5:1, graticule through the face)",
-        "keep the .globe-node face at .86/.82/.86 with blur(14px) frost and .gn-meta ink #b7c4e8 in experimental.css",
+        "keep the .globe-node face var(--face,.86) with -.04 mid-stop (w74 law, ghost shares it w89 #205) with blur(14px) frost and .gn-meta ink #b7c4e8 in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -7744,7 +7744,7 @@ describe("CRITICAL ANGLE pill material (wave 74)", () => {
       !css.includes("box-shadow:0 14px 34px") &&
       !css.includes("box-shadow:0 12px 30px") &&
       css.lastIndexOf("@media (forced-colors:active){.globe-node{background:Canvas") >
-        css.lastIndexOf("rgba(36,52,92,var(--face,.86))");
+        css.indexOf("rgba(36,52,92,var(--face,.86))");
     if (!ok)
       violation(
         "pill face/shadow CSS drifted (var(--face), sun offsets, focus pin, or forced-colors order)",
@@ -9432,6 +9432,53 @@ describe("WALL-CLOCK TURNS (#204)", () => {
         `wall-clock turns drifted (ratesOk=${ratesOk} halfLife=${halfLifeMs} capRatio=${capRatio} coast=${coast} grow=${grow})`,
         "keep FRAME_MS 1000/60 + FRAME_DT_CAP_MS 250, k from lastStepT seeded in kick, auto-yaw/orbit/torque/frames/crank scaled by k, inertia exact-integral Math.pow(decay,k), turnStep substepped drive*h/h, draw frameK scaling pulses/spinTemp/erase, dataset.frameK readout in MapPage.tsx; no per-tick increments restored",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE GHOST KEEPS ITS GLASS (#205)", () => {
+  /* Wave 89: ghost face was a frozen .86/.82/.86 photograph of a
+     mid-sphere pill — centre pill (.66) darkened +.20 in one
+     frame, limb (.96) cleared, frost 14px -> 0, shadow flat .28.
+     spawnGhost now reads the live pill dataset.face (clamped to
+     the pill law's [.66,.96], .86 fallback) and the ghost carries
+     --face/--shadow-a beside --ink-w (w87). Rest frame identical:
+     ghost unmounted at rest. */
+  it("face law endpoints, shadow coupling, ghost material pins", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const faceAt = (z: number) =>
+      Math.round((0.66 + 0.30 * (1 - Math.min(1, Math.max(0, z))) ** 2) * 100) / 100;
+    const shadowA = (face: number) => 0.42 * face / 0.86;
+    const ghostBlock = css.slice(css.indexOf(".pill-ghost{"),
+      css.indexOf(".pill-ghost .pg-idx"));
+    const ok =
+      faceAt(1) === 0.66 && faceAt(0) === 0.96 &&
+      Math.abs(faceAt(0.31) - 0.80) < 0.005 &&
+      Math.abs(shadowA(0.66) - 0.322) < 0.001 &&
+      Math.abs(shadowA(0.80) - 0.391) < 0.001 &&
+      Math.abs(shadowA(0.86) - 0.420) < 1e-9 &&
+      Math.abs(shadowA(0.96) - 0.469) < 0.001 &&
+      map.includes("const raw = Number(labelRefs.current.get(id)?.dataset.face);") &&
+      map.includes("const face = Number.isFinite(raw) ? Math.min(.96, Math.max(.66, raw)) : .86;") &&
+      map.includes('"--face": ghost.face,') &&
+      map.includes('"--shadow-a": (0.42 * ghost.face / 0.86).toFixed(3),') &&
+      map.includes('"--ink-w": ghost.inkW,') &&
+      ghostBlock.includes("rgba(36,52,92,var(--face,.86))") &&
+      ghostBlock.includes("rgba(25,36,64,calc(var(--face,.86) - .04))") &&
+      ghostBlock.includes("rgba(20,29,54,var(--face,.86))") &&
+      ghostBlock.includes("backdrop-filter:blur(14px)") &&
+      ghostBlock.includes("rgba(6,11,26,var(--shadow-a,.42))") &&
+      !ghostBlock.includes("rgba(36,52,92,.86)") &&
+      !ghostBlock.includes("rgba(25,36,64,.82)") &&
+      css.includes("@media (prefers-reduced-transparency:reduce){.pill-ghost{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}}") &&
+      css.includes("@media (forced-colors:active){") &&
+      /\.pill-ghost\{display:none\}/.test(css);
+    if (!ok)
+      violation(
+        `ghost glass drifted (face centre=${faceAt(1)} limb=${faceAt(0.31)} far=${faceAt(0)} shadow=${shadowA(0.66)}/${shadowA(0.96)})`,
+        "keep spawnGhost reading dataset.face clamped [.66,.96] with .86 fallback, ghost --face/--shadow-a (0.42*face/0.86) beside --ink-w in MapPage.tsx, .pill-ghost gradient var(--face,.86) with -.04 mid-stop + blur(14px) + var(--shadow-a,.42), no hard-coded .86/.82 stops, reduced-transparency opaque + forced-colors hidden in experimental.css",
+        "app/experimental/MapPage.tsx + experimental.css",
       );
   });
 });

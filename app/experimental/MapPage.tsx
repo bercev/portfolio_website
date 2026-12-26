@@ -2551,7 +2551,7 @@ export default function MapPage() {
      pill carries the continuity and the card lands under it. */
   interface GhostRect { x: number; y: number; w: number; h: number }
   const [ghost, setGhost] = useState<null | {
-    key: number; idx: string; title: string; inkW: number;
+    key: number; idx: string; title: string; inkW: number; face: number;
     from: GhostRect; to: GhostRect; closing: boolean;
   }>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -2574,7 +2574,13 @@ export default function MapPage() {
   const spawnGhost = useCallback((id: string, from: GhostRect, to: GhostRect, closing = false) => {
     if (reduced.current) return;
     const n = byId[id];
-    setGhost({ key: performance.now(), idx: n.idx, title: n.title, inkW: inkW(id), from, to, closing });
+    /* THE GHOST KEEPS ITS GLASS (wave 89): ink weight already
+       travelled (w87); face was left behind — ghost was a frozen
+       .86 photograph, so centre pills darkened +.20 in one frame
+       and limb pills cleared. Read the live pill material. */
+    const raw = Number(labelRefs.current.get(id)?.dataset.face);
+    const face = Number.isFinite(raw) ? Math.min(.96, Math.max(.66, raw)) : .86;
+    setGhost({ key: performance.now(), idx: n.idx, title: n.title, inkW: inkW(id), face, from, to, closing });
   }, []);
   useEffect(() => {
     if (!ghost || !ghostRef.current) return;
@@ -9053,6 +9059,8 @@ export default function MapPage() {
             left: ghost.from.x, top: ghost.from.y,
             width: ghost.from.w, height: ghost.from.h,
             "--ink-w": ghost.inkW,
+            "--face": ghost.face,
+            "--shadow-a": (0.42 * ghost.face / 0.86).toFixed(3),
           } as React.CSSProperties}
         >
           <span className="pg-idx">{ghost.idx}</span>
