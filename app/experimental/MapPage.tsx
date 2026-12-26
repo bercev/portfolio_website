@@ -224,6 +224,12 @@ const pluckHz = (id: string, stretch: number) =>
    reuses pluckTone and must never become a chord machine.
    Reduced motion: tones still sound (wave 39 precedent), the
    arc brightens statically instead of carrying a pulse. */
+/* BARGE-IN DUCKING (swarm wave 80): interruption is gain
+   staging — a second pluck while the first rings ducks the
+   interrupted generation to the reply-wave decay 0.625
+   instead of stacking at full gain or stopping (palm mute's
+   verb). Per-generation buses; crank never ducks. */
+const BARGE_DUCK = 0.625;
 const ECHO_STEP_MS = 160;
 const ECHO_TRAVEL_MS = 480;
 const ECHO_ALPHA = 0.45;
@@ -2227,11 +2233,14 @@ export default function MapPage() {
     amp: number; t0: number;
   } | null>(null);
   const pluckAudio = useRef<AudioContext | null>(null);
-  /* PALM MUTE (wave 78): pluck+echo voices route through one bus
-     gain so a palm on the ocean can damp the string; crank tones
-     stay on destination, never muted. ringingRef is the exact
-     audible window (1.2s decay + echo stagger). */
-  const pluckBus = useRef<GainNode | null>(null);
+  /* PALM MUTE (wave 78) + BARGE-IN (wave 80): pluck+echo voices
+     route through per-generation bus gains — a palm on the ocean
+     damps every generation, a new pluck ducks the still-ringing
+     ones to BARGE_DUCK; crank tones stay on destination, never
+     muted, never ducked. ringingRef is the exact audible window
+     (1.2s decay + echo stagger) of the latest fire. */
+  const pluckBuses = useRef<
+    { gain: GainNode; until: number; id: string }[]>([]);
   const ringingRef = useRef<{ id: string; until: number } | null>(null);
   const palmMutedKey = useRef<string | null>(null);
   /* SECOND PLUCK echo: partners answering the last fired pluck */
@@ -7550,23 +7559,54 @@ export default function MapPage() {
       const ac = pluckAudio.current;
       if (ac.state === "suspended") void ac.resume();
       const t = ac.currentTime;
+      let gen: GainNode | null = null;
       if (bus) {
-        if (!pluckBus.current) {
-          pluckBus.current = ac.createGain();
-          pluckBus.current.connect(ac.destination);
+        /* fresh generation per fire (wave 80): prune expired,
+           duck every still-live previous generation to
+           BARGE_DUCK over 60ms — the interrupted turn yields,
+           it doesn't stop and doesn't stack. No reset-to-1:
+           that shared-bus restore is what made ducking
+           impossible and un-muted ringing voices at full gain. */
+        const live = pluckBuses.current.filter((g) => {
+          if (g.until > t) return true;
+          try { g.gain.disconnect(); } catch { /* already gone */ }
+          return false;
+        });
+        for (const g of live) {
+          g.gain.gain.cancelScheduledValues(t);
+          g.gain.gain.setValueAtTime(g.gain.gain.value, t);
+          g.gain.gain.linearRampToValueAtTime(BARGE_DUCK, t + 0.06);
         }
-        /* restore before new voices start — restoring earlier
-           would let the muted, still-decaying voices back in */
-        pluckBus.current.gain.cancelScheduledValues(t);
-        pluckBus.current.gain.setValueAtTime(1, t);
+        while (live.length >= 4) {
+          const oldest = live.shift()!;
+          oldest.gain.gain.cancelScheduledValues(t);
+          oldest.gain.gain.setValueAtTime(oldest.gain.gain.value, t);
+          oldest.gain.gain.linearRampToValueAtTime(0, t + 0.03);
+          window.setTimeout(() => {
+            try { oldest.gain.disconnect(); } catch { /* gone */ }
+          }, 100);
+        }
+        gen = ac.createGain();
+        gen.connect(ac.destination);
+        const stagger = echo
+          ? (ECHO_STEP_MS * Math.max(0, echoPartners(id).length - 1)) / 1000
+          : 0;
+        live.push({ gain: gen, until: t + 1.2 + stagger, id });
+        pluckBuses.current = live;
+        const cv = canvasRef.current;
+        if (cv) {
+          if (live.length > 1)
+            cv.dataset.pluckDuck =
+              `${live[live.length - 2].id}>${id}:${BARGE_DUCK}`;
+          else delete cv.dataset.pluckDuck;
+        }
       }
       const voice = (freq: number, start: number, peak: number) => {
         const gain = ac.createGain();
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
-        gain.connect(bus && pluckBus.current
-          ? pluckBus.current : ac.destination);
+        gain.connect(gen ?? ac.destination);
         for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
           const osc = ac.createOscillator();
           osc.type = type;
@@ -7630,12 +7670,16 @@ export default function MapPage() {
     ringingRef.current = null;
     try {
       const ac = pluckAudio.current;
-      if (ac && pluckBus.current) {
+      if (ac) {
+        /* palm = full stop: every live generation, not just
+           the latest (wave 80) */
         const t = ac.currentTime;
-        pluckBus.current.gain.cancelScheduledValues(t);
-        pluckBus.current.gain.setValueAtTime(
-          pluckBus.current.gain.value, t);
-        pluckBus.current.gain.linearRampToValueAtTime(0, t + 0.08);
+        for (const g of pluckBuses.current) {
+          g.gain.gain.cancelScheduledValues(t);
+          g.gain.gain.setValueAtTime(g.gain.gain.value, t);
+          g.gain.gain.linearRampToValueAtTime(0, t + 0.08);
+        }
+        pluckBuses.current = [];
       }
     } catch { /* audio unavailable: visuals still flatten */ }
     if (pluckSpring.current) pluckSpring.current.t0 -= 500;

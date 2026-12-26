@@ -8161,14 +8161,15 @@ describe("PALM MUTE ocean damp (#183)", () => {
   it("wiring: bus routing, ocean fence, 80ms ramp, keyboard parity", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
-      map.includes("const pluckBus = useRef<GainNode | null>(null);") &&
-      map.includes("pluckBus.current.connect(ac.destination);") &&
-      map.includes("gain.connect(bus && pluckBus.current") &&
-      map.includes("? pluckBus.current : ac.destination);") &&
+      /* wave 80 supersede: shared pluckBus -> per-generation
+         pluckBuses, reset-to-1 deleted, mute ramps all (#187) */
+      map.includes("const pluckBuses = useRef<") &&
+      map.includes("gen.connect(ac.destination);") &&
+      map.includes("gain.connect(gen ?? ac.destination);") &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
       map.includes("crankToneRef.current(n.id, 24);") &&
-      map.includes("pluckBus.current.gain.setValueAtTime(1, t);") &&
-      map.includes("pluckBus.current.gain.linearRampToValueAtTime(0, t + 0.08);") &&
+      !map.includes("gain.setValueAtTime(1, t)") &&
+      map.includes("g.gain.gain.linearRampToValueAtTime(0, t + 0.08);") &&
       map.includes("if (pluckSpring.current) pluckSpring.current.t0 -= 500;") &&
       map.includes("pluckEcho.current = null;") &&
       map.includes("cv.dataset.pluckMute = ringing.id;") &&
@@ -8179,7 +8180,7 @@ describe("PALM MUTE ocean damp (#183)", () => {
     if (!ok)
       violation(
         "palm mute wiring drifted (bus/fence/ramp/keyboard)",
-        "keep pluck+echo on pluckBus (crank two-arg on destination), ocean-only fence, 80ms ramp, dataset.pluckMute, ArrowUp mute parity in MapPage.tsx",
+        "keep pluck+echo on per-generation pluckBuses (crank two-arg on destination, no reset-to-1), ocean-only fence, 80ms ramp over all generations, dataset.pluckMute, ArrowUp mute parity in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -8446,6 +8447,44 @@ describe("NEVER IN THE ROOM co-presence arcs (#186)", () => {
       violation(
         "co-presence wiring drifted (floor/bead/echo-predict override)",
         "keep COPRES_FLOOR 0.45 alpha factor (ceiling byte-identical), beading skip i%3===2 gated on arc.copres === 0 exactly, echo + both prediction arcs copres: 1 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
+  /* Wave 80: one shared pluckBus + reset-to-1 meant a second
+     pluck while the first rang stacked both at full gain (and
+     un-muted a palm-muted ring). Interruption is gain staging:
+     the interrupted generation yields to the reply decay
+     0.625. Failures: shared bus creeping back, reset-to-1
+     restoring ringing voices, duck factor drifting to 1
+     (no yield) or 0 (palm mute's verb), mute silencing only
+     the latest generation, crank tones ducking (calendar is
+     not a speaker), unbounded generations on rapid plucking.
+     Audio is unprovable headless — source pins + dataset
+     readout are the proof (PALM MUTE precedent). */
+  it("wiring: fresh gain per fire, duck 0.625, mute-all, crank free", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("const BARGE_DUCK = 0.625;") &&
+      map.includes("gen = ac.createGain();") &&
+      map.includes("live.push({ gain: gen, until: t + 1.2 + stagger, id });") &&
+      map.includes("g.gain.gain.linearRampToValueAtTime(BARGE_DUCK, t + 0.06);") &&
+      !map.includes("gain.setValueAtTime(1, t)") &&
+      !map.includes("pluckBus.current") &&
+      map.includes("while (live.length >= 4)") &&
+      map.includes("for (const g of pluckBuses.current)") &&
+      map.includes("pluckBuses.current = [];") &&
+      map.includes("cv.dataset.pluckDuck =") &&
+      map.includes("delete cv.dataset.pluckDuck;") &&
+      map.includes("gain.connect(gen ?? ac.destination);") &&
+      map.includes("crankToneRef.current(n.id, 24);") &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true);");
+    if (!ok)
+      violation(
+        "barge-in ducking wiring drifted (generations/duck/mute-all/crank)",
+        "keep per-generation pluckBuses: fresh gain per bus fire, previous live generations ramp to BARGE_DUCK 0.625 over 60ms, no reset-to-1, cap 4, mutePluck ramps ALL generations, echo on the new bus only, crank destination-routed (two-arg) never ducked, dataset.pluckDuck readout in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
