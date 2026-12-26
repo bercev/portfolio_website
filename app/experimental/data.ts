@@ -36,6 +36,7 @@ export interface MapNode {
   lon: number;
   tier: 1 | 2; /* 1 = papers + current role, drawn larger */
   now?: boolean;
+  open?: boolean; /* THE PRESENT EXPIRES (wave 94): span end is the authored present, not an ending — never ruins, never sounds an ending */
   span: [number, number]; /* POPULATION (wave 38): real start/end as fractional years from `when` (papers run to present — published work stays inhabited; contact/skills never ruin) */
   plate?: boolean; /* full-loud Index plate treatment */
   meta: string[]; /* node card sub-lines (HTML) */
@@ -114,7 +115,7 @@ export const NODES: MapNode[] = [
   {
     id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
     span: [2025.75, 2026.99],
-    when: "ICML 2026 · AIWILD Workshop", title: "SkillOptimizer",
+    when: "ICML 2026 · AIWILD Workshop", title: "SkillOptimizer", open: true,
     x: 560, y: 330, w: 460, tier: 1,
     lat: 44, lon: -118,
     meta: ["9 authors — Berat 5th", "<b>+6.85% on SciCode</b>"],
@@ -131,7 +132,7 @@ export const NODES: MapNode[] = [
   {
     id: "grokset", zone: "research", idx: "01.2", kind: "Paper",
     span: [2025.42, 2026.99],
-    when: "arXiv · February 2026", title: "@GrokSet",
+    when: "arXiv · February 2026", title: "@GrokSet", open: true,
     x: 1060, y: 330, w: 460, tier: 1, plate: true,
     lat: 16, lon: -38,
     meta: ["8 authors — Berat 2nd", "<b>1.09M tweets · 182K conversations</b>"],
@@ -287,7 +288,7 @@ export const NODES: MapNode[] = [
   {
     id: "skills", zone: "education", idx: "04.2", kind: "Skills",
     span: [2024.67, 2026.99],
-    when: "The toolkit", title: "Toolbox",
+    when: "The toolkit", title: "Toolbox", open: true,
     /* x 1785, not 1760: at 1760 the card's left edge sat 3 world units
        from ERCEVIK's right edge (1587) — ~1px on screen at fit zoom,
        the surname nearly touching the card while every other hero
@@ -307,7 +308,7 @@ export const NODES: MapNode[] = [
   {
     id: "contact", zone: "contact", idx: "05.1", kind: "Contact",
     span: [2024.58, 2026.99],
-    when: "Santa Cruz, California", title: "Say hello",
+    when: "Santa Cruz, California", title: "Say hello", open: true,
     x: 1300, y: 1560, w: 460, tier: 2,
     lat: 68, lon: -168,
     meta: [EMAIL],
@@ -319,6 +320,34 @@ export const NODES: MapNode[] = [
     link: { label: "Send a message", href: EMAIL_HREF },
   },
 ];
+
+/* THE PRESENT EXPIRES (swarm wave 94, 2026-12-26): the authored
+   present 2026.99 was the whole calendar — from 2027-01-01 the NOW
+   badge would claim a role that ended Dec 2026, and naively bumping
+   the ceiling would ruin papers/Toolbox/mailbox identically (life
+   0.799 by Apr 2027, 0.62 by Jul) because sentinel ends conflated
+   "ended Dec 2026" (education/orchestrade/tutor) with "never ends"
+   (open: skillopt/grokset/skills/contact). Pure helpers, no clock
+   read here: callers pass the visitor's date inside effects only,
+   so SSR/first paint stay the authored present byte-identical and
+   tests never mock Date. Wrong/backwards clocks floor at the
+   authored present — the world never rewinds below the record.
+   nowLive gates on the end of the ending year (span granularity is
+   months): present <= span[1] would kill NOW ~Dec 29 while the
+   role still runs. */
+export const AUTHORED_PRESENT = 2026.99;
+export const clockYearOf = (d: Date) => {
+  const y = d.getFullYear();
+  const start = new Date(y, 0, 1).getTime();
+  const next = new Date(y + 1, 0, 1).getTime();
+  return y + (d.getTime() - start) / (next - start);
+};
+export const presentOf = (clockYear: number) =>
+  Math.max(AUTHORED_PRESENT, clockYear);
+export const spanOf = (n: MapNode, present: number): [number, number] =>
+  n.open ? [n.span[0], Math.max(n.span[1], present)] : n.span;
+export const nowLive = (n: MapNode, present: number) =>
+  !!n.now && present < Math.floor(n.span[1]) + 1;
 
 /* HAPAX (swarm wave 35, 2026-12-23): 48 tags across the 14
    entries, and almost every term occurs once — identical pill

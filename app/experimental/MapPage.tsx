@@ -20,11 +20,11 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
 import {
-  AVENUES, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
+  AUTHORED_PRESENT, AVENUES, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
   LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
-  contentHOf, contentItemsOf, replyWave, quoteMatches, stripHtml, tagClass, transferBonus,
+  clockYearOf, contentHOf, contentItemsOf, nowLive, presentOf, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
@@ -1951,7 +1951,7 @@ const windowVoice = (hsh: number, seed: number, r: number, c: number,
    height, window occupancy and beacon keep the calendar.
    Courier + NOW badge kept until the calendar proves itself.
    Reduced motion freezes at the present (Dec 2026, all founded). */
-const POP_T0 = 2024.58, POP_T1 = 2026.99;
+const POP_T0 = 2024.58, POP_T1 = AUTHORED_PRESENT; /* authored floor; live present may run past it (wave 94) */
 const POP_FOUND = 0.35, POP_RUIN = 0.62;
 /* CRANK THE YEARS (swarm wave 58, 2026-12-24): the 75s auto
    time-lapse and wheel-zoom both die. The wheel is a calendar:
@@ -2398,8 +2398,14 @@ export default function MapPage() {
   /* two-finger mode latch: "" until 12px decides pinch/crank */
   const pinchMode = useRef({ mode: "" as "" | "pinch" | "crank",
     cx0: 0, d0: 0, lastCx: 0 });
-  /* CRANK cursor: rests at the present, wheel moves it */
+  /* CRANK cursor: rests at the present, wheel moves it.
+     THE PRESENT EXPIRES (wave 94): present starts at the authored
+     floor (SSR/first paint byte-identical) and the lifecycle
+     effect raises it to the visitor's real date; state for the
+     NOW badge render, ref mirror for draw/crank/wheel callbacks. */
   const crank = useRef({ year: POP_T1, at: 0 });
+  const [present, setPresent] = useState(POP_T1);
+  const presentRef = useRef(POP_T1);
   const crankToneRef = useRef<
     (id: string, stretch: number, contour: number) => void
   >(() => {});
@@ -2416,20 +2422,22 @@ export default function MapPage() {
      never diverge between verbs. */
   const crankTo = useCallback((toIn: number) => {
     const from = crank.current.year;
-    const to = clamp(toIn, POP_T0, POP_T1);
+    const to = clamp(toIn, POP_T0, presentRef.current);
     crank.current.year = to;
     crank.current.at = performance.now();
     /* ignition/extinction crossings pluck at mass pitch with
        CRANK PROSODY (wave 84) — a fast crank rattles through
        two years of work, foundings rising, endings falling.
-       Skills/contact invented spans and sentinel POP_T1 ends
-       never sound. */
+       Skills/contact invented spans and open ends never sound;
+       open foundings (the papers) still do. Real Dec-2026 endings
+       sound when cranked across in 2027 — true. */
     const cv = canvasRef.current;
     if (!reduced.current && to !== from)
       for (const n of NODES) {
         if (n.id === "skills" || n.id === "contact") continue;
         n.span.forEach((edge, k) => {
-          if (edge >= POP_T1) return;
+          if (edge >= presentRef.current) return;
+          if (n.open && k === 1) return;
           if (!((from < edge && to >= edge) ||
             (from > edge && to <= edge))) return;
           const fwd = to > from;
@@ -3075,7 +3083,7 @@ export default function MapPage() {
     const seaT = NODES.map((n) =>
       n.id === "skills" || n.id === "contact" ? ISLE_T
         : ISLE_T + SEA_RISE * Math.max(0,
-            popLife(n.span, POP_T1) - popLife(n.span, crank.current.year)));
+            popLife(spanOf(n, presentRef.current), presentRef.current) - popLife(spanOf(n, presentRef.current), crank.current.year)));
     const seaYear = crank.current.year.toFixed(3);
     if (canvas.dataset.seaYear !== seaYear) {
       canvas.dataset.seaYear = seaYear;
@@ -4070,7 +4078,7 @@ export default function MapPage() {
          never does. Beacon intensity rides the same solar. */
       const solar = cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
         + cp.z * LIGHT_DIR.z;
-      const life = popLife(n.span, crank.current.year);
+      const life = popLife(spanOf(n, presentRef.current), crank.current.year);
       /* crossed polarizers (wave 40): yaw is the analyzer, so
          window occupancy per voice also passes Malus — rotate
          45deg and one voice's windows extinguish planet-wide */
@@ -6177,10 +6185,10 @@ export default function MapPage() {
       }
       /* CRANK ease-home: 4s after the last notch the cursor
          returns to the present (reduced: discrete snap, no ease) */
-      if (crank.current.year < POP_T1 &&
+      if (crank.current.year < presentRef.current &&
           performance.now() - crank.current.at > CRANK_IDLE_MS) {
-        crank.current.year = reduced.current ? POP_T1
-          : Math.min(POP_T1, crank.current.year + 0.02 * k);
+        crank.current.year = reduced.current ? presentRef.current
+          : Math.min(presentRef.current, crank.current.year + 0.02 * k);
         const cv = canvasRef.current;
         if (cv) cv.dataset.crankYear = crank.current.year.toFixed(3);
         busy = true;
@@ -6830,6 +6838,16 @@ export default function MapPage() {
     const onMq = () => { reduced.current = mq.matches; kick(); };
     mq.addEventListener("change", onMq);
     lastInteract.current = performance.now();
+    /* THE PRESENT EXPIRES (wave 94): raise the authored present to
+       the visitor's real date before first canvas paint. A session
+       left open across New Year keeps the authored present until
+       reload — declared, no timer. */
+    const p = presentOf(clockYearOf(new Date()));
+    if (p > POP_T1) {
+      presentRef.current = p;
+      setPresent(p);
+      if (crank.current.year <= POP_T1) crank.current.year = p;
+    }
     draw();
     /* intro: settle in from a slightly turned, closer globe — but a
        deep-linked entry is already descending to its city; the
@@ -7132,7 +7150,7 @@ export default function MapPage() {
          Index can never trap; wheel-up at the 2024 floor falls
          through too. Ctrl-wheel is pinch-zoom intent and zooms. */
       if (!e.ctrlKey &&
-          ((dy > 0 && crank.current.year >= POP_T1 - 0.001) ||
+          ((dy > 0 && crank.current.year >= presentRef.current - 0.001) ||
            (dy < 0 && crank.current.year <= POP_T0 + 0.001))) return;
       e.preventDefault();
       interacted.current = true;
@@ -7142,7 +7160,7 @@ export default function MapPage() {
         rot.current.zoom = clamp(rot.current.zoom * Math.exp(-dy * 0.01), 0.72, 1.5);
       } else {
         const from = crank.current.year;
-        crankTo(clamp(from + dy * CRANK_RATE, POP_T0, POP_T1));
+        crankTo(clamp(from + dy * CRANK_RATE, POP_T0, presentRef.current));
       }
       draw();
       kick();
@@ -8344,7 +8362,7 @@ export default function MapPage() {
             onBlur={() => setHover(null)}
           >
             <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && <span className="repair-q" aria-hidden="true">?</span>}</span>
-            {n.now && <span className="gn-now">NOW</span>}
+            {nowLive(n, present) && <span className="gn-now">NOW</span>}
             {(pinHoldId === n.id || pinnedId === n.id) && (
               <span className="pin-bead" aria-hidden="true" />
             )}

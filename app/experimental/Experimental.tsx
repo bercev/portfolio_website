@@ -5,7 +5,7 @@
    accessible / no-JS / print path through everything on the globe.
    Content comes from ./data, shared with the map nodes. */
 import MapPage from "./MapPage";
-import { BibButton } from "./islands";
+import { BibButton, NowChip } from "./islands";
 // Direct file imports, not the barrel: across the server/client boundary
 // the barrel's re-exports defeat tree-shaking and pulled every glass
 // component into the page chunk (136KB -> 260KB raw).
@@ -212,7 +212,7 @@ function Entry({ n }: { n: MapNode }) {
           ) : (
             n.title
           )}
-          {n.now && <span className="now-chip">NOW</span>}
+          {n.now && <NowChip end={n.span[1]} />}
         </h3>
         {/* Kicker segments stay whole (#38/#73), and under 360
             the kicker takes the panel's two-row grammar (#105):

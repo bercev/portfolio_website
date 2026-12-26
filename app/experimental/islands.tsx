@@ -3,7 +3,8 @@
 /* Small client islands shared by the map panel and the static Index:
    the BibTeX copy button and the panel's copy-link button.
    Everything else interactive lives in MapPage. */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { clockYearOf, presentOf } from "./data";
 import { CalmButton } from "./CalmButton";
 
 /* Copy with immediate feedback (60fps pattern): the clipboard write
@@ -46,6 +47,22 @@ function useCopyLabel(rest: string) {
     revert.current = setTimeout(() => setLabel(rest), 2600);
   };
   return { label, copy };
+}
+
+/* THE PRESENT EXPIRES (wave 94): the Index NOW chip is server-
+   rendered, so it cannot know the visitor's date at build time.
+   Render the authored chip (SSR/first paint byte-identical), then
+   hide it once the real present passes the ending year. No-JS/print
+   keep the authored chip beside its dated kicker — record, not a
+   live claim; forcing the page dynamic would cost the static
+   Index its cache. */
+export function NowChip({ end }: { end: number }) {
+  const [live, setLive] = useState(true);
+  useEffect(() => {
+    if (presentOf(clockYearOf(new Date())) >= Math.floor(end) + 1)
+      setLive(false);
+  }, [end]);
+  return live ? <span className="now-chip">NOW</span> : null;
 }
 
 export function BibButton({ bib, tint = 0.42 }: { bib: string; tint?: number }) {

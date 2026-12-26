@@ -2067,7 +2067,7 @@ describe("wheel zoom releases the page scroll at its limits", () => {
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ok =
       /e\.deltaMode === 1 \? 33 : e\.deltaMode === 2 \? r\.height : 1/.test(src) &&
-      /!e\.ctrlKey &&\s*\(\(dy > 0 && crank\.current\.year >= POP_T1 - 0\.001\) \|\|\s*\(dy < 0 && crank\.current\.year <= POP_T0 \+ 0\.001\)\)\) return;/.test(src) &&
+      /!e\.ctrlKey &&\s*\(\(dy > 0 && crank\.current\.year >= presentRef\.current - 0\.001\) \|\|\s*\(dy < 0 && crank\.current\.year <= POP_T0 \+ 0\.001\)\)\) return;/ /* #215: release at live present */.test(src) &&
       /Math\.exp\(-dy \* 0\.01\)/.test(src); /* #33 pin superseded by #157 crank form */
     if (!ok)
       violation(
@@ -5103,9 +5103,9 @@ describe("POPULATION, cities keep calendar time", () => {
     const data = read("app/experimental/data.ts");
     const pins =
       !src.includes("POP_CYCLE_MS") && /* #139 pin superseded by #157: auto loop deleted */
-      src.includes("const POP_T0 = 2024.58, POP_T1 = 2026.99;") &&
+      src.includes("const POP_T0 = 2024.58, POP_T1 = AUTHORED_PRESENT;") && /* #215 */
       src.includes("const POP_FOUND = 0.35, POP_RUIN = 0.62;") &&
-      src.includes("const life = popLife(n.span, crank.current.year);") &&
+      src.includes("const life = popLife(spanOf(n, presentRef.current), crank.current.year);") && /* #215 */
       src.includes("const occH = humanOcc(solar) * life * polGain(pol.human);") &&
       src.includes("const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);") &&
       src.includes("* (0.45 + 0.55 * life) * eraseSink(n.id, eraseId, eraseCharge);") /* #139 pin superseded by #142 erase sink */ &&
@@ -5993,7 +5993,7 @@ describe("CRANK THE YEARS, the wheel is a calendar", () => {
       src.includes("const CRANK_RATE = 0.0012;") &&
       src.includes("const CRANK_IDLE_MS = 4000;") &&
       src.includes("const crank = useRef({ year: POP_T1, at: 0 });") &&
-      src.includes("clamp(from + dy * CRANK_RATE, POP_T0, POP_T1)") &&
+      src.includes("clamp(from + dy * CRANK_RATE, POP_T0, presentRef.current)") && /* #215 */
       src.includes("performance.now() - crank.current.at > CRANK_IDLE_MS") &&
       src.includes("crankToneRef.current(n.id, 24, ratio)") /* wave 84 supersede: contour third arg (#195) */ &&
       !src.includes("popYear") && !src.includes("e.ctrlKey ? 0.01 : 0.0016");
@@ -6006,7 +6006,7 @@ describe("CRANK THE YEARS, the wheel is a calendar", () => {
     if (!pins || worst > 9)
       violation(
         `crank-the-years drifted (pins=${pins} worstWindow=${worst})`,
-        "keep CRANK_RATE 0.0012 / CRANK_IDLE_MS 4000, cursor resting at POP_T1, plain wheel cranking (never zooming), crossing plucks, ease-home, no popYear auto loop in MapPage.tsx",
+        "keep CRANK_RATE 0.0012 / CRANK_IDLE_MS 4000, cursor resting at the live present (authored floor POP_T1, #215), plain wheel cranking (never zooming), crossing plucks, ease-home, no popYear auto loop in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7194,9 +7194,9 @@ describe("TWO-FINGER CRANK, touch gets the calendar (#179)", () => {
     const src = read("app/experimental/MapPage.tsx");
     const writers = src.match(/crank\.current\.year =/g) ?? [];
     const ok =
-      writers.length === 2 &&
+      writers.length === 3 && /* #215: + lifecycle present-raise */
       src.includes("const crankTo = useCallback((toIn: number) => {") &&
-      src.includes("crankTo(clamp(from + dy * CRANK_RATE, POP_T0, POP_T1))") &&
+      src.includes("crankTo(clamp(from + dy * CRANK_RATE, POP_T0, presentRef.current))") && /* #215 */
       src.includes("crankTo(crank.current.year + (cx - pm.lastCx) * CRANK_TOUCH_RATE)") &&
       src.includes('e.key === "]" ? CRANK_KEY_STEP : -CRANK_KEY_STEP') &&
       src.includes("const CRANK_TOUCH_RATE = 0.0036;") &&
@@ -7204,7 +7204,7 @@ describe("TWO-FINGER CRANK, touch gets the calendar (#179)", () => {
     if (!ok)
       violation(
         `two-finger crank writers drifted (writers=${writers.length})`,
-        "keep crankTo the sole crank-year writer besides idle ease-home; wheel, centroid-x slide (0.0036yr/px) and [ ] (-/+0.12yr) all route through crankTo (MapPage.tsx)",
+        "keep crankTo the sole crank-year writer besides idle ease-home and the lifecycle present-raise (#215); wheel, centroid-x slide (0.0036yr/px) and [ ] (-/+0.12yr) all route through crankTo (MapPage.tsx)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7791,7 +7791,7 @@ describe("SEA LEVEL IS THE CALENDAR island thresholds (#188)", () => {
     const wiringOk =
       map.includes("const SEA_RISE = 0.28;") &&
       map.includes('n.id === "skills" || n.id === "contact" ? ISLE_T') &&
-      map.includes("popLife(n.span, POP_T1) - popLife(n.span, crank.current.year)") &&
+      map.includes("popLife(spanOf(n, presentRef.current), presentRef.current) - popLife(spanOf(n, presentRef.current), crank.current.year)") && /* #215 */
       map.includes("if (pot > isle) { isle = pot; isleOwner = ni; }") &&
       /* 2026-12-26 (#206): isleK/isleBand dot draw deleted with
          the dot body; sea thresholds + dataset readout remain */
@@ -7803,7 +7803,7 @@ describe("SEA LEVEL IS THE CALENDAR island thresholds (#188)", () => {
     if (!wiringOk)
       violation(
         "sea-level wiring drifted (rise/fence/isleOwner substitutions)",
-        "keep SEA_RISE 0.28, skills/contact fenced to ISLE_T, seaT from popLife(span,POP_T1)-popLife(span,crank year), isleOwner = potential winner at init, dataset.seaLand/seaYear readouts, no isleK/isleBand dot draw in MapPage.tsx (#206)",
+        "keep SEA_RISE 0.28, skills/contact fenced to ISLE_T, seaT from popLife(spanOf,present)-popLife(spanOf,crank year) (#215), isleOwner = potential winner at init, dataset.seaLand/seaYear readouts, no isleK/isleBand dot draw in MapPage.tsx (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -8109,7 +8109,8 @@ describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
       Math.abs(st(founding)) > Math.abs(st(ending)) &&
       map.includes("Math.sqrt((1 + to) / (1 + from))") &&
       map.includes('if (n.id === "skills" || n.id === "contact") continue;') &&
-      map.includes("if (edge >= POP_T1) return;") &&
+      map.includes("if (edge >= presentRef.current) return;") && /* #215 */
+      map.includes("if (n.open && k === 1) return;") && /* #215: open endings silent, foundings sound */
       map.includes("dataset.crankContour") &&
       map.includes("voice(f1, t, 0.16, contour);") &&
       map.includes("pluckTone(id, stretch, false, false, contour)") &&
@@ -8118,7 +8119,7 @@ describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
     if (!ok)
       violation(
         `crank prosody drifted (founding=${founding} ending=${ending})`,
-        "keep crankContour sqrt((1+to)/(1+from)) over POP_FOUND/1/POP_RUIN (founding x1.217 rise, ending x0.900 fall), skills/contact + edge>=POP_T1 fences, contour only on main voice via pluckTone(id, stretch, false, false, contour), dataset.crankContour readout in MapPage.tsx",
+        "keep crankContour sqrt((1+to)/(1+from)) over POP_FOUND/1/POP_RUIN (founding x1.217 rise, ending x0.900 fall), skills/contact + edge>=present + open-ending fences (#215), contour only on main voice via pluckTone(id, stretch, false, false, contour), dataset.crankContour readout in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -9341,6 +9342,67 @@ describe("THE FAN PRINTS ITS MARGIN (#214, wave 93)", () => {
         `fan margin drifted (table=${tableOk} ties=${tiesOk} trustd=${alphasOf("trustd").map((a) => a.toFixed(3))} skillopt=${alphasOf("skillopt").map((a) => a.toFixed(3))})`,
         "keep fanAlphas = 0.55*share/share_max over chipShares survivors in draw, spin-temp flattening + 0.16 prune floor unchanged, commitPrune rankAlpha from fanAlphaRef (actual shown alpha, fanAlphas fallback), no rank-constant alphas (#214)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE PRESENT EXPIRES (#215, wave 94)", () => {
+  /* The authored present 2026.99 was the whole calendar: from
+     2027-01-01 NOW would claim a role that ended Dec 2026, and
+     bumping the ceiling would ruin papers/Toolbox/mailbox with
+     the job (sentinel ends conflated ended vs never-ends).
+     Failures: open set drifting, present rewinding below the
+     authored record, badge dying Dec 29 (present<=span[1]),
+     open founding silenced, sea reference left in the past. */
+  it("open set, present law, ruin table, badge gate, wiring", async () => {
+    const { NODES, AUTHORED_PRESENT, clockYearOf, presentOf, spanOf, nowLive } =
+      await import("../../app/experimental/data");
+    const open = NODES.filter((n) => n.open).map((n) => n.id).sort();
+    const realEnds = NODES
+      .filter((n) => !n.open && n.span[1] === AUTHORED_PRESENT)
+      .map((n) => n.id).sort();
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const popLife = (span: [number, number], year: number) =>
+      year < span[0] ? 0.35
+        : year <= span[1]
+          ? 0.35 + 0.65 * sstep(span[0], Math.min(span[1], span[0] + 0.6), year)
+          : 1 - 0.38 * sstep(span[1], span[1] + 0.5, year);
+    const orch = NODES.find((n) => n.id === "orchestrade")!;
+    const tableOk =
+      JSON.stringify(open) ===
+        JSON.stringify(["contact", "grokset", "skillopt", "skills"]) &&
+      JSON.stringify(realEnds) ===
+        JSON.stringify(["education", "orchestrade", "tutor"]) &&
+      AUTHORED_PRESENT === 2026.99 &&
+      presentOf(2026.984) === 2026.99 && presentOf(2027.5) === 2027.5 &&
+      clockYearOf(new Date(2027, 0, 1)) === 2027 &&
+      clockYearOf(new Date(2026, 11, 26)) < 2026.99 &&
+      NODES.filter((n) => n.open)
+        .every((n) => popLife(spanOf(n, 2027.5), 2027.5) === 1) &&
+      realEnds.every((id) =>
+        Math.abs(popLife(spanOf(NODES.find((n) => n.id === id)!, 2027.5), 2027.5) - 0.62) < 1e-9) &&
+      NODES.filter((n) => n.span[1] === AUTHORED_PRESENT)
+        .every((n) => popLife(spanOf(n, 2026.99), 2026.99) === 1) &&
+      nowLive(orch, 2026.995) && !nowLive(orch, 2027.0);
+    const map = stripComments(read("app/experimental/MapPage.tsx"));
+    const exp = stripComments(read("app/experimental/Experimental.tsx"));
+    const isl = stripComments(read("app/experimental/islands.tsx"));
+    const ok = tableOk &&
+      map.includes("const p = presentOf(clockYearOf(new Date()));") &&
+      map.includes("{nowLive(n, present) && <span className=\"gn-now\">NOW</span>}") &&
+      map.includes("if (n.open && k === 1) return;") &&
+      !/clamp\(toIn, POP_T0, POP_T1\)|edge >= POP_T1|popLife\(n\.span, POP_T1\)/.test(map) &&
+      exp.includes("{n.now && <NowChip end={n.span[1]} />}") &&
+      isl.includes("export function NowChip({ end }: { end: number })") &&
+      isl.includes("presentOf(clockYearOf(new Date())) >= Math.floor(end) + 1");
+    if (!ok)
+      violation(
+        `present-expires drifted (table=${tableOk} open=${open} realEnds=${realEnds})`,
+        "keep open on skillopt/grokset/skills/contact only, presentOf floored at AUTHORED_PRESENT 2026.99, spanOf/nowLive year-end gate, effect-only clock reads in MapPage + NowChip island, no bare POP_T1 ceiling at crank/sea/idle/wheel sites (#215)",
+        "app/experimental/data.ts",
       );
   });
 });
