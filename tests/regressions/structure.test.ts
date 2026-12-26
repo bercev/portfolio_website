@@ -8709,3 +8709,57 @@ describe("THE NAME ANNEALS index bookends (#191)", () => {
       );
   });
 });
+
+describe("RELEASE ARTICULATION turn-final velocity (#192)", () => {
+  /* Wave 83: release velocity was a per-event EMA — same hand
+     speed read 4x slower at 240Hz than 60Hz, gravity classified
+     the device; held-still flicks flung stale velocity. Now
+     re-articulated from a 90ms timestamped window at release.
+     Failures: window widening (stale fling returns, velocity
+     dilutes), articulation deleted (EMA release returns),
+     pinch samples resurrecting, clamps dropped. */
+  it("window formula rate-invariant, stale=0, wiring pinned", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const win = Number(map.match(/RELEASE_WINDOW_MS = (\d+)/)?.[1]);
+    const frame = Number(map.match(/RELEASE_FRAME_MS = ([\d.]+)/)?.[1]);
+    const clampN = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    const releaseVel = (
+      samples: { t: number; x: number; y: number }[],
+      now: number, x: number, R: number,
+    ) => {
+      const w = samples.filter((sm) => sm.t >= now - win);
+      if (!w.length) return 0;
+      const dt = Math.max(16, now - w[0].t);
+      return clampN(((x - w[0].x) / R) * (frame / dt), -0.022, 0.022);
+    };
+    /* steady 300px/s drag, R=350, sampled at each event rate */
+    const atRate = (hz: number) => {
+      const step = 1000 / hz, samples = [];
+      for (let t = 0; t <= 200; t += step)
+        samples.push({ t, x: 0.3 * t, y: 0 });
+      return releaseVel(samples, 200, 60, 350);
+    };
+    const v60 = atRate(60), v120 = atRate(120), v240 = atRate(240);
+    const stale = releaseVel([{ t: 0, x: 0, y: 0 }], 300, 90, 350);
+    const wiring =
+      map.includes("vel.current = releaseVel(dragSamples.current, e.timeStamp,") &&
+      map.includes("dataset.releaseVel") &&
+      (map.match(/dragSamples\.current = \[\]/g) ?? []).length >= 3 &&
+      map.includes("sm.t >= now - RELEASE_WINDOW_MS") &&
+      map.includes("-0.022, 0.022") && map.includes("-0.02, 0.02");
+    const ok =
+      win === 90 && frame === 16.7 &&
+      Math.abs(v60 - 0.0143) < 0.0005 &&
+      Math.abs(v120 - v60) < 0.0005 &&
+      Math.abs(v240 - v60) < 0.0005 &&
+      v240 > 0.013 /* flyby at every rate, not capture */ &&
+      stale === 0 && wiring;
+    if (!ok)
+      violation(
+        `release articulation drifted (win=${win} v60=${v60} v120=${v120} v240=${v240} stale=${stale} wiring=${wiring})`,
+        "keep RELEASE_WINDOW_MS 90 / RELEASE_FRAME_MS 16.7, releaseVel from timestamped window with +/-0.022/0.02 clamps (300px/s -> 0.0143 at 60/120/240Hz, stale sample -> 0), samples seeded on down, cleared on pinch/cancel/release, dataset.releaseVel readout in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
