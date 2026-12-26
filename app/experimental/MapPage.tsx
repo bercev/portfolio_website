@@ -328,15 +328,35 @@ const lagTarget = (vy: number, vp: number, R: number, mass: number) => {
   if (m > cap) { x *= cap / m; y *= cap / m; }
   return { x, y };
 };
-const lagStep = (
+/* THE SKYLINES KEEP WALL TIME (wave 92): lagStep was the last
+   per-rAF-tick spring — skyline lean settled 4x faster at
+   240Hz than at the approved 60Hz, its duration describing
+   the display, not the gesture or the city's mass. The step
+   is linear: u = [x-t, v], u' = M*u with
+   M = [[1-keep*stiff, keep], [-keep*stiff, keep]], det = keep,
+   eigenvalues sqrt(keep)*e^{+-i*theta}. By Cayley-Hamilton
+   M^k = alpha*M + beta*I exactly, so k-scaling is the closed
+   form below — no substepping, no stability question at any
+   k, partition-invariant, and k=1 gives alpha=1, beta=0 so
+   the 60Hz hero is byte-identical. */
+const lagStepK = (
   s: { x: number; y: number; vx: number; vy: number },
-  t: { x: number; y: number }, mass: number,
+  t: { x: number; y: number }, mass: number, k: number,
 ) => {
   const stiff = 0.16 / (0.45 + mass);
   const keep = 1 - (0.16 + 0.1 * mass);
-  const vx = (s.vx + (t.x - s.x) * stiff) * keep;
-  const vy = (s.vy + (t.y - s.y) * stiff) * keep;
-  return { x: s.x + vx, y: s.y + vy, vx, vy };
+  const theta = Math.acos((1 - keep * stiff + keep) / (2 * Math.sqrt(keep)));
+  const alpha = Math.pow(keep, (k - 1) / 2) * Math.sin(k * theta) / Math.sin(theta);
+  const beta = -Math.pow(keep, k / 2) * Math.sin((k - 1) * theta) / Math.sin(theta);
+  const axis = (pos: number, vel: number, target: number) => {
+    const u = pos - target;
+    const mu = (1 - keep * stiff) * u + keep * vel;
+    const mv = -keep * stiff * u + keep * vel;
+    return { pos: target + alpha * mu + beta * u, vel: alpha * mv + beta * vel };
+  };
+  const ax = axis(s.x, s.vx, t.x);
+  const ay = axis(s.y, s.vy, t.y);
+  return { x: ax.pos, y: ay.pos, vx: ax.vel, vy: ay.vel };
 };
 
 /* CROSSED POLARIZERS (swarm wave 40, 2026-12-24): the two voices
@@ -5906,7 +5926,7 @@ export default function MapPage() {
          w83/86/87; world clocks were per-rAF-tick, so encounters,
          capture windows and cooling classified the monitor.
          k rescales every world increment; k=1 at 60Hz exactly.
-         cityLag spring held: discrete-spring stability design. */
+         cityLag joins via exact M^k = alpha*M + beta*I (wave 92). */
       const nowMs = performance.now();
       const k = Math.min(nowMs - lastStepT.current, FRAME_DT_CAP_MS) / FRAME_MS;
       lastStepT.current = nowMs;
@@ -6095,7 +6115,7 @@ export default function MapPage() {
             vel.current.pitch * diveK, R, CITY_MASS[n.id]);
           if (!t.x && !t.y && !cur.x && !cur.y && !cur.vx && !cur.vy)
             continue;
-          const nxt = lagStep(cur, t, CITY_MASS[n.id]);
+          const nxt = lagStepK(cur, t, CITY_MASS[n.id], k);
           const cap = Math.min(9, R * LAG_CAP_R);
           const m = Math.hypot(nxt.x, nxt.y);
           if (m > cap) { nxt.x *= cap / m; nxt.y *= cap / m; }

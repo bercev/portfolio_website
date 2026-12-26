@@ -5883,7 +5883,7 @@ describe("CITIES LAG THE PLANET, skylines have inertia", () => {
      or reduced-motion deformation. Helpers extracted + run. */
   it("mass ordering, cap, settle and fences hold", () => {
     const src = read("app/experimental/MapPage.tsx");
-    const m = src.match(/const LAG_K[\s\S]*?\n\};\nconst lagStep[\s\S]*?\n\};/);
+    const m = src.match(/const LAG_K[\s\S]*?\n\};\n\/\*[\s\S]*?\*\/\nconst lagStepK[\s\S]*?\n\};/); /* #212 supersedes: lagStep -> lagStepK, k=1 below */
     let heavy = -1, light = -1, mid = -1, cap390 = -1,
       settle = -1, overshoot = false, restExact = false;
     if (m) {
@@ -5892,11 +5892,11 @@ describe("CITIES LAG THE PLANET, skylines have inertia", () => {
         .replace(/s: \{[^}]*\}/, "s")
         .replace(/t: \{[^}]*\}/, "t");
       const fns = new Function(
-        js + "; return { lagTarget, lagStep };")() as {
+        js + "; return { lagTarget, lagStepK };")() as {
           lagTarget: (vy: number, vp: number, R: number, mass: number) =>
             { x: number; y: number };
-          lagStep: (s: { x: number; y: number; vx: number; vy: number },
-            t: { x: number; y: number }, mass: number) =>
+          lagStepK: (s: { x: number; y: number; vx: number; vy: number },
+            t: { x: number; y: number }, mass: number, k: number) =>
             { x: number; y: number; vx: number; vy: number };
         };
       heavy = Math.abs(fns.lagTarget(0.01, 0, 364, 1).x);
@@ -5907,9 +5907,9 @@ describe("CITIES LAG THE PLANET, skylines have inertia", () => {
       restExact = fns.lagTarget(0, 0, 364, 1).x === 0;
       let s = { x: 0, y: 0, vx: 0, vy: 0 };
       const t = fns.lagTarget(0.01, 0, 364, 1);
-      for (let f = 0; f < 20; f++) s = fns.lagStep(s, t, 1);
+      for (let f = 0; f < 20; f++) s = fns.lagStepK(s, t, 1, 1);
       for (let f = 0; f < 54; f++) {
-        s = fns.lagStep(s, { x: 0, y: 0 }, 1);
+        s = fns.lagStepK(s, { x: 0, y: 0 }, 1, 1);
         if (s.x > 0.2) overshoot = true;
       }
       settle = Math.abs(s.x);
@@ -5931,7 +5931,7 @@ describe("CITIES LAG THE PLANET, skylines have inertia", () => {
     if (!ok)
       violation(
         `city-lag drifted (pins=${pins}, heavy=${heavy}, mid=${mid}, light=${light}, cap390=${cap390}, settle=${settle}, overshoot=${overshoot}, rest=${restExact})`,
-        "keep lagTarget ∝ vel x CITY_MASS^2 capped min(9, R*LAG_CAP_R), lagStep spring settling to exact 0, towers/streets lagging with LAG_LEAN while plaza/pill stay rigid, reduced-motion zeroing (MapPage.tsx)",
+        "keep lagTarget ∝ vel x CITY_MASS^2 capped min(9, R*LAG_CAP_R), lagStepK spring (k=1, #212) settling to exact 0, towers/streets lagging with LAG_LEAN while plaza/pill stay rigid, reduced-motion zeroing (MapPage.tsx)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -9121,6 +9121,90 @@ describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
         `city poles drifted (mass=${JSON.stringify(mass)} table=${JSON.stringify(table)})`,
         "keep uPoles[14] max-not-sum cradles, amp clamp(p.z * 2.2, 0, 1)*(0.45+0.55*CITY_MASS), invR2 58-32*m, suppression on base spike term only with + 0.5 * mag untaxed, pole * 0.09 lift, premultiplied o = vec4(col * cov + grain * cov, cov) with grain (1.0 / 255.0) scaled by cov (#211)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("THE SKYLINES KEEP WALL TIME (#212, wave 92, 2026-12-26)", () => {
+  /* lagStep was the last per-rAF-tick spring: skyline lean
+     (mass-tuned, wave 55) settled in wall time inversely
+     proportional to refresh rate — t90 at m=0.5 was 167ms
+     @30Hz, 83 @60, 42 @120, 21 @240; snap 733ms @60 vs 183
+     @240. The step is linear (u=[x-t,v], u'=M*u, det M=keep,
+     eigenvalues sqrt(keep)e^{+-i theta}), so M^k = alpha*M +
+     beta*I exactly (Cayley-Hamilton): k-scaling with zero new
+     constants, partition-invariant, k=1 alpha=1/beta=0 so the
+     60Hz hero is byte-identical. Failures: alpha exponent
+     drift / naive alpha=k scaling, call site passing 1 instead
+     of k, beta sign flip (invisible at k=1, caught at k=10),
+     snap thresholds or caller cap drifting. */
+  it("alpha/beta, theta table, partition invariance, t90 fps table; pins", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const law = (mass: number, k: number) => {
+      const stiff = 0.16 / (0.45 + mass);
+      const keep = 1 - (0.16 + 0.1 * mass);
+      const theta = Math.acos((1 - keep * stiff + keep) / (2 * Math.sqrt(keep)));
+      return {
+        stiff, keep, theta,
+        alpha: Math.pow(keep, (k - 1) / 2) * Math.sin(k * theta) / Math.sin(theta),
+        beta: -Math.pow(keep, k / 2) * Math.sin((k - 1) * theta) / Math.sin(theta),
+      };
+    };
+    const stepK = (
+      s: { x: number; vx: number }, t: number, mass: number, k: number,
+    ) => {
+      const { stiff, keep, alpha, beta } = law(mass, k);
+      const u = s.x - t;
+      const mu = (1 - keep * stiff) * u + keep * s.vx;
+      const mv = -keep * stiff * u + keep * s.vx;
+      return { x: t + alpha * mu + beta * u, vx: alpha * mv + beta * s.vx };
+    };
+    const masses = [0.3125, 0.5, 1];
+    const thetaDeg = masses.map((m) => +(law(m, 1).theta * 180 / Math.PI).toFixed(1));
+    const k1Exact = masses.every((m) => {
+      const { alpha, beta } = law(m, 1);
+      return Math.abs(alpha - 1) < 1e-12 && Math.abs(beta) < 1e-12;
+    });
+    /* partition invariance: 10x k=1 = 1x k=10 = 2x k=5 = 20x k=0.5 */
+    const partition = masses.every((m) => {
+      const run = (n: number, k: number) => {
+        let s = { x: 0, vx: 0 };
+        for (let i = 0; i < n; i++) s = stepK(s, 9, m, k);
+        return s;
+      };
+      const ref = run(10, 1);
+      return [run(1, 10), run(2, 5), run(20, 0.5)].every((s) =>
+        Math.abs(s.x - ref.x) < 1e-9 && Math.abs(s.vx - ref.vx) < 1e-9);
+    });
+    /* t90 at m=0.5, target 9: same wall time at every refresh */
+    const t90 = [30, 60, 120, 240].map((hz) => {
+      const k = 60 / hz;
+      let s = { x: 0, vx: 0 };
+      for (let tick = 1; tick < 10000; tick++) {
+        s = stepK(s, 9, 0.5, k);
+        if (s.x >= 8.1) return tick * (1000 / hz);
+      }
+      return -1;
+    });
+    const ok =
+      JSON.stringify(thetaDeg) === JSON.stringify([24.3, 21.2, 15.4]) &&
+      k1Exact && partition &&
+      JSON.stringify(t90.map((ms) => +ms.toFixed(1))) ===
+        JSON.stringify([100, 83.3, 75, 70.8]) && /* tick-quantised readings of one continuous crossing ~70ms; old per-tick spread was 167/83/42/21 */
+      map.includes("const nxt = lagStepK(cur, t, CITY_MASS[n.id], k);") &&
+      map.includes("Math.pow(keep, (k - 1) / 2) * Math.sin(k * theta) / Math.sin(theta)") &&
+      map.includes("-Math.pow(keep, k / 2) * Math.sin((k - 1) * theta) / Math.sin(theta)") &&
+      map.includes("Math.acos((1 - keep * stiff + keep) / (2 * Math.sqrt(keep)))") &&
+      !map.includes("lagStep(cur") &&
+      !map.includes("cityLag spring held") &&
+      map.includes("Math.abs(nxt.x) < 0.05") &&
+      map.includes("Math.abs(nxt.vx) < 0.02") &&
+      map.includes("const cap = Math.min(9, R * LAG_CAP_R);");
+    if (!ok)
+      violation(
+        `skylines wall time drifted (theta=${thetaDeg} k1=${k1Exact} partition=${partition} t90=${t90.map((v) => v.toFixed(1))})`,
+        "keep lagStepK exact M^k = alpha*M + beta*I (alpha keep^((k-1)/2) sin(k theta)/sin theta, beta -keep^(k/2) sin((k-1) theta)/sin theta), call site lagStepK(cur, t, CITY_MASS[n.id], k), snap 0.05/0.02 and cap min(9, R*LAG_CAP_R) unchanged (#212)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
