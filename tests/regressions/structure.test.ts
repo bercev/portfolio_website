@@ -7847,14 +7847,15 @@ describe("DIRECTED EVIDENCE arc alpha skew (wave 75)", () => {
   it("dir derived from spans, skew in drawArc, prediction/echo exempt", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
-      map.includes("dir: (byId[a].span[0] < byId[b].span[0] ? 1") &&
-      map.includes(": byId[a].span[0] > byId[b].span[0] ? -1 : 0)") &&
+      /* wave 80 supersede: sa/sb locals (copres derivation), echo/predict gain copres: 1 */
+      map.includes("dir: (sa[0] < sb[0] ? 1") &&
+      map.includes(": sa[0] > sb[0] ? -1 : 0)") &&
       map.includes("const skew = arc.dir === 0 ? 1") &&
       map.includes("DIR_SKEW_MIN + (1 - DIR_SKEW_MIN) *") &&
       map.includes("(arc.dir > 0 ? t : 1 - t)") &&
       map.includes("alpha * taper * clear * neckFade * skew") &&
-      (map.match(/cross: false, shared: 0, dir: 0/g) ?? []).length === 2 &&
-      map.includes("drawArc({ ...arc, dir: 0 }, LOUD, ECHO_ALPHA");
+      (map.match(/cross: false, shared: 0, dir: 0, copres: 1/g) ?? []).length === 2 &&
+      map.includes("drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, ECHO_ALPHA");
     if (!ok)
       violation(
         "directed skew wiring drifted (derivation, drawArc factor, or exemptions)",
@@ -8385,6 +8386,67 @@ describe("OVERLAP BRACKETS + figure sequence (#185)", () => {
         `bracket/figure wiring drifted (figs=${figs.join(",")})`,
         "keep .idx-bracket track+segment in .idx-num (5px, dithered loud-hi, ice on plate), figure sequence FIG. 00 portrait / FIG. 01 lanes / Fig. 02 engagement / Fig. 03 colophon each printed once, no PLATE 1/1 in Experimental.tsx",
         "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("NEVER IN THE ROOM co-presence arcs (#186)", () => {
+  /* Wave 80: all 8 evidence arcs drew as the same presence,
+     but co-presence is categorical — 5 nested, 0.50, 0.22, and
+     orchestrade-vitae exactly 0 (Vitae ended 2026.50,
+     Orchestrade joined 2026.58: shared merge vocabulary across
+     a gap is memory, not presence). Failures: copres hardcoded
+     per-arc instead of derived from spans, floor raised until
+     the dimming vanishes, beading leaking onto partial-overlap
+     strands or reading as dash (predicted), echo/prediction
+     arcs dimmed though they ring now. Audit recomputes copres
+     from real spans. */
+  it("copresence recomputed from spans: 5x1, 0.50, 0.22, 0 beaded", async () => {
+    const { EVIDENCE_ARCS, NODES } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const copres = EVIDENCE_ARCS.map(({ a, b }) => {
+      const sa = byId.get(a)!.span, sb = byId.get(b)!.span;
+      const overlap = Math.max(0,
+        Math.min(sa[1], sb[1]) - Math.max(sa[0], sb[0]));
+      return {
+        id: `${a}|${b}`,
+        v: Math.min(1, Math.max(0, overlap /
+          Math.min(sa[1] - sa[0], sb[1] - sb[0]))),
+      };
+    });
+    const sorted = copres.map((c) => c.v).sort((x, y) => x - y);
+    const zeros = copres.filter((c) => c.v === 0).map((c) => c.id);
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.005;
+    const ok =
+      copres.length === 8 &&
+      near(sorted[0], 0) && near(sorted[1], 0.22) &&
+      near(sorted[2], 0.5) &&
+      sorted.slice(3).every((v) => near(v, 1)) &&
+      zeros.length === 1 && zeros[0] === "orchestrade|vitae";
+    if (!ok)
+      violation(
+        `co-presence audit drifted (${copres.map((c) => `${c.id}=${c.v.toFixed(3)}`).join(" ")})`,
+        "copres = clamp(span overlap / shorter span, 0, 1) derived in ARCS from real spans — 5 nested at 1, ucsc-research-algoverse 0.50, orchestrade-genplay 0.22, orchestrade|vitae exactly 0",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("wiring: floor 0.45, bead only at zero, echo/predict copres 1", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ok =
+      map.includes("const COPRES_FLOOR = 0.45;") &&
+      map.includes("copres: clamp(overlap /") &&
+      map.includes("const copresF = COPRES_FLOOR +") &&
+      map.includes("(1 - COPRES_FLOOR) * arc.copres;") &&
+      map.includes("alpha * taper * clear * neckFade * skew * copresF") &&
+      map.includes("if (prev && arc.copres === 0 && i % 3 === 2)") &&
+      map.includes("drawArc({ ...arc, dir: 0, copres: 1 }") &&
+      (map.match(/dir: 0, copres: 1/g) ?? []).length === 3;
+    if (!ok)
+      violation(
+        "co-presence wiring drifted (floor/bead/echo-predict override)",
+        "keep COPRES_FLOOR 0.45 alpha factor (ceiling byte-identical), beading skip i%3===2 gated on arc.copres === 0 exactly, echo + both prediction arcs copres: 1 in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
