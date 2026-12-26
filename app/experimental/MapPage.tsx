@@ -164,6 +164,16 @@ const CITY_MASS: Record<string, number> = (() => {
   const max = Math.max(...raw);
   return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
 })();
+/* MASS IS INK (swarm wave 87): CITY_MASS bends flicks, tunes
+   pluck pitch, dwells the courier and lags skylines, but every
+   pill title printed uniform 700 — binary tier was the whole
+   hierarchy. Ink weight = 400 + 400*mass: 400/800 are the
+   loaded Bricolage endpoints (layout.tsx), mass normalised to
+   max 1, so @GrokSet lands exactly on the blackest loaded
+   weight, Say hello lightest at 525, Orchestrade anchored at
+   today's 700. Ghost carries the same var so the morph does
+   not re-ink mid-flight. */
+const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);
 
 /* THE COURIER SAMPLES (swarm wave 69): seeded route over the
    CITY_MASS potential with tabu fatigue — sampler + audit in
@@ -2504,7 +2514,7 @@ export default function MapPage() {
      pill carries the continuity and the card lands under it. */
   interface GhostRect { x: number; y: number; w: number; h: number }
   const [ghost, setGhost] = useState<null | {
-    key: number; idx: string; title: string;
+    key: number; idx: string; title: string; inkW: number;
     from: GhostRect; to: GhostRect; closing: boolean;
   }>(null);
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -2527,7 +2537,7 @@ export default function MapPage() {
   const spawnGhost = useCallback((id: string, from: GhostRect, to: GhostRect, closing = false) => {
     if (reduced.current) return;
     const n = byId[id];
-    setGhost({ key: performance.now(), idx: n.idx, title: n.title, from, to, closing });
+    setGhost({ key: performance.now(), idx: n.idx, title: n.title, inkW: inkW(id), from, to, closing });
   }, []);
   useEffect(() => {
     if (!ghost || !ghostRef.current) return;
@@ -8770,6 +8780,7 @@ export default function MapPage() {
             ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
             type="button"
             data-node={n.id}
+            style={{ "--ink-w": inkW(n.id) } as React.CSSProperties}
             className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : prefixSet && !prefixSet.has(n.id) ? " dim-soft" : ""}${prefixSet?.has(n.id) ? " prefix-hit" : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}${quoteHits.has(n.id) ? " quote-hit" : ""}`}
             aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}${quoteHits.has(n.id) ? `. Shares the word ${quoteHits.get(n.id)?.token} with the quoted text` : ""}`}
             aria-pressed={selected === n.id}
@@ -8938,7 +8949,8 @@ export default function MapPage() {
           style={{
             left: ghost.from.x, top: ghost.from.y,
             width: ghost.from.w, height: ghost.from.h,
-          }}
+            "--ink-w": ghost.inkW,
+          } as React.CSSProperties}
         >
           <span className="pg-idx">{ghost.idx}</span>
           <span className="pg-title">{ghost.title}</span>

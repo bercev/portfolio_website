@@ -150,7 +150,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   box-shadow:8.2px 11.3px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
 .globe-node .gn-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
   background:rgba(203,234,251,.06);border:1px solid rgba(203,234,251,.24);border-radius:999px;padding:2px 7px}
-.globe-node .gn-title{font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1}
+.globe-node .gn-title{font-size:15.5px;font-weight:var(--ink-w,700);letter-spacing:-.01em;line-height:1}
 .globe-node.tier1 .gn-title{font-size:17.5px}
 .globe-node .gn-meta{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 /* NOW badge: azure wash + loud-hi text like the plate label's idx
@@ -2710,7 +2710,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   box-shadow:8.2px 11.3px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
 .pill-ghost .pg-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
   background:rgba(203,234,251,.06);border:1px solid rgba(203,234,251,.24);border-radius:999px;padding:2px 7px}
-.pill-ghost .pg-title{font-size:15.5px;font-weight:700;letter-spacing:-.01em;line-height:1}
+.pill-ghost .pg-title{font-size:15.5px;font-weight:var(--ink-w,700);letter-spacing:-.01em;line-height:1}
 /* descent atmosphere: the vignette closes in as the dive deepens
    (name already ghosts/lifts on the same --dive ramp) */
 .map-vignette{opacity:calc(.62 + var(--dive,0)*.38)}
