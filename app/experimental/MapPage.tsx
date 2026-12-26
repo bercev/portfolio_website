@@ -19,8 +19,9 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
 import {
-  EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LINKS, LINKEDIN_HREF, NODES,
-  QUOTE_MIN_LEN, bearingOf, courierRoute, mediatorOf, planScaleOf,
+  AVENUES, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
+  LINKS, LINKEDIN_HREF, NODES,
+  QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, RESULT_META, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   contentHOf, contentItemsOf, replyWave, quoteMatches, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
@@ -2234,6 +2235,38 @@ const CITY_BASIS: Record<string, { east: Vec; north: Vec }> = (() => {
    SkillOptimizer and AI Discord Chatbot across the north,
    Course Assistant / Toolbox across the south, UC Santa Cruz
    clearing the surname — the whole face carries history at rest. */
+/* CONCURRENT AVENUES (swarm wave 88): direction is the
+   great-circle initial bearing expressed in the city's own
+   founding-rotated ground basis (CITY_BASIS, never NODE_BASIS
+   — that would mispoint by bearingOf, up to 42deg), so the
+   avenue truly leaves the plaza toward the other city
+   whatever the founding rotation. Length from overlap
+   (data.ts avenueLen). Near-parallel pairs stay both —
+   merging would invent a destination that isn't a city;
+   per-avenue strokes in the draw make the shared stem read
+   brighter, the only legibility a merged pair gets. */
+const AVENUE_GEOM: Record<string, { ang: number; len: number }[]> = (() => {
+  const out: Record<string, { ang: number; len: number }[]> = {};
+  for (const n of NODES) {
+    const a = NODE_VEC[n.id];
+    out[n.id] = AVENUES[n.id].map((av) => {
+      const b = NODE_VEC[av.to];
+      const d = a.x * b.x + a.y * b.y + a.z * b.z;
+      const tx = b.x - d * a.x, ty = b.y - d * a.y, tz = b.z - d * a.z;
+      const tl = Math.hypot(tx, ty, tz) || 1;
+      const t = { x: tx / tl, y: ty / tl, z: tz / tl };
+      const { east, north } = CITY_BASIS[n.id];
+      return {
+        ang: Math.atan2(
+          t.x * north.x + t.y * north.y + t.z * north.z,
+          t.x * east.x + t.y * east.y + t.z * east.z),
+        len: avenueLen(av.overlap),
+      };
+    });
+  }
+  return out;
+})();
+
 const HOME = { yaw: 0.74, pitch: 0.26, zoom: 1 };
 
 /* Animated stat (unslop tip 8: data alive). Counts to the printed
@@ -4742,36 +4775,78 @@ export default function MapPage() {
         ctx.stroke();
         ctx.strokeStyle = `rgba(${INK},${0.2 * streetK * fade})`;
         ctx.lineWidth = 2.4 / pr;
-        ctx.beginPath();
-        ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0);
-        ctx.moveTo(0, -0.97); ctx.lineTo(0, 0.97);
-        ctx.stroke();
-        /* avenue lamps: lit dots down both avenues, the street
-           lighting that sells the grid at hero scale where the
-           street lines themselves go sub-pixel. Each lamp breathes
-           on its own seeded phase — static lamps made the plan
-           city (the centred/descent view, the one you stare at)
-           the only dead-lit city on the disc. Street lighting,
-           not windows: lamps keep breathing while the window
-           voices follow local time (wave 33). */
-        for (let i = -5; i <= 5; i++) {
-          if (i === 0) continue;
-          const o = i * 0.17;
-          for (const [lx, ly] of [[o, 0.045], [o, -0.045], [0.045, o], [-0.045, o]] as const) {
-            const lampFlick = reduced.current ? 1
-              : 0.72 + 0.28 * Math.sin(now * 0.0016 + (lx + ly) * 23 + i * 1.7);
-            ctx.beginPath(); ctx.arc(lx, ly, 1.7 / pr, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick})`; ctx.fill();
+        if (LANE_EXCLUDED.has(n.id)) {
+          /* Finale fence (wave 88 amendment): skills/contact
+             keep the generic cross/lamps/dashed plan — bearing
+             pinned 0, no concurrency claim, but not stripped
+             bare for a fence that exists to avoid inventing
+             one. Real cities pave avenues below; discord's
+             bareness is the honest zero. */
+          ctx.beginPath();
+          ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0);
+          ctx.moveTo(0, -0.97); ctx.lineTo(0, 0.97);
+          ctx.stroke();
+          /* avenue lamps: lit dots down both avenues, the street
+             lighting that sells the grid at hero scale where the
+             street lines themselves go sub-pixel. Each lamp breathes
+             on its own seeded phase — static lamps made the plan
+             city (the centred/descent view, the one you stare at)
+             the only dead-lit city on the disc. Street lighting,
+             not windows: lamps keep breathing while the window
+             voices follow local time (wave 33). */
+          for (let i = -5; i <= 5; i++) {
+            if (i === 0) continue;
+            const o = i * 0.17;
+            for (const [lx, ly] of [[o, 0.045], [o, -0.045], [0.045, o], [-0.045, o]] as const) {
+              const lampFlick = reduced.current ? 1
+                : 0.72 + 0.28 * Math.sin(now * 0.0016 + (lx + ly) * 23 + i * 1.7);
+              ctx.beginPath(); ctx.arc(lx, ly, 1.7 / pr, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick})`; ctx.fill();
+            }
           }
+          ctx.strokeStyle = `rgba(220,242,255,${0.45 * fade})`;
+          ctx.lineWidth = 1 / pr;
+          ctx.setLineDash([4 / pr, 4 / pr]);
+          ctx.beginPath(); ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0); ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          /* CONCURRENT AVENUES (wave 88): one avenue per city
+             lived in simultaneously, from r=0.16 (clear of the
+             signature tower) to r=len at the true bearing.
+             Stroked per avenue, never one shared path —
+             overlapping subpaths don't composite, and the
+             near-parallel stems (skillopt 5.0/6.2deg,
+             ucsc-research 155.2/156.4deg) only read brighter
+             where they merge if each stroke lands separately.
+             Lamps sit on the centreline at the occupied ring
+             radii — street intersections — phase from avenue
+             index + ring radius. 96 lamps planet-wide replace
+             the 560-lamp grid: calmer, not busier. */
+          const radii = n.authors ? RING_RADII_AUTHORS : RING_RADII_PLAIN;
+          AVENUE_GEOM[n.id].forEach((av, ai) => {
+            const ca = Math.cos(av.ang), sa = Math.sin(av.ang);
+            ctx.beginPath();
+            ctx.moveTo(ca * 0.16, sa * 0.16);
+            ctx.lineTo(ca * av.len, sa * av.len);
+            ctx.stroke();
+            for (const rr of radii) {
+              if (rr >= av.len - 0.03) continue;
+              const lampFlick = reduced.current ? 1
+                : 0.72 + 0.28 * Math.sin(now * 0.0016 + ai * 1.7 + rr * 23);
+              ctx.beginPath(); ctx.arc(ca * rr, sa * rr, 1.7 / pr, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick})`; ctx.fill();
+            }
+          });
         }
-        ctx.strokeStyle = `rgba(220,242,255,${0.45 * fade})`;
-        ctx.lineWidth = 1 / pr;
-        ctx.setLineDash([4 / pr, 4 / pr]);
-        ctx.beginPath(); ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0); ctx.stroke();
-        ctx.setLineDash([]);
         /* plaza trees ring the rim, in ground space */
         for (let i = 0; i < 9; i++) {
           const a = (i / 9) * Math.PI * 2 + Math.PI / 9;
+          /* wave 88: no tree planted in an avenue — within
+             3deg of a spoke the dot sits inside the stroke
+             (education->tutor passes 1.7deg from a tree) */
+          if (AVENUE_GEOM[n.id].some((av) =>
+            Math.abs(Math.atan2(Math.sin(a - av.ang),
+              Math.cos(a - av.ang))) < Math.PI / 60)) continue;
           const tx2 = Math.cos(a) * 0.86, ty2 = Math.sin(a) * 0.86;
           ctx.beginPath(); ctx.arc(tx2, ty2, 2.6 / pr, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${LOUD},${0.55 * fade})`; ctx.fill();

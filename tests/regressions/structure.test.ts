@@ -9210,3 +9210,79 @@ describe("MASS IS INK (#201)", () => {
       );
   });
 });
+
+describe("CONCURRENT AVENUES (#202)", () => {
+  /* Wave 88: every street plan was the same compass cross —
+     discord lived alone and education eight-deep had identical
+     streets. One avenue per simultaneously-lived city, true
+     bearing in CITY_BASIS, length = overlap. Failures: gate
+     drifting to 0 (brief crossings pave streets, discord gains
+     avenues), angle in NODE_BASIS (mispoints by bearingOf),
+     finale fence dropped (skills/contact stripped bare or
+     avenue'd on invented spans), one shared stroke path
+     (merged near-parallel stems stop reading brighter). */
+  it("62 directed avenues, gate in the 0.33/0.41 gap, finale fenced", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const { NODES, AVENUES, AVENUE_MIN_YEARS, AVENUE_MAX_OVERLAP, avenueLen } =
+      await import("../../app/experimental/data");
+    const degrees = Object.fromEntries(
+      NODES.map((n) => [n.id, AVENUES[n.id].length]));
+    const want: Record<string, number> = {
+      education: 10, grokset: 9, tutor: 9, skillopt: 7,
+      "ucsc-research": 5, vitae: 5, orchestrade: 4, genplay: 4,
+      algoverse: 4, retention: 4, trustd: 1, discord: 0,
+      skills: 0, contact: 0,
+    };
+    const total = Object.values(degrees).reduce((a, b) => a + b, 0);
+    /* gate gap recomputed from spans: largest excluded overlap
+       below the gate, smallest included above it */
+    const real = NODES.filter((n) => n.id !== "skills" && n.id !== "contact");
+    let maxExcluded = -Infinity, minIncluded = Infinity;
+    for (const n of real) for (const m of real) {
+      if (n.id === m.id) continue;
+      const ov = Math.min(n.span[1], m.span[1]) -
+        Math.max(n.span[0], m.span[0]);
+      if (ov >= AVENUE_MIN_YEARS) minIncluded = Math.min(minIncluded, ov);
+      else maxExcluded = Math.max(maxExcluded, ov);
+    }
+    /* lamp total recomputed: centreline lamps at occupied ring
+       radii where r < len - 0.03 */
+    let lamps = 0;
+    for (const n of NODES) {
+      const radii = n.authors ? [0.34, 0.58, 0.8] : [0.42, 0.74];
+      for (const av of AVENUES[n.id])
+        for (const rr of radii)
+          if (rr < avenueLen(av.overlap) - 0.03) lamps += 1;
+    }
+    const geomBlock = map.slice(map.indexOf("const AVENUE_GEOM"),
+      map.indexOf("const HOME"));
+    const ok =
+      JSON.stringify(degrees) === JSON.stringify(
+        Object.fromEntries(NODES.map((n) => [n.id, want[n.id]]))) &&
+      total === 62 &&
+      Math.abs(AVENUE_MIN_YEARS - 1 / 3) < 1e-12 &&
+      maxExcluded < 1 / 3 && Math.abs(maxExcluded - 0.33) < 0.005 &&
+      Math.abs(minIncluded - 0.41) < 0.005 &&
+      Math.abs(AVENUE_MAX_OVERLAP - 1.74) < 0.005 &&
+      Math.abs(avenueLen(0.41) - 0.687) < 0.002 &&
+      Math.abs(avenueLen(1.74) - 0.97) < 1e-9 &&
+      avenueLen(0.41) < avenueLen(0.66) &&
+      avenueLen(0.66) < avenueLen(1.24) &&
+      avenueLen(1.24) < avenueLen(1.74) &&
+      lamps === 96 &&
+      geomBlock.includes("CITY_BASIS[n.id]") &&
+      !geomBlock.includes("NODE_BASIS") &&
+      map.includes("if (LANE_EXCLUDED.has(n.id)) {") &&
+      map.indexOf("if (LANE_EXCLUDED.has(n.id)) {") <
+        map.indexOf("ctx.moveTo(-0.97, 0); ctx.lineTo(0.97, 0);") &&
+      map.includes("AVENUE_GEOM[n.id].forEach((av, ai) => {") &&
+      map.includes("ctx.moveTo(ca * 0.16, sa * 0.16);") &&
+      map.includes("ai * 1.7 + rr * 23");
+    if (!ok)
+      violation(
+        `concurrent avenues drifted (degrees=${JSON.stringify(degrees)} total=${total} maxExcluded=${maxExcluded} minIncluded=${minIncluded} max=${AVENUE_MAX_OVERLAP} lamps=${lamps})`,
+        "keep AVENUE_MIN_YEARS 1/3 in data.ts (62 directed avenues, education 10 / discord 0 / skills+contact 0, gate in the 0.33/0.41 gap, max overlap 1.74, avenueLen 0.687@0.41 to 0.97@1.74, 96 centreline lamps), AVENUE_GEOM angles in CITY_BASIS never NODE_BASIS, cross/lamps/dashed only under the LANE_EXCLUDED gate, per-avenue stroke from r=0.16 with lamp phase ai*1.7+rr*23 in MapPage.tsx",
+        "app/experimental/data.ts + MapPage.tsx",
+      );
+  });
+});
