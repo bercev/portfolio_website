@@ -2716,9 +2716,11 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
 .sheet-grab{display:none}
 .pill-ghost{position:fixed;z-index:40;pointer-events:none;display:flex;align-items:center;gap:8px;
   white-space:nowrap;overflow:hidden;color:var(--ink);font-family:var(--sans);
-  background:linear-gradient(180deg,rgba(36,52,92,.86),rgba(25,36,64,.82) 40%,rgba(20,29,54,.86));
+  background:linear-gradient(180deg,rgba(36,52,92,var(--face,.86)),rgba(25,36,64,calc(var(--face,.86) - .04)) 40%,rgba(20,29,54,var(--face,.86)));
   border:1px solid var(--loud-hi);border-radius:999px;padding:7px 14px 7px 9px;
-  box-shadow:8.2px 11.3px 34px rgba(6,11,26,.28),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:8.2px 11.3px 34px rgba(6,11,26,var(--shadow-a,.42)),0 0 0 1.5px rgba(92,161,255,.55),0 0 34px rgba(92,161,255,.18)}
+@media (prefers-reduced-transparency:reduce){.pill-ghost{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}}
 .pill-ghost .pg-idx{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);
   background:rgba(203,234,251,.06);border:1px solid rgba(203,234,251,.24);border-radius:999px;padding:2px 7px}
 .pill-ghost .pg-title{font-size:15.5px;font-weight:var(--ink-w,700);letter-spacing:-.01em;line-height:1}
