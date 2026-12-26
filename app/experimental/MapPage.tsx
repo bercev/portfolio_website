@@ -3213,19 +3213,24 @@ export default function MapPage() {
       canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";
     }
     const fluidOk = !!fluidRef.current && !fluidLost.current;
+    /* fill poles unconditionally, hoisted above the fluid guard
+       (wave 97 FALLBACK CRADLES): cradles are structure, so
+       reduced motion keeps them and the no-WebGL / context-lost
+       fallback paints the same plinths from the same buffer —
+       inside the guard, a null fluidRef left poleBuf all-zero
+       and the degraded body knew no city. z-gate fades a cradle
+       as its city crosses the limb (no cradle through the body).
+       WebGL path pays only the fill it already paid. */
+    const pb = poleBuf.current;
+    NODES.forEach((n, i) => {
+      const p = project(NODE_VEC[n.id]);
+      const m = CITY_MASS[n.id];
+      pb[i * 4] = p.x; pb[i * 4 + 1] = p.y;
+      pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m);
+      pb[i * 4 + 3] = 58 - 32 * m;
+    });
     if (fluidRef.current) {
       const stretchK = reduced.current ? 0 : 1;
-      /* fill poles unconditionally: cradles are structure, so
-         reduced motion keeps them; z-gate fades a cradle as its
-         city crosses the limb (no cradle through the body). */
-      const pb = poleBuf.current;
-      NODES.forEach((n, i) => {
-        const p = project(NODE_VEC[n.id]);
-        const m = CITY_MASS[n.id];
-        pb[i * 4] = p.x; pb[i * 4 + 1] = p.y;
-        pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m);
-        pb[i * 4 + 3] = 58 - 32 * m;
-      });
       fluidRef.current.render({
         w, h, cx, cy, R,
         time: reduced.current ? 7.3 : now / 1000,
@@ -3655,15 +3660,36 @@ export default function MapPage() {
        silhouette (wobbled outline, radial gloss, ice spec dot),
        dignified, never a broken page. */
     if (!fluidOk) {
+      /* FALLBACK CRADLES + BREATHES IN PHASE (wave 97): the
+         degraded body keeps the fluid's structure and clock.
+         Outline phases are the shader wobble (Ferrofluid height
+         silhouette: 0.045 sin(3ang+0.35t) + 0.035 sin(5ang-0.27t)
+         + 0.02 sin(8ang+0.5t), px scaled by 1-wob at the limb)
+         with ang = -a (screen y-down vs shader y-up) on the
+         shader's own clock — reduced motion pins t = 7.3, the
+         same frozen frame, so context loss changes the material,
+         not the shape. Cradles: each front city's pole lift
+         (pole * 0.09 in the shader) as an ice plinth — 3-stop
+         radial gradient sampling the Gaussian amp*exp(-d2*invR2)
+         at 0 / exp(-1) / exp(-4) out to radius 2R/sqrt(invR2),
+         centre cy - pb*R because pole coords are y-up. Sum vs
+         the shader's max is a declared approximation (second
+         term <= 0.0087 alpha at >= 0.3 disc separation). Dive
+         dim ignored, matching the blob. Clipped to the outline
+         so no plinth spills past the limb. */
+      const t = reduced.current ? 7.3 : now / 1000;
       ctx.beginPath();
       for (let i = 0; i <= 72; i++) {
         const a = (i / 72) * Math.PI * 2;
-        const rr = R * (1 + 0.045 * Math.sin(a * 3 + 1.2)
-          + 0.035 * Math.sin(a * 5 - 0.6) + 0.02 * Math.sin(a * 8 + 2.1));
+        const rr = R * (1 - 0.045 * Math.sin(a * 3 - 0.35 * t)
+          - 0.035 * Math.sin(a * 5 + 0.27 * t)
+          - 0.02 * Math.sin(a * 8 - 0.5 * t));
         const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.closePath();
+      ctx.save();
+      ctx.clip();
       const blob = ctx.createRadialGradient(
         cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
       blob.addColorStop(0, "#1b2c52");
@@ -3671,11 +3697,27 @@ export default function MapPage() {
       blob.addColorStop(1, "#04060f");
       ctx.fillStyle = blob;
       ctx.fill();
+      const pb = poleBuf.current;
+      for (let i = 0; i < 14; i++) {
+        const amp = pb[i * 4 + 2];
+        if (amp < 0.001) continue;
+        const gx = cx + pb[i * 4] * R, gy = cy - pb[i * 4 + 1] * R;
+        const gr = 2 * R / Math.sqrt(pb[i * 4 + 3]);
+        const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+        g.addColorStop(0, `rgba(203,234,251,${0.09 * amp})`);
+        g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679})`);
+        g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183})`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.beginPath();
       ctx.ellipse(cx - R * 0.38, cy - R * 0.48, R * 0.16, R * 0.07,
         -0.6, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(203,234,251,.35)";
       ctx.fill();
+      ctx.restore();
     }
 
     ctx.save();

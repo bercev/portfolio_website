@@ -9665,3 +9665,87 @@ describe("THE NON-VISUAL INDEX HAS THE SAME STRUCTURE + TAB READS THE THREAD (#2
       );
   });
 });
+
+describe("FALLBACK CRADLES + BREATHES IN PHASE (#221, wave 97, 2026-12-26)", () => {
+  /* The degraded body knew no city and kept no clock: pole fill
+     sat inside if (fluidRef.current), so no-WebGL / context-lost
+     left poleBuf all-zero and the fallback blob painted no
+     cradle plinths; its outline phases were frozen constants
+     (1.2 / -0.6 / 2.1) while the shader silhouette wobbles live,
+     so context loss visibly jumped the outline to a different
+     phase — the one moment the fallback announces itself. Fill
+     is hoisted above the guard (WebGL pays only what it paid),
+     fallback paints each pole's lift (0.09*amp, the shader
+     coefficient) as a 3-stop gradient sampling the Gaussian at
+     exp(-1)/exp(-4) to radius 2R/sqrt(invR2), clipped to the
+     outline, and the outline runs the shader wobble with
+     ang = -a on the shared clock (reduced pins t = 7.3).
+     Failures: fill re-nested in the guard (#211 pins are
+     position-blind), clip dropped (plinths spill past the
+     limb), alpha coefficient drift, 2-stop gradient (36%-
+     overbright mid-ring halo), cy + pb*R y-flip (cradles mirror
+     through the equator), frozen phase restored, 0.35t sign
+     flip, reduced t off 7.3. */
+  it("amp/invR2/gradR/alpha table recomputed; hoist + fallback pins", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const { NODES } = await import("../../app/experimental/data");
+    const raw = NODES.map((n) =>
+      (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+      0.25 * (n.authors ? n.authors.split(",").length : 0));
+    const max = Math.max(...raw);
+    const mass = Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
+    const table = [1, 0.5, 0.3125].map((m) => {
+      const amp = 0.45 + 0.55 * m; // full z-gate
+      const invR2 = 58 - 32 * m;
+      return {
+        amp: +amp.toFixed(4), invR2,
+        gradR: +(2 / Math.sqrt(invR2)).toFixed(4),
+        alpha0: +(0.09 * amp).toFixed(4),
+      };
+    });
+    const fbStart = map.indexOf("if (!fluidOk) {");
+    const fb = map.slice(fbStart, map.indexOf("ctx.save();", fbStart + 10) > 0
+      ? map.indexOf("\n    ctx.save();\n    ctx.beginPath(); ctx.arc(cx, cy, R * 1.06", fbStart)
+      : fbStart);
+    const ok =
+      Math.abs(mass.grokset - 1) < 0.001 &&
+      Math.abs(mass.contact - 0.3125) < 0.001 &&
+      JSON.stringify(table) === JSON.stringify([
+        { amp: 1, invR2: 26, gradR: 0.3922, alpha0: 0.09 },
+        { amp: 0.725, invR2: 42, gradR: 0.3086, alpha0: 0.0653 },
+        { amp: 0.6219, invR2: 48, gradR: 0.2887, alpha0: 0.056 },
+      ]) &&
+      Math.abs(Math.exp(-1) - 0.3679) < 0.0001 &&
+      Math.abs(Math.exp(-4) - 0.0183) < 0.0001 &&
+      // position pin: fill above the fluid guard, after fluidOk
+      map.indexOf("const fluidOk = !!fluidRef.current") <
+        map.indexOf("const pb = poleBuf.current;") &&
+      map.indexOf("const pb = poleBuf.current;") <
+        map.indexOf("if (fluidRef.current) {") &&
+      fbStart > 0 && fb.includes("const pb = poleBuf.current;") &&
+      fb.includes("if (amp < 0.001) continue;") &&
+      fb.includes("const gx = cx + pb[i * 4] * R, gy = cy - pb[i * 4 + 1] * R;") &&
+      !fb.includes("cy + pb[i * 4 + 1] * R") &&
+      fb.includes("const gr = 2 * R / Math.sqrt(pb[i * 4 + 3]);") &&
+      fb.includes("g.addColorStop(0, `rgba(203,234,251,${0.09 * amp})`);") &&
+      fb.includes("g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679})`);") &&
+      fb.includes("g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183})`);") &&
+      fb.includes("ctx.closePath();") &&
+      fb.indexOf("ctx.closePath();") < fb.indexOf("ctx.clip();") &&
+      fb.indexOf("ctx.clip();") < fb.indexOf("const blob =") &&
+      fb.includes("ctx.restore();") &&
+      fb.includes("const t = reduced.current ? 7.3 : now / 1000;") &&
+      fb.includes("0.045 * Math.sin(a * 3 - 0.35 * t)") &&
+      fb.includes("0.035 * Math.sin(a * 5 + 0.27 * t)") &&
+      fb.includes("0.02 * Math.sin(a * 8 - 0.5 * t)") &&
+      !fb.includes("Math.sin(a * 3 + 1.2)") &&
+      !fb.includes("Math.sin(a * 5 - 0.6)") &&
+      !fb.includes("Math.sin(a * 8 + 2.1)");
+    if (!ok)
+      violation(
+        `fallback cradles/breathes drifted (table=${JSON.stringify(table)})`,
+        "keep pole fill hoisted above if (fluidRef.current) so the fallback reads a filled poleBuf, cradle plinths as 3-stop ice gradients 0.09*amp / *0.3679 / *0.0183 to 2R/sqrt(invR2) at cy - pb*R clipped to the outline, outline on the shader wobble phases (a*3 - 0.35t / a*5 + 0.27t / a*8 - 0.5t) with t = reduced ? 7.3 : now/1000 (#221)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
