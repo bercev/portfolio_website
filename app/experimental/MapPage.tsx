@@ -607,15 +607,30 @@ interface Arc {
      bright landing is the answering end. Temporal order only,
      never causation; no arrowheads, asymmetry is the signal. */
   dir: -1 | 0 | 1;
+  /* NEVER IN THE ROOM TOGETHER (swarm wave 80): co-presence —
+     span overlap over the shorter span, 1 when nested, 0 when
+     the two were never simultaneous. drawArc dims by it and
+     beads the strand at exactly 0: shared vocabulary across a
+     gap is memory, not presence. Derived from real spans,
+     never hardcoded; EVIDENCE_ARCS already fences the finale. */
+  copres: number;
 }
 const DIR_SKEW_MIN = 0.62;
-const ARCS: Arc[] = EVIDENCE_ARCS.map(({ a, b, shared }) => ({
-  id: `${a}|${b}`, a, b, shared,
-  cross: LINKS.some(([x, y]) =>
-    (x === a && y === b) || (x === b && y === a)),
-  dir: (byId[a].span[0] < byId[b].span[0] ? 1
-    : byId[a].span[0] > byId[b].span[0] ? -1 : 0) as -1 | 0 | 1,
-}));
+const COPRES_FLOOR = 0.45;
+const ARCS: Arc[] = EVIDENCE_ARCS.map(({ a, b, shared }) => {
+  const sa = byId[a].span, sb = byId[b].span;
+  const overlap = Math.max(0,
+    Math.min(sa[1], sb[1]) - Math.max(sa[0], sb[0]));
+  return {
+    id: `${a}|${b}`, a, b, shared,
+    cross: LINKS.some(([x, y]) =>
+      (x === a && y === b) || (x === b && y === a)),
+    dir: (sa[0] < sb[0] ? 1
+      : sa[0] > sb[0] ? -1 : 0) as -1 | 0 | 1,
+    copres: clamp(overlap /
+      Math.min(sa[1] - sa[0], sb[1] - sb[0]), 0, 1),
+  };
+});
 
 /* Next-token navigation (swarm, 2026-12-22): dwell on a city and
    the globe predicts where the conversation goes next — up to
@@ -3457,6 +3472,14 @@ export default function MapPage() {
           prev = { x: sx, y: sy };
           continue;
         }
+        /* never in the room (wave 80): at copres exactly 0 the
+           strand beads — square dither rhythm, every third
+           segment skipped, prev still advancing so the rhythm
+           doesn't smear. Dash already means predicted. */
+        if (prev && arc.copres === 0 && i % 3 === 2) {
+          prev = { x: sx, y: sy };
+          continue;
+        }
         if (prev) {
           const mx = (sx + prev.x) / 2, my = (sy + prev.y) / 2;
           let clear = 1;
@@ -3476,6 +3499,10 @@ export default function MapPage() {
           const skew = arc.dir === 0 ? 1
             : DIR_SKEW_MIN + (1 - DIR_SKEW_MIN) *
               (arc.dir > 0 ? t : 1 - t);
+          /* co-presence (wave 80): factor <= 1, ceiling
+             byte-identical — nested arcs unchanged */
+          const copresF = COPRES_FLOOR +
+            (1 - COPRES_FLOOR) * arc.copres;
           /* meniscus fat at the droplets, necked at the middle;
              long bridges also fade at the neck (surface tension
              losing to span) */
@@ -3486,7 +3513,7 @@ export default function MapPage() {
           ctx.beginPath();
           ctx.moveTo(prev.x, prev.y); ctx.lineTo(sx, sy);
           ctx.strokeStyle =
-            `rgba(${rgb},${alpha * taper * clear * neckFade * skew})`;
+            `rgba(${rgb},${alpha * taper * clear * neckFade * skew * copresF})`;
           ctx.lineWidth = width * (0.55 + 0.75 * prof);
           ctx.stroke();
         }
@@ -4207,7 +4234,8 @@ export default function MapPage() {
         if (!arc) return;
         if (reduced.current) {
           if (local < 300)
-            drawArc({ ...arc, dir: 0 }, LOUD, ECHO_ALPHA * (1 - local / 300), 2, 0);
+            /* echo rings now — co-present by definition */
+            drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, ECHO_ALPHA * (1 - local / 300), 2, 0);
           return;
         }
         const A = NODE_VEC[echo.from], B = NODE_VEC[partner.id];
@@ -4298,7 +4326,7 @@ export default function MapPage() {
             rank += 1;
           }
           const loud = !prunedRef.current.has(key) && rank === 1;
-          drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false, shared: 0, dir: 0 },
+          drawArc({ id: `predict>${tid}`, a: pid, b: tid, cross: false, shared: 0, dir: 0, copres: 1 },
             loud ? LOUD : INK, alpha * ramp, loud ? 1.8 : 1.2, 0,
             reduced.current || panelPid ? 0 : Math.floor(now / 110) % 6);
           const p = project(NODE_VEC[tid]);
@@ -4315,7 +4343,7 @@ export default function MapPage() {
             now - predict.current.lastPulse >= 2500) {
           predict.current.lastPulse = now;
           pulses.current.push({
-            arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false, shared: 0, dir: 0 },
+            arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false, shared: 0, dir: 0, copres: 1 },
             t: 0, v: 0.007, loud: true,
           });
         }
