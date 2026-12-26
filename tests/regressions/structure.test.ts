@@ -10075,3 +10075,82 @@ describe("THE CRANK DOESN'T QUEUE OR CLIP (#225, wave 99, 2026-12-26)", () => {
       );
   });
 });
+
+describe("FOCUS IS A MAGNET TOO (#226, wave 99, 2026-12-26)", () => {
+  /* Pill onFocus set hover (city grows, sinter heats) but
+     ferro.x/y/target were written only in onPointerMove and the
+     step loop's 2600ms stale rule zeroed the chase target — tab
+     all 14 cities and the signature material stayed flat.
+     Keyboard (:focus-visible) focus now names a focusMagRef;
+     draw owns ferro.target while it is set: desired rides the
+     city's projection in through the 700ms focus flight (focus
+     already flies the city dead centre, so settled strength is
+     1.00 for every city; limb/back values are flight transients),
+     eased 1-0.86^frameK, snap only on first acquire, strength =
+     pointer distance law x pole z-fade clamp(p.z*2.2,0,1). No
+     1.15 press boost, no dwell bonus (dwellF gated !focusMag).
+     Zero under selected (never stack +0.5 on the re-magnetized
+     plaza, #224), query armed/flash, reduced. onBlur clears the
+     ref AND zeroes the target (else it strands); pointermove
+     clears the ref before its ferro writes — hand outranks
+     keyboard. Mouse/rest frames pixel-identical (ref null, no
+     writes). Failures: focus-visible fence dropped (click-focus
+     double field), stale gate dropped (field dies at 2.6s
+     mid-tab-tour), dwell gate dropped (+35% misattributed),
+     ease -> snap (teleport), selected fence dropped (stacks on
+     plaza), 1.15 boost added. */
+  it("strength table recomputed; fence/gate/ease pins", () => {
+    const map = mapSrc();
+    const clamp = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    // R = 1: distance law from the pointer block x z-fade
+    const strength = (d: number, z: number) =>
+      +(clamp(1.25 - d / 1.18, 0, 1) * clamp(z * 2.2, 0, 1)).toFixed(4);
+    const blockStart = map.indexOf("if (focusMagRef.current) {");
+    const block = map.slice(blockStart,
+      map.indexOf("const dwellF =", blockStart));
+    const ok =
+      strength(0, 1) === 1 &&        // settled centre, every city
+      strength(1, 0) === 0 &&        // limb, z-fade closed
+      strength(0.5, 0.455) === 0.8263 &&
+      strength(0.5, 1) === 0.8263 && // z-fade saturated past 0.455
+      strength(1.475, 1) === 0 &&    // distance law floor
+      // spike term +0.5 at centre: plaza cradle overcome exactly
+      // as pointer-centred today (@GrokSet, lightest city)
+      +(0.42 * (1 - 0.62) + 0.5).toFixed(4) === 0.6596 &&
+      +(0.42 * (1 - 0.62 * 0.6219) + 0.5).toFixed(3) === 0.758 &&
+      // tab hop: position 90% in ~15 frames, never a teleport
+      Math.abs(Math.log(0.1) / Math.log(0.86) - 15.27) < 0.01 &&
+      // focus-visible fence, set + kick
+      map.includes('e.currentTarget.matches(":focus-visible")') &&
+      map.includes("focusMagRef.current = n.id;") &&
+      // blur clears ref and zeroes target (no stranded field)
+      map.includes("if (focusMagRef.current === n.id) {") &&
+      map.includes("ferro.current.target = 0;") &&
+      // draw block: desired projection, ease, snap, z-fade, fences
+      blockStart >= 0 &&
+      block.includes("const dx = cx + p.x * R, dy = cy - p.y * R;") &&
+      block.includes("const ease = 1 - Math.pow(0.86, frameK);") &&
+      block.includes("if (f.x < -9000) { f.x = dx; f.y = dy; }") &&
+      block.includes("clamp(1.25 - d / (R * 1.18), 0, 1) *") &&
+      block.includes("clamp(p.z * 2.2, 0, 1)") &&
+      block.includes("if (reduced.current) ferro.current.target = 0;") &&
+      block.includes("f.target = selectedRef.current ||") &&
+      block.includes('query.current.phase === "armed"') &&
+      block.includes('query.current.phase === "flash" ? 0') &&
+      !block.includes("1.15") &&
+      // dwell + stale gates
+      map.includes("const dwellF = reduced.current || focusMagRef.current ? 0") &&
+      map.includes("const stale = !focusMagRef.current &&") &&
+      // pointermove clears before its own target write
+      map.indexOf("focusMagRef.current = null;") >= 0 &&
+      map.indexOf("focusMagRef.current = null;") <
+        map.indexOf("f.target = reduced.current || query.current.phase");
+    if (!ok)
+      violation(
+        `focus magnet drifted (table=${[strength(0, 1), strength(1, 0), strength(0.5, 1), strength(1.475, 1)]})`,
+        "keep :focus-visible-only focusMagRef, draw owning ferro.target while set (desired = cx+p.x*R/cy-p.y*R eased 1-0.86^frameK, snap on first acquire, strength clamp(1.25-d/(R*1.18),0,1)*clamp(p.z*2.2,0,1), no 1.15), 0 under selected/query/reduced, blur zeroing target, dwellF + stale gated on !focusMagRef, pointermove clearing the ref (#226)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

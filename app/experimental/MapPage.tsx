@@ -2932,6 +2932,12 @@ export default function MapPage() {
      lag (and overshoots slightly on the way back), velocity smears the
      spikes tangentially while dragging. */
   const ferro = useRef({ strength: 0, target: 0, vx: 0, vy: 0, x: -9999, y: -9999 });
+  /* FOCUS IS A MAGNET TOO (wave 99): keyboard focus flies the
+     city dead centre but the signature material stayed flat —
+     ferro.x/y/target were pointer-only. focusMagRef names the
+     :focus-visible pill whose city draw() magnetizes; null for
+     mouse/rest, so those frames are pixel-identical. */
+  const focusMagRef = useRef<string | null>(null);
   /* Cursor parallax (unslop tip 10): eased -1..1 offset published as
      CSS vars; layers shift at different rates (name front, globe
      back). Mouse only; target zeroes while dragging / panel open so
@@ -3207,8 +3213,42 @@ export default function MapPage() {
       const f = clamp((d + 24) / 36, 0, 1);
       return f * f * (3 - 2 * f);
     };
-    /* dwell: hold the magnet still and the spikes grow + tremble */
-    const dwellF = reduced.current ? 0
+    /* FOCUS MAGNET (wave 99): draw owns ferro.target while the
+       ref is set — desired rides the focused city's projection
+       in through its 700ms focus flight (recomputed per draw,
+       eased 1-0.86^frameK so extra flyTo draw() calls cannot
+       over-ease; snap only on first acquire). Strength is the
+       pointer distance law at the city's centre distance times
+       the pole fill's z-fade clamp(p.z*2.2,0,1), so the field
+       arrives as the city rotates in; settled centre = 1.00,
+       the same rise a centred cursor gives. No 1.15 press
+       boost, no dwell bonus. Zero under selected (never stack
+       on the re-magnetized plaza, #224), query armed/flash,
+       or reduced motion. */
+    if (focusMagRef.current) {
+      if (reduced.current) ferro.current.target = 0;
+      else {
+        const p = project(NODE_VEC[focusMagRef.current]);
+        const dx = cx + p.x * R, dy = cy - p.y * R;
+        const f = ferro.current;
+        if (f.x < -9000) { f.x = dx; f.y = dy; }
+        else {
+          const ease = 1 - Math.pow(0.86, frameK);
+          f.x += (dx - f.x) * ease;
+          f.y += (dy - f.y) * ease;
+        }
+        const d = Math.hypot(p.x, p.y) * R;
+        f.target = selectedRef.current ||
+            query.current.phase === "armed" ||
+            query.current.phase === "flash" ? 0
+          : clamp(1.25 - d / (R * 1.18), 0, 1) *
+            clamp(p.z * 2.2, 0, 1);
+      }
+    }
+    /* dwell: hold the magnet still and the spikes grow + tremble;
+       gated off under the focus magnet — pointer stillness must
+       not misattribute its +35% to the keyboard field */
+    const dwellF = reduced.current || focusMagRef.current ? 0
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
         (now - pointer.current.t < 2600 ? 1 : 0);
     const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.35 * dwellF);
@@ -6265,7 +6305,10 @@ export default function MapPage() {
          surface springs back smoothly, then the loop idle-stops. */
       if (!reduced.current) {
         const f = ferro.current;
-        const stale = performance.now() - pointer.current.t > 2600;
+        /* focus magnet owns the target while set — the pointer
+           stale rule must not kill the field mid-tab-tour */
+        const stale = !focusMagRef.current &&
+          performance.now() - pointer.current.t > 2600;
         const target = stale ? 0 : f.target;
         f.strength += (target - f.strength) *
           (1 - Math.pow(target > f.strength ? 0.84 : 0.945, k));
@@ -7615,6 +7658,9 @@ export default function MapPage() {
     if (view) {
       const r = view.getBoundingClientRect();
       const nx = e.clientX - r.left, ny = e.clientY - r.top;
+      /* hand outranks keyboard: pointermove clears the focus
+         magnet before its own ferro writes, uncontested */
+      focusMagRef.current = null;
       const f = ferro.current;
       if (f.x > -9000) {
         f.vx = clamp(f.vx * 0.6 + (nx - f.x) * 0.9, -46, 46);
@@ -8499,7 +8545,13 @@ export default function MapPage() {
             }}
             onPointerEnter={() => { setHover(n.id); burst(n.id); kick(); }}
             onPointerLeave={() => setHover(null)}
-            onFocus={() => {
+            onFocus={(e) => {
+              /* keyboard focus only: click-focus must not double
+                 the pointer field (:focus-visible fence) */
+              if (e.currentTarget.matches(":focus-visible")) {
+                focusMagRef.current = n.id;
+                kick();
+              }
               setHover(n.id);
               interacted.current = true;
               lastInteract.current = performance.now();
@@ -8513,7 +8565,15 @@ export default function MapPage() {
               flyTo(-n.lon * D2R, clamp(n.lat * D2R, -1.15, 1.15),
                 Math.max(rot.current.zoom, 1.05), reduced.current ? 0 : 700);
             }}
-            onBlur={() => setHover(null)}
+            onBlur={() => {
+              setHover(null);
+              /* zero the target on blur or the last focus field
+                 strands — draw only writes while the ref is set */
+              if (focusMagRef.current === n.id) {
+                focusMagRef.current = null;
+                ferro.current.target = 0;
+              }
+            }}
           >
             <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && <span className="repair-q" aria-hidden="true">?</span>}</span>
             {nowLive(n, present) && <span className="gn-now">NOW</span>}
