@@ -8993,3 +8993,56 @@ describe("RESULT ROW, Index prints the outcome (#197)", () => {
       );
   });
 });
+
+describe("LIVE ARTICULATION drag velocity (#198)", () => {
+  /* Wave 86: wave 83 fixed release velocity, but the live-drag
+     EMA stayed per-event (0.55/0.45) — same 300px/s hand read
+     .0143 at 60Hz, .0071 at 120, .0036 at 240, so tide shear,
+     city lag and spin temperature classified the device; a
+     drag held still froze vel hot (inertia gated on release).
+     Failures: normalisation dropped (inst stays per-event,
+     fixed point halves per rate doubling), alpha pinned .45
+     (transient races at high Hz), age-zeroing deleted (stopped
+     hand reads fast), old per-event form restored. */
+  it("EMA fixed point + transient rate-invariant, wiring pinned", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const frame = Number(map.match(/RELEASE_FRAME_MS = ([\d.]+)/)?.[1]);
+    const clampN = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    /* steady 300px/s drag, R=350, events at each rate; vel after
+       n events under the shipped time-constant form */
+    const velAfter = (hz: number, ms: number) => {
+      const dt = 1000 / hz;
+      const dyaw = (300 / hz) / 350;
+      const alpha = 1 - Math.pow(0.55, dt / frame);
+      const inst = dyaw * (frame / dt);
+      let vel = 0;
+      for (let i = 0; i < Math.round(ms / dt); i++)
+        vel = clampN(vel * (1 - alpha) + inst * alpha, -0.022, 0.022);
+      return vel;
+    };
+    const fixed = [60, 120, 240].map((hz) => velAfter(hz, 2000));
+    const transient = [60, 120, 240].map((hz) => velAfter(hz, 50.1));
+    const wiring =
+      map.includes("const dragAlpha = 1 - Math.pow(0.55, dragDt / RELEASE_FRAME_MS);") &&
+      map.includes("const instYaw = dyaw * (RELEASE_FRAME_MS / dragDt);") &&
+      map.includes("const instPitch = dpitch * (RELEASE_FRAME_MS / dragDt);") &&
+      map.includes("vel.current.yaw * (1 - dragAlpha) + instYaw * dragAlpha") &&
+      map.includes("vel.current.pitch * (1 - dragAlpha) + instPitch * dragAlpha") &&
+      map.includes("e.timeStamp - (lastSample?.t ?? e.timeStamp - RELEASE_FRAME_MS)") &&
+      map.includes("dragSamples.current[dragSamples.current.length - 1].t >") &&
+      map.includes("RELEASE_WINDOW_MS) {\n        vel.current.yaw = 0;") &&
+      !map.includes("vel.current.yaw * 0.55 + dyaw * 0.45") &&
+      !map.includes("vel.current.pitch * 0.55 + dpitch * 0.45");
+    const ok =
+      frame === 16.7 && wiring &&
+      fixed.every((v) => Math.abs(v - 0.0143) < 0.0005) &&
+      transient.every((v) => Math.abs(v - 0.0119) < 0.0005);
+    if (!ok)
+      violation(
+        `live articulation drifted (fixed=${fixed.map((v) => v.toFixed(5)).join("/")} transient=${transient.map((v) => v.toFixed(5)).join("/")} wiring=${wiring})`,
+        "keep live-drag EMA time-constant in MapPage.tsx: alpha=1-0.55^(dt/RELEASE_FRAME_MS), inst normalised by RELEASE_FRAME_MS/dt from last drag sample before push, clamps +/-0.022/0.02, vel zeroed in motion loop when newest sample older than RELEASE_WINDOW_MS while pointer down (300px/s R350 -> .0143 fixed, .0119 at 50.1ms, at 60/120/240Hz)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
