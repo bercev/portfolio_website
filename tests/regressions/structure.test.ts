@@ -3996,7 +3996,7 @@ describe("elastic turn-taking, two bodies, no docking timer", () => {
       map.includes("const TURN_MODEL_MASS = 2.5;") &&
       map.includes("const TURN_RESTITUTION = 0.55;") &&
       map.includes("const TURN_SEP = 0.16;") &&
-      map.includes("function turnStep(h: TurnBody, m: TurnBody, drive: number): boolean") &&
+      map.includes("function turnStep(h: TurnBody, m: TurnBody, drive: number, k = 1): boolean") &&
       map.includes("TURN_MODEL_MASS * e * (m.vel - h.vel)) / (TURN_HUMAN_MASS + TURN_MODEL_MASS)") &&
       map.includes("if (d * rel >= 0) return false;") &&
       map.includes("const bodies = [orbit.current.human, orbit.current.model];") &&
@@ -4017,7 +4017,7 @@ describe("elastic turn-taking, two bodies, no docking timer", () => {
     const render = map.slice(map.indexOf('className={`map-view'));
     const ok =
       map.includes("const drive = clamp(vel.current.yaw, -0.022, 0.022) * 0.004;") &&
-      map.includes("if (turnStep(orbit.current.human, orbit.current.model, drive)) {") &&
+      map.includes("if (turnStep(orbit.current.human, orbit.current.model, drive * h, h))") &&
       map.includes("let best: string | null = null, bestD = R * 0.55;") &&
       map.includes("if (best) burstRef.current(best);") &&
       map.includes("h.vel = clamp(h.vel + drive, -0.006, 0.006);") &&
@@ -9359,6 +9359,79 @@ describe("SEE ALSO (#203)", () => {
         `see also drifted (arcs=${arcCount} degrees=${JSON.stringify(degrees)} longest=${longest}ch phone=${longestPhone}ch)`,
         "keep SEE_ALSO derived from EVIDENCE_ARCS in data.ts (ARC_MIN_SHARED 3, 8 arcs, algoverse 3 / five 2 / three 1, trustd+retention+discord islands absent, shared-desc then idx, no count numerals), departure-grammar .idx-seealso line with #idx- anchors in Experimental.tsx, titles hidden <=560 and full in print in experimental.css",
         "app/experimental/data.ts + Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("WALL-CLOCK TURNS (#204)", () => {
+  /* Wave 89: world clocks were per-rAF-tick — encounter every
+     19.2s @60Hz vs 4.8s @240, capture window 2.5s vs 0.62s,
+     pulses/spinTemp/erase advancing per pointermove in draw().
+     k = elapsed/FRAME_MS (cap 250ms) rescales step + draw
+     clocks; k=1 at 60Hz byte-identical. cityLag held. */
+  it("rates fps-invariant, coast telescopes, k pins hold", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const FRAME_MS = 1000 / 60, CAP = 250;
+    const kAt = (fps: number) =>
+      Math.min(1000 / fps, CAP) / FRAME_MS;
+    let ratesOk = true;
+    for (const fps of [60, 120, 240]) {
+      const k = kAt(fps), per = (inc: number) => inc * k * fps;
+      ratesOk &&=
+        Math.abs(per(0.00042) * 180 / Math.PI - 1.444) < 0.01 &&
+        Math.abs(2 * Math.PI / per(0.0016) - 65.4) < 0.1 &&
+        Math.abs(2 * Math.PI / per(0.0032) - 32.7) < 0.1 &&
+        Math.abs(2 * Math.PI / per(0.00224) - 46.7) < 0.1 &&
+        Math.abs(2 * Math.PI / per(0.00544) - 19.2) < 0.1 &&
+        Math.abs(150 / (k * fps) - 2.5) < 1e-9 &&
+        Math.abs(1 / per(0.007) - 2.38) < 0.01 &&
+        Math.abs((2026.99 - 2024.58) / per(0.02) - 2.01) < 0.01;
+    }
+    const halfLifeMs = Math.log(0.5) / Math.log(0.88) * FRAME_MS;
+    /* 3fps headless: cap-limited 75% rate, declared */
+    const capRatio = kAt(3) * 3 / 60;
+    /* coast integral telescopes over any partition */
+    let vel = 0.0143, coast = 0;
+    for (let r = 0; r < 20; r++)
+      for (const k of [15, 0.25, 4, 1, 2, 0.5]) {
+        const dk = Math.pow(0.88, k);
+        coast += vel * (1 - dk) / 0.12;
+        vel *= dk;
+      }
+    /* lerp partition law */
+    let grow = 0;
+    for (const k of [4, 0.25, 15, 1])
+      grow += (1 - grow) * (1 - Math.pow(0.89, k));
+    const ok = ratesOk &&
+      Math.abs(halfLifeMs - 90.4) < 0.5 &&
+      capRatio >= 0.7 && Math.abs(capRatio - 0.75) < 1e-9 &&
+      Math.abs(coast - 0.0143 / 0.12) < 1e-9 &&
+      Math.abs(grow - (1 - Math.pow(0.89, 20.25))) < 1e-12 &&
+      map.includes("const FRAME_MS = 1000 / 60, FRAME_DT_CAP_MS = 250;") &&
+      map.includes("const k = Math.min(nowMs - lastStepT.current, FRAME_DT_CAP_MS) / FRAME_MS;") &&
+      map.includes("lastStepT.current = performance.now() - FRAME_MS;") &&
+      map.includes("rot.current.yaw += 0.00042 * k;") &&
+      map.includes("orbit.current.ang += 0.0016 * k;") &&
+      map.includes("vel.current.yaw += torque * k;") &&
+      map.includes("grav.current.frames += k;") &&
+      map.includes("const dk = Math.pow(decay, k);") &&
+      map.includes("vel.current.yaw * (1 - dk) / (1 - decay)") &&
+      map.includes("turnStep(orbit.current.human, orbit.current.model, drive * h, h)") &&
+      map.includes("h.ang += h.vel * k;") &&
+      map.includes("m.ang += m.vel * k;") &&
+      map.includes("p.t += p.v * frameK;") &&
+      map.includes("(1 - Math.pow(0.86, frameK))") &&
+      map.includes("0.6 : 0.975, frameK") &&
+      map.includes("cv.dataset.frameK = k.toFixed(3);") &&
+      map.includes("crank.current.year + 0.02 * k") &&
+      !map.includes("rot.current.yaw += 0.00042;") &&
+      !map.includes("p.t += p.v;") &&
+      !map.includes("grav.current.frames++;");
+    if (!ok)
+      violation(
+        `wall-clock turns drifted (ratesOk=${ratesOk} halfLife=${halfLifeMs} capRatio=${capRatio} coast=${coast} grow=${grow})`,
+        "keep FRAME_MS 1000/60 + FRAME_DT_CAP_MS 250, k from lastStepT seeded in kick, auto-yaw/orbit/torque/frames/crank scaled by k, inertia exact-integral Math.pow(decay,k), turnStep substepped drive*h/h, draw frameK scaling pulses/spinTemp/erase, dataset.frameK readout in MapPage.tsx; no per-tick increments restored",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
