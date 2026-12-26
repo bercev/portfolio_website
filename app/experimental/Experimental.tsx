@@ -243,34 +243,7 @@ function Entry({ n }: { n: MapNode }) {
     <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}${seamClass}`} id={`idx-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
-      <div className="idx-num">{n.idx}
-        {/* OVERLAP BRACKETS (wave 79): margin bracket at the
-            numeral column's right edge — hairline track the
-            entry height, dithered segment at the entry's real
-            span on LANE_DOMAIN (data.ts SPAN_BRACKET). Finale
-            entries have no bracket. Decorative apparatus like
-            the depth dots; dates live in the kicker. */}
-        {SPAN_BRACKET.has(n.id) && (
-          <span className="idx-bracket" aria-hidden="true">
-            <i style={{
-              top: `${SPAN_BRACKET.get(n.id)!.top}%`,
-              height: `${SPAN_BRACKET.get(n.id)!.height}%`,
-            }} />
-          </span>
-        )}
-        {/* JOIN ORDER (wave 66): one dot per entry already speaking
-            when this one joined the thread — the numeral column
-            shows the conversation it walked into. Finale entries
-            (Toolbox, Say hello) make no join claim, no dots. */}
-        {JOIN_DEPTH.has(n.id) && (
-          <span className="idx-depth" role="img"
-            aria-label={`joined with ${JOIN_DEPTH.get(n.id)} already speaking`}>
-            {Array.from({ length: JOIN_DEPTH.get(n.id)! }, (_, i) => (
-              <i key={i} aria-hidden="true" />
-            ))}
-          </span>
-        )}
-      </div>
+      <div className="idx-num" aria-hidden="true" />
       <div className="idx-main">
         <h3>
           {n.link ? (
@@ -350,7 +323,7 @@ function Entry({ n }: { n: MapNode }) {
               {next ? (
                 <>next to join →{" "}
                   <a href={`#idx-${next.id}`}>
-                    <span className="cnum">{next.idx}</span> {next.title}
+                    {next.title}
                   </a>
                 </>
               ) : (
@@ -373,10 +346,7 @@ function Entry({ n }: { n: MapNode }) {
               return (
                 <span key={id}>
                   {i > 0 && " · "}
-                  <a href={`#idx-${m.id}`}>
-                    <span className="cnum">{m.idx}</span>
-                    <span className="idx-seealso-title"> {m.title}</span>
-                  </a>
+                  <a href={`#idx-${m.id}`}>{m.title}</a>
                 </span>
               );
             })}
@@ -397,10 +367,10 @@ function Entry({ n }: { n: MapNode }) {
                     with no city on it. */}
                 <Skyline className="skill-skyline" ground
                   seed={[...s.head].reduce((a, c) => a + c.charCodeAt(0) * 31, 7) + ci * 977} />
-                <h3>{s.head}<span>{String(s.items.length).padStart(2, "0")}</span></h3>
+                <h3>{s.head}</h3>
                 <ul>
-                  {s.items.map((i, j) => (
-                    <li key={i}><span className="sk-num">{String(j + 1).padStart(2, "0")}</span>{i}</li>
+                  {s.items.map((i) => (
+                    <li key={i}>{i}</li>
                   ))}
                   {/* A district one row short (AI / Research, 05 vs
                       06/06) ended mid-air, its last dotted rule a row
@@ -456,7 +426,7 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
                 ratio (8.3/37.5 ≈ 4/18 cells), labels on-plate. */}
             <pre className="fig-narrow" aria-hidden="true">{`LIKES    ▓▓▓▓··············  −8.3%
 REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
-            <figcaption>Fig. 02 — Grok posts vs. comparison, engagement difference</figcaption>
+            <figcaption>Grok posts vs. comparison, engagement difference</figcaption>
           </figure>
         )}
         {/* Contact's tags named the same GitHub/LinkedIn the buttons
@@ -472,7 +442,7 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
               const r = tagRegister(t);
               return (
                 <span key={t} className={tagClass(r.count)} style={{ fontSize: r.fontSize }}>
-                  {t}{r.count > 1 && <sup>×{r.count}</sup>}
+                  {t}
                 </span>
               );
             })}
@@ -526,19 +496,10 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
             <span className="th-b m" style={{ width: "66%" }}><i /><span className="th-lines"><b style={{ width: "84%" }} /><b style={{ width: "44%" }} /></span></span>
           </div>
         )}
-        <span className="idx-numwrap">
-          <MeridianPlate lat={n.lat} lon={n.lon} />
-          <span className="idx-ghost-num">{n.idx}</span>
-        </span>
         <Skyline seed={Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7} node={n} />
         {/* The entry's city coordinates on the globe above — the
             Index's right column stops being pure decoration and
             points back at where this entry lives on the planet. */}
-        <span className="idx-coords">
-          <i />
-          {Math.abs(n.lat).toFixed(0)}°{n.lat >= 0 ? "N" : "S"} ·{" "}
-          {Math.abs(n.lon).toFixed(0)}°{n.lon >= 0 ? "E" : "W"}
-        </span>
       </div>
     </article>
   );
@@ -670,7 +631,7 @@ function ColophonGlobe() {
           <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
         </g>
       </svg>
-      <figcaption>Fig. 03 — The globe, at rest. {NODES.length} cities.</figcaption>
+      
     </figure>
   );
 }
@@ -701,7 +662,7 @@ function LanesPlate() {
     const sides: { end: number }[][] = [[], []];
     for (const id of ids) {
       const n = byId.get(id)!;
-      const w = `${n.idx} ${n.title}`.length * LANE_CHAR;
+      const w = n.title.length * LANE_CHAR;
       const lx0 = Math.max(2, Math.min(x(n.span[0]), LANE_W - w - 2));
       const need = [0, 1].map((side) =>
         sides[side].reduce((m, q) => Math.max(m, q.end + 8), lx0));
@@ -719,10 +680,6 @@ function LanesPlate() {
   return (
     <figure className="idx-lanes">
       <style>{dimCss}</style>
-      <div className="fig-head">
-        <b>FIG. 01</b>
-        <span>{LANES.length} LANES · {LANE_MAX_CONCURRENT} AT ONCE · {month} {Math.floor(LANE_MAX_AT)}</span>
-      </div>
       <svg viewBox={`0 0 ${LANE_W} ${H}`} role="group"
         aria-label="Index entries as eight concurrent lanes">
         {[2025, 2026, 2027].map((yr) => (
@@ -742,13 +699,13 @@ function LanesPlate() {
             <a key={id} href={`#idx-${id}`} data-id={id}
               data-conc={[...(CONCURRENT.get(id) ?? [])].join(" ")}
               className={n.now ? "lane-now-seg" : n.tier === 1 ? "lane-t1" : "lane-t2"}>
-              <title>{`${n.idx} ${n.title}`}</title>
+              <title>{n.title}</title>
               <line className="lane-now" x1={(x1 + x2) / 2} x2={(x1 + x2) / 2}
                 y1={0} y2={LANES.length * LANE_ROW} />
               <path fill="none"
                 d={`M${x1} ${by - 4} V${by + 4} M${x1} ${by} H${x2} M${x2} ${by - 4} V${by + 4}`} />
               <text x={lx} y={above ? top + 11 : top + 32}>
-                {n.idx} {n.title}
+                {n.title}
               </text>
             </a>
           );
@@ -765,8 +722,7 @@ function IndexSection() {
         <div className="idx-cover">
           <div className="idx-cover-main">
             <div className="idx-meta-row">
-              <span><b>06</b> Index</span>
-              <span>2024 — 2026</span>
+              <span>Index</span>
             </div>
             <h2 className="idx-name">
               BERAT<br /><span>ERCEVIK</span>
@@ -799,7 +755,6 @@ function IndexSection() {
           </div>
           <div className="idx-cover-side">
             <figure className="plate-fig">
-              <div className="fig-head"><b>FIG. 00</b></div>
               {/* tonal bands: one flat ink made the profile read as a
                   blob — background glyphs fade, dense glyphs carry.
                   Five bands, not three: # and @ shared the darkest
@@ -812,7 +767,6 @@ function IndexSection() {
                 : /^#+$/.test(run) ? <span key={i} className="a3">{run}</span>
                 : /^@+$/.test(run) ? <span key={i} className="a4">{run}</span>
                 : run)}</pre>
-              <figcaption>Self-portrait, in profile. ASCII rendering, 64 columns.</figcaption>
             </figure>
             {/* ONE TABLE OF TITLES (wave 76): the coverage contents
                 listed all 14 titles a second time under the plate
@@ -828,7 +782,6 @@ function IndexSection() {
                   const n = NODES.find((x) => x.id === id)!;
                   return (
                     <a key={id} href={`#idx-${id}`}>
-                      <span className="cnum">{n.idx}</span>
                       <b>{n.title}</b>
                       <small>{n.kind}</small>
                       <i aria-hidden="true">↓</i>
@@ -887,9 +840,7 @@ function IndexSection() {
                 <circle className="cs-model" cx="548" cy="118" r="6" />
               </g>
               <circle className="cs-packet" cx="320" cy="43" r="5" />
-              <text className="cs-label" x="92" y="142" textAnchor="middle">HUMAN</text>
-              <text className="cs-label" x="548" y="142" textAnchor="middle">MODEL</text>
-            </svg>
+                </svg>
             <div className="sig">— berat ercevik, santa cruz</div>
           </div>
           {/* Colophon plate, mirroring the cover's Fig. 00 plate: the
@@ -898,7 +849,6 @@ function IndexSection() {
               duplicated print elsewhere (entries/zones/papers/
               span/base); the globe at rest closes the book alone. */}
           <aside className="idx-colophon" aria-label="Index colophon">
-            <div className="fig-head"><b>COLOPHON</b><span>END OF INDEX</span></div>
             <ColophonGlobe />
           </aside>
         </div>

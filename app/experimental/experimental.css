@@ -805,8 +805,6 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-seealso a:hover{color:var(--ink)}
 .idx-seealso .cnum{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.idx-seealso a{transition:none}}
-@media (max-width:560px){.idx-seealso-title{display:none}}
-@media print{.idx-seealso-title{display:inline}}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
 /* pretty wrap on reading prose: greedy left single-word last
@@ -3279,3 +3277,5 @@ a.skip{padding:12px 18px}
   .panel-body .pb li,.panel-body .pauthors,.panel-body .ptags,.panel-body .pk{transition:none}
 }
 
+
+.brand-dot{display:block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cbeafb 0%,#6ba7ff 28%,#10152b 72%);box-shadow:0 0 10px rgba(107,167,255,.55)}

@@ -23,7 +23,7 @@ import {
   AVENUES, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
   LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
-  RESUME_HREF, RESULT_META, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
+  RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   contentHOf, contentItemsOf, replyWave, quoteMatches, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
@@ -52,7 +52,7 @@ const plazaR = (n: MapNode, R: number) =>
    not a whole-screen warp. */
 const GATHER_SKIP = [
   "map-panel", "pill-ghost", "globe-node", "globe-name",
-  "hero-corner", "hero-social", "map-coords", "map-nav",
+  "hero-corner", "map-nav",
 ];
 const gatherSkip = (el: Element) =>
   GATHER_SKIP.some((c) => el.classList.contains(c));
@@ -1266,8 +1266,7 @@ interface CompareRow { a: string; b: string; same: boolean }
 function compareRows(a: MapNode, b: MapNode): CompareRow[] {
   const rows: [string | undefined, string | undefined][] = [
     [a.when, b.when],
-    [`${zoneOf(a.zone).num} ${zoneOf(a.zone).label}`,
-     `${zoneOf(b.zone).num} ${zoneOf(b.zone).label}`],
+    [zoneOf(a.zone).label, zoneOf(b.zone).label],
     [a.kind, b.kind],
     [a.meta[0] ? stripHtml(a.meta[0]) : undefined,
      b.meta[0] ? stripHtml(b.meta[0]) : undefined],
@@ -2274,37 +2273,6 @@ const AVENUE_GEOM: Record<string, { ang: number; len: number }[]> = (() => {
 
 const HOME = { yaw: 0.74, pitch: 0.26, zoom: 1 };
 
-/* Animated stat (unslop tip 8: data alive). Counts to the printed
-   value on load, preserving prefix/suffix/decimals; reduced-motion
-   and no-JS show the final value. */
-function CountUp({ num }: { num: string }) {
-  const m = num.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
-  const [shown, setShown] = useState(num);
-  useEffect(() => {
-    if (!m || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    /* The load-in rise (CSS, from first paint) starts revealing the
-       stats at ~1.18s with their printed final values. Counting only
-       makes sense if hydration lands before that reveal; later, the
-       count would visibly drop the final value to zero and hold
-       wrong numbers on screen for seconds. Late hydration keeps the
-       final value — no flicker, no zero-hold. */
-    if (performance.now() > 1050) return;
-    const target = parseFloat(m[2]);
-    const dec = (m[2].split(".")[1] || "").length;
-    let raf = 0;
-    const t0 = performance.now() + 120; /* count as the stats rise */
-    const step = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - t0) / 1150));
-      const e = 1 - Math.pow(1 - t, 3);
-      setShown(`${m[1]}${(target * e).toFixed(dec)}${m[3]}`);
-      if (t < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [num]);
-  return <b>{shown}</b>;
-}
 const INK = "203,234,251"; /* ice — human voice, structure */
 const LOUD = "110,171,255"; /* blue hi — model voice (exact #1d6bc6 anchors fills/ground) */
 
@@ -2316,7 +2284,6 @@ export default function MapPage() {
   /* ferrofluid body renderer: undefined = not tried yet,
      null = no WebGL (2D blob fallback paints instead) */
   const fluidRef = useRef<Ferrofluid | null | undefined>(undefined);
-  const coordsRef = useRef<HTMLSpanElement>(null);
   const labelRefs = useRef(new Map<string, HTMLButtonElement>());
   /* Frame-cost caches: draw() runs every animation frame while
      dragging/idle-rotating, and it used to read the view rect
@@ -2834,15 +2801,9 @@ export default function MapPage() {
         .forEach((el) => el.dispatchEvent(new Event("glass-measure")));
     const t = setTimeout(measure, 700);
     const late = setTimeout(measure, 1900);
-    const stats = secRef.current?.querySelector(".hero-stats");
-    const onEnd = (e: Event) => {
-      if ((e as TransitionEvent).propertyName === "opacity") measure();
-    };
-    stats?.addEventListener("transitionend", onEnd);
     return () => {
       clearTimeout(t);
       clearTimeout(late);
-      stats?.removeEventListener("transitionend", onEnd);
     };
   }, [selected]);
   /* Panel scroll cue: fade ramp above the sticky footer only
@@ -3769,41 +3730,6 @@ export default function MapPage() {
     }
     const eraseId = erase.current.id;
     const eraseCharge = erase.current.charge;
-
-    /* conversation currents — the southern ocean was the one empty
-       hemisphere (every city sits north). Three dashed streamlines
-       circulate there: human ink running west, model green running
-       east back, the same pairing as the arcs and the legend. They
-       fade over landmass and toward the limb, so they read as
-       currents in the ocean, not stripes on the ball. */
-    for (const [lat, dir, col, base] of [
-      [-8, -1, INK, 0.38], [-20, 1, LOUD, 0.52], [-34, -1, INK, 0.30],
-    ] as const) {
-      ctx.lineCap = "round";
-      for (let lon = -180; lon < 180; lon += 7) {
-        const v0 = llToVec(lat, lon), v1 = llToVec(lat, lon + dir * 3.4);
-        const p0 = project(v0), p1 = project(v1);
-        if (p0.z <= 0.04 || p1.z <= 0.04) continue;
-        const a = base * clamp(p0.z * 1.6, 0, 1) * (1 - (CURRENT_LAND[`${lat}:${lon}`] ?? 0) * 0.55);
-        if (a < 0.02) continue;
-        const x0 = cx + p0.x * R, y0 = cy - p0.y * R;
-        const x1 = cx + p1.x * R, y1 = cy - p1.y * R;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-        ctx.strokeStyle = `rgba(${col},${a})`;
-        ctx.lineWidth = 1.7;
-        ctx.stroke();
-        /* chevron head every fourth dash, so the flow direction reads */
-        if (((lon + 180) / 7) % 4 === 0) {
-          const tx = x1 - x0, ty = y1 - y0, tl = Math.hypot(tx, ty) || 1;
-          const ux = tx / tl, uy = ty / tl;
-          ctx.beginPath();
-          ctx.moveTo(x1 - ux * 5 - uy * 3.4, y1 - uy * 5 + ux * 3.4);
-          ctx.lineTo(x1, y1);
-          ctx.lineTo(x1 - ux * 5 + uy * 3.4, y1 - uy * 5 - ux * 3.4);
-          ctx.stroke();
-        }
-      }
-    }
 
     /* erratic islets (wave 79): co-author knots offshore of the
        two papers, over the dot ocean and under the arcs/cities.
@@ -5925,13 +5851,6 @@ export default function MapPage() {
       delete canvas.dataset.prefixBeads;
     }
 
-    if (coordsRef.current) {
-      const latC = rot.current.pitch / D2R;
-      let lonC = -rot.current.yaw / D2R;
-      lonC = ((lonC + 540) % 360) - 180;
-      coordsRef.current.textContent =
-        `${Math.abs(latC).toFixed(1)}°${latC >= 0 ? "N" : "S"} · ${Math.abs(lonC).toFixed(1)}°${lonC >= 0 ? "E" : "W"}`;
-    }
   }, [geom, project, marginOwnerAt]);
 
   /* ---------- motion loop ---------- */
@@ -8164,8 +8083,8 @@ export default function MapPage() {
       <header className="map-nav">
         <GlassCard live tint={0.4} blur={18} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="navshell">
           <nav aria-label="Globe">
-            <button type="button" className="brand" onClick={() => goZone("overview")}>
-              Berat Ercevik
+            <button type="button" className="brand" aria-label="Berat Ercevik — overview" onClick={() => goZone("overview")}>
+              <span className="brand-dot" aria-hidden="true" />
             </button>
             <div className="links">
               {ZONES.map((z) => (
@@ -8176,7 +8095,7 @@ export default function MapPage() {
                   aria-current={railOn === z.id ? "true" : undefined}
                   onClick={() => goZone(z.id)}
                 >
-                  <span className="lnum">{z.num}</span> {z.label}
+                  {z.label}
                 </button>
               ))}
               <a href="#index" className="nav-index">Index ↓</a>
@@ -8217,17 +8136,11 @@ export default function MapPage() {
                 aria-current={railOn === r.id ? "true" : undefined}
                 onClick={() => goZone(r.id)}
               >
-                <span className="lnum">{r.num}</span>
                 <span className="m-label">{r.label}</span>
-                <span className="m-leader" aria-hidden="true" />
-                <span className="m-count">{r.count ? `${r.count} ${r.count === "1" ? "entry" : "entries"}` : "14 entries"}</span>
               </button>
             ))}
             <a href="#index" onClick={() => setMenuOpen(false)}>
-              <span className="lnum">06</span>
               <span className="m-label">Index</span>
-              <span className="m-leader" aria-hidden="true" />
-              <span className="m-count">↓</span>
             </a>
             <div className="m-links">
               {/* Clear glass like every other button (calm chrome):
@@ -8241,11 +8154,6 @@ export default function MapPage() {
               <CalmButton asChild size="md" tint={0.68}><a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub ↗</a></CalmButton>
               <CalmButton asChild size="md" tint={0.68}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn ↗</a></CalmButton>
               <CalmButton asChild size="md" tint={0.68}><a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email ↗</a></CalmButton>
-            </div>
-            <div className="m-foot" aria-hidden="true">
-              <span><i className="dot-human" /> human</span>
-              <span><i className="dot-model" /> model</span>
-              <span className="m-foot-base">Santa Cruz, California</span>
             </div>
           </GlassCard>
         )}
@@ -8365,10 +8273,8 @@ export default function MapPage() {
             }}
             onBlur={() => setHover(null)}
           >
-            <span className="gn-idx">{n.idx}</span>
             <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && <span className="repair-q" aria-hidden="true">?</span>}</span>
             {n.now && <span className="gn-now">NOW</span>}
-            {n.tier === 1 && !n.now && <span className="gn-meta">{n.kind}</span>}
             {(pinHoldId === n.id || pinnedId === n.id) && (
               <span className="pin-bead" aria-hidden="true" />
             )}
@@ -8398,37 +8304,12 @@ export default function MapPage() {
 
         <div className="hero-corner hero-roleblock">
           <p className="role">Software engineer &amp; <b>LLM researcher</b></p>
-          <p className="thesis">
-            I study how people really talk to AI in the wild — and how AI
-            gets better at the skills they ask for.
-          </p>
-          <div className="legend" aria-hidden="true">
-            <span className="h"><i />human</span>
-            <span className="m"><i />model</span>
-          </div>
         </div>
 
-        <div className="hero-corner hero-stats" aria-label="Selected numbers">
-          {STATS.map((s) => (
-            <div key={s.num}><CountUp num={s.num} /><small>{s.short.split("@").map((part, i) => i === 0 ? part : <span key={i}><span className="at">@</span>{part}</span>)}</small></div>
-          ))}
-        </div>
-
-        {/* One quiet row of text links — Resume lives once in the
-            nav; these three are plain text, not another pill row. */}
-        <div className="hero-social">
-          <a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a>
-          <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a>
-          <a href={EMAIL_HREF}>Email</a>
-        </div>
       </div>
       <div className="map-vignette" aria-hidden="true" />
 
 
-
-      <div className="map-coords" aria-hidden="true">
-        <span ref={coordsRef}>14.9°N · 5.7°E</span>
-      </div>
 
       {/* ---------- detail panel ---------- */}
       {ghost && (
@@ -8445,7 +8326,6 @@ export default function MapPage() {
             "--shadow-a": (0.42 * ghost.face / 0.86).toFixed(3),
           } as React.CSSProperties}
         >
-          <span className="pg-idx">{ghost.idx}</span>
           <span className="pg-title">{ghost.title}</span>
         </div>
       )}
@@ -8486,8 +8366,8 @@ export default function MapPage() {
               <div className="pcmp"
                 aria-label={`${sel.title} and ${byId[compareId].title}`}>
                 <div className="pcmp-head">
-                  <span><small>{sel.idx}</small><h2>{sel.title}</h2></span>
-                  <span><small>{byId[compareId].idx}</small><h2>{byId[compareId].title}</h2></span>
+                  <span><h2>{sel.title}</h2></span>
+                  <span><h2>{byId[compareId].title}</h2></span>
                 </div>
                 {compareRows(sel, byId[compareId]).map((r, i) => (
                   <div key={i} className={`pcmp-row ${r.same ? "same" : "diff"}`}>
@@ -8510,8 +8390,7 @@ export default function MapPage() {
                 keep theirs inside the seg span. */}
             <div className={`pk${panelElided ? " elided" : ""}`}>
               <span className="pk-top">
-                <b>{sel.idx}</b>
-                {" "}<span className="seg">· {sel.kind}</span>
+                <span className="seg">{sel.kind}</span>
               </span>
               <span className="pk-when">
                 {sel.when.split(" · ").map((seg, i) =>
@@ -8600,7 +8479,7 @@ export default function MapPage() {
                   const r = tagRegister(t);
                   return (
                     <span key={t} className={tagClass(r.count)} style={{ fontSize: r.fontSize }}>
-                      {t}{r.count > 1 && <sup>×{r.count}</sup>}
+                      {t}
                     </span>
                   );
                 })}
@@ -8640,21 +8519,6 @@ export default function MapPage() {
                 )}
               </div>
             )}
-            <div className="pmeta" aria-hidden="true">
-              <span>
-                {Math.abs(sel.lat).toFixed(0)}°{sel.lat >= 0 ? "N" : "S"} ·{" "}
-                {Math.abs(sel.lon).toFixed(0)}°{sel.lon >= 0 ? "E" : "W"}
-                <span className="pmeta-zone">{" — "}{zoneOf(sel.zone).num} {zoneOf(sel.zone).label}</span>
-              </span>
-              <span className="pdots">
-                {ORDERED.map((n, i) => (
-                  <i
-                    key={n.id}
-                    className={`${i === selIdx ? "on" : ""}${i > 0 && n.zone !== ORDERED[i - 1].zone ? " gap" : ""}`}
-                  />
-                ))}
-              </span>
-            </div>
             <div className="pchips">
               {editLive ? (
                 <FrostEdit from={editLive.from} text={editLive[editLean]}
