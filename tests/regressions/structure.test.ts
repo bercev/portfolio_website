@@ -9166,3 +9166,47 @@ describe("HOLDING IS NOT YIELDING (#200)", () => {
       );
   });
 });
+
+describe("MASS IS INK (#201)", () => {
+  /* Wave 87: CITY_MASS drove gravity/pluck/courier/lag but every
+     pill title printed uniform 700. inkW = 400 + 400*mass
+     (loaded Bricolage endpoints, mass normalised max 1);
+     ghost carries the same var. Failures: law collapsing to a
+     constant, mass inverting (lightest city blackest), ghost
+     re-inking mid-morph, weight escaping loaded [400,800]. */
+  it("weight table recomputed, monotonic, ghost carries ink", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { NODES } = await import("../../app/experimental/data");
+    const raw = NODES.map((n) =>
+      (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+      0.25 * (n.authors ? n.authors.split(",").length : 0));
+    const max = Math.max(...raw);
+    const table = Object.fromEntries(NODES.map((n, i) =>
+      [n.id, Math.round(400 + 400 * (raw[i] / max))]));
+    const byMass = NODES.map((n, i) => [raw[i], table[n.id]] as const)
+      .sort((a, b) => a[0] - b[0]);
+    const monotonic = byMass.every(([, w], i) =>
+      i === 0 || w >= byMass[i - 1][1]);
+    const ok =
+      table.grokset === 800 && table.skillopt === 788 &&
+      table.orchestrade === 700 && table.skills === 650 &&
+      table.contact === 525 &&
+      Math.min(...Object.values(table)) >= 400 &&
+      Math.max(...Object.values(table)) === 800 &&
+      monotonic &&
+      map.includes("const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);") &&
+      map.includes('style={{ "--ink-w": inkW(n.id) } as React.CSSProperties}') &&
+      map.includes("inkW: inkW(id)") &&
+      map.includes('"--ink-w": ghost.inkW') &&
+      css.includes(".globe-node .gn-title{font-size:15.5px;font-weight:var(--ink-w,700);") &&
+      css.includes(".pill-ghost .pg-title{font-size:15.5px;font-weight:var(--ink-w,700);") &&
+      css.includes(".globe-node.tier1 .gn-title{font-size:17.5px}");
+    if (!ok)
+      violation(
+        `mass ink drifted (table=${JSON.stringify(table)} monotonic=${monotonic})`,
+        "keep inkW = 400 + 400*CITY_MASS in MapPage.tsx (grokset 800, skillopt 788, orchestrade 700, skills 650, contact 525, monotonic in mass, within loaded 400-800), pill + ghost --ink-w var, gn-title/pg-title font-weight var(--ink-w,700), tier sizes unchanged",
+        "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
