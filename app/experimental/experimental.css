@@ -795,6 +795,17 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-departure a:hover{color:var(--ink)}
 .idx-departure .cnum{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.idx-departure a{transition:none}}
+/* SEE ALSO (wave 88): departure grammar cloned — same mono
+   line under the departure line. Refs nowrap, wrap only
+   between refs; <=560 titles hide (idx-only, one line at
+   390); print always full titles. */
+.idx-seealso{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--dim);margin-top:6px}
+.idx-seealso a{color:var(--muted);transition:color .2s;white-space:nowrap}
+.idx-seealso a:hover{color:var(--ink)}
+.idx-seealso .cnum{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.idx-seealso a{transition:none}}
+@media (max-width:560px){.idx-seealso-title{display:none}}
+@media print{.idx-seealso-title{display:inline}}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
 /* pretty wrap on reading prose: greedy left single-word last
