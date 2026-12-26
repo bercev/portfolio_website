@@ -5786,7 +5786,7 @@ describe("MARGIN MAP, saturation is classification margin", () => {
       src.includes("const MARGIN_PRESS_MAX_MS = 700;") &&
       src.includes("pressMs >= MARGIN_PRESS_MIN_MS && pressMs < MARGIN_PRESS_MAX_MS") &&
       src.includes("!selectedRef.current && !pinnedRef.current") &&
-      src.includes("owner, margin, iso, isoRim, isle });") && /* #147/#158 supersede: isostasy+island fields ride the same precompute */
+      src.includes("owner, margin, iso, isoRim, isle, isleOwner });") && /* #147/#158/#188 supersede: isostasy+island+sea-owner fields ride the same precompute */
       src.includes("desat * 0.1") &&
       !/margin|territory|classif/i.test(
         src.slice(src.indexOf("return ("), src.indexOf("return (") + 4000));
@@ -8485,6 +8485,70 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
       violation(
         "barge-in ducking wiring drifted (generations/duck/mute-all/crank)",
         "keep per-generation pluckBuses: fresh gain per bus fire, previous live generations ramp to BARGE_DUCK 0.625 over 60ms, no reset-to-1, cap 4, mutePluck ramps ALL generations, echo on the new bus only, crank destination-routed (two-arg) never ducked, dataset.pluckDuck readout in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("SEA LEVEL IS THE CALENDAR island thresholds (#188)", () => {
+  /* Wave 81: islands were date-invariant while cities popLife
+     on the crank — rewinding unbuilt towers but left full
+     present-day land. T_i = ISLE_T + SEA_RISE*max(0,
+     popLife(span,POP_T1)-popLife(span,year)), skills/contact
+     fenced. Failures: SEA_RISE drifting to 0 (calendar stops
+     flooding), fence dropped (invented spans claim a sea),
+     popLife(span,POP_T1) replaced by 1 (rest frame changes,
+     ruins flood as if alive), sea read off d.owner instead of
+     the potential winner isleOwner (765 dots disagree). */
+  it("thresholds from real spans + wiring: SEA_RISE/fence/isleOwner", async () => {
+    const { NODES } = await import("../../app/experimental/data");
+    const clamp = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    const sstep = (a: number, b: number, x: number) => {
+      const t = clamp((x - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const popLife = (span: [number, number], year: number) => {
+      if (year < span[0]) return 0.35;
+      if (year <= span[1])
+        return 0.35 + 0.65 * sstep(span[0], Math.min(span[1], span[0] + 0.6), year);
+      return 1 - 0.38 * sstep(span[1], span[1] + 0.5, year);
+    };
+    const seaT = (id: string, year: number) => {
+      const n = NODES.find((m) => m.id === id)!;
+      return id === "skills" || id === "contact" ? 0.42
+        : 0.42 + 0.28 * Math.max(0, popLife(n.span, 2026.99) - popLife(n.span, year));
+    };
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.001;
+    const restOk = NODES.every((n) => near(seaT(n.id, 2026.99), 0.42));
+    const unborn = ["skillopt", "grokset", "education", "orchestrade", "tutor"];
+    const ruins = ["ucsc-research", "algoverse", "trustd", "vitae", "retention", "discord"];
+    const ok = restOk &&
+      unborn.every((id) => near(seaT(id, 2024.58), 0.602)) &&
+      ruins.every((id) => near(seaT(id, 2024.58), 0.496)) &&
+      near(seaT("genplay", 2024.58), 0.527) &&
+      near(seaT("skills", 2024.58), 0.42) &&
+      near(seaT("contact", 2024.58), 0.42);
+    if (!ok)
+      violation(
+        `sea thresholds drifted (restOk=${restOk} skillopt=${seaT("skillopt", 2024.58).toFixed(3)} trustd=${seaT("trustd", 2024.58).toFixed(3)} genplay=${seaT("genplay", 2024.58).toFixed(3)} skills=${seaT("skills", 2024.58).toFixed(3)})`,
+        "T_i = 0.42 + 0.28*max(0, popLife(span,2026.99)-popLife(span,year)) with skills/contact fenced to 0.42 — rest all 0.420, at 2024.58 unborn/living 0.602, ruins 0.496, genplay 0.527",
+        "app/experimental/MapPage.tsx",
+      );
+    const map = read("app/experimental/MapPage.tsx");
+    const wiringOk =
+      map.includes("const SEA_RISE = 0.28;") &&
+      map.includes('n.id === "skills" || n.id === "contact" ? ISLE_T') &&
+      map.includes("popLife(n.span, POP_T1) - popLife(n.span, crank.current.year)") &&
+      map.includes("if (pot > isle) { isle = pot; isleOwner = ni; }") &&
+      map.includes("const isleK = clamp((d.isle - seaT[d.isleOwner]) / 0.3 + 0.5, 0, 1);") &&
+      map.includes("const isleBand = Math.exp(-Math.pow((d.isle - seaT[d.isleOwner]) / 0.07, 2));") &&
+      !map.includes("(d.isle - ISLE_T)") &&
+      map.includes("canvas.dataset.seaLand = String(landDots);");
+    if (!wiringOk)
+      violation(
+        "sea-level wiring drifted (rise/fence/isleOwner substitutions)",
+        "keep SEA_RISE 0.28, skills/contact fenced to ISLE_T, seaT from popLife(span,POP_T1)-popLife(span,crank year), isleOwner = potential winner at init, seaT[d.isleOwner] in exactly isleK + isleBand, dataset.seaLand readout in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
