@@ -831,19 +831,37 @@ export const SKILL_REFS: Map<string, string[]> = (() => {
    span ends are exclusive fractional years and deriving a
    month would lie; the kicker already carries the dates.
    Skills/contact excluded, LANE_EXCLUDED precedent: not
-   events, no departure claim. Still-running entries absent. */
-export const DEPARTURES = new Map<string, string | null>(
-  NODES
-    .filter((n) => !LANE_EXCLUDED.has(n.id) && n.span[1] < 2026.99)
-    .map((n) => {
-      const next = NODES
-        .filter((m) => !LANE_EXCLUDED.has(m.id) && m.id !== n.id &&
-          m.span[0] >= n.span[1])
-        .sort((a, b) => a.span[0] - b.span[0] ||
-          a.idx.localeCompare(b.idx))[0];
-      return [n.id, next ? next.id : null];
-    }),
-);
+   events, no departure claim. Still-running entries absent.
+   LAST DEPARTURE (swarm wave 98): the hardcoded authored
+   present was the last consumer still reading 2026.99 as the
+   calendar (wave 94 fixed NOW/popLife) — from 2027-01-01
+   education/orchestrade/tutor (span end 2026.99, none open)
+   become terminals too, GenPlay's superlative turns false,
+   and the three real Dec-2026 endings print nothing because
+   the old filter never admits them. departuresOf(present)
+   is pure (no clock read; the island passes the visitor's
+   present inside an effect, NowChip pattern) and fences
+   open entries explicitly — the papers survived before only
+   because their sentinel end equalled the authored present.
+   DEPARTURES stays the authored snapshot, so SSR/no-JS/print
+   are byte-identical today. The superlative prints only
+   while exactly one terminal exists; suppression, no new
+   copy — with >=2 terminals the terminal lines go quiet. */
+export const departuresOf = (present: number) =>
+  new Map<string, string | null>(
+    NODES
+      .filter((n) => !LANE_EXCLUDED.has(n.id) && !n.open &&
+        n.span[1] < present)
+      .map((n) => {
+        const next = NODES
+          .filter((m) => !LANE_EXCLUDED.has(m.id) && m.id !== n.id &&
+            m.span[0] >= n.span[1])
+          .sort((a, b) => a.span[0] - b.span[0] ||
+            a.idx.localeCompare(b.idx))[0];
+        return [n.id, next ? next.id : null];
+      }),
+  );
+export const DEPARTURES = departuresOf(AUTHORED_PRESENT);
 
 /* NON-SEQUITUR SEAMS (swarm wave 78): the Index braid claims one
    continuous conversation, but consecutive join-order turns often

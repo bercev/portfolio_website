@@ -6890,23 +6890,34 @@ describe("DEPARTURES, next to join (wave 73)", () => {
       );
   });
   it("quiet line wired under kicker, contents link grammar, no successor copy", () => {
+    /* Wave 98 supersession, named: the hardcoded-present pin
+       "n.span[1] < 2026.99" and the inline-Experimental line
+       pins move to departuresOf(present) + the DepartureLine
+       island (islands.tsx) — the authored table above survives
+       via the DEPARTURES alias, and #223 covers the 2027
+       table this pin could not see. Strictly stronger. */
     const data = read("app/experimental/data.ts");
     const page = read("app/experimental/Experimental.tsx");
+    const islands = read("app/experimental/islands.tsx");
     const css = read("app/experimental/experimental.css");
     const ok =
-      data.includes("export const DEPARTURES") &&
+      data.includes("export const DEPARTURES = departuresOf(AUTHORED_PRESENT)") &&
       data.includes("m.span[0] >= n.span[1]") &&
-      data.includes("n.span[1] < 2026.99") &&
-      page.includes('className="idx-departure"') &&
-      page.includes("next to join →") &&
-      page.includes('"last departure"') &&
-      page.includes("href={`#idx-${next.id}`}") &&
+      data.includes("!n.open") &&
+      data.includes("n.span[1] < present") &&
+      !data.includes("n.span[1] < 2026.99") &&
+      islands.includes('className="idx-departure"') &&
+      islands.includes("next to join →") &&
+      islands.includes('"last departure"') &&
+      islands.includes("href={`#idx-${next.id}`}") &&
+      page.includes("{!LANE_EXCLUDED.has(n.id) && <DepartureLine id={n.id} />}") &&
       !page.toLowerCase().includes("successor") &&
+      !islands.toLowerCase().includes("successor") &&
       css.includes(".idx-departure{font-family:var(--mono);font-size:11px");
     if (!ok)
       violation(
         "departures wiring drifted (derivation, quiet line, anchor, or successor copy)",
-        "keep DEPARTURES beside JOIN_ORDER in data.ts (>= end, present 2026.99), one .idx-departure mono line under the kicker in Experimental.tsx linking #idx-<next>, label 'next to join' / 'last departure', never 'successor'",
+        "keep departuresOf(present) beside JOIN_ORDER in data.ts (>= end, !n.open, span end < present; DEPARTURES = authored alias), DepartureLine island mounted on all 12 real entries in Experimental.tsx, one .idx-departure mono line linking #idx-<next>, label 'next to join' / 'last departure', never 'successor' (wave 98 supersedes the wave-73 hardcoded-present pin)",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -9818,6 +9829,90 @@ describe("VISCOSITY IS THE CALENDAR (#222, wave 97, 2026-12-26)", () => {
         `viscosity calendar drifted (table=${JSON.stringify(table)} line=${viscLine})`,
         "keep visc = clamp((crank.current.year - POP_T0) / (POP_T1 - POP_T0), 0, 1) with authored denominator (never presentRef, no reduced special case), uVisc declared/located/set, both cone layers mix(4.3, 5.2, uVisc), spikeAmp base mix(0.30, 0.42, uVisc) with + 0.5 * mag untaxed outside (#222)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("LAST DEPARTURE (#223, wave 98, 2026-12-26)", () => {
+  /* Departures was the last consumer reading the authored
+     present 2026.99 as the calendar (wave 94 fixed NOW/
+     popLife): the hardcoded filter admitted 7 entries with
+     GenPlay sole terminal, so "last departure" printed true
+     in Dec 2026 and false from 2027-01-01, when education/
+     orchestrade/tutor (end 2026.99, none open) also end the
+     thread and the old filter never admits them at all.
+     departuresOf(present) is pure, open-fenced (papers
+     survived before only via sentinel end == authored
+     present); DEPARTURES is the authored alias so SSR/no-JS/
+     print stay byte-identical; the superlative prints only
+     while exactly one terminal exists — suppression, no
+     invented copy. Island mounted on all 12 real entries:
+     the three Jan terminals render no line today, so there
+     would be nothing to hydrate if it mounted per-line.
+     Wave-73 substring pin superseded in place (named there).
+     Failures: !n.open dropped (papers depart, 12 entries at
+     2027.5), sole-terminal guard dropped (4 superlatives),
+     hardcoded 2026.99 restored (2027.5 table collapses to
+     7), island mounted only on today's 7 (Jan terminals can
+     never appear), clock read in render (SSR drift). */
+  it("tables at 2026.99 + 2027.5 recomputed; guard + 12-mount pins", async () => {
+    const data = read("app/experimental/data.ts");
+    const page = read("app/experimental/Experimental.tsx");
+    const islands = read("app/experimental/islands.tsx");
+    const { AUTHORED_PRESENT, DEPARTURES, NODES, departuresOf } =
+      await import("../../app/experimental/data");
+    const authored = departuresOf(2026.99);
+    const future = departuresOf(2027.5);
+    const terminalsOf = (m: Map<string, string | null>) =>
+      [...m].filter(([, v]) => v === null).map(([k]) => k).sort();
+    const expectJoins: Record<string, string> = {
+      discord: "trustd", trustd: "tutor", algoverse: "genplay",
+      retention: "genplay", "ucsc-research": "orchestrade",
+      vitae: "orchestrade",
+    };
+    const real = NODES.filter((n) => n.id !== "skills" && n.id !== "contact");
+    const island = islands.slice(
+      islands.indexOf("export function DepartureLine"));
+    const ok =
+      AUTHORED_PRESENT === 2026.99 &&
+      authored.size === 7 &&
+      JSON.stringify(terminalsOf(authored)) ===
+        JSON.stringify(["genplay"]) &&
+      Object.entries(expectJoins).every(([k, v]) => authored.get(k) === v) &&
+      // authored alias is the same table SSR prints today
+      JSON.stringify([...DEPARTURES]) === JSON.stringify([...authored]) &&
+      future.size === 10 &&
+      JSON.stringify(terminalsOf(future)) === JSON.stringify(
+        ["education", "genplay", "orchestrade", "tutor"]) &&
+      Object.entries(expectJoins).every(([k, v]) => future.get(k) === v) &&
+      !future.has("skillopt") && !future.has("grokset") &&
+      !future.has("skills") && !future.has("contact") &&
+      real.length === 12 &&
+      // rendered superlative count: 1 authored, 0 once 4 terminals
+      (terminalsOf(authored).length === 1 ? 1 : 0) === 1 &&
+      (terminalsOf(future).length === 1 ? 1 : 0) === 0 &&
+      data.includes("export const departuresOf = (present: number)") &&
+      data.includes("!LANE_EXCLUDED.has(n.id) && !n.open") &&
+      data.includes("n.span[1] < present") &&
+      !data.includes("n.span[1] < 2026.99") &&
+      data.includes(
+        "export const DEPARTURES = departuresOf(AUTHORED_PRESENT);") &&
+      // sole-terminal guard, exact form
+      island.includes("if (!next && terminals !== 1) return null;") &&
+      // authored first paint; clock only inside the effect
+      island.includes("useState(AUTHORED_PRESENT)") &&
+      island.indexOf("useEffect(() => {") >= 0 &&
+      island.indexOf("useEffect(() => {") <
+        island.indexOf("presentOf(clockYearOf(new Date()))") &&
+      // mounted on all 12 real entries, never gated on today's 7
+      page.includes("{!LANE_EXCLUDED.has(n.id) && <DepartureLine id={n.id} />}") &&
+      (page.match(/<DepartureLine/g) ?? []).length === 1 &&
+      !page.includes("DEPARTURES.has(n.id)");
+    if (!ok)
+      violation(
+        `last departure drifted (authored=${authored.size}/${terminalsOf(authored)} future=${future.size}/${terminalsOf(future)})`,
+        "keep departuresOf(present) pure + open-fenced in data.ts (2026.99: 7 entries, genplay sole terminal; 2027.5: 10 entries, terminals education/genplay/orchestrade/tutor, papers absent), DEPARTURES = departuresOf(AUTHORED_PRESENT) alias, DepartureLine island on all 12 real entries with authored first paint, clock in useEffect only, 'last departure' only when terminals === 1 (#223)",
+        "app/experimental/data.ts + islands.tsx + Experimental.tsx",
       );
   });
 });

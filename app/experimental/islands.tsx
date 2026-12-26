@@ -4,7 +4,9 @@
    the BibTeX copy button and the panel's copy-link button.
    Everything else interactive lives in MapPage. */
 import { useEffect, useRef, useState } from "react";
-import { clockYearOf, presentOf } from "./data";
+import {
+  AUTHORED_PRESENT, NODES, clockYearOf, departuresOf, presentOf,
+} from "./data";
 import { CalmButton } from "./CalmButton";
 
 /* Copy with immediate feedback (60fps pattern): the clipboard write
@@ -63,6 +65,47 @@ export function NowChip({ end }: { end: number }) {
       setLive(false);
   }, [end]);
   return live ? <span className="now-chip">NOW</span> : null;
+}
+
+/* LAST DEPARTURE (wave 98): the departure line is server-
+   rendered from the authored present, so it cannot know the
+   visitor's date at build time. Mounted on all 12 real
+   entries — education/orchestrade/tutor render no line today,
+   so mounting only where a line already prints would leave
+   the Jan-2027 terminals nothing to hydrate. First paint is
+   the authored result (7 lines + 5 nulls, byte-identical);
+   the effect re-derives from the visitor's present, and the
+   "last departure" superlative prints only while exactly one
+   terminal exists — from 2027 four entries end the thread,
+   so the superlative goes quiet instead of lying, and no
+   replacement copy is invented. No-JS/print keep the authored
+   line beside its dated kicker — record, not a live claim,
+   the NowChip stance. */
+export function DepartureLine({ id }: { id: string }) {
+  const [present, setPresent] = useState(AUTHORED_PRESENT);
+  useEffect(() => {
+    setPresent(presentOf(clockYearOf(new Date())));
+  }, []);
+  const departures = departuresOf(present);
+  if (!departures.has(id)) return null;
+  const nextId = departures.get(id);
+  const next = nextId ? NODES.find((m) => m.id === nextId) : null;
+  const terminals =
+    [...departures.values()].filter((v) => v === null).length;
+  if (!next && terminals !== 1) return null;
+  return (
+    <div className="idx-departure">
+      {next ? (
+        <>next to join →{" "}
+          <a href={`#idx-${next.id}`}>
+            {next.title}
+          </a>
+        </>
+      ) : (
+        "last departure"
+      )}
+    </div>
+  );
 }
 
 export function BibButton({ bib, tint = 0.42 }: { bib: string; tint?: number }) {

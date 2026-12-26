@@ -5,15 +5,16 @@
    accessible / no-JS / print path through everything on the globe.
    Content comes from ./data, shared with the map nodes. */
 import MapPage from "./MapPage";
-import { BibButton, NowChip } from "./islands";
+import { BibButton, DepartureLine, NowChip } from "./islands";
 // Direct file imports, not the barrel: across the server/client boundary
 // the barrel's re-exports defeat tree-shaking and pulled every glass
 // component into the page chunk (136KB -> 260KB raw).
 import { CalmButton } from "./CalmButton";
 import {
-  CONCURRENT, DEPARTURES, EMAIL, EMAIL_HREF, GITHUB_HREF,
+  CONCURRENT, EMAIL, EMAIL_HREF, GITHUB_HREF,
   JOIN_ORDER,
-  LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANE_OF, LANES, LINKS,
+  LANE_DOMAIN, LANE_EXCLUDED, LANE_MAX_AT, LANE_MAX_CONCURRENT,
+  LANE_OF, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SKILL_REFS, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
@@ -264,29 +265,16 @@ function Entry({ n }: { n: MapNode }) {
             </span>
           )}
         </div>
-        {/* DEPARTURES (wave 73): departed entries name the next
-            entry to join at/after their end (data.ts DEPARTURES)
-            — one quiet mono line under the kicker, contents link
-            grammar (title, #idx- anchor). GenPlay, the
-            last departure, has no next join and says so. No
-            dates: the kicker carries them. */}
-        {DEPARTURES.has(n.id) && (() => {
-          const nextId = DEPARTURES.get(n.id);
-          const next = nextId ? NODES.find((m) => m.id === nextId) : null;
-          return (
-            <div className="idx-departure">
-              {next ? (
-                <>next to join →{" "}
-                  <a href={`#idx-${next.id}`}>
-                    {next.title}
-                  </a>
-                </>
-              ) : (
-                "last departure"
-              )}
-            </div>
-          );
-        })()}
+        {/* DEPARTURES (wave 73; island wave 98): departed
+            entries name the next entry to join at/after their
+            end — one quiet mono line under the kicker, contents
+            link grammar (title, #idx- anchor). Mounted on all
+            12 real entries (LANE_EXCLUDED fenced): the island
+            server-renders the authored result, then re-derives
+            from the visitor's present so the "last departure"
+            superlative stops printing once it stops being true.
+            No dates: the kicker carries them. */}
+        {!LANE_EXCLUDED.has(n.id) && <DepartureLine id={n.id} />}
         {/* SEE ALSO (wave 88): the evidence graph, printed —
             departure grammar exactly, refs ordered shared-desc
             then idx, no count numerals. Islands (trustd/
