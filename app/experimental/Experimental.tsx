@@ -15,27 +15,44 @@ import {
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, SKILLS, SPAN_BRACKET, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, SKILLS, SPAN_BRACKET, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
 
-/* The entry's city as a skyline strip: same seeded-cluster idea as
-   the globe's mini cities, flattened into the Index's right column
-   so the ghost numeral sits over the place it numbers. Seeded by
-   the city's own coordinates, so every entry's skyline is its own
-   and stable across renders. */
-function Skyline({ seed: seedIn, className = "", ground = false }:
-  { seed: number; className?: string; ground?: boolean }) {
+/* The entry's city as a skyline strip, flattened into the Index's
+   right column so the ghost numeral sits over the place it
+   numbers. PRINTED CITY (swarm wave 81): entry skylines were
+   coordinate-seed noise (8-10 towers, heights normalised to a
+   cap) while the globe's cities already stood on real content
+   since wave 49 — the same city printed two ways. With a node,
+   one tower per content item (body, tags, authors — papers 14,
+   contact 3), heights absolute 14-40 from printedSkyline in
+   data.ts, never renormalised: a sparse entry is a low town, a
+   paper is a skyline, the beacon stands on the longest item.
+   Seed survives only for tone/windows/trees. District skylines
+   (Toolbox skill groups, no node) keep the seeded path. */
+function Skyline({ seed: seedIn, className = "", ground = false, node }:
+  { seed: number; className?: string; ground?: boolean; node?: MapNode }) {
   let seed = seedIn;
   const rand = () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
   };
   const towers: { x: number; w: number; h: number; tone: number }[] = [];
-  let x = 6;
-  while (x < 226) {
-    const w = 12 + rand() * 16;
-    towers.push({ x, w, h: 14 + rand() * 34, tone: Math.floor(rand() * 3) });
-    x += w + 3 + rand() * 6;
+  if (node) {
+    const heights = printedSkyline(node);
+    const slot = Math.min(34, 236 / heights.length);
+    const startX = (248 - slot * heights.length) / 2;
+    heights.forEach((h, i) => {
+      towers.push({ x: startX + i * slot + 1.5, w: slot - 3, h,
+        tone: Math.floor(rand() * 3) });
+    });
+  } else {
+    let x = 6;
+    while (x < 226) {
+      const w = 12 + rand() * 16;
+      towers.push({ x, w, h: 14 + rand() * 34, tone: Math.floor(rand() * 3) });
+      x += w + 3 + rand() * 6;
+    }
   }
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
   /* Beacon headroom: tower heights run to 48 in a 58-tall viewBox
@@ -47,9 +64,12 @@ function Skyline({ seed: seedIn, className = "", ground = false }:
      at y 0.9); the target varies 36-39 by seed so skylines do
      not all stamp at one tallest height, and relative shape
      is preserved. */
+  /* node skylines are absolute (printed city): hs 1, heights
+     stand as content made them — renormalising would make
+     every entry stamp at the same tallest roof again */
   const capH = 36 + (seedIn % 4);
   if (tallest.h > capH) {
-    const hs = capH / tallest.h;
+    const hs = node ? 1 : capH / tallest.h;
     for (const t of towers) t.h *= hs;
   }
   return (
@@ -113,8 +133,8 @@ function Skyline({ seed: seedIn, className = "", ground = false }:
       {/* halo ring the entry hover/focus/target pulse expands —
           the beacon is the city's one live light, so it answers
           attention the way the globe beacon does */}
-      <circle className="sky-beacon-halo" cx={tallest.x + tallest.w / 2} cy={42.5 - tallest.h} r={2.6} />
-      <circle className="sky-beacon" cx={tallest.x + tallest.w / 2} cy={42.5 - tallest.h} r={2.6} />
+      <circle className="sky-beacon-halo" cx={tallest.x + tallest.w / 2} cy={43.5 - tallest.h} r={2.6} />
+      <circle className="sky-beacon" cx={tallest.x + tallest.w / 2} cy={43.5 - tallest.h} r={2.6} />
       <line className="sky-ground" x1={0} y1={52.6} x2={248} y2={52.6} />
       {/* plaza trees: clustered canopy, not one saturated
           lollipop circle per trunk — three overlapping muted
@@ -457,7 +477,7 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
           <MeridianPlate lat={n.lat} lon={n.lon} />
           <span className="idx-ghost-num">{n.idx}</span>
         </span>
-        <Skyline seed={Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7} />
+        <Skyline seed={Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7} node={n} />
         {/* The entry's city coordinates on the globe above — the
             Index's right column stops being pure decoration and
             points back at where this entry lives on the planet. */}
