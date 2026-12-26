@@ -4225,9 +4225,11 @@ describe("fluid canvas under 2D canvas, drag stretch only (was dither tide)", ()
       exists("app/experimental/Ferrofluid.ts") &&
       map.includes('import { createFerrofluid, type Ferrofluid } from "./Ferrofluid";') &&
       fluidAt > 0 && globeAt > fluidAt &&
-      map.includes("fluidRef.current = createFerrofluid(fluidCanvasRef.current);") &&
+      /* wave 90 (#207): creation carries the onState callback and
+         fluidOk is gated on !fluidLost — superseded in place */
+      map.includes("fluidRef.current = createFerrofluid(fluidCanvasRef.current, (ok) => {") &&
       map.includes('canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";') &&
-      map.includes("const fluidOk = !!fluidRef.current;") &&
+      map.includes("const fluidOk = !!fluidRef.current && !fluidLost.current;") &&
       !map.includes("tideCap") && !map.includes("tideStill") &&
       noDotBody(map);
     if (!ok)
@@ -8812,6 +8814,46 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
         `numbering/coordinate/stats chrome restored in JSX: ${found.join(", ")}`,
         "keep gn-idx/lnum/cnum/FIG./idx-num text/pmeta/map-coords/hero-stats and all printed idx/num/sup-count tokens out of MapPage.tsx + Experimental.tsx JSX; idx-num stays an empty aria-hidden spacer (#206)",
         "app/experimental/MapPage.tsx + Experimental.tsx",
+      );
+  });
+});
+
+describe("THE WORLD NEVER VANISHES (#207, wave 90, 2026-12-26)", () => {
+  /* Context loss after creation left a transparent fluid canvas
+     forever: fluidOk stayed true so the fallback blob never
+     painted, dataset.fluid lied "webgl", and a restored context
+     held dead GL objects. Failures: restored listener dropped,
+     fluidOk un-gated from fluidLost, onState(false) dropped so
+     MapPage never learns, dataset/kick wake dropped so reduced
+     motion never repaints the blob. */
+  it("context loss paints blob, restore re-inits GL and resumes fluid", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const ok =
+      fluid.includes("onState?: (ok: boolean) => void") &&
+      fluid.includes("const init = (): boolean => {") &&
+      fluid.includes("if (!init()) return null;") &&
+      fluid.includes('canvas.addEventListener("webglcontextlost"') &&
+      fluid.includes("e.preventDefault(); lost = true; onState?.(false);") &&
+      fluid.includes('canvas.addEventListener("webglcontextrestored"') &&
+      fluid.includes("lost = !init(); onState?.(!lost);") &&
+      map.includes("const fluidLost = useRef(false);") &&
+      map.includes("fluidLost.current = !ok;") &&
+      map.includes('canvasRef.current.dataset.fluid = ok ? "webgl" : "fallback";') &&
+      map.includes("const fluidOk = !!fluidRef.current && !fluidLost.current;") &&
+      /* kick wake inside the creation callback, before fluidOk */
+      map.indexOf("kickRef.current();", map.indexOf("fluidLost.current = !ok;")) <
+        map.indexOf("const fluidOk") &&
+      map.indexOf("kickRef.current();", map.indexOf("fluidLost.current = !ok;")) > 0 &&
+      /* kickRef declared exactly once (hoisted beside fluidRef) */
+      map.split("const kickRef = useRef").length - 1 === 1 &&
+      map.indexOf("const kickRef = useRef") <
+        map.indexOf("createFerrofluid(fluidCanvasRef.current");
+    if (!ok)
+      violation(
+        "context-loss fallback unwired: world can vanish silently again",
+        "keep Ferrofluid onState + init() re-run on webglcontextrestored, onState?.(false) on loss, MapPage fluidLost gating fluidOk, dataset.fluid flip + kickRef wake in the creation callback, single hoisted kickRef (#207)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });

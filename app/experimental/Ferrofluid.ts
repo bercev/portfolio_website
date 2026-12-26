@@ -165,7 +165,10 @@ void main(){
   o = vec4(col, cov);
 }`;
 
-export function createFerrofluid(canvas: HTMLCanvasElement): Ferrofluid | null {
+export function createFerrofluid(
+  canvas: HTMLCanvasElement,
+  onState?: (ok: boolean) => void,
+): Ferrofluid | null {
   let gl: WebGL2RenderingContext | null = null;
   try {
     gl = canvas.getContext("webgl2", {
@@ -175,38 +178,63 @@ export function createFerrofluid(canvas: HTMLCanvasElement): Ferrofluid | null {
   } catch { gl = null; }
   if (!gl) return null;
 
-  const compile = (type: number, src: string) => {
-    const s = gl!.createShader(type)!;
-    gl!.shaderSource(s, src);
-    gl!.compileShader(s);
-    if (!gl!.getShaderParameter(s, gl!.COMPILE_STATUS)) return null;
-    return s;
-  };
-  const vs = compile(gl.VERTEX_SHADER, VS);
-  const fs = compile(gl.FRAGMENT_SHADER, FS);
-  if (!vs || !fs) return null;
-  const prog = gl.createProgram()!;
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-  gl.useProgram(prog);
+  /* THE WORLD NEVER VANISHES (wave 90): GL setup is re-runnable.
+     Context loss after creation (GPU reset, driver hiccup, mobile
+     tab pressure) used to leave a transparent canvas forever —
+     fluidOk stayed true, the fallback blob never painted, and a
+     restored context held dead program/buffer objects. init()
+     re-creates every GL object on restore; onState tells MapPage
+     to paint the blob while lost and resume the fluid after. */
+  let uCen: WebGLUniformLocation | null = null,
+    uR: WebGLUniformLocation | null = null,
+    uTime: WebGLUniformLocation | null = null,
+    uMag: WebGLUniformLocation | null = null,
+    uMagStr: WebGLUniformLocation | null = null,
+    uStretch: WebGLUniformLocation | null = null,
+    uShift: WebGLUniformLocation | null = null,
+    uDim: WebGLUniformLocation | null = null;
 
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const init = (): boolean => {
+    const compile = (type: number, src: string) => {
+      const s = gl!.createShader(type)!;
+      gl!.shaderSource(s, src);
+      gl!.compileShader(s);
+      if (!gl!.getShaderParameter(s, gl!.COMPILE_STATUS)) return null;
+      return s;
+    };
+    const vs = compile(gl!.VERTEX_SHADER, VS);
+    const fs = compile(gl!.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return false;
+    const prog = gl!.createProgram()!;
+    gl!.attachShader(prog, vs);
+    gl!.attachShader(prog, fs);
+    gl!.linkProgram(prog);
+    if (!gl!.getProgramParameter(prog, gl!.LINK_STATUS)) return false;
+    gl!.useProgram(prog);
 
-  const U = (n: string) => gl!.getUniformLocation(prog, n);
-  const uCen = U("uCen"), uR = U("uR"), uTime = U("uTime"), uMag = U("uMag"),
-    uMagStr = U("uMagStr"), uStretch = U("uStretch"), uShift = U("uShift"),
+    const buf = gl!.createBuffer();
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, buf);
+    gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl!.STATIC_DRAW);
+    gl!.enableVertexAttribArray(0);
+    gl!.vertexAttribPointer(0, 2, gl!.FLOAT, false, 0, 0);
+    gl!.enable(gl!.BLEND);
+    gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
+
+    const U = (n: string) => gl!.getUniformLocation(prog, n);
+    uCen = U("uCen"); uR = U("uR"); uTime = U("uTime"); uMag = U("uMag");
+    uMagStr = U("uMagStr"); uStretch = U("uStretch"); uShift = U("uShift");
     uDim = U("uDim");
+    return true;
+  };
+  if (!init()) return null;
 
   let lost = false;
-  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault(); lost = true; onState?.(false);
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    lost = !init(); onState?.(!lost);
+  });
 
   return {
     render(f: FerroFrame) {

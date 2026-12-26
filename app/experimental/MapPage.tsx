@@ -2284,6 +2284,12 @@ export default function MapPage() {
   /* ferrofluid body renderer: undefined = not tried yet,
      null = no WebGL (2D blob fallback paints instead) */
   const fluidRef = useRef<Ferrofluid | null | undefined>(undefined);
+  /* wave 90: context lost after creation -> blob fallback paints
+     until restore; kickRef hoisted here so the creation callback
+     can wake the loop (reduced motion / phone sheet may have no
+     breathing rAF alive to notice the flip). */
+  const fluidLost = useRef(false);
+  const kickRef = useRef<() => void>(() => {});
   const labelRefs = useRef(new Map<string, HTMLButtonElement>());
   /* Frame-cost caches: draw() runs every animation frame while
      dragging/idle-rotating, and it used to read the view rect
@@ -3135,10 +3141,15 @@ export default function MapPage() {
        Cities/arcs/pills above keep the same projection. Reduced
        motion renders one static frame (time pinned, no magnet). */
     if (fluidRef.current === undefined && fluidCanvasRef.current) {
-      fluidRef.current = createFerrofluid(fluidCanvasRef.current);
+      fluidRef.current = createFerrofluid(fluidCanvasRef.current, (ok) => {
+        fluidLost.current = !ok;
+        if (canvasRef.current)
+          canvasRef.current.dataset.fluid = ok ? "webgl" : "fallback";
+        kickRef.current();
+      });
       canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";
     }
-    const fluidOk = !!fluidRef.current;
+    const fluidOk = !!fluidRef.current && !fluidLost.current;
     if (fluidRef.current) {
       const stretchK = reduced.current ? 0 : 1;
       fluidRef.current.render({
@@ -5859,9 +5870,9 @@ export default function MapPage() {
   const loopGen = useRef(0);
   const lastStepT = useRef(0);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | 0>(0);
-  // step() schedules its own restart via this ref: referencing `kick`
-  // directly inside its own body trips react-hooks/immutability.
-  const kickRef = useRef<() => void>(() => {});
+  // step() schedules its own restart via kickRef (declared beside
+  // fluidRef, wave 90): referencing `kick` directly inside its own
+  // body trips react-hooks/immutability.
   const burstRef = useRef<(id: string) => void>(() => {});
   const kick = useCallback(() => {
     if (loopRunning.current) return;
