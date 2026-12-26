@@ -21,7 +21,7 @@ import { BibButton, CopyLinkButton } from "./islands";
 import {
   EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, bearingOf, courierRoute, mediatorOf, planScaleOf,
-  RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
+  RESUME_HREF, RESULT_META, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
   contentHOf, contentItemsOf, replyWave, quoteMatches, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
@@ -9000,6 +9000,25 @@ export default function MapPage() {
                   ),
                 )}
               </span>
+              {/* THE PANEL SAYS THE JOB (wave 86): the panel
+                  kicker said idx/kind/when but never the role
+                  (work meta[0]) or the measured result
+                  (RESULT_META meta[1]) — both lived only in
+                  compare/Index. Third row, same pk-when grammar
+                  (elides with the when row on revisit), data.ts
+                  verbatim, meta HTML as the Index renders it.
+                  9 of 14 panels gain the row; the rest already
+                  say it in body/authors/tags. */}
+              {sel.zone === "work" ? (
+                <span className="pk-when">
+                  <span className="seg">{sel.meta[0]}</span>
+                </span>
+              ) : RESULT_META.has(sel.id) ? (
+                <span className="pk-when">
+                  <span className="seg"
+                    dangerouslySetInnerHTML={{ __html: sel.meta[1] }} />
+                </span>
+              ) : null}
             </div>
             <h2>{sel.title}{repairStage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</h2>
             {sel.authors && (

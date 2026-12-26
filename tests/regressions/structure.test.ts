@@ -8942,13 +8942,15 @@ describe("RESULT ROW, Index prints the outcome (#197)", () => {
   /* Wave 85: vitae "~70% fewer merge conflicts" and discord
      "10K+ messages indexed" (meta[1]) rendered only in the
      compare view — the static Index never printed either
-     result. RESULT_META derives the set: project-zone nodes
-     whose meta[1] numeric core is absent from body+tags+when.
-     Failures: zone gate flipping (non-project meta prints),
-     absence term dropping (retention's duplicate meta[1]
-     prints), a longer future result wrapping the desktop
-     kicker silently, phone wrap stranding a separator. */
-  it("derived set exactly {vitae,discord}, kicker fits 768, phone rules", async () => {
+     result. Wave 86 ungated the derivation (no zone filter):
+     @GrokSet's "1.09M tweets · 182K conversations" joins by
+     the same numeric-core-absence rule, skillopt/retention
+     stay out by derivation alone. Failures: zone gate
+     returning (grokset result vanishes), absence term
+     dropping (retention's duplicate meta[1] prints), a
+     longer future result wrapping the desktop kicker
+     silently, phone wrap stranding a separator. */
+  it("derived set exactly {grokset,vitae,discord}, kicker fits 768, phone rules", async () => {
     const exp = read("app/experimental/Experimental.tsx");
     const css = read("app/experimental/experimental.css");
     const data = read("app/experimental/data.ts");
@@ -8956,7 +8958,6 @@ describe("RESULT ROW, Index prints the outcome (#197)", () => {
       await import("../../app/experimental/data");
     /* independent recompute of the derivation */
     const derived = new Set(NODES
-      .filter((n) => n.zone === "projects")
       .filter((n) => {
         const core = (stripHtml(n.meta[1] ?? "")
           .match(/[~+\-]?\d[\d.,]*[KMB]?%?/)?.[0] ?? "")
@@ -8966,19 +8967,20 @@ describe("RESULT ROW, Index prints the outcome (#197)", () => {
       })
       .map((n) => n.id));
     /* mono 12px ls .14em = 8.88px/char; main column 602px at
-       768 — longest result kicker (vitae) stays one line */
+       768 — longest result kicker (grokset/vitae 65ch) one line */
     const widest = Math.max(...[...RESULT_META].map((id) => {
       const n = NODES.find((m) => m.id === id)!;
       return ("Project · " + n.when + " · " +
         stripHtml(n.meta[1])).length * 8.88;
     }));
     const ok =
-      derived.size === 2 && derived.has("vitae") &&
-      derived.has("discord") && !derived.has("retention") &&
+      derived.size === 3 && derived.has("grokset") &&
+      derived.has("vitae") && derived.has("discord") &&
+      !derived.has("retention") && !derived.has("skillopt") &&
       RESULT_META.size === derived.size &&
       [...derived].every((id) => RESULT_META.has(id)) &&
       widest <= 602 &&
-      data.includes('n.zone === "projects"') &&
+      !data.includes('n.zone === "projects"') &&
       data.includes("return !hay.includes(core);") &&
       exp.includes("RESULT_META.has(n.id) && (") &&
       exp.includes('className="seg idx-result-seg"') &&
@@ -8988,7 +8990,7 @@ describe("RESULT ROW, Index prints the outcome (#197)", () => {
     if (!ok)
       violation(
         `result row drifted (derived=${[...derived].join(",")} widest=${widest.toFixed(0)}px)`,
-        "keep RESULT_META derived in data.ts (projects zone, meta[1] numeric core absent from body+tags+when = exactly {vitae,discord}, retention excluded), rendered verbatim as .idx-result-seg after the role segment, longest kicker model <=602px at 768, phone own-line with separator dropped",
+        "keep RESULT_META derived in data.ts ungated (meta[1] numeric core absent from body+tags+when = exactly {grokset,vitae,discord}, skillopt/retention excluded by derivation), rendered verbatim as .idx-result-seg after the role segment, longest kicker model <=602px at 768, phone own-line with separator dropped",
         "app/experimental/data.ts + Experimental.tsx + experimental.css",
       );
   });
@@ -9043,6 +9045,71 @@ describe("LIVE ARTICULATION drag velocity (#198)", () => {
         `live articulation drifted (fixed=${fixed.map((v) => v.toFixed(5)).join("/")} transient=${transient.map((v) => v.toFixed(5)).join("/")} wiring=${wiring})`,
         "keep live-drag EMA time-constant in MapPage.tsx: alpha=1-0.55^(dt/RELEASE_FRAME_MS), inst normalised by RELEASE_FRAME_MS/dt from last drag sample before push, clamps +/-0.022/0.02, vel zeroed in motion loop when newest sample older than RELEASE_WINDOW_MS while pointer down (300px/s R350 -> .0143 fixed, .0119 at 50.1ms, at 60/120/240Hz)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE PANEL SAYS THE JOB (#199)", () => {
+  /* Wave 86: the panel kicker said idx/kind/when but never the
+     role (work meta[0]) or the measured result (RESULT_META
+     meta[1]) — compare/Index only. Third pk-when row: work ->
+     meta[0], else RESULT_META -> meta[1], else nothing (9/14).
+     Failures: zone gate returning to RESULT_META (grokset
+     loses its row everywhere), meta[0]/meta[1] swapped (work
+     prints its result, results print taglines), a longer
+     future row wrapping the nowrap panel kicker, Index result
+     kicker outgrowing the 602px column. */
+  it("ungated set, disjoint from work, panel conditional, widths fit", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const { NODES, RESULT_META, stripHtml } =
+      await import("../../app/experimental/data");
+    /* independent recompute of the ungated derivation */
+    const derived = new Set(NODES
+      .filter((n) => {
+        const core = (stripHtml(n.meta[1] ?? "")
+          .match(/[~+\-]?\d[\d.,]*[KMB]?%?/)?.[0] ?? "")
+          .replace(/[~%+\-]/g, "");
+        return !stripHtml([...n.body, ...n.tags, n.when].join(" "))
+          .includes(core);
+      })
+      .map((n) => n.id));
+    const work = NODES.filter((n) => n.zone === "work");
+    /* panel pk: mono 10.5px ls .05em = 6.825px/char; widest row
+       grokset 33ch models inside the 252px row budget */
+    const panelRows = [
+      ...work.map((n) => stripHtml(n.meta[0])),
+      ...[...RESULT_META].map((id) =>
+        stripHtml(NODES.find((n) => n.id === id)!.meta[1])),
+    ];
+    const widestPanel = Math.max(...panelRows.map((r) => r.length)) * 6.825;
+    /* Index result kicker: mono 12px ls .14em = 8.88px/char */
+    const widestKicker = Math.max(...[...RESULT_META].map((id) => {
+      const n = NODES.find((m) => m.id === id)!;
+      return (n.kind + " · " + n.when + " · " +
+        stripHtml(n.meta[1])).length * 8.88;
+    }));
+    const ok =
+      derived.size === 3 && derived.has("grokset") &&
+      derived.has("vitae") && derived.has("discord") &&
+      !derived.has("skillopt") && !derived.has("retention") &&
+      RESULT_META.size === derived.size &&
+      [...derived].every((id) => RESULT_META.has(id)) &&
+      work.length === 6 &&
+      work.every((n) => !RESULT_META.has(n.id)) &&
+      work.length + RESULT_META.size === 9 &&
+      widestPanel <= 252 && widestKicker <= 602 &&
+      !data.includes('n.zone === "projects"') &&
+      map.includes("RESULT_META,") &&
+      map.includes('{sel.zone === "work" ? (') &&
+      map.includes('<span className="seg">{sel.meta[0]}</span>') &&
+      map.includes(") : RESULT_META.has(sel.id) ? (") &&
+      map.includes("dangerouslySetInnerHTML={{ __html: sel.meta[1] }}");
+    if (!ok)
+      violation(
+        `panel job row drifted (derived=${[...derived].join(",")} widestPanel=${widestPanel.toFixed(0)}px widestKicker=${widestKicker.toFixed(0)}px)`,
+        "keep RESULT_META ungated in data.ts (exactly {grokset,vitae,discord}, disjoint from the 6 work nodes), panel third pk-when row work->meta[0] verbatim / RESULT_META->meta[1] verbatim HTML / else nothing (9/14), widest panel row model <=252px, widest Index result kicker <=602px",
+        "app/experimental/data.ts + MapPage.tsx",
       );
   });
 });
