@@ -2291,17 +2291,19 @@ describe("mini cities sit in a street grid, not a bare disc", () => {
      scattered in an empty disc and neighbouring pale faces
      merged at descent. Parallel block streets + avenue lamps
      in the ground plane, tower outline at 0.34. */
-  it("plaza draws block streets and avenue lamps; tower outline holds", () => {
+  it("plaza draws ring streets and avenue lamps; tower outline holds", () => {
+    /* wave 85 supersede: block-grid chords -> ring streets at the
+       occupied body/tags/authors radii (THE PLAN IS THE ENTRY) */
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ok =
-      /for \(const o of \[-0\.68, -0\.34, 0\.34, 0\.68\]\)/.test(src) &&
-      /const chord = Math\.sqrt\(Math\.max\(0, 0\.97 \* 0\.97 - o \* o\)\);/.test(src) &&
+      src.includes("for (const rr of (n.authors ? RING_RADII_AUTHORS : RING_RADII_PLAIN))") &&
+      src.includes("ctx.arc(0, 0, rr, 0, Math.PI * 2);") &&
       /\[o, 0\.045\], \[o, -0\.045\], \[0\.045, o\], \[-0\.045, o\]/.test(src) &&
       /rgba\(\$\{INK\},\$\{0\.34 \* alpha\}\)/.test(src);
     if (!ok)
       violation(
-        "mini-city plaza lost its block grid / avenue lamps, or tower outline thinned back to merging faces",
-        "keep the ±0.34/±0.68 chord streets + avenue lamp dots in the plaza ground plane and the 0.34 tower outline in MapPage.tsx",
+        "mini-city plaza lost its ring streets / avenue lamps, or tower outline thinned back to merging faces",
+        "keep ring streets at RING_RADII_* occupied radii + avenue lamp dots in the plaza ground plane and the 0.34 tower outline in MapPage.tsx (wave 85 supersede of block grid)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -3209,12 +3211,14 @@ describe("mini cities read as blocks, not rubble", () => {
   it("tower count and footprint stay in the readable band", () => {
     const src = read("app/experimental/MapPage.tsx");
     const ok =
-      src.includes("const count = n.tier === 1 ? 15 : 12;") &&
-      src.includes("w: 0.033 + rnd() * 0.02,");
+      /* wave 85 supersede: 15/12 tier count -> one tower per
+         content item (#196); width keeps .033-.053 under cap */
+      !src.includes("n.tier === 1 ? 15 : 12") &&
+      src.includes("w: Math.min(0.033 + rnd() * 0.02, 0.26 * P),");
     if (!ok)
       violation(
         "mini cities back to rubble-density towers",
-        "keep 15/12 towers at w 0.033+rnd()*0.02 in MapPage.tsx CITIES",
+        "keep one tower per content item (#196) at w min(0.033+rnd()*0.02, 0.26*P) in MapPage.tsx CITIES",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6350,8 +6354,10 @@ describe("EACH TOWER IS A BULLET, skyline from real content", () => {
       src.includes("const CONTENT_SIG_CAP = 0.94;") &&
       data.includes("[...n.body, ...n.tags, ...(n.authors ? n.authors.split(\",\") : [])]") &&
       src.includes("contentHOf, contentItemsOf,") &&
-      src.includes("contentItems[(i - 1) % contentItems.length]") &&
-      src.includes("(i === 0 ? 1 : contentH(i))") &&
+      /* wave 85 supersede: cyclic mapping -> one tower per item,
+         pure content height (#196) */
+      !src.includes("% contentItems.length") &&
+      src.includes("h: 0.105 * contentHOf(len),") &&
       src.includes("towers[i].h = Math.min(towers[i].h, towers[0].h * CONTENT_SIG_CAP);");
     const f = (len: number) =>
       0.64 + (1.14 - 0.64) * Math.sqrt(Math.min(len, 240) / 240);
@@ -6363,7 +6369,7 @@ describe("EACH TOWER IS A BULLET, skyline from real content", () => {
     if (!ok)
       violation(
         `tower-content mapping drifted (pins=${pins})`,
-        "keep CONTENT_H_MIN 0.64 / CONTENT_H_MAX 1.14 / CONTENT_LEN_CAP 240 single-defined in data.ts (#189), CONTENT_SIG_CAP 0.94, body+tags+authors cyclic mapping via contentItemsOf/contentHOf, signature exempt and capping in MapPage.tsx CITIES",
+        "keep CONTENT_H_MIN 0.64 / CONTENT_H_MAX 1.14 / CONTENT_LEN_CAP 240 single-defined in data.ts (#189), CONTENT_SIG_CAP 0.94, body+tags+authors one-tower-per-item mapping via contentItemsOf/contentHOf (#196), signature exempt and capping in MapPage.tsx CITIES",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7106,13 +7112,15 @@ describe("THE LONG CITIES ARE WIDE", () => {
       src.includes("R * (n.tier === 1 ? 0.15 : 0.132) * planScaleOf(n)") &&
       src.includes("const pr = plazaR(n, R);") &&
       src.includes("const pr = plazaR(n, R) * 0.9;") &&
-      src.includes("const dist = rawDist * planScaleOf(n);") &&
-      src.includes("1.05 - rawDist * 5.8") &&
+      /* wave 85 supersede: rawDist spread/profile -> ring radii
+         as fractions of P = plazaR(n, 1), planScale inside P */
+      src.includes("const P = plazaR(n, 1);") &&
+      src.includes("base: place(radii[ri] * P, ang),") &&
       (src.match(/0\.132/g) ?? []).length === 1;
     if (!pins)
       violation(
         `plaza plan wiring drifted (pins=${pins})`,
-        "keep one hoisted plazaR (tier x planScaleOf) called by both plaza draw and pill clearance (0.9), tower bases spread by planScaleOf with profile on rawDist so heights stay content, and no second 0.132 formula copy in MapPage.tsx",
+        "keep one hoisted plazaR (tier x planScaleOf) called by both plaza draw and pill clearance (0.9), tower bases on rings radii[ri]*P with P = plazaR(n, 1) (planScale inside, never re-applied), heights pure content, and no second 0.132 formula copy in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -8867,6 +8875,63 @@ describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
       violation(
         `crank prosody drifted (founding=${founding} ending=${ending})`,
         "keep crankContour sqrt((1+to)/(1+from)) over POP_FOUND/1/POP_RUIN (founding x1.217 rise, ending x0.900 fall), skills/contact + edge>=POP_T1 fences, contour only on main voice via pluckTone(id, stretch, false, false, contour), dataset.crankContour readout in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE PLAN IS THE ENTRY, one tower per item (#196)", () => {
+  /* Wave 85: 15/12 tier-count towers with cyclic content mapping
+     meant a 3-item entry and a 14-item paper stood the same
+     number of buildings and items repeated to fill the count.
+     Now signature + one tower per real item in body/tags/authors
+     rings. Failures: cyclic modulo returning, tier count
+     returning, outer ring escaping the plaza rim, width cap
+     dropping (neighbouring ring towers merge), signature cap
+     silently binding and flattening real heights. */
+  it("105 towers recomputed from NODES, rings contained, cap non-binding", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const { NODES, contentItemsOf, contentHOf } =
+      await import("../../app/experimental/data");
+    const per = NODES.map((n) => 1 + contentItemsOf(n).length);
+    const total = per.reduce((a, b) => a + b, 0);
+    const byId = Object.fromEntries(NODES.map((n, i) => [n.id, per[i]]));
+    /* signature height is the first seeded rnd per city — replay
+       the exact LCG arithmetic CITIES uses */
+    const capBinds = NODES.some((n, ni) => {
+      let seed = 1234567 + ni * 987654;
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      const sigH = (0.078 + (seed / 2147483648) * 0.082) * 1.5 *
+        (n.tier === 1 ? 1.28 : 1);
+      const tallest = Math.max(...contentItemsOf(n).map(
+        (len) => 0.105 * contentHOf(len)));
+      return tallest >= sigH * 0.94;
+    });
+    const ok =
+      total === 105 && NODES.length === 14 &&
+      byId.skillopt === 15 && byId.grokset === 15 &&
+      byId.education === 7 && byId.orchestrade === 7 &&
+      byId.genplay === 7 && byId["ucsc-research"] === 7 &&
+      byId.algoverse === 7 && byId.skills === 9 &&
+      byId.trustd === 6 && byId.vitae === 6 &&
+      byId.tutor === 5 && byId.discord === 5 &&
+      byId.retention === 5 && byId.contact === 4 &&
+      !map.includes("% contentItems.length") &&
+      !map.includes("n.tier === 1 ? 15 : 12") &&
+      map.includes("const RING_RADII_AUTHORS = [0.34, 0.58, 0.8];") &&
+      map.includes("const RING_RADII_PLAIN = [0.42, 0.74];") &&
+      map.includes("const P = plazaR(n, 1);") &&
+      map.includes("base: place(radii[ri] * P, ang),") &&
+      map.includes("const ang = ri * Math.PI / k + i * 2 * Math.PI / k;") &&
+      map.includes("h: 0.105 * contentHOf(len),") &&
+      (map.match(/w: Math\.min\(0\.033 \+ rnd\(\) \* 0\.02, 0\.26 \* P\),/g) ?? []).length === 2 &&
+      map.includes("towers[i].h = Math.min(towers[i].h, towers[0].h * CONTENT_SIG_CAP);") &&
+      0.8 + 0.13 < 0.97 && 0.74 + 0.13 < 0.97 &&
+      !capBinds;
+    if (!ok)
+      violation(
+        `plan-is-entry drifted (total=${total} capBinds=${capBinds} per=${per.join(",")})`,
+        "keep signature + one tower per content item (105 total) on RING_RADII_AUTHORS [0.34,0.58,0.8] / RING_RADII_PLAIN [0.42,0.74] fractions of P = plazaR(n, 1), h = 0.105*contentHOf(len) pure, w capped 0.26*P, no cyclic modulo or tier count, signature cap non-binding in MapPage.tsx CITIES",
         "app/experimental/MapPage.tsx",
       );
   });
