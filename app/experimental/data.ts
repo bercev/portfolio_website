@@ -362,13 +362,6 @@ export const LINKS: [string, string][] = [
   ["education", "tutor"],
 ];
 
-export const STATS: { num: string; label: string; short: string }[] = [
-  { num: "1.09M", label: "tweets in @GrokSet, across 182K conversations", short: "tweets studied" },
-  { num: "100+", label: "students per quarter in courses I support at UCSC", short: "students / qtr" },
-  { num: "+40%", label: "recall@3 gain on Orchestrade's root-cause model", short: "recall@3" },
-  { num: "4.0", label: "GPA, B.S. Computer Science", short: "GPA" },
-];
-
 export const SKILLS: { head: string; items: string[] }[] = [
   { head: "Languages", items: ["Python", "C#", "TypeScript", "C / C++", "Java", "SQL"] },
   {

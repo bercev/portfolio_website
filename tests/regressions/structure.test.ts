@@ -959,11 +959,11 @@ describe("loud plate text clears contrast at its brightest stop", () => {
     const pool = css.match(/radial-gradient\(560px 380px at 92% -6%,rgba\(203,234,251,([\d.]+)\)/);
     const stop = css.match(/linear-gradient\(160deg,#([0-9a-f]{6})/i);
     const cap = css.match(/\.idx-thread \.th-cap\{[^}]*color:rgba\(238,248,255,([\d.]+)\)/);
-    const small = [...css.matchAll(/\.idx-entry\.plate \.idx-(?:num|when|authors)\{color:rgba\(238,248,255,([\d.]+)\)\}/g)];
-    if (!pool || !stop || !cap || small.length < 3)
+    const small = [...css.matchAll(/\.idx-entry\.plate \.idx-(?:when|authors)\{color:rgba\(238,248,255,([\d.]+)\)\}/g)]; /* wave 93: plate num deleted with the numeral column */
+    if (!pool || !stop || !cap || small.length < 2)
       violation(
         "plate pool/stop/caption/small-text alpha unparsable",
-        "keep pool rgba(203,234,251,a), top stop hex, .th-cap and plate num/when/authors rgba(238,248,255,a) explicit",
+        "keep pool rgba(203,234,251,a), top stop hex, .th-cap and plate when/authors rgba(238,248,255,a) explicit",
         "app/experimental/experimental.css",
       );
     const lum = (r: number, g: number, b: number) => {
@@ -1026,16 +1026,17 @@ describe("loud plate text clears contrast at its brightest stop", () => {
   });
 });
 
-describe("index prose clears the ghost numeral", () => {
-  /* Mistake #17 (2026-12-17): prose capped at 692px on the claim it
-     left a gutter before the ghost numeral, but at the 1180px wrap
-     cap prose ends 96+692=788px into the 1124px entry while the
-     numeral's left edge sits ~769px in — full lines ran 16px into
-     the first digit at 1280/1440 (measured). Model the geometry:
-     numeral "02.2" at tabular 800 weight measures ~2.16em wide. */
+describe("index prose clears the skyline column (wave 93 supersede)", () => {
+  /* Mistake #17 (2026-12-17) modelled prose against the ghost
+     numeral; deslop (#206) deleted the numeral and wave 93
+     (EMPTY GUTTER) deleted its column, so the geometry to model
+     is prose (start 40, cap 656) against the 276px skyline/thread
+     column at right:18 in the 1124px entry. */
   const css = stripComments(read("app/experimental/experimental.css"));
-  it("prose/authors/tags/links caps end >=12px before the numeral", () => {
-    const font = css.match(/\.idx-ghost-num\{font-size:(\d+)px/);
+  it("prose/authors/tags/links caps end >=100px before the skyline", () => {
+    const wide = css.match(
+      /@media \(min-width:1101px\)\{\s*\.idx-ghost \.idx-skyline\{width:(\d+)px;height:(\d+)px\}\s*\.idx-thread\{width:(\d+)px\}/,
+    );
     const caps = [".idx-authors", ".idx-main p", ".idx-tags", ".idx-links"].map(
       (sel) => {
         const m = css.match(
@@ -1044,83 +1045,64 @@ describe("index prose clears the ghost numeral", () => {
         return m ? parseInt(m[1]) : NaN;
       },
     );
-    if (!font || caps.some(Number.isNaN))
+    if (!wide || caps.some(Number.isNaN))
       violation(
-        "ghost numeral size or index column caps unparsable",
-        "keep .idx-ghost-num font-size and 656px max-width caps explicit in experimental.css",
+        "wide skyline/thread sizes or index column caps unparsable",
+        "keep >=1101px .idx-ghost .idx-skyline + .idx-thread widths and 656px max-width caps explicit in experimental.css",
         "app/experimental/experimental.css",
       );
-    const ghostLeft = 1124 - 18 - 2.16 * parseInt(font![1]);
+    const skylineLeft = 1124 - 18 - parseInt(wide![1]);
     for (const cap of caps)
-      if (96 + cap > ghostLeft - 12)
+      if (40 + cap > skylineLeft - 100)
         violation(
-          `index column cap ${cap}px ends ${Math.round(96 + cap - ghostLeft)}px into the ghost numeral`,
-          "cap prose/authors/tags/links at 656px (ends 752, numeral starts ~769 at the wrap cap)",
+          `index column cap ${cap}px ends ${Math.round(40 + cap - skylineLeft)}px into the skyline column`,
+          "cap prose/authors/tags/links at 656px (40+656=696, skyline starts 830 at the wrap cap, 134px gutter)",
           "app/experimental/experimental.css",
         );
+    if (wide![1] !== wide![3])
+      violation(
+        `skyline ${wide![1]}px and thread ${wide![3]}px no longer share both edges`,
+        "keep .idx-ghost .idx-skyline and .idx-thread the same width (276px) at >=1101px",
+        "app/experimental/experimental.css",
+      );
   });
-  it("ghost column fits the shortest entry", () => {
-    /* 2026-12-18: the >=1101px ghost column (172 numeral + 71
-       skyline + 2x10 gaps + ~15 coords = 281px) outgrew the
-       shortest entry (Say hello, 269px at 1440) — overflow:hidden
-       sheared the numeral top and the coords sat on the bottom
-       rule. Budget the column against that entry, 12px slack. */
+  it("ghost column (skyline + thread only) fits the shortest entry", () => {
+    /* 2026-12-18 the ghost column outgrew the shortest entry
+       (Say hello, 269px) when it carried numeral + skyline +
+       coords. Wave 93: skyline 64 + gap 8 is the whole column
+       for non-plate entries — budget it against that entry. */
     const wide = css.match(
-      /@media \(min-width:1101px\)\{\s*\.idx-ghost \.idx-skyline\{width:(\d+)px;height:(\d+)px\}[\s\S]*?\.idx-ghost-num\{font-size:(\d+)px/,
+      /@media \(min-width:1101px\)\{\s*\.idx-ghost \.idx-skyline\{width:(\d+)px;height:(\d+)px\}/,
     );
     const gap = css.match(/\.idx-ghost\{[^}]*gap:(\d+)px/);
     if (!wide || !gap)
       violation(
         "wide ghost column sizes unparsable",
-        "keep the >=1101px skyline/numeral sizes and .idx-ghost gap explicit in experimental.css",
+        "keep the >=1101px skyline size and .idx-ghost gap explicit in experimental.css",
         "app/experimental/experimental.css",
       );
-    const column =
-      parseInt(wide![3]) + parseInt(wide![2]) + 2 * parseInt(gap![1]) + 15;
+    const column = parseInt(wide![2]) + parseInt(gap![1]);
     if (column > 257)
       violation(
         `ghost column ${column}px outgrows the shortest entry (269px, 12px slack)`,
-        "scale numeral + skyline down together (156 + 64 + 2x8 + 15 = 251) so the plate fits Say hello",
+        "keep the skyline at 64px tall so the column clears Say hello",
         "app/experimental/experimental.css",
       );
   });
-  it("meridian fix stays inside its plate", () => {
-    /* 2026-12-18, third surface of the plate-shear class: the
-       meridian chart plotted lon/lat edge-to-edge, so extreme
-       cities (Algoverse 172W, Say hello 68N/168W) put the r=9
-       halo past the plate edge and overflow sheared it. The plot
-       area insets by PAD >= halo radius + stroke on both axes. */
+  it("meridian plate deleted, not orphaned (wave 93)", () => {
     const src = read("app/experimental/Experimental.tsx");
-    const plate = src.match(/function MeridianPlate[\s\S]*?\n}/);
-    const pad = plate?.[0].match(/const PAD = (\d+)/);
-    if (!plate || !pad || !/x = PAD \+/.test(plate[0]) || !/y = PAD \+/.test(plate[0]))
+    if (src.includes("MeridianPlate") || css.includes(".idx-meridian"))
       violation(
-        "meridian plot has no inset \u2014 extreme-coordinate halos shear on the plate edge",
-        "plot inside PAD >= 10 on both axes in MeridianPlate (x = PAD + ..., y = PAD + ...)",
-        "app/experimental/Experimental.tsx",
-      );
-    if (parseInt(pad![1]) < 10)
-      violation(
-        `meridian PAD ${pad![1]}px is inside the r=9 halo \u2014 extreme fixes shear again`,
-        "keep PAD >= 10 so the halo clears every plate edge",
+        "meridian plate back as dead code/CSS — its numeral is deleted",
+        "keep MeridianPlate and .idx-meridian deleted from Experimental.tsx + experimental.css (#213)",
         "app/experimental/Experimental.tsx",
       );
   });
-  it("meridian graticule fades at its edges like the numeral", () => {
-    /* 2026-12-20: the ghost numeral fades in from the left, but
-       the meridian graticule behind it was hard-clipped at its
-       box on all four sides — every Index entry carried a
-       graph-paper rectangle with ruled edges beside the prose.
-       The plate masks with the numeral's left fade plus soft
-       right/top/bottom, intersected. */
-    const rule = css.match(/\.idx-meridian\{[^}]*\}/)?.[0] ?? "";
-    const ok = /mask-image:linear-gradient\(90deg,transparent,#000000 18%,#000000 9\d%,transparent\),linear-gradient\(180deg,transparent,#000000 1\d%,#000000 8\d%,transparent\)/.test(rule)
-      && /mask-composite:intersect/.test(rule)
-      && /-webkit-mask-composite:source-in/.test(rule);
-    if (!ok)
+  it("ghost numeral / numwrap / coords CSS deleted (wave 93)", () => {
+    if (/\.idx-ghost-num|\.idx-numwrap|\.idx-coords/.test(css))
       violation(
-        "meridian graticule is hard-clipped at its plate edges again",
-        "mask .idx-meridian with left 18% + soft right/top/bottom gradients, mask-composite:intersect (source-in for -webkit-)",
+        "orphan numeral/coords CSS back — nothing renders those classes",
+        "keep .idx-ghost-num/.idx-numwrap/.idx-coords out of experimental.css (#213)",
         "app/experimental/experimental.css",
       );
   });
@@ -2029,22 +2011,22 @@ describe("anchor arrival is marked", () => {
   /* Design slice (2026-12-19): contents rows jump to #zone-* and
      entries are deep-linkable (#idx-*), but arrival landed
      unmarked — the eye re-hunted for the head/entry it asked for.
-     Targeted zone rule + numeral go azure; targeted entry gets a
-     gutter tick and wakes ghost/number like hover. Guards: tick
+     Targeted entry gets a gutter tick in the strand lane. Guards: tick
      animation is no-preference gated, forced-colors inks it
      CanvasText, print never shows it. */
   it(":target marks zone head and entry, degraded states guarded", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       /\.idx-entry:target::before\{content:"";position:absolute;left:2px/.test(css) &&
-      /\.idx-entry:target \.idx-ghost-num\{-webkit-text-stroke-color:rgba\(92,161,255,\.42\)\}/.test(css) &&
+      /\.idx-entry\.plate:target::before\{left:14px/.test(css) &&
+      !css.includes(".idx-ghost-num") && /* wave 93: numeral wake deleted with the numeral */
       /@media \(prefers-reduced-motion:no-preference\)\{\s*\.idx-entry:target::before\{animation:arrival-tick/.test(css) &&
       /@media \(forced-colors:active\)\{\s*\.idx-entry:target::before\{background:CanvasText\}/.test(css) &&
       /@media print\{\s*\.idx-entry:target::before\{display:none\}/.test(css);
     if (!ok)
       violation(
         "anchor arrival unmarked or tick leaked into reduced-motion/forced-colors/print",
-        "keep .idx-entry:target::before gutter tick + ghost wake, arrival-tick no-preference gated, CanvasText forced-colors, display:none print (zone-head target rule superseded wave 66: zone sections deleted)",
+        "keep .idx-entry:target::before gutter tick (left 2, plate 14), arrival-tick no-preference gated, CanvasText forced-colors, display:none print (zone-head target rule superseded wave 66: zone sections deleted)",
         "app/experimental/experimental.css",
       );
   });
@@ -2335,7 +2317,7 @@ describe("plate thread specimen survives the footer reflow", () => {
   it("thread is not in the footer display:none list and sizes to the skyline", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
-      !/\.idx-ghost-num,\.idx-thread/.test(css) &&
+      !css.includes(".idx-ghost-num") && /* wave 93: numeral gone, thread stays */
       /\.idx-ghost \.idx-thread\{width:min\(312px,100%\);margin-bottom:6px\}/.test(css);
     if (!ok)
       violation(
@@ -3607,7 +3589,7 @@ describe("index stats grid blowout at 320", () => {
     if (css.includes(".idx-stat"))
       violation(
         "idx-stats band CSS back — the band duplicated hero STATS 4/4 and was deleted wave 73",
-        "keep .idx-stat/.idx-stats out of experimental.css; the numbers live once, in the hero STATS",
+        "keep .idx-stat/.idx-stats out of experimental.css; the numbers live in the entries (wave 93: STATS export deleted)",
         "app/experimental/experimental.css",
       );
   });
@@ -3760,7 +3742,7 @@ describe("index strand braid stays in the gutter", () => {
     const ok =
       page.includes('<svg className="idx-strand" aria-hidden="true"') &&
       page.includes("LINKS.some(([a, b]) => a === id || b === id)") &&
-      css.includes(".idx-strand{position:absolute;left:78px;top:0;width:18px;height:100%;") &&
+      css.includes(".idx-strand{position:absolute;left:14px;top:0;width:18px;height:100%;") &&
       css.includes("pointer-events:none;opacity:.8") &&
       css.includes(".idx-strand .strand-h{stroke:rgba(203,234,251,.35);stroke-width:1.2}") &&
       css.includes(".idx-strand .strand-m{stroke:rgba(92,161,255,.45);stroke-width:1.5}") &&
@@ -3770,7 +3752,7 @@ describe("index strand braid stays in the gutter", () => {
     if (!ok)
       violation(
         "index strand escaping the gutter or surviving print/forced-colors",
-        "keep .idx-strand aria-hidden in the 78px gutter, alphas .35/.45, hidden <=920px, in print, and in forced-colors (Experimental.tsx + experimental.css)",
+        "keep .idx-strand aria-hidden in the 14px lane (wave 93 EMPTY GUTTER), alphas .35/.45, hidden <=920px, in print, and in forced-colors (Experimental.tsx + experimental.css)",
         "app/experimental/experimental.css",
       );
   });
@@ -6426,23 +6408,23 @@ describe("JOIN ORDER, Index prints as one thread (wave 66)", () => {
         "app/experimental/data.ts",
       );
   });
-  it("zone sections + depth dots deleted; thread list wired, idx-num empty", () => {
+  it("zone sections + depth dots deleted; thread list wired, idx-num absent (wave 93)", () => {
     const exp = read("app/experimental/Experimental.tsx");
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
       exp.includes('className="idx-thread-list"') &&
       /* 2026-12-26 deslop (#206): depth dots + printed idx
-         deleted; idx-num is an empty aria-hidden spacer */
+         deleted; wave 93 deleted the empty idx-num spacer too */
       !exp.includes('className="idx-depth"') &&
-      exp.includes('<div className="idx-num" aria-hidden="true" />') &&
+      !exp.includes("idx-num") &&
       !stripComments(exp).includes("{n.idx}") &&
       !exp.includes("idx-zone") && !exp.includes("idx-shead") &&
       !css.includes(".idx-zone") && !css.includes(".idx-shead");
     if (!ok)
       violation(
         "Index zone sections back or join thread unwired",
-        "print [...JOIN_ORDER, skills, contact] in .idx-thread-list in Experimental.tsx with NO depth dots / printed idx (#206), idx-num empty aria-hidden; no .idx-zone/.idx-shead in Experimental.tsx or experimental.css",
+        "print [...JOIN_ORDER, skills, contact] in .idx-thread-list in Experimental.tsx with NO depth dots / printed idx (#206) and no idx-num spacer (wave 93); no .idx-zone/.idx-shead in Experimental.tsx or experimental.css",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -8801,7 +8783,7 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
     const banned = [
       "gn-idx", "lnum", "cnum", "pg-idx", "sk-num", "m-count",
       "pmeta", "map-coords", "idx-coords", "idx-depth",
-      "idx-bracket", "idx-ghost-num", "hero-stats", "hero-social",
+      "idx-bracket", "idx-ghost-num", "idx-num", "hero-stats", "hero-social",
       "coordsRef", "<MeridianPlate", "<sup>×",
       "{n.idx}", "{sel.idx}", "{next.idx}", "{m.idx}",
       "{ghost.idx}", "{z.num}", "{r.num}", "<b>{sel.idx}</b>",
@@ -8810,12 +8792,11 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
     const ok =
       found.length === 0 &&
       !/Fig\. \d|FIG\. \d/.test(jsx) &&
-      !/idx-num"[^>]*>\s*\{/.test(jsx) &&
-      jsx.includes('<div className="idx-num" aria-hidden="true" />');
+      !jsx.includes("idx-num"); /* wave 93: spacer deleted with its column */
     if (!ok)
       violation(
         `numbering/coordinate/stats chrome restored in JSX: ${found.join(", ")}`,
-        "keep gn-idx/lnum/cnum/FIG./idx-num text/pmeta/map-coords/hero-stats and all printed idx/num/sup-count tokens out of MapPage.tsx + Experimental.tsx JSX; idx-num stays an empty aria-hidden spacer (#206)",
+        "keep gn-idx/lnum/cnum/FIG./idx-num/pmeta/map-coords/hero-stats and all printed idx/num/sup-count tokens out of MapPage.tsx + Experimental.tsx JSX (#206; wave 93 deleted the idx-num spacer)",
         "app/experimental/MapPage.tsx + Experimental.tsx",
       );
   });
@@ -9205,6 +9186,62 @@ describe("THE SKYLINES KEEP WALL TIME (#212, wave 92, 2026-12-26)", () => {
         `skylines wall time drifted (theta=${thetaDeg} k1=${k1Exact} partition=${partition} t90=${t90.map((v) => v.toFixed(1))})`,
         "keep lagStepK exact M^k = alpha*M + beta*I (alpha keep^((k-1)/2) sin(k theta)/sin theta, beta -keep^(k/2) sin((k-1) theta)/sin theta), call site lagStepK(cur, t, CITY_MASS[n.id], k), snap 0.05/0.02 and cap min(9, R*LAG_CAP_R) unchanged (#212)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("EMPTY GUTTER, no dead numeral column (#213, wave 93)", () => {
+  /* Deslop (#206) deleted the numeral's text, not its column: all
+     14 entries reserved a 64px grid column (+18px gap) for an
+     empty div, prose starting 96px in, and ~73 lines of CSS
+     styled classes nothing rendered (ghost numeral, meridian
+     plate, coords, bracket, depth, cnum, sk-num), plus dead
+     MeridianPlate code and the unread STATS export. Wave 93:
+     single-column entry, strand lane is the left padding.
+     Failures: 64px/36px grid restored, cascade override losing
+     its 40 (prose falls back to 14 under the braid), strand
+     re-keyed to the dead column, orphan class/code restored,
+     phone lane padding leaking past 920 where the braid hides. */
+  it("single column, lane geometry, orphans absent", () => {
+    const exp = read("app/experimental/Experimental.tsx");
+    const cssRaw = read("app/experimental/experimental.css");
+    const css = stripComments(cssRaw);
+    const data = read("app/experimental/data.ts");
+    const orphans = [
+      "idx-num", "idx-ghost-num", "idx-meridian", "idx-coords",
+      "idx-bracket", "idx-depth", "idx-numwrap", "cnum", "sk-num",
+      "MeridianPlate",
+    ];
+    const found = orphans.filter((t) => exp.includes(t) || cssRaw.includes(t));
+    const num = (re: RegExp) => Number(css.match(re)?.[1]);
+    const strand = num(/\.idx-strand\{position:absolute;left:(\d+)px/);
+    const dot = num(/\.idx-strand-dot\{position:absolute;left:(\d+)px/);
+    const plateStrand = num(/\.idx-entry\.plate \.idx-strand\{left:(\d+)px\}/);
+    const plateDot = num(/\.idx-entry\.plate \.idx-strand-dot\{left:(\d+)px;/);
+    const cap = num(/\.idx-main p\{[^}]*max-width:(\d+)px/);
+    const skyline = num(/@media \(min-width:1101px\)\{\s*\.idx-ghost \.idx-skyline\{width:(\d+)px/);
+    const gutter = 1124 - 18 - skyline - (40 + cap);
+    const ok =
+      found.length === 0 &&
+      !/export const STATS/.test(data) &&
+      !exp.includes("JOIN_DEPTH") && !exp.includes("SPAN_BRACKET") &&
+      css.includes(".idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr;gap:18px;padding:28px 14px 28px 40px;") &&
+      css.includes(".idx-entry{padding:38px 14px 38px 40px}") &&
+      css.includes("@media (max-width:920px){.idx-entry{padding-left:14px}}") &&
+      css.includes("  .idx-entry{grid-template-columns:1fr;gap:10px;padding:24px 6px}") &&
+      !css.includes("grid-template-columns:64px 1fr;") &&
+      !css.includes("grid-template-columns:36px 1fr;") &&
+      css.includes(".idx-ghost{position:static;grid-column:1;") &&
+      strand === 14 && dot === 20 && strand + 9 === dot + 3 &&
+      plateStrand === 28 && plateDot === 34 && plateStrand + 9 === plateDot + 3 &&
+      css.includes("margin:14px -14px;padding-left:54px;") &&
+      css.includes(".idx-entry.plate{margin:12px -6px;padding-left:20px;") &&
+      cap === 656 && gutter === 134 && gutter >= 100;
+    if (!ok)
+      violation(
+        `empty gutter restored or lane geometry drifted (orphans=${found.join(",")} strand=${strand} dot=${dot} plate=${plateStrand}/${plateDot} cap=${cap} gutter=${gutter})`,
+        "keep single-column .idx-entry (1fr, padding-left 40 at BOTH the base rule and the 38px cascade override, 14 at <=920 after the cascade), strand/dot 14/20 (plate 28/34, centres equal), plate padding-left 54 desktop / 20 phone, cap 656, and idx-num/ghost-num/meridian/coords/bracket/depth/numwrap/cnum/sk-num/MeridianPlate/STATS deleted (#213)",
+        "app/experimental/experimental.css + Experimental.tsx + data.ts",
       );
   });
 });

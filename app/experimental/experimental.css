@@ -567,8 +567,8 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    Balance evens both lines at every plate width. */
 .plate-fig figcaption,.idx-fig figcaption{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px;line-height:1.6;text-wrap:balance}
 /* ONE TABLE OF TITLES (wave 76): lanes + two finale rows are
-   the cover's only table; finale rows keep the old contents
-   grammar (numeral, title, dotted leader, kind, arrow) quieter. */
+   the cover's only table; finale rows keep the contents grammar
+   (title, dotted leader, kind, arrow) quieter. */
 .idx-table{margin-top:26px}
 .idx-cover-side .idx-lanes{margin:0;max-width:100%}
 .idx-cover-side .idx-lanes svg{max-width:min(560px,100%)}
@@ -577,7 +577,6 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-finale a{display:grid;grid-template-columns:1fr auto 16px;gap:12px;align-items:baseline;
   padding:8px 10px;border-radius:10px;color:var(--muted);transition:background .2s,color .2s}
 .idx-finale a:hover{background:rgba(203,234,251,.05);color:var(--ink)}
-.idx-finale .cnum{font-family:var(--mono);font-size:11.5px;color:var(--accent)}
 .idx-finale b{color:var(--ink);font-size:14.5px;font-weight:600;letter-spacing:-.01em;
   display:flex;align-items:baseline;gap:12px;min-width:0}
 .idx-finale b::after{content:"";flex:1;min-width:24px;
@@ -611,41 +610,17 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 @media (prefers-reduced-motion:reduce){.idx-lanes a,.idx-lanes path,.idx-lanes .lane-now{transition:none}}
 @media print{.idx-lanes a{opacity:1!important}.idx-lanes .lane-now{display:none}}
 /* JOIN ORDER (wave 66): zone sections/heads deleted — entries
-   print as one thread in join order (data.ts). Depth dots under
-   the numeral: one per entry already speaking at join. */
+   print as one thread in join order (data.ts). */
 .idx-thread-list{margin-top:24px}
-/* OVERLAP BRACKETS (wave 79): Jefferson-transcript margin
-   bracket at the numeral column's right edge — hairline track
-   the full entry height (the grid stretch), dithered azure
-   segment at the entry's real span on LANE_DOMAIN, end-cap
-   ticks so it reads as apparatus, not a scrollbar. Depth dots
-   keep the left of the column; the bracket is the right edge,
-   distinct channels. 5px wide so it survives the 36px phone
-   gutter where the strand hides. Plate segment flips to ice
-   on azure like the depth dots. */
-.idx-bracket{position:absolute;right:0;top:0;bottom:0;width:5px;pointer-events:none;
-  background:linear-gradient(90deg,transparent 2px,var(--line) 2px,var(--line) 3px,transparent 3px)}
-.idx-bracket i{position:absolute;left:0;right:0;
-  background:repeating-linear-gradient(180deg,var(--loud-hi) 0 2px,transparent 2px 4px);opacity:.8}
-.idx-bracket i::before,.idx-bracket i::after{content:"";position:absolute;left:0;right:0;height:1px;background:var(--loud-hi)}
-.idx-bracket i::before{top:0}
-.idx-bracket i::after{bottom:0}
-.idx-entry.plate .idx-bracket{background:linear-gradient(90deg,transparent 2px,rgba(238,248,255,.35) 2px,rgba(238,248,255,.35) 3px,transparent 3px)}
-.idx-entry.plate .idx-bracket i{background:repeating-linear-gradient(180deg,rgba(238,248,255,.95) 0 2px,transparent 2px 4px)}
-.idx-entry.plate .idx-bracket i::before,.idx-entry.plate .idx-bracket i::after{background:rgba(238,248,255,.95)}
-.idx-depth{display:flex;flex-direction:column;gap:5px;margin-top:12px}
-.idx-depth i{width:5px;height:5px;border-radius:50%;background:var(--loud-hi);opacity:.75}
-.idx-entry.plate .idx-depth i{background:#ffffff}
-.idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:64px 1fr;gap:18px;padding:28px 14px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
-/* right inset, not flush: at 2px the entry's overflow:hidden sheared
-   the last digit's outline flat against the container edge.
-   Prose caps at 656px: at the 1180px wrap cap the entry is 1124px,
-   prose starts 96px in (14 pad + 64 num + 18 gap) and the ghost
-   numeral's left edge sits ~769px in, so 656 ends prose at 752 —
-   a 17px gutter. The old 692 cap ended at 788 and full lines ran
-   16px into the first digit (measured 1280/1440, regression #17).
-   With the gutter the mask only softens the numeral's left edge,
-   and the outline carries as a deliberate right column. */
+.idx-entry{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr;gap:18px;padding:28px 14px 28px 40px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+/* EMPTY GUTTER (wave 93): deslop deleted the numeral's text, not
+   its column — every entry reserved 64px + 18px gap for an empty
+   div, prose starting 96px in. Single column now; the strand lane
+   is the left padding (braid 14-32, prose at 40, 8px clear). The
+   later .idx-entry{padding:38px 14px 38px 40px} cascade override
+   must carry the same 40 or it reinstates 14. Prose cap stays
+   656px (a good measure): ends at 696 in the 1124px entry, the
+   276px skyline's left edge at 830 — 134px clear gutter. */
 /* NON-SEQUITUR SEAMS (wave 78): border/gap carries the seam so it
    survives <=920 where the braid hides. 0 shared tokens: dashed
    rule + 18px topic-break air (6 seams, the conversation visibly
@@ -660,47 +635,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:flex-end;gap:8px;
   pointer-events:none;user-select:none}
-.idx-ghost-num{font-size:158px;font-weight:800;letter-spacing:-.045em;line-height:1;
-  color:transparent;-webkit-text-stroke:1.5px rgba(203,234,251,.19);
-  font-variant-numeric:tabular-nums;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000000 18%);
-          mask-image:linear-gradient(90deg,transparent,#000000 18%)}
-/* coordinate plate behind the numeral: graticule + city fix at the
-   entry's lat/lon. Sits in the numeral's own box (no layout growth
-   — short entries have ~19px of slack around the ghost column), so
-   the digits read as a chart plate instead of floating outline.
-   Wakes with the numeral/skyline on hover and focus. */
-.idx-numwrap{position:relative;display:block;line-height:1}
-.idx-meridian{position:absolute;inset:0;width:100%;height:100%;opacity:.78;
-  transition:opacity .35s ease;
-  /* the numeral fades in from the left (mask above) but the
-     graticule behind it was hard-clipped at its box on all four
-     sides, so every entry carried a graph-paper rectangle with
-     ruled edges floating beside the prose. Same left fade as
-     the digits, soft right/top/bottom, intersected. */
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000000 18%,#000000 94%,transparent),linear-gradient(180deg,transparent,#000000 14%,#000000 86%,transparent);
-          mask-image:linear-gradient(90deg,transparent,#000000 18%,#000000 94%,transparent),linear-gradient(180deg,transparent,#000000 14%,#000000 86%,transparent);
-  -webkit-mask-composite:source-in;mask-composite:intersect}
-.idx-meridian .mer-line{stroke:rgba(92,161,255,.16);stroke-width:1}
-.idx-meridian .mer-eq{stroke:rgba(92,161,255,.30);stroke-width:1}
-.idx-meridian .mer-cross{stroke:rgba(107,167,255,.38);stroke-width:1;stroke-dasharray:3 4}
-.idx-meridian .mer-halo{fill:rgba(16,21,43,.72);stroke:rgba(107,167,255,.45);stroke-width:1}
-.idx-meridian .mer-dot{fill:var(--loud-hi)}
-.idx-entry.plate .idx-meridian .mer-line{stroke:rgba(238,248,255,.20)}
-.idx-entry.plate .idx-meridian .mer-eq{stroke:rgba(238,248,255,.36)}
-.idx-entry.plate .idx-meridian .mer-cross{stroke:rgba(238,248,255,.45)}
-.idx-entry.plate .idx-meridian .mer-halo{fill:rgba(18,77,150,.72);stroke:rgba(238,248,255,.55)}
-.idx-entry.plate .idx-meridian .mer-dot{fill:#ffffff}
-@media (hover:hover){.idx-entry:hover .idx-meridian{opacity:.95}}
-.idx-entry:focus-within .idx-meridian{opacity:.95}
-@media (prefers-reduced-motion:reduce){.idx-meridian{transition:none}}
-/* city coordinates under the numeral, same format as the globe
-   panel footer; the green dot is the city point itself */
-.idx-coords{display:flex;align-items:center;gap:7px;font-family:var(--mono);
-  font-size:11px;letter-spacing:.14em;color:var(--muted);font-variant-numeric:tabular-nums}
-.idx-coords i{width:6px;height:6px;border-radius:50%;background:var(--loud-hi)}
-/* skyline strip under the numeral: sandstone tones echoing the globe
-   cities, beacon in the loud green; wakes with the numeral on hover */
+/* skyline strip in the right column; wakes on hover/focus */
 .idx-skyline{width:248px;height:58px;opacity:.62;transition:opacity .35s ease}
 .idx-skyline .sky-t0{fill:#aebadd}
 .idx-skyline .sky-t1{fill:#93a1cc}
@@ -746,18 +681,17 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-thread .th-b.m{align-self:flex-end;flex-direction:row-reverse;background:rgba(25,36,64,.94);
   border-bottom-right-radius:5px;box-shadow:0 6px 16px rgba(6,11,26,.45)}
 .idx-thread .th-b.m i{background:var(--loud-hi)}
-.idx-entry.plate .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.27)}
-.idx-entry.plate .idx-coords{color:rgba(238,248,255,.72)}
 .idx-entry.skills .idx-ghost{display:none} /* skills table runs full width; ghost crossed the Tools column */
-.idx-num,.idx-main{position:relative;z-index:1}
+.idx-main{position:relative;z-index:1}
 .idx-entry>*{min-width:0} /* same min-content trap as the cover: figure pres widened the phone column past the screen */
-.idx-num{font-family:var(--mono);font-size:13px;color:var(--dim);padding-top:8px}
-/* The Strand: two-voice braid in the 18px gutter between numeral
-   and prose (14 pad + 64 num = 78), full entry height, knots at
-   both borders so entries join into one conversation. Alphas
-   capped under the prose; wakes on hover/focus like the meridian
-   plate. Node dot sits beside the numeral (38 pad + 8 + ~8). */
-.idx-strand{position:absolute;left:78px;top:0;width:18px;height:100%;
+/* The Strand: two-voice braid in the 18px lane inside the left
+   padding (14-32, prose at 40), full entry height, knots at both
+   borders so entries join into one conversation. Alphas capped
+   under the prose; wakes on hover/focus. Node dot centred on the
+   braid (left 20 + 3 = 23 = 14 + 9). Plate margin is -14, so its
+   lane shifts +14 (28/34, centres 37) to sit at the same visual
+   14/20 as normal entries. */
+.idx-strand{position:absolute;left:14px;top:0;width:18px;height:100%;
   pointer-events:none;opacity:.8;transition:opacity .35s ease}
 .idx-strand .strand-h{stroke:rgba(203,234,251,.35);stroke-width:1.2}
 .idx-strand .strand-m{stroke:rgba(92,161,255,.45);stroke-width:1.5}
@@ -765,9 +699,10 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-entry.plate .idx-strand .strand-h{stroke:rgba(238,248,255,.55)}
 .idx-entry.plate .idx-strand .strand-m{stroke:rgba(16,21,43,.45)}
 .idx-entry.plate .idx-strand .strand-link{stroke:rgba(238,248,255,.4)}
-.idx-strand-dot{position:absolute;left:84px;top:51px;width:6px;height:6px;
+.idx-strand-dot{position:absolute;left:20px;top:51px;width:6px;height:6px;
   border-radius:50%;background:var(--loud-hi);pointer-events:none}
-.idx-entry.plate .idx-strand-dot{background:#ffffff}
+.idx-entry.plate .idx-strand{left:28px}
+.idx-entry.plate .idx-strand-dot{left:34px;background:#ffffff}
 @media (hover:hover){.idx-entry:hover .idx-strand{opacity:1}}
 .idx-entry:focus-within .idx-strand{opacity:1}
 @media (prefers-reduced-motion:reduce){.idx-strand{transition:none}}
@@ -790,11 +725,10 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-when .seg{white-space:nowrap}
 /* DEPARTURES (wave 73): quieter than the kicker — smaller, dim,
    lowercase — the thread continuing, not a headline. Link takes
-   the contents grammar (accent cnum, muted title, ink hover). */
+   the contents grammar (muted title, ink hover). */
 .idx-departure{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--dim);margin-top:6px}
 .idx-departure a{color:var(--muted);transition:color .2s}
 .idx-departure a:hover{color:var(--ink)}
-.idx-departure .cnum{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.idx-departure a{transition:none}}
 /* SEE ALSO (wave 88): departure grammar cloned — same mono
    line under the departure line. Refs nowrap, wrap only
@@ -803,7 +737,6 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-seealso{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--dim);margin-top:6px}
 .idx-seealso a{color:var(--muted);transition:color .2s;white-space:nowrap}
 .idx-seealso a:hover{color:var(--ink)}
-.idx-seealso .cnum{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.idx-seealso a{transition:none}}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
@@ -816,7 +749,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-main p,.idx-about,.idx-close p,.map-panel .pb li{text-wrap:pretty}
 .idx-main p{margin-top:12px;max-width:656px;font-size:16.5px}
 .idx-main p b{color:var(--ink)}
-.idx-tags{margin-top:16px;max-width:656px} /* same column as prose: register stays off the ghost numeral */
+.idx-tags{margin-top:16px;max-width:656px} /* same column as prose */
 /* ELIDE (wave 37): grounded Index collapse is generated CSS in
    MapPage (screen-only); the revisit panel kicker elides here. */
 .map-panel .pk.elided .pk-when{display:none}
@@ -906,7 +839,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    at 2.7:1 and the authors washed out at every width — the plate
    stays the loudest plane on the page, its text now clears 4.5:1
    at the brightest stop (regression #23). Small plate text was
-   the third surface: num .85 / when .88 / thread caption .72 sat
+   the third surface: when .88 / thread caption .72 sat
    at 4.2 / 4.4 / 2.7:1 — the caption worst, top-right exactly
    where the ice pool (.20) burns brightest. Small text now .96+
    (caption full ice), pool .12, top stop #2160b0: caption holds
@@ -918,10 +851,9 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   radial-gradient(720px 520px at 8% 108%,rgba(16,21,43,.55),transparent 65%),
   linear-gradient(160deg,#2160b0,#1a5daa 46%,#124d96 82%);
   background-blend-mode:overlay,normal,normal,normal,normal;
-  color:rgba(238,248,255,.95);margin:14px -14px;padding-left:28px;padding-right:28px;
+  color:rgba(238,248,255,.95);margin:14px -14px;padding-left:54px;padding-right:28px;
   border-bottom:0;border-radius:20px;
   box-shadow:0 24px 54px rgba(6,11,26,.42),inset 0 1px 0 rgba(238,248,255,.28),inset 0 0 0 1px rgba(238,248,255,.10)}
-.idx-entry.plate .idx-num{color:rgba(238,248,255,.96)}
 .idx-entry.plate h3,.idx-entry.plate h3 a{color:#ffffff}
 .idx-entry.plate .idx-when{color:rgba(238,248,255,.96)}
 .idx-entry.plate .idx-authors{color:rgba(238,248,255,.96)}
@@ -940,24 +872,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   box-shadow:inset 0 1px 0 rgba(238,248,255,.35),0 8px 20px rgba(6,11,26,.22)}
 .idx-entry.plate .idx-links [data-glass-host] > canvas{display:none}
 .idx-entry.plate .idx-fig figcaption{color:rgba(238,248,255,.8)}
-/* entry response: the ghost numeral and entry number wake up under
-   the pointer (and on keyboard focus within), so the long Index
-   feels handled, not printed-and-dead. Colour only — no layout
-   shift, no fake click affordance on the whole row. */
-.idx-ghost-num{transition:-webkit-text-stroke-color .35s ease}
-.idx-num{transition:color .35s ease}
-@media (hover:hover){
-  .idx-entry:hover .idx-ghost-num{-webkit-text-stroke-color:rgba(92,161,255,.42)}
-  .idx-entry:hover .idx-num{color:var(--accent)}
-  .idx-entry.plate:hover .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.55)}
-  .idx-entry.plate:hover .idx-num{color:#ffffff}
-}
-.idx-entry:focus-within .idx-ghost-num{-webkit-text-stroke-color:rgba(92,161,255,.42)}
-.idx-entry:focus-within .idx-num{color:var(--accent)}
-.idx-entry.plate:focus-within .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.55)}
-@media (prefers-reduced-motion:reduce){
-  .idx-ghost-num,.idx-num{transition:none}
-}
+/* entry response: skyline/strand wake on hover/focus (above). */
 .idx-skills{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-bottom:1px solid var(--line)}
 .idx-entry .idx-skills{border-bottom:0;margin-top:22px}
 .idx-skillcol{padding:26px 22px}
@@ -978,7 +893,6 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   letter-spacing:.02em;color:var(--dim);font-weight:400}
 .sk-refs a{color:var(--muted);white-space:nowrap}
 .sk-refs a:hover{color:var(--ink)}
-.idx-skillcol .sk-num{font-family:var(--mono);font-size:10.5px;font-weight:400;letter-spacing:.08em;color:var(--dim);flex:none}
 .idx-close{padding:96px 0 30px;display:grid;grid-template-columns:1fr 384px;gap:52px;align-items:start}
 .idx-close>*{min-width:0}
 .idx-colophon{border:1px solid var(--line2);background:var(--bg2);padding:16px 16px 6px;margin-top:14px;box-shadow:0 14px 36px rgba(6,11,26,.14)}
@@ -1145,16 +1059,14 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
      padding beats the later clear-glass chip rule. */
   .map-panel .pfoot .pchip{font-size:11.5px;padding:8px 9px}
   .idx-wrap{padding:0 18px 30px}
-  .idx-entry{grid-template-columns:36px 1fr;gap:10px;padding:24px 6px}
+  .idx-entry{grid-template-columns:1fr;gap:10px;padding:24px 6px}
   /* entry kicker steps down a size on phone: at desktop 12px/.14em
      the longest lines orphaned their last word under the title at
-     390 ("…AIWILD / WORKSHOP", "…DEC / 2026", "…TEAM OF 5" split),
-     and the 44px gutter + 18px gap left a 234px column at 360 that
-     even 10.5px/.08em overflowed. Slimmer gutter/gap (the numeral
-     needs 32px) + 10.5px/.04em puts every entry's kind + date on
-     one line at 360. */
+     390. EMPTY GUTTER (wave 93): the dead 36px numeral column +
+     10px gap are gone, so the column at 390 is 326px (was 280)
+     and prose starts at the 14px cascade padding. */
   .idx-when{font-size:10.5px;letter-spacing:.04em}
-  .idx-entry.plate{margin:12px -6px;padding-left:18px;padding-right:18px;border-radius:16px}
+  .idx-entry.plate{margin:12px -6px;padding-left:20px;padding-right:18px;border-radius:16px}
   .idx-skills{grid-template-columns:1fr}
   .idx-skillcol+.idx-skillcol{border-left:0;border-top:1px solid var(--line)}
   .idx-entry .idx-skillcol{padding-left:0;padding-top:16px;padding-bottom:16px}
@@ -1423,7 +1335,11 @@ footer{border-top:0}
 .hero-roleblock .legend{margin-top:18px}
 .hero-stats div{padding:14px 14px 10px}
 .hero-stats small{margin-top:6px;line-height:1.55}
-.idx-entry{padding:38px 14px}
+.idx-entry{padding:38px 14px 38px 40px}
+/* strand lane hides <=920, so the 40px lane padding yields there:
+   prose at 14, column 326px at 390 (wave 93). Must sit after the
+   cascade rule above or it loses to it. */
+@media (max-width:920px){.idx-entry{padding-left:14px}}
 .idx-main p{line-height:1.72;margin-top:14px}
 .idx-authors{line-height:1.7}
 .idx-tags{margin-top:20px}
@@ -1783,7 +1699,7 @@ footer{border-top:0}
 .idx-skyline .sky-tree{fill:rgba(74,117,196,.58)}
 @media (hover:hover){.idx-entry:hover .idx-skyline{opacity:1}}
 .idx-entry:focus-within .idx-skyline{opacity:1}
-/* beacon pulse: the ghost numeral and skyline opacity already
+/* beacon pulse: skyline opacity already
    wake on hover/focus, but the city's one live light sat static
    through it. A halo ring expands off the beacon while the
    entry holds attention (hover, keyboard focus inside, or
@@ -1900,18 +1816,15 @@ footer{border-top:0}
    is barely wider" claim only holds below ~500, where the axis
    would shrink under 50px and read as a stub. */
 @media (max-width:1100px){
-  .idx-ghost{position:static;grid-column:2;transform:none;
+  .idx-ghost{position:static;grid-column:1;transform:none;
     flex-direction:column;align-items:flex-end;
     gap:8px;margin-top:20px}
-  .idx-ghost-num,.idx-meridian,.idx-numwrap{display:none}
   /* the plate's thread specimen stays in the footer: hiding it
-     with the numeral left the tallest entry a tall blue void
+     left the tallest entry a tall blue void
      under its buttons at tablet/phone, the paper's subject
      (182K conversations) only visible on desktop */
   .idx-ghost .idx-thread{width:min(312px,100%);margin-bottom:6px}
   .idx-ghost .idx-skyline{width:min(312px,100%);height:auto;flex:none;min-width:0}
-  .idx-ghost .idx-coords{width:min(312px,100%);justify-content:flex-end;
-    white-space:nowrap}
   .idx-entry.skills .idx-ghost{display:none}
 }
 @media (min-width:521px) and (max-width:1100px){
@@ -1929,9 +1842,8 @@ footer{border-top:0}
 }
 @media (max-width:760px){
   .idx-ghost{gap:7px;margin-top:18px}
-  .idx-ghost .idx-coords{font-size:10.5px;letter-spacing:.1em}
-  /* tighter gap + smaller coords lift the ground line ~2px
-     closer to the ghost base than the tablet calibration */
+  /* tighter gap lifts the ground line ~2px closer to the ghost
+     base than the tablet calibration */
   .idx-ghost::before{bottom:28px}
   .idx-ghost::after{bottom:24px}
 }
@@ -2033,26 +1945,13 @@ footer{border-top:0}
   .map-coords{top:50%;transform:translateY(-50%)}
 }
 
-/* Index right column as one plate: the ghost numeral runs ~304px
-   wide at 158px, but the skyline and plate thread under it were
-   248px, right-aligned — the column read as a big numeral with a
-   small strip tucked under its right edge and dead paper under
-   its left digits. Skyline and thread take the numeral's width
-   so numeral, city and coordinates share both edges; the taller
-   skyline also makes the seeded towers/windows legible at rest.
-   The <=1100 footer reflow keeps its own sizes. */
+/* Index right column as one plate: skyline and plate thread
+   share both edges at 276px. The <=1100 footer reflow keeps its
+   own sizes. Column height budget: thread + 64px skyline + gaps
+   clears the shortest entry (Say hello) with slack. */
 @media (min-width:1101px){
-  /* Column height budget (measured 2026-12-18): at 172px numeral +
-     71px skyline + gaps + coords the ghost column ran 281px, but
-     the shortest entry (Say hello) is 269px tall — overflow:hidden
-     sheared the numeral's top and parked the coordinates on the
-     entry's bottom rule. The whole plate scales down together
-     (numeral 156, skyline/thread 276 wide, skyline 64 tall) so
-     numeral, city and coordinates still share both edges and the
-     column (~251px) clears the shortest entry with slack. */
   .idx-ghost .idx-skyline{width:276px;height:64px}
   .idx-thread{width:276px}
-  .idx-ghost-num{font-size:156px;-webkit-text-stroke-width:1.6px}
 }
 
 /* Index cover leader dots: contents and link rows floated their
@@ -2556,12 +2455,6 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .idx-finale a b::after,.idx-linkrows a b::after{border-bottom-color:#bbbbbb}
   .idx-entry.plate{background:#ffffff !important;background-image:none !important;
     color:#333333;border:1.5px solid #124d96;box-shadow:none}
-  .idx-entry.plate .idx-num{color:#124d96}
-  .idx-bracket i{background:repeating-linear-gradient(180deg,#124d96 0 2px,transparent 2px 4px);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .idx-bracket i::before,.idx-bracket i::after{background:#124d96;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .idx-entry.plate .idx-bracket{background:linear-gradient(90deg,transparent 2px,#cccccc 2px,#cccccc 3px,transparent 3px)}
-  .idx-entry.plate .idx-bracket i{background:repeating-linear-gradient(180deg,#124d96 0 2px,transparent 2px 4px)}
-  .idx-entry.plate .idx-bracket i::before,.idx-entry.plate .idx-bracket i::after{background:#124d96}
   .idx-entry.plate h3,.idx-entry.plate h3 a{color:#124d96}
   .idx-entry.plate .idx-when{color:#124d96}
   .idx-entry.plate .idx-authors{color:#444444}
@@ -2655,18 +2548,11 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    washed grey against the vivid azure cities on the globe above.
    Tones shift blue-leaning (g well above r, hue ~215) at the same
    lightness steps; ice windows to .95 so the lit grid carries.
-   Meridian graticule and numeral stroke lift a step with them —
-   at .16/.19 the chart plate behind the digits was near-invisible
-   at rest and the plate read as empty outline. Plate (@GrokSet)
-   keeps its white treatment. */
+   Plate (@GrokSet) keeps its white treatment. */
 .idx-skyline .sky-t0{fill:#7496d4}
 .idx-skyline .sky-t1{fill:#5278bd}
 .idx-skyline .sky-t2{fill:#9dbde9}
 .idx-skyline .sky-win{fill:rgba(220,242,255,.95)}
-.idx-meridian{opacity:.92}
-.idx-meridian .mer-line{stroke:rgba(92,161,255,.24)}
-.idx-meridian .mer-eq{stroke:rgba(92,161,255,.40)}
-.idx-ghost-num{-webkit-text-stroke-color:rgba(160,200,245,.27)}
 
 /* Forced colors, whole page: the canvas globe already yields, but
    the gradient fields on .mapsec/#index are background-images, which
@@ -2689,7 +2575,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .hero-roleblock::before,.hero-stats::before,.hero-social::before{display:none}
   .hero-roleblock .role,.hero-roleblock .thesis,.hero-roleblock .legend,
   .hero-stats b,.hero-stats small{text-shadow:none;color:CanvasText}
-  .idx-skyline,.idx-meridian,.close-strand,.col-globe{display:none !important}
+  .idx-skyline,.close-strand,.col-globe{display:none !important}
   pre.ascii,pre.ascii span{color:CanvasText !important}
   .idx-name,.idx-name span,.idx-close-name,.idx-close-name .surname{
     color:CanvasText !important;-webkit-text-stroke:0 !important;background:none !important;
@@ -2956,21 +2842,16 @@ a.skip{padding:12px 18px}
 .menu-btn{min-height:45px}
 
 /* Anchor arrival is marked (60fps/Mobbin orientation pattern):
-   contents rows jump to #zone-*, entry ids (#idx-*) are deep-
-   linkable, but arrival landed unmarked — after the smooth
-   scroll the eye had to re-find which head/entry it asked for,
-   and a shared entry link read like any other scroll position.
-   The targeted zone head rule goes azure with its numeral; the
-   targeted entry gets a chart tick in the numeral gutter and
-   wakes its ghost/number like hover does. Static under reduced
-   motion, CanvasText in forced colors, never printed. */
+   entries are deep-linkable (#idx-*), but arrival landed
+   unmarked — after the smooth scroll the eye had to re-find the
+   entry it asked for, and a shared entry link read like any
+   other scroll position. The targeted entry gets a tick in the
+   strand lane (left 2, clear of the braid at 14; plate 14, clear
+   of its braid at 28). Static under reduced motion, CanvasText
+   in forced colors, never printed. */
 .idx-entry:target::before{content:"";position:absolute;left:2px;top:42px;bottom:42px;
   width:3px;border-radius:999px;background:var(--loud-hi)}
 .idx-entry.plate:target::before{left:14px;background:#eef8ff}
-.idx-entry:target .idx-ghost-num{-webkit-text-stroke-color:rgba(92,161,255,.42)}
-.idx-entry:target .idx-num{color:var(--accent)}
-.idx-entry.plate:target .idx-ghost-num{-webkit-text-stroke-color:rgba(238,248,255,.55)}
-.idx-entry.plate:target .idx-num{color:#ffffff}
 @media (max-width:760px){
   .idx-entry:target::before{top:28px;bottom:28px}
   .idx-entry.plate:target::before{left:8px}

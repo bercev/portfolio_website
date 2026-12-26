@@ -1,7 +1,7 @@
 /* Globe + Index /experimental (globe direction 2026-12-13). The globe
    is the interactive layer (./MapPage, client); below it, this server
-   component renders the full Index — numbered entries, hairlines,
-   figure captions, the green @GrokSet plate — which doubles as the
+   component renders the full Index — entries, hairlines, figure
+   captions, the azure @GrokSet plate — which doubles as the
    accessible / no-JS / print path through everything on the globe.
    Content comes from ./data, shared with the map nodes. */
 import MapPage from "./MapPage";
@@ -12,15 +12,14 @@ import { BibButton } from "./islands";
 import { CalmButton } from "./CalmButton";
 import {
   CONCURRENT, DEPARTURES, EMAIL, EMAIL_HREF, GITHUB_HREF,
-  JOIN_DEPTH, JOIN_ORDER,
+  JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SKILL_REFS, SPAN_BRACKET, printedSkyline, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SKILL_REFS, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip, flattened into the Index's
-   right column so the ghost numeral sits over the place it
-   numbers. PRINTED CITY (swarm wave 81): entry skylines were
+   right column. PRINTED CITY (swarm wave 81): entry skylines were
    coordinate-seed noise (8-10 towers, heights normalised to a
    cap) while the globe's cities already stood on real content
    since wave 49 — the same city printed two ways. With a node,
@@ -157,46 +156,6 @@ function Skyline({ seed: seedIn, className = "", ground = false, node }:
   );
 }
 
-/* The ghost numeral as a coordinate plate: a flattened graticule
-   behind the outline digits with the entry's city plotted at its
-   real lat/lon (crosshairs to the plate edges, like a chart fix).
-   The numeral's interior was dead paper; now every entry's right
-   column shows where on the planet above it lives, and no two
-   plates plot the same point. */
-function MeridianPlate({ lat, lon }: { lat: number; lon: number }) {
-  const W = 304, H = 172;
-  /* Plot inside a PAD margin: edge-to-edge plotting put extreme
-     cities' r=9 halo past the plate edge (Algoverse 172W sheared
-     2px, Say hello 68N/168W sat in the corner) and the column's
-     overflow clipped it. PAD clears halo + stroke on both axes. */
-  const PAD = 12;
-  const x = PAD + ((lon + 180) / 360) * (W - 2 * PAD);
-  const y = PAD + ((78 - Math.max(-72, Math.min(78, lat))) / 156) * (H - 2 * PAD);
-  return (
-    <svg className="idx-meridian" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"
-      preserveAspectRatio="none">
-      {/* parallels, equator a step stronger */}
-      {[-60, -30, 0, 30, 60].map((la) => {
-        const py = ((78 - la) / 156) * H;
-        return <line key={la} className={la === 0 ? "mer-eq" : "mer-line"}
-          x1={0} y1={py} x2={W} y2={py} />;
-      })}
-      {/* meridians bowed like the globe's, straight only at centre */}
-      {[-150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150].map((lo) => {
-        const mx = ((lo + 180) / 360) * W;
-        const bow = ((mx - W / 2) / (W / 2)) * 26;
-        return <path key={lo} className="mer-line" fill="none"
-          d={`M${mx} 0 Q${mx + bow} ${H / 2} ${mx} ${H}`} />;
-      })}
-      {/* chart-fix crosshairs through the city */}
-      <line className="mer-cross" x1={x} y1={0} x2={x} y2={H} />
-      <line className="mer-cross" x1={0} y1={y} x2={W} y2={y} />
-      <circle className="mer-halo" cx={x} cy={y} r={9} />
-      <circle className="mer-dot" cx={x} cy={y} r={3.6} />
-    </svg>
-  );
-}
-
 /* The Strand (swarm, 2026-12-22): the plate's two-voice thread
    escapes its specimen box and braids down the Index gutter —
    ice human, azure model, crossing through every entry, knotting
@@ -243,7 +202,6 @@ function Entry({ n }: { n: MapNode }) {
     <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}${seamClass}`} id={`idx-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
-      <div className="idx-num" aria-hidden="true" />
       <div className="idx-main">
         <h3>
           {n.link ? (
@@ -312,7 +270,7 @@ function Entry({ n }: { n: MapNode }) {
         {/* DEPARTURES (wave 73): departed entries name the next
             entry to join at/after their end (data.ts DEPARTURES)
             — one quiet mono line under the kicker, contents link
-            grammar (cnum + title, #idx- anchor). GenPlay, the
+            grammar (title, #idx- anchor). GenPlay, the
             last departure, has no next join and says so. No
             dates: the kicker carries them. */}
         {DEPARTURES.has(n.id) && (() => {
@@ -503,13 +461,10 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
           </div>
         )}
       </div>
-      {/* Wide screens: ghost numeral fills the entry's empty right
-          column — same outline treatment as the cover's ERCEVIK.
-          At 1100px and below the column is not empty (the skyline
-          sat on top of prose lines at 921-1100, and under 920 the
-          whole city vanished), so CSS reflows this block into an
-          entry footer: skyline + coordinates, numeral/thread out.
-          Decorative; the real number is .idx-num. */}
+      {/* Wide screens: the skyline (and, on the plate, the thread
+          specimen) fills the entry's right column. At 1100px and
+          below CSS reflows this block into an entry footer.
+          Decorative. */}
       <div className="idx-ghost" aria-hidden="true">
         {/* The plate is the tallest entry and its right column was
             a green void around the numeral. Fill it with the thing
@@ -527,9 +482,6 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
           </div>
         )}
         <Skyline seed={Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7} node={n} />
-        {/* The entry's city coordinates on the globe above — the
-            Index's right column stops being pure decoration and
-            points back at where this entry lives on the planet. */}
       </div>
     </article>
   );

@@ -13,7 +13,6 @@ import {
   LINKEDIN_HREF,
   NODES,
   RESUME_HREF,
-  STATS,
   ZONES,
 } from "@/app/experimental/data";
 import {
@@ -109,7 +108,7 @@ describe("content truth (CV 2026-12-05)", () => {
   });
 
   it("CV stats and current role", () => {
-    const all = JSON.stringify(NODES) + JSON.stringify(STATS);
+    const all = JSON.stringify(NODES); /* wave 93: STATS export deleted (no app reader); facts live in NODES */
     for (const fact of ["1.09M", "182K", "8.3%", "37.5%"])
       if (!all.includes(fact))
         violation(`CV fact ${fact} missing`, "restore it from the CV (2026-12-05) — do not edit stats from memory", "app/experimental/data.ts");
