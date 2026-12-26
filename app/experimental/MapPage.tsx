@@ -130,6 +130,10 @@ const GRAV_SETTLE_TORQUE = 0.00015;
    same treatment — see the move handler. */
 const RELEASE_WINDOW_MS = 90;
 const RELEASE_FRAME_MS = 16.7;
+/* WALL-CLOCK TURNS (wave 89): world clocks speak 60Hz frames;
+   k = elapsed/FRAME_MS rescales them to wall time (k=1 at 60Hz,
+   byte-identical). Cap 250ms bounds tab-switch return. */
+const FRAME_MS = 1000 / 60, FRAME_DT_CAP_MS = 250;
 const releaseVel = (
   samples: { t: number; x: number; y: number }[],
   now: number, x: number, y: number, R: number,
@@ -1339,13 +1343,13 @@ function backchannelBoost(h: TurnBody, m: TurnBody) {
   turnFloor(m, TURN_MODEL_HOME, TURN_MODEL_FLOOR);
 }
 interface TurnBody { ang: number; vel: number }
-function turnStep(h: TurnBody, m: TurnBody, drive: number): boolean {
+function turnStep(h: TurnBody, m: TurnBody, drive: number, k = 1): boolean {
   h.vel = clamp(h.vel + drive, -0.006, 0.006);
   m.vel = clamp(m.vel, -0.005, 0.005);
   turnFloor(h, TURN_HUMAN_HOME, TURN_HUMAN_FLOOR);
   turnFloor(m, TURN_MODEL_HOME, TURN_MODEL_FLOOR);
-  h.ang += h.vel;
-  m.ang += m.vel;
+  h.ang += h.vel * k;
+  m.ang += m.vel * k;
   let d = (h.ang - m.ang) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
@@ -2677,6 +2681,7 @@ export default function MapPage() {
   }));
   const learn = useRef(learnState);
   const spinTemp = useRef(0);
+  const lastDrawT = useRef(0);
   /* QUERY THE PLANET state (wave 11): candidate = stationary
      ocean hold filling its fuse; armed = rotation locked, drag
      aims; flash = sampled winner showing before the panel opens
@@ -3036,6 +3041,9 @@ export default function MapPage() {
       secRef.current?.style.setProperty("--dive", dive.toFixed(3));
     }
     const now = performance.now();
+    const frameK = lastDrawT.current
+      ? Math.min(now - lastDrawT.current, FRAME_DT_CAP_MS) / FRAME_MS : 1;
+    lastDrawT.current = now;
     /* sea level is the calendar (wave 81): per-island coast
        threshold for this frame — 14 popLife pairs, computed
        once here, read by the dot loop's isleK/isleBand only.
@@ -3821,7 +3829,7 @@ export default function MapPage() {
     {
       const er = erase.current;
       er.charge = reduced.current ? er.target
-        : er.charge + (er.target - er.charge) * 0.14;
+        : er.charge + (er.target - er.charge) * (1 - Math.pow(0.86, frameK));
       if (Math.abs(er.target - er.charge) < 0.005) er.charge = er.target;
       if (er.charge <= 0 && er.target <= 0) er.id = null;
       canvas.dataset.erase = er.id
@@ -4435,7 +4443,7 @@ export default function MapPage() {
       const speed = Math.hypot(vel.current.yaw, vel.current.pitch);
       const tempTarget = reduced.current ? 0 : clamp(speed / 0.016, 0, 1);
       spinTemp.current += (tempTarget - spinTemp.current) *
-        (tempTarget > spinTemp.current ? 0.4 : 0.025);
+        (1 - Math.pow(tempTarget > spinTemp.current ? 0.6 : 0.975, frameK));
       if (spinTemp.current < 0.001) spinTemp.current = 0;
       /* Panel open, the same prediction stands behind the card
          (static dashes — the loop still idle-stops) so a pruned
@@ -4503,7 +4511,7 @@ export default function MapPage() {
     /* pulses riding the arcs: ink one way (human), green back (model) */
     pulses.current = pulses.current.filter((p) => p.t <= 1.05);
     for (const p of pulses.current) {
-      p.t += p.v;
+      p.t += p.v * frameK;
       for (let k = 0; k < 5; k++) {
         const tt = p.loud ? p.t - k * 0.014 : 1 - p.t + k * 0.014;
         if (tt < 0 || tt > 1) continue;
@@ -6547,6 +6555,7 @@ export default function MapPage() {
   const rafId = useRef(0);
   const loopRunning = useRef(false);
   const loopGen = useRef(0);
+  const lastStepT = useRef(0);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | 0>(0);
   // step() schedules its own restart via this ref: referencing `kick`
   // directly inside its own body trips react-hooks/immutability.
@@ -6556,6 +6565,7 @@ export default function MapPage() {
     if (loopRunning.current) return;
     if (idleTimer.current) { clearTimeout(idleTimer.current); idleTimer.current = 0; }
     loopRunning.current = true;
+    lastStepT.current = performance.now() - FRAME_MS;
     /* Generation guard: a chain that ended (loopRunning=false) while a
        sibling chain was still scheduled let the next kick start a
        second chain — inertia and auto-rotation then applied 2-3x per
@@ -6564,14 +6574,22 @@ export default function MapPage() {
     const gen = ++loopGen.current;
     const step = () => {
       if (gen !== loopGen.current) return;
-      const idleFor = performance.now() - lastInteract.current;
+      /* WALL-CLOCK TURNS (wave 89): input clocks went wall-clock
+         w83/86/87; world clocks were per-rAF-tick, so encounters,
+         capture windows and cooling classified the monitor.
+         k rescales every world increment; k=1 at 60Hz exactly.
+         cityLag spring held: discrete-spring stability design. */
+      const nowMs = performance.now();
+      const k = Math.min(nowMs - lastStepT.current, FRAME_DT_CAP_MS) / FRAME_MS;
+      lastStepT.current = nowMs;
+      const idleFor = nowMs - lastInteract.current;
       const canAuto = !reduced.current && visible.current && !document.hidden &&
         !selectedRef.current && !hoverGlobe.current && !focusWithin.current &&
         pointers.current.size === 0 && idleFor > 2600 &&
         !insertionRef.current && !prefixRef.current &&
         query.current.phase === "idle";
       let busy = false;
-      if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
+      if (canAuto) { rot.current.yaw += 0.00042 * k; busy = true; }
       /* LIVE ARTICULATION (wave 86): a drag held still froze vel
          hot — inertia is gated on pointers.size===0, so tide/lag/
          spin-temp kept reading a stopped hand as fast. Once the
@@ -6625,15 +6643,18 @@ export default function MapPage() {
           } else {
             if (grav.current.mode === "capture" ||
                 Math.sign(torque) === Math.sign(vel.current.yaw))
-              vel.current.yaw += torque;
-            grav.current.frames++;
+              vel.current.yaw += torque * k;
+            grav.current.frames += k;
             decay = 0.88 + GRAV_THIN * well;
           }
         }
-        rot.current.yaw += vel.current.yaw;
-        rot.current.pitch = clamp(rot.current.pitch + vel.current.pitch, -1.15, 1.15);
-        vel.current.yaw *= decay;
-        vel.current.pitch *= 0.88;
+        const dk = Math.pow(decay, k);
+        rot.current.yaw += vel.current.yaw * (1 - dk) / (1 - decay);
+        const pk = Math.pow(0.88, k);
+        rot.current.pitch = clamp(rot.current.pitch +
+          vel.current.pitch * (1 - pk) / 0.12, -1.15, 1.15);
+        vel.current.yaw *= dk;
+        vel.current.pitch *= pk;
         busy = true;
       }
       if (pulses.current.length) busy = true;
@@ -6651,13 +6672,18 @@ export default function MapPage() {
          still idle-stop */
       if (!reduced.current && visible.current && !document.hidden &&
           !selectedRef.current && !focusWithin.current) {
-        orbit.current.ang += 0.0016;
+        orbit.current.ang += 0.0016 * k;
         busy = true;
         /* drag friction couples yaw velocity into the human
            body; docking only when a collision lands near a
            front-facing city — no timer anywhere */
         const drive = clamp(vel.current.yaw, -0.022, 0.022) * 0.004;
-        if (turnStep(orbit.current.human, orbit.current.model, drive)) {
+        const sub = Math.ceil(k / 2), h = k / sub;
+        let collided = false;
+        for (let i = 0; i < sub; i++)
+          if (turnStep(orbit.current.human, orbit.current.model, drive * h, h))
+            collided = true;
+        if (collided) {
           const { w, cx, cy, R } = geom();
           const t = orbit.current.human.ang;
           const rx = R * (w < 760 ? 1.07 : 1.24), ry = R * (w < 760 ? 0.3 : 0.36);
@@ -6698,6 +6724,7 @@ export default function MapPage() {
             (Math.abs(orbit.current.human.vel) / TURN_HUMAN_HOME).toFixed(3);
           cv.dataset.turnModel =
             (Math.abs(orbit.current.model.vel) / TURN_MODEL_HOME).toFixed(3);
+          cv.dataset.frameK = k.toFixed(3);
         }
       }
       if (sinter.current.busy) busy = true; /* heating a disc */
@@ -6718,7 +6745,7 @@ export default function MapPage() {
         const target = (hoverRef.current === n.id || selectedRef.current === n.id) ? 1 : 0;
         const cur = cityGrow.current[n.id] || 0;
         if (Math.abs(target - cur) > 0.01) {
-          cityGrow.current[n.id] = cur + (target - cur) * 0.11;
+          cityGrow.current[n.id] = cur + (target - cur) * (1 - Math.pow(0.89, k));
           busy = true;
         }
       }
@@ -6758,8 +6785,8 @@ export default function MapPage() {
         const p = par.current;
         const frozen = pointers.current.size > 0 || !!selectedRef.current;
         const tx = frozen ? 0 : p.tx, ty = frozen ? 0 : p.ty;
-        p.x += (tx - p.x) * 0.055;
-        p.y += (ty - p.y) * 0.055;
+        p.x += (tx - p.x) * (1 - Math.pow(0.945, k));
+        p.y += (ty - p.y) * (1 - Math.pow(0.945, k));
         if (Math.abs(tx - p.x) > 0.001 || Math.abs(ty - p.y) > 0.001) busy = true;
         secRef.current?.style.setProperty("--par-x", p.x.toFixed(4));
         secRef.current?.style.setProperty("--par-y", p.y.toFixed(4));
@@ -6771,8 +6798,9 @@ export default function MapPage() {
         const f = ferro.current;
         const stale = performance.now() - pointer.current.t > 2600;
         const target = stale ? 0 : f.target;
-        f.strength += (target - f.strength) * (target > f.strength ? 0.16 : 0.055);
-        f.vx *= 0.86; f.vy *= 0.86;
+        f.strength += (target - f.strength) *
+          (1 - Math.pow(target > f.strength ? 0.84 : 0.945, k));
+        const fk = Math.pow(0.86, k); f.vx *= fk; f.vy *= fk;
         if (Math.abs(target - f.strength) > 0.004 || f.strength > 0.01 ||
             Math.abs(f.vx) > 0.4 || Math.abs(f.vy) > 0.4) busy = true;
       }
@@ -6781,7 +6809,7 @@ export default function MapPage() {
       if (crank.current.year < POP_T1 &&
           performance.now() - crank.current.at > CRANK_IDLE_MS) {
         crank.current.year = reduced.current ? POP_T1
-          : Math.min(POP_T1, crank.current.year + 0.02);
+          : Math.min(POP_T1, crank.current.year + 0.02 * k);
         const cv = canvasRef.current;
         if (cv) cv.dataset.crankYear = crank.current.year.toFixed(3);
         busy = true;
