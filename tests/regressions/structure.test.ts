@@ -6749,7 +6749,7 @@ describe("CRANK THE YEARS, the wheel is a calendar", () => {
       src.includes("const crank = useRef({ year: POP_T1, at: 0 });") &&
       src.includes("clamp(from + dy * CRANK_RATE, POP_T0, POP_T1)") &&
       src.includes("performance.now() - crank.current.at > CRANK_IDLE_MS") &&
-      src.includes("crankToneRef.current(n.id, 24)") &&
+      src.includes("crankToneRef.current(n.id, 24, ratio)") /* wave 84 supersede: contour third arg (#195) */ &&
       !src.includes("popYear") && !src.includes("e.ctrlKey ? 0.01 : 0.0016");
     /* audit recompute: max ignitions in any 0.25yr window <= 9 */
     const starts = [...data.matchAll(/span: \[(\d+\.\d+),/g)]
@@ -7372,13 +7372,13 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
       src.includes("return f > ECHO_FOLD_HZ ? f / 2 : f;") &&
       src.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
       src.split("pluckTone(pk.id, pk.stretch, true, true);").length === 2 &&
-      src.includes("crankToneRef.current(n.id, 24);") &&
+      src.includes("crankToneRef.current(n.id, 24, ratio);") /* wave 84 supersede (#195) */ &&
       src.includes("dataset.pluckEcho") &&
       !!alpha && parseFloat(alpha[1]) <= 0.45;
     if (!ok)
       violation(
         "second-pluck wiring drifted (interval formula, echo call site, or alpha cap)",
-        "keep echoHz = f1 * 2^(shared/12) folded above ECHO_FOLD_HZ, echo passed only by firePluck (crankToneRef stays two-arg), ECHO_ALPHA <= 0.45 under prediction rank-1",
+        "keep echoHz = f1 * 2^(shared/12) folded above ECHO_FOLD_HZ, echo passed only by firePluck (crank contour is the third arg, echo still only from firePluck), ECHO_ALPHA <= 0.45 under prediction rank-1",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -8171,7 +8171,7 @@ describe("PALM MUTE ocean damp (#183)", () => {
       map.includes("gen.connect(ac.destination);") &&
       map.includes("gain.connect(gen ?? ac.destination);") &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
-      map.includes("crankToneRef.current(n.id, 24);") &&
+      map.includes("crankToneRef.current(n.id, 24, ratio);") /* wave 84 supersede (#195) */ &&
       !map.includes("gain.setValueAtTime(1, t)") &&
       map.includes("g.gain.gain.linearRampToValueAtTime(0, t + 0.08);") &&
       map.includes("if (pluckSpring.current) pluckSpring.current.t0 -= 500;") &&
@@ -8483,12 +8483,12 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
       map.includes("cv.dataset.pluckDuck =") &&
       map.includes("delete cv.dataset.pluckDuck;") &&
       map.includes("gain.connect(gen ?? ac.destination);") &&
-      map.includes("crankToneRef.current(n.id, 24);") &&
+      map.includes("crankToneRef.current(n.id, 24, ratio);") /* wave 84 supersede (#195) */ &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);");
     if (!ok)
       violation(
         "barge-in ducking wiring drifted (generations/duck/mute-all/crank)",
-        "keep per-generation pluckBuses: fresh gain per bus fire, previous live generations ramp to BARGE_DUCK 0.625 over 60ms, no reset-to-1, cap 4, mutePluck ramps ALL generations, echo on the new bus only, crank destination-routed (two-arg) never ducked, dataset.pluckDuck readout in MapPage.tsx",
+        "keep per-generation pluckBuses: fresh gain per bus fire, previous live generations ramp to BARGE_DUCK 0.625 over 60ms, no reset-to-1, cap 4, mutePluck ramps ALL generations, echo on the new bus only, crank destination-routed (contour third arg, echo/bus false) never ducked, dataset.pluckDuck readout in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -8829,6 +8829,45 @@ describe("ROLE ROW, work kicker names the job (#194)", () => {
         `role row drifted (work=${work.length} widest=${widest.toFixed(0)}px)`,
         "keep ROLE ROW gated n.zone === \"work\" rendering n.meta[0] exactly once as third .idx-when seg, longest kicker model <=602px at 768 (shorten the role, never wrap desktop), phone role own line with separator dropped in experimental.css",
         "app/experimental/Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
+  /* Wave 84: every crank crossing sounded identical (flat
+     turn-finals); sentinel POP_T1 ends + invented skills/contact
+     spans fired tones for endings that never happened. Failures:
+     contour inverting (founding falls), fences dropping (7 fake
+     tones returning to present), contour leaking into echo/bus. */
+  it("ratios recompute from POP levels, fences + echo exclusion pinned", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const found = parseFloat(map.match(/POP_FOUND = ([\d.]+)/)?.[1] ?? "0");
+    const ruin = parseFloat(map.match(/POP_RUIN = ([\d.]+)/)?.[1] ?? "0");
+    const contour = (from: number, to: number) =>
+      Math.sqrt((1 + to) / (1 + from));
+    const founding = contour(found, 1), ending = contour(1, ruin);
+    const unFound = contour(1, found), unEnd = contour(ruin, 1);
+    const st = (r: number) => 12 * Math.log2(r);
+    const ok =
+      Math.abs(founding - 1.217) < 0.001 &&
+      Math.abs(ending - 0.9) < 0.001 &&
+      Math.abs(unFound - 0.822) < 0.001 &&
+      Math.abs(unEnd - 1.111) < 0.001 &&
+      founding > 1 && ending < 1 &&
+      Math.abs(st(founding)) > Math.abs(st(ending)) &&
+      map.includes("Math.sqrt((1 + to) / (1 + from))") &&
+      map.includes('if (n.id === "skills" || n.id === "contact") continue;') &&
+      map.includes("if (edge >= POP_T1) return;") &&
+      map.includes("dataset.crankContour") &&
+      map.includes("voice(f1, t, 0.16, contour);") &&
+      map.includes("pluckTone(id, stretch, false, false, contour)") &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
+      !map.includes("voice(echoHz(f1, partner.shared),\n          t + (k * ECHO_STEP_MS) / 1000,\n          0.16 * (partner.shared / 8) * Math.pow(0.7, k), contour)");
+    if (!ok)
+      violation(
+        `crank prosody drifted (founding=${founding} ending=${ending})`,
+        "keep crankContour sqrt((1+to)/(1+from)) over POP_FOUND/1/POP_RUIN (founding x1.217 rise, ending x0.900 fall), skills/contact + edge>=POP_T1 fences, contour only on main voice via pluckTone(id, stretch, false, false, contour), dataset.crankContour readout in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
