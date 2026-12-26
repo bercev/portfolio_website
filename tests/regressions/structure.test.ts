@@ -8798,3 +8798,37 @@ describe("BEND/STRESS sheet strain fringes (#193)", () => {
       );
   });
 });
+
+describe("ROLE ROW, work kicker names the job (#194)", () => {
+  /* Wave 84: meta[0] (the role) rendered on panel/card but never
+     in the Index — the static/print record never said what the
+     job was (0/6 work bodies carry intern/researcher). Failures:
+     gate flipping to non-work (duplicated meta prints), a longer
+     future role wrapping the desktop kicker silently, phone wrap
+     stranding a leading separator. */
+  it("work-only gate, one meta[0] render, kicker fits 768 column", async () => {
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { NODES } = await import("../../app/experimental/data");
+    const work = NODES.filter((n) => n.zone === "work");
+    /* mono 12px ls .14em = 8.88px/char + 22px pill padding/border;
+       main column 602px at 768 — one line, zero height change */
+    const widest = Math.max(...work.map((n) =>
+      ("Work · " + n.when + " · " + n.meta[0]).length * 8.88 + 22));
+    const ok =
+      work.length === 6 &&
+      work.every((n) => n.meta[0]?.length > 0) &&
+      widest <= 602 &&
+      exp.includes('n.zone === "work" && (') &&
+      exp.includes('className="seg idx-role-seg"') &&
+      (exp.match(/n\.meta\[0\]/g) ?? []).length === 1 &&
+      css.includes(".idx-when .idx-role-seg{display:block}") &&
+      css.includes(".idx-when .idx-role-seg .idx-sep{display:none}");
+    if (!ok)
+      violation(
+        `role row drifted (work=${work.length} widest=${widest.toFixed(0)}px)`,
+        "keep ROLE ROW gated n.zone === \"work\" rendering n.meta[0] exactly once as third .idx-when seg, longest kicker model <=602px at 768 (shorten the role, never wrap desktop), phone role own line with separator dropped in experimental.css",
+        "app/experimental/Experimental.tsx + experimental.css",
+      );
+  });
+});

@@ -305,6 +305,24 @@ function Entry({ n }: { n: MapNode }) {
               ),
             )}
           </span>
+          {/* ROLE ROW (wave 84): meta[0] is the role — printed on
+              the panel/card, absent from the Index, so the
+              static/print record never said what the job was
+              (0/6 work bodies carry "intern"/"researcher").
+              Work zone only: research meta[0] duplicates the
+              printed author list, education/projects duplicate
+              body, skills/contact are the finale fence. Third
+              kicker segment, existing seg grammar, separator in
+              its own span so the phone band can drop it when the
+              role takes its own line (never a stranded "·").
+              One line >=768 (longest 56ch ~519px vs 602px
+              column); no new copy — data.ts strings verbatim. */}
+          {n.zone === "work" && (
+            <span className="seg idx-role-seg">
+              <span className="idx-sep"> · </span>
+              {n.meta[0]}
+            </span>
+          )}
         </div>
         {/* DEPARTURES (wave 73): departed entries name the next
             entry to join at/after their end (data.ts DEPARTURES)
