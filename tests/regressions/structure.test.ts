@@ -1740,7 +1740,7 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
     const sheet =
       /sheet-grab/.test(src) &&
       /Math\.pow\(-s\.dy, 0\.72\)/.test(src) &&
-      /s\.dy > 88 \|\| \(s\.dy > 24 && s\.vy > 0\.45\)/.test(src) &&
+      /s\.dy > 88 \|\| \(s\.dy > 24 && vy > 0\.45\)/.test(src) && /* wave 87: vy from sheetVy window, #200 */
       /springSheet\(from, s\.h \+ 56/.test(src) &&
       /\.sheet-grab\{display:block/.test(css);
     const exit =
@@ -9110,6 +9110,59 @@ describe("THE PANEL SAYS THE JOB (#199)", () => {
         `panel job row drifted (derived=${[...derived].join(",")} widestPanel=${widestPanel.toFixed(0)}px widestKicker=${widestKicker.toFixed(0)}px)`,
         "keep RESULT_META ungated in data.ts (exactly {grokset,vitae,discord}, disjoint from the 6 work nodes), panel third pk-when row work->meta[0] verbatim / RESULT_META->meta[1] verbatim HTML / else nothing (9/14), widest panel row model <=252px, widest Index result kicker <=602px",
         "app/experimental/data.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("HOLDING IS NOT YIELDING (#200)", () => {
+  /* Wave 87: sheet vy was the last per-event EMA — flick, hold
+     still, release dismissed at stale velocity; same 50ms flick
+     read 0.435@60Hz vs 0.597@240Hz. Timestamped
+     RELEASE_WINDOW_MS window (releaseVel law in sheet units),
+     empty window = 0, thresholds 88/24/0.45 untouched. */
+  it("window vy rate-invariant, held release zero, wiring pinned", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const WIN = 90;
+    const sheetVy = (samples: { t: number; y: number }[], now: number, y: number) => {
+      const win = samples.filter((sm) => sm.t >= now - WIN);
+      if (!win.length) return 0;
+      return (y - win[0].y) / Math.max(16, now - win[0].t);
+    };
+    /* 50ms flick at 0.6px/ms, dy=30, sampled at 60/120/240Hz */
+    const flick = [60, 120, 240].map((hz) => {
+      const samples = [];
+      for (let t = 0; t <= 50; t += 1000 / hz)
+        samples.push({ t, y: 0.6 * t });
+      return sheetVy(samples, 50, 30);
+    });
+    /* same flick, held still 500ms, released at dy=30 */
+    const held = sheetVy(
+      [{ t: 0, y: 0 }, { t: 50, y: 30 }], 550, 30);
+    /* steady threshold speed reads the threshold at any rate */
+    const steady = sheetVy([{ t: 0, y: 0 }], 90, 40.5);
+    const wiring =
+      map.includes("const sheetVy = (") &&
+      (map.match(/sm\.t >= now - RELEASE_WINDOW_MS/g) ?? []).length >= 2 &&
+      map.includes("samples: { t: number; y: number }[]; h: number;") &&
+      map.includes("samples: [{ t: performance.now(), y: e.clientY }]") &&
+      map.includes("s.samples[0].t < now - RELEASE_WINDOW_MS") &&
+      map.includes("const vy = sheetVy(s.samples, performance.now(), e.clientY);") &&
+      map.includes("el.dataset.sheetVy = vy.toFixed(3)") &&
+      map.includes("const dismiss = s.dy > 88 || (s.dy > 24 && vy > 0.45);") &&
+      map.includes("springSheet(from, s.h + 56, Math.max(vy, 0.4)") &&
+      map.includes("springSheet(from, 0, vy,") &&
+      !map.includes("instV") &&
+      !map.includes("s.vy * 0.65");
+    const ok =
+      wiring &&
+      flick.every((v) => Math.abs(v - 0.6) < 0.001) &&
+      held === 0 &&
+      Math.abs(steady - 0.45) < 0.001;
+    if (!ok)
+      violation(
+        `sheet vy drifted (flick=${flick.map((v) => v.toFixed(3)).join("/")} held=${held} steady=${steady.toFixed(3)} wiring=${wiring})`,
+        "keep sheetVy timestamped RELEASE_WINDOW_MS window in MapPage.tsx (empty window = 0, 50ms 0.6px/ms flick = 0.600 at 60/120/240Hz, held release vy=0 settles, dismiss 88/24/0.45, dataset.sheetVy readout, no per-event EMA)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

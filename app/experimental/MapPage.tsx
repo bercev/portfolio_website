@@ -142,6 +142,21 @@ const releaseVel = (
     pitch: clamp(((y - s0.y) / R) * (RELEASE_FRAME_MS / dt), -0.02, 0.02),
   };
 };
+/* HOLDING IS NOT YIELDING (swarm wave 87): the sheet's vy was
+   the page's last per-event EMA — flick, hold still 2s, release
+   still dismissed at the stale velocity, and the same 50ms flick
+   read vy 0.435 at 60Hz (no dismiss) vs 0.597 at 240Hz
+   (dismiss). Same law as releaseVel in sheet units: timestamped
+   RELEASE_WINDOW_MS window, empty window (held still) = 0,
+   thresholds untouched, steady 0.45px/ms still reads 0.45. */
+const sheetVy = (
+  samples: { t: number; y: number }[], now: number, y: number,
+) => {
+  const win = samples.filter((sm) => sm.t >= now - RELEASE_WINDOW_MS);
+  if (!win.length) return 0;
+  const s0 = win[0];
+  return (y - s0.y) / Math.max(16, now - s0.t);
+};
 const CITY_MASS: Record<string, number> = (() => {
   const raw = NODES.map((n) =>
     (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
@@ -8305,8 +8320,8 @@ export default function MapPage() {
      still tracks the finger (direct manipulation) but the
      release outcome is instant — no spring, no travel. */
   const sheetDrag = useRef<{
-    id: number; y0: number; dy: number; vy: number;
-    lastY: number; lastT: number; h: number;
+    id: number; y0: number; dy: number;
+    samples: { t: number; y: number }[]; h: number;
   } | null>(null);
   const sheetAnim = useRef(0);
   const sheetEnabled = () => window.innerWidth <= 760 && window.innerHeight > 500;
@@ -8372,8 +8387,9 @@ export default function MapPage() {
     el.style.transition = "none";
     try { el.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
     sheetDrag.current = {
-      id: e.pointerId, y0: e.clientY, dy: 0, vy: 0,
-      lastY: e.clientY, lastT: performance.now(), h: el.offsetHeight,
+      id: e.pointerId, y0: e.clientY, dy: 0,
+      samples: [{ t: performance.now(), y: e.clientY }],
+      h: el.offsetHeight,
     };
     lastInteract.current = performance.now();
   };
@@ -8381,10 +8397,9 @@ export default function MapPage() {
     const s = sheetDrag.current;
     if (!s || s.id !== e.pointerId) return;
     const now = performance.now();
-    const instV = (e.clientY - s.lastY) / Math.max(1, now - s.lastT);
-    s.vy = s.vy * 0.65 + instV * 0.35;
-    s.lastY = e.clientY;
-    s.lastT = now;
+    s.samples.push({ t: now, y: e.clientY });
+    while (s.samples.length && s.samples[0].t < now - RELEASE_WINDOW_MS)
+      s.samples.shift();
     s.dy = e.clientY - s.y0;
     /* rubber band above the resting edge, 1:1 below it */
     setSheetY(s.dy >= 0 ? s.dy : -Math.min(38, Math.pow(-s.dy, 0.72) * 2.4));
@@ -8395,16 +8410,18 @@ export default function MapPage() {
     if (!s || s.id !== e.pointerId) return;
     sheetDrag.current = null;
     const el = panelRef.current;
-    const dismiss = s.dy > 88 || (s.dy > 24 && s.vy > 0.45);
+    const vy = sheetVy(s.samples, performance.now(), e.clientY);
+    if (el) el.dataset.sheetVy = vy.toFixed(3);
+    const dismiss = s.dy > 88 || (s.dy > 24 && vy > 0.45);
     const from = s.dy >= 0 ? s.dy : -Math.min(38, Math.pow(-s.dy, 0.72) * 2.4);
     if (dismiss) {
-      springSheet(from, s.h + 56, Math.max(s.vy, 0.4), () => {
+      springSheet(from, s.h + 56, Math.max(vy, 0.4), () => {
         if (el) { el.style.transform = ""; el.style.transition = ""; }
         skipExit.current = true; /* already off-screen under the finger */
         select(null);
       });
     } else {
-      springSheet(from, 0, s.vy, () => {
+      springSheet(from, 0, vy, () => {
         if (el) el.style.transition = "";
       });
     }
