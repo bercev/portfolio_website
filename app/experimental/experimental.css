@@ -261,6 +261,18 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .anneal-fringe{position:absolute;inset:0;z-index:0;border-radius:22px;
   overflow:hidden;pointer-events:none;mix-blend-mode:screen}
 .anneal-fringe svg{display:block;width:100%;height:100%;transform-origin:50% 16%}
+/* BEND/STRESS (wave 83): strain fringes radiating from the
+   grabber (the load point), geometry distinct from ANNEAL's
+   title ellipses; opacity/scaleY from --bend/--bend-dir written
+   by setSheetY, 0 at rest; down-drag stretches, rubber-band
+   compresses. Loud-hi/ice only, behind text, never input. */
+.bend-fringe{position:absolute;inset:0;z-index:0;border-radius:22px;
+  overflow:hidden;pointer-events:none;mix-blend-mode:screen;
+  opacity:calc(var(--bend,0)*.6);transform-origin:50% 0;
+  transform:scaleY(calc(1 + var(--bend-dir,1)*var(--bend,0)*.1));
+  background:repeating-radial-gradient(ellipse 120% 55% at 50% -6%,
+    transparent 0 14px,rgba(107,167,255,.16) 15px,
+    rgba(203,234,251,.11) 16px,transparent 18px)}
 /* Kicker: two deliberate rows (idx · kind, then when) at
    10.5px/.05em — the longest when row ("ICML 2026 · AIWILD
    WORKSHOP", ~185px) and longest top row with its copy-link
@@ -1219,6 +1231,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .globe-node{transition:none}
 }
 @media (forced-colors: active){
+  .bend-fringe{display:none}
   .globe-canvas{display:none !important}
   .globe-node{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
   .globe-node.quote-hit{outline:2px solid Highlight;outline-offset:2px}
@@ -1226,6 +1239,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .globe-node .gn-fill{color:Highlight;text-shadow:none}
 }
 @media (prefers-reduced-transparency: reduce){
+  .bend-fringe{display:none}
   .globe-node,a.skip{background:#1e2c52}
   .globe-canvas{opacity:.5}
 }

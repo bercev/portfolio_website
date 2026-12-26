@@ -8763,3 +8763,38 @@ describe("RELEASE ARTICULATION turn-final velocity (#192)", () => {
       );
   });
 });
+
+describe("BEND/STRESS sheet strain fringes (#193)", () => {
+  /* Wave 83: ANNEAL is thermal dwell stress; BEND is transient
+     mechanical strain through setSheetY, saturating at the
+     sheet's own 88px dismiss threshold / 38px rubber cap.
+     Failures: denominator drift (fringe never saturates, silent
+     feature death), opacity cap creeping over ANNEAL, fringes
+     intercepting input or surviving forced-colors. */
+  it("strain denominators pinned to sheet physics, CSS capped/fenced", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const css = read("app/experimental/experimental.css");
+    const bend = css.slice(css.indexOf(".bend-fringe{"),
+      css.indexOf(".bend-fringe{") + 700);
+    const ok =
+      map.includes("Math.min(1, y / 88)") &&
+      map.includes("Math.min(1, -y / 38)") &&
+      map.includes("s.dy > 88") &&
+      map.includes("Math.min(38, Math.pow(-s.dy, 0.72) * 2.4)") &&
+      map.includes('setProperty("--bend"') &&
+      map.includes('className="bend-fringe"') &&
+      bend.includes("pointer-events:none") &&
+      bend.includes("mix-blend-mode:screen") &&
+      bend.includes("z-index:0") &&
+      bend.includes("opacity:calc(var(--bend,0)*.6)") &&
+      bend.includes("rgba(107,167,255,.16)") &&
+      bend.includes("rgba(203,234,251,.11)") &&
+      (css.match(/\.bend-fringe\{display:none\}/g) ?? []).length === 2;
+    if (!ok)
+      violation(
+        "bend/stress drifted (denominators/opacity cap/fences)",
+        "keep setSheetY strain denominators 88 (dismiss) and 38 (rubber cap) pinned to onSheetUp/onSheetMove, --bend/--bend-dir writes, .bend-fringe pointer-events none / screen / z-0 / opacity cap .6 / loud-hi+ice only, display none in forced-colors + reduced-transparency",
+        "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
