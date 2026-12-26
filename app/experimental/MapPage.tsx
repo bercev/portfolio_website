@@ -2397,6 +2397,16 @@ export default function MapPage() {
       downX: 0, downY: 0 });
   const cityScreen = useRef(new Map<string, { x: number; y: number }>());
   const anim = useRef(0);
+  /* INTERRUPTION KEEPS ITS PROSODY (wave 100): the live flight,
+     so a retarget inherits its velocity instead of restarting
+     from zero. m0 null = fresh ease flight; non-null = Hermite
+     carry with that initial derivative per axis (per ms). */
+  const flightRef = useRef<{
+    from: { yaw: number; pitch: number; zoom: number };
+    d: { yaw: number; pitch: number; zoom: number };
+    t0: number; dur: number; dive: boolean;
+    m0: { yaw: number; pitch: number; zoom: number } | null;
+  } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragMoved = useRef(0);
   /* A drag that starts on a pill and releases back on it still
@@ -6457,6 +6467,39 @@ export default function MapPage() {
     let dyaw = yaw - from.yaw;
     dyaw = ((dyaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     const t0 = performance.now();
+    const d = { yaw: dyaw, pitch: pitch - from.pitch,
+      zoom: clamp(zoom, 0.72, 1.5) - from.zoom };
+    /* INTERRUPTION KEEPS ITS PROSODY (wave 100): retargeting a
+       live flight used to restart the ease from zero velocity —
+       a 1-rad descent interrupted halfway to +0.5 rad more jumped
+       0.490 -> 1.961 rad/s in one frame, a reversal flipped
+       +0.490 -> -3.922 through zero instantly, held arrows and
+       the focus tab tour lurched every repeat. A live flight now
+       hands its derivative to a Hermite carry over the requested
+       dur (terminal derivative 0): alpha = m0*dur/d clamped
+       [-1.5, 3] per axis bounds carry-through at 0.102*|d| and
+       forbids overshoot. Fresh flights keep the ease below
+       byte-identical; reduced motion (dur 0) never evaluates
+       the carry and clears the ref, so no stale inheritance. */
+    const prev = flightRef.current;
+    let m0: { yaw: number; pitch: number; zoom: number } | null = null;
+    if (prev && dur > 0 && prev.dur > 0 && t0 - prev.t0 < prev.dur) {
+      const s = (t0 - prev.t0) / prev.dur;
+      const deriv = (k: "yaw" | "pitch" | "zoom") => prev.m0
+        ? (prev.d[k] * (6 * s - 6 * s * s) +
+            prev.m0[k] * prev.dur * (3 * s * s - 4 * s + 1)) / prev.dur
+        : prev.dive
+          ? 4 * Math.pow(1 - s, 3) / prev.dur * prev.d[k]
+          : (s < 0.5 ? 12 * s * s : 12 * (1 - s) * (1 - s)) / prev.dur * prev.d[k];
+      const carry = (k: "yaw" | "pitch" | "zoom") =>
+        Math.abs(d[k]) < 1e-6 ? 0
+          : clamp(deriv(k) * dur / d[k], -1.5, 3) * d[k] / dur;
+      m0 = { yaw: carry("yaw"), pitch: carry("pitch"), zoom: carry("zoom") };
+      if (canvasRef.current)
+        canvasRef.current.dataset.flightRetarget =
+          (deriv("yaw") * 1000).toFixed(3) + ">" + (m0.yaw * 1000).toFixed(3);
+    }
+    flightRef.current = dur > 0 ? { from, d, t0, dur, dive, m0 } : null;
     /* Descent gets its own curve (reel 23, Awwwards easing
        discipline): quart-out dives fast and settles long, so the
        landing reads as arrival instead of a symmetric swing.
@@ -6466,13 +6509,25 @@ export default function MapPage() {
       : (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now: number) => {
       const t = dur ? Math.min(1, (now - t0) / dur) : 1;
-      const e = ease(t);
-      rot.current.yaw = from.yaw + dyaw * e;
-      rot.current.pitch = clamp(from.pitch + (pitch - from.pitch) * e, -1.15, 1.15);
-      rot.current.zoom = from.zoom + (clamp(zoom, 0.72, 1.5) - from.zoom) * e;
+      if (m0) {
+        const hermite = (k: "yaw" | "pitch" | "zoom") =>
+          from[k] + d[k] * (3 * t * t - 2 * t * t * t) +
+          m0[k] * dur * (t * t * t - 2 * t * t + t);
+        rot.current.yaw = hermite("yaw");
+        rot.current.pitch = clamp(hermite("pitch"), -1.15, 1.15);
+        /* zoom guard: alpha -1.5 undershoots 0.102*|d| — from
+           0.72 toward +0.78 that dips to 0.640, outside every
+           other zoom bound; clamp evaluated zoom, Hermite only */
+        rot.current.zoom = clamp(hermite("zoom"), 0.72, 1.5);
+      } else {
+        const e = ease(t);
+        rot.current.yaw = from.yaw + dyaw * e;
+        rot.current.pitch = clamp(from.pitch + (pitch - from.pitch) * e, -1.15, 1.15);
+        rot.current.zoom = from.zoom + (clamp(zoom, 0.72, 1.5) - from.zoom) * e;
+      }
       draw();
       if (t < 1) anim.current = requestAnimationFrame(step);
-      else kick();
+      else { flightRef.current = null; kick(); }
     };
     anim.current = requestAnimationFrame(step);
   }, [draw, kick]);
@@ -7144,6 +7199,7 @@ export default function MapPage() {
            the same 450ms fuse, arrows aim, Q release commits */
         const { cx, cy } = geom();
         cancelAnimationFrame(anim.current);
+        flightRef.current = null;
         vel.current = { yaw: 0, pitch: 0 };
         query.current = {
           phase: "candidate", pointerId: null, key: true, touch: false,
@@ -7298,6 +7354,7 @@ export default function MapPage() {
       lastInteract.current = performance.now();
       if (e.ctrlKey) {
         cancelAnimationFrame(anim.current);
+        flightRef.current = null;
         rot.current.zoom = clamp(rot.current.zoom * Math.exp(-dy * 0.01), 0.72, 1.5);
       } else {
         const from = crank.current.year;
@@ -7637,6 +7694,7 @@ export default function MapPage() {
     dragMoved.current = 0;
     vel.current = { yaw: 0, pitch: 0 };
     cancelAnimationFrame(anim.current);
+    flightRef.current = null;
     setDragging(true);
     kick();
   };

@@ -10154,3 +10154,122 @@ describe("FOCUS IS A MAGNET TOO (#226, wave 99, 2026-12-26)", () => {
       );
   });
 });
+
+describe("INTERRUPTION KEEPS ITS PROSODY (#227, wave 100, 2026-12-26)", () => {
+  /* flyTo cancelled the live flight and restarted the ease from
+     zero velocity: a 1-rad quart descent interrupted at t=.5
+     toward +0.5 rad more jumped 0.490 -> 1.961 rad/s in one
+     frame; a reversal flipped +0.490 -> -3.922 through zero
+     instantly; held arrows (repeat 150ms) dropped 0.948 -> 0 and
+     re-peaked 2.133; the focus tab tour (700ms flights, stops
+     <700ms apart) lurched every hop. A live flight now hands
+     its derivative to a Hermite carry over the requested dur,
+     alpha = m0*dur/d clamped [-1.5, 3] per axis (carry-through
+     <= 0.102*|d|, no overshoot), terminal derivative 0, zoom
+     evaluated-clamped [0.72, 1.5] in the Hermite branch only
+     (alpha -1.5 from 0.72 toward +0.78 dips to 0.640 raw).
+     Fresh flights byte-identical; reduced motion dur=0 clears
+     the ref and never evaluates the carry; external cancels
+     (Q-arm, ctrl-wheel, pointerdown) invalidate the ref.
+     Failures: m0 forced 0 (lurch returns), alpha clamp removed
+     (overshoot/carry-through unbounded), in-out derivative 12->6
+     (midpoint velocity halved), pointerdown invalidation dropped
+     (stale velocity inherited after a grab), zoom guard dropped
+     (0.640 undershoot). */
+  it("derivative/Hermite table recomputed; carry + invalidation pins", () => {
+    const map = mapSrc();
+    const clamp = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    const quart = (t: number, dur: number, d: number) =>
+      4 * Math.pow(1 - t, 3) / dur * d;
+    const inout = (t: number, dur: number, d: number) =>
+      (t < 0.5 ? 12 * t * t : 12 * (1 - t) * (1 - t)) / dur * d;
+    // Hermite position, dur normalised into alpha = m0*dur/d
+    const herm = (s: number, d: number, alpha: number) =>
+      d * (3 * s * s - 2 * s * s * s) +
+      alpha * d * (s * s * s - 2 * s * s + s);
+    const grid = Array.from({ length: 1001 }, (_, i) => i / 1000);
+    const flyStart = map.indexOf("const flyTo = useCallback(");
+    const fly = map.slice(flyStart, map.indexOf("const goHome", flyStart));
+    const near = (anchor: string, back: number) => {
+      const i = map.indexOf(anchor);
+      return i >= 0 ? map.slice(Math.max(0, i - back), i) : "";
+    };
+    const ok =
+      // quart-out derivative table, 1 rad over 1020ms (rad/s)
+      [0, 0.25, 0.5, 0.75].map((t) => +quart(t, 1.02, 1).toFixed(3))
+        .join() === "3.922,1.654,0.49,0.061" &&
+      // the flaw: fresh-ease restart peaks vs live velocity
+      +quart(0, 1.02, 0.5).toFixed(3) === 1.961 &&
+      +quart(0, 1.02, -1).toFixed(3) === -3.922 &&
+      // retarget at t=.5 to +0.5 more: alpha exactly 1, velocity
+      // continuous 0.490 -> 0.490, Hermite p-table
+      Math.abs(quart(0.5, 1.02, 1) * 1.02 / 0.5 - 1) < 1e-9 &&
+      [0.25, 0.5, 0.75].map((s) => +herm(s, 0.5, 1).toFixed(3))
+        .join() === "0.148,0.313,0.445" &&
+      // reversal carry-through bounded by the alpha -1.5 worst case
+      Math.max(...grid.map((s) => herm(s, -1, -0.5))) <= 0.1021 &&
+      Math.max(...grid.map((s) => herm(s, -1, -0.5))) > 0 &&
+      // held arrow: 150ms repeat of 450ms in-out, d=0.32
+      +inout(1 / 3, 0.45, 0.32).toFixed(3) === 0.948 &&
+      // tab tour: 700ms in-out retarget at 350ms, d=0.8, alpha=3
+      +inout(0.5, 0.7, 0.8).toFixed(3) === 3.429 &&
+      Math.abs(inout(0.5, 0.7, 0.8) * 0.7 / 0.8 - 3) < 1e-9 &&
+      // in-out derivative continuous at t=.5 (3/dur both sides)
+      Math.abs(12 * 0.25 / 0.7 - 3 / 0.7) < 1e-12 &&
+      // C0 at retarget, lands exactly on target, terminal deriv 0
+      herm(0, 0.5, 1) === 0 && herm(1, 0.5, 1) === 0.5 &&
+      (0.5 * (6 - 6) + 1 * 0.5 * (3 - 4 + 1)) === 0 &&
+      // alpha bounds: -1.5 min -0.10204*d at s=1/7; 3 max 1.0*d
+      +herm(1 / 7, 1, -1.5).toFixed(5) === -0.10204 &&
+      Math.min(...grid.map((s) => herm(s, 1, -1.5))) >= -0.1021 &&
+      Math.max(...grid.map((s) => herm(s, 1, 3))) <= 1 &&
+      // zoom guard: raw undershoot 0.640, clamped floor 0.72
+      +(0.72 + herm(1 / 7, 0.78, -1.5)).toFixed(3) === 0.64 &&
+      clamp(0.72 + herm(1 / 7, 0.78, -1.5), 0.72, 1.5) === 0.72 &&
+      // fresh ease strings verbatim, fresh branch assignments intact
+      flyStart >= 0 &&
+      fly.includes("? (t: number) => 1 - Math.pow(1 - t, 4)") &&
+      fly.includes(
+        ": (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);") &&
+      fly.includes("rot.current.yaw = from.yaw + dyaw * e;") &&
+      fly.includes(
+        "rot.current.zoom = from.zoom + (clamp(zoom, 0.72, 1.5) - from.zoom) * e;") &&
+      // live-flight fence + derivative extraction, all three forms
+      fly.includes("if (prev && dur > 0 && prev.dur > 0 && t0 - prev.t0 < prev.dur) {") &&
+      fly.includes("prev.d[k] * (6 * s - 6 * s * s)") &&
+      fly.includes("prev.m0[k] * prev.dur * (3 * s * s - 4 * s + 1)) / prev.dur") &&
+      fly.includes("4 * Math.pow(1 - s, 3) / prev.dur * prev.d[k]") &&
+      fly.includes("(s < 0.5 ? 12 * s * s : 12 * (1 - s) * (1 - s)) / prev.dur * prev.d[k]") &&
+      // alpha clamp + tiny-delta guard + Hermite form + zoom guard
+      fly.includes("Math.abs(d[k]) < 1e-6 ? 0") &&
+      fly.includes("clamp(deriv(k) * dur / d[k], -1.5, 3) * d[k] / dur") &&
+      fly.includes("from[k] + d[k] * (3 * t * t - 2 * t * t * t) +") &&
+      fly.includes('m0[k] * dur * (t * t * t - 2 * t * t + t)') &&
+      fly.includes('rot.current.zoom = clamp(hermite("zoom"), 0.72, 1.5);') &&
+      fly.includes('rot.current.pitch = clamp(hermite("pitch"), -1.15, 1.15);') &&
+      // dataset readout inside the retarget branch only
+      fly.indexOf("dataset.flightRetarget") >
+        fly.indexOf("if (prev && dur > 0") &&
+      fly.indexOf("dataset.flightRetarget") <
+        fly.indexOf("flightRef.current = dur > 0") &&
+      fly.includes('(deriv("yaw") * 1000).toFixed(3) + ">" + (m0.yaw * 1000).toFixed(3)') &&
+      // ref written per flight, cleared at t=1 and reduced dur=0
+      fly.includes("flightRef.current = dur > 0 ? { from, d, t0, dur, dive, m0 } : null;") &&
+      fly.includes("else { flightRef.current = null; kick(); }") &&
+      // three external cancels invalidate, position-aware
+      map.split("flightRef.current = null;").length - 1 === 4 &&
+      near("query.current.timer = window.setTimeout(armQuery", 400)
+        .includes("flightRef.current = null;") &&
+      near("rot.current.zoom = clamp(rot.current.zoom * Math.exp", 200)
+        .includes("flightRef.current = null;") &&
+      near("setDragging(true);", 200)
+        .includes("flightRef.current = null;");
+    if (!ok)
+      violation(
+        `interruption prosody drifted (quart=${quart(0.5, 1.02, 1)} arrow=${inout(1 / 3, 0.45, 0.32)})`,
+        "keep flightRef beside anim, live-flight derivative extraction (quart 4(1-s)^3, in-out 12s^2/12(1-s)^2, Hermite chain), alpha clamp [-1.5, 3] with |d|<1e-6 guard, Hermite carry over requested dur with zoom clamped [0.72, 1.5], fresh ease byte-identical, ref cleared at t=1 + Q-arm/ctrl-wheel/pointerdown, dataset.flightRetarget retarget-only (#227)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
