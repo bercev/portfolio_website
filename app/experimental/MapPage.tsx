@@ -2060,13 +2060,28 @@ const CURRENT_LAND: Record<string, number> = (() => {
 })();
 
 /* Mini cities: each entry is a little cluster of towers standing on
-   the surface along the local normal — his history as places. Tower
-   layout is deterministic per entry (seeded by index) so the skyline
-   is stable across frames and visits. Tier-1 entries (papers, current
-   role) get taller, denser cities; the @GrokSet plate city is green. */
+   the surface along the local normal — his history as places. Since
+   wave 85 the plan is the entry itself (signature + one tower per
+   content item in body/tags/authors rings, below). */
 /* CONTENT_H_MIN/MAX/LEN_CAP moved to data.ts (wave 81 printed
    city) — one definition shared with the Index skyline */
 const CONTENT_SIG_CAP = 0.94;
+/* THE PLAN IS THE ENTRY (swarm wave 85): the skyline was 15/12
+   tier-count towers with content mapped cyclically — a 3-item
+   entry and a 14-item paper stood the same number of buildings,
+   and items repeated to fill the count. Now the plan itself is
+   the entry: signature tower at centre plus ONE tower per real
+   content item (105 total: 14 signature + 91 items), laid out
+   in rings by kind — body, then tags, then authors outermost —
+   at fractions of the plaza radius P = plazaR(n, 1) (surface
+   units, planScale already inside; never re-apply it). Height
+   is pure content 0.105*contentHOf(len), no seed/profile/tier;
+   seed survives only for shade/windows/kind/width. Item order
+   preserved around each ring, ring phase staggered ri*pi/k so
+   rings never share spokes. Containment: outer ring 0.80 plus
+   half the width cap 0.13 stays inside the 0.97 plaza rim. */
+const RING_RADII_AUTHORS = [0.34, 0.58, 0.8];
+const RING_RADII_PLAIN = [0.42, 0.74];
 interface Tower { base: Vec; h: number; w: number; shade: number; windows: number[]; seed: number; kind: number }
 const CITIES: Record<string, Tower[]> = (() => {
   const out: Record<string, Tower[]> = {};
@@ -2083,54 +2098,9 @@ const CITIES: Record<string, Tower[]> = (() => {
     };
     let seed = 1234567 + ni * 987654;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-    /* Fewer, larger towers (15/12, was 23/17): at 23/17 the
-       plaza roofs and window speckle merged into rubble at hero
-       scale and confetti on descent — individual blocks, streets
-       and the signature tower only read once the count dropped
-       and footprints grew (w .033-.053, was .027-.045). */
-    const count = n.tier === 1 ? 15 : 12;
-    /* EACH TOWER IS A BULLET (swarm wave 49): skyline heights were
-       pure seed noise — every city the same procedural fiction.
-       Now each non-signature tower maps cyclically to a real item
-       of the entry (body bullets, then tags, then authors) and
-       its height scales with that item's text length on a sqrt
-       curve, clamped CONTENT_H_MIN..CONTENT_H_MAX, so the skyline
-       is a fingerprint of the actual work: a paper with three
-       long bullets and nine authors stands differently from a
-       one-bullet project. Signature tower keeps its profile and
-       caps the rest, so it always reads first. */
-    const contentItems = contentItemsOf(n);
-    const contentH = (i: number) =>
-      contentHOf(contentItems[(i - 1) % contentItems.length] ?? 0);
-    const towers: Tower[] = [];
-    for (let i = 0; i < count; i++) {
-      /* street-grid layout: towers snap to two avenues crossing at
-         the plaza centre, jittered — a planned little city, not a
-         random scatter of bars */
-      const avenue = i % 2 === 0;
-      const along = i === 0 ? 0 : (0.028 + rnd() * 0.068) * (rnd() > 0.5 ? 1 : -1);
-      const across = i === 0 ? 0 : (rnd() - 0.5) * 0.044;
-      const ang = Math.atan2(avenue ? across : along, avenue ? along : across);
-      /* contained by the plaza: at 1.22x spread the outermost
-         tower's base sat past the plaza ring (0.137 vs ring
-         0.146 tier-1, footprint+wall reaching ~0.17), so on
-         descent one building stood stray outside its own city.
-         1.08x keeps base+footprint inside the ring; the
-         narrower plan footprints keep the streets open at the
-         tighter spread. */
-      /* plan footprint = duration (wave 65): bases spread by
-         planScaleOf, plaza scales by the same factor so tower
-         containment is scale-invariant; profile keeps the raw
-         dist so heights stay pure content (wave 49). */
-      const rawDist = Math.hypot(along, across) * 1.08 * (n.tier === 1 ? 1.08 : 1);
-      const dist = rawDist * planScaleOf(n);
-      /* founding bearing (wave 68): rotate the ground offset by
-         theta so the tower grid turns with the plaza streets
-         (CITY_BASIS below applies the same rotation) — rotating
-         only one would detach buildings from their avenues.
-         Far-side inclusions (wave 67) read these same bases, so
-         they inherit the bearing for free. */
-      const th = bearingOf(n);
+    const P = plazaR(n, 1);
+    const th = bearingOf(n);
+    const place = (dist: number, ang: number): Vec => {
       const a0 = Math.cos(ang) * dist, b0 = Math.sin(ang) * dist;
       const a = a0 * Math.cos(th) - b0 * Math.sin(th);
       const b = a0 * Math.sin(th) + b0 * Math.cos(th);
@@ -2140,23 +2110,39 @@ const CITIES: Record<string, Tower[]> = (() => {
         z: c.z + east.z * a + north.z * b,
       };
       const vl = Math.hypot(v.x, v.y, v.z) || 1;
-      /* skyline profile: signature tower at centre, a secondary
-         peak, then a falloff to low-rise edges */
-      const profile = i === 0 ? 1.5 : i === 3 ? 1.18 : Math.max(0.4, 1.05 - rawDist * 5.8);
-      /* taller, narrower towers in a tighter footprint: at descent
-         zoom the old wide blocks separated into scattered rubble
-         instead of a skyline — width was ~half the height. */
-      towers.push({
-        base: { x: v.x / vl, y: v.y / vl, z: v.z / vl },
-        h: (0.078 + rnd() * 0.082) * profile * (n.tier === 1 ? 1.28 : 1) *
-          (i === 0 ? 1 : contentH(i)),
-        w: 0.033 + rnd() * 0.02,
-        shade: rnd(),
-        windows: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
-        seed: rnd() * 100,
-        kind: i === 0 ? 2 : rnd() > 0.72 ? 1 : rnd() > 0.86 ? 3 : 0,
+      return { x: v.x / vl, y: v.y / vl, z: v.z / vl };
+    };
+    const towers: Tower[] = [{
+      base: place(0, 0),
+      h: (0.078 + rnd() * 0.082) * 1.5 * (n.tier === 1 ? 1.28 : 1),
+      w: Math.min(0.033 + rnd() * 0.02, 0.26 * P),
+      shade: rnd(),
+      windows: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
+      seed: rnd() * 100,
+      kind: 2,
+    }];
+    const items = contentItemsOf(n);
+    const radii = n.authors ? RING_RADII_AUTHORS : RING_RADII_PLAIN;
+    const groups = n.authors
+      ? [items.slice(0, n.body.length),
+         items.slice(n.body.length, n.body.length + n.tags.length),
+         items.slice(n.body.length + n.tags.length)]
+      : [items.slice(0, n.body.length), items.slice(n.body.length)];
+    groups.forEach((group, ri) => {
+      const k = group.length;
+      group.forEach((len, i) => {
+        const ang = ri * Math.PI / k + i * 2 * Math.PI / k;
+        towers.push({
+          base: place(radii[ri] * P, ang),
+          h: 0.105 * contentHOf(len),
+          w: Math.min(0.033 + rnd() * 0.02, 0.26 * P),
+          shade: rnd(),
+          windows: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
+          seed: rnd() * 100,
+          kind: rnd() > 0.72 ? 1 : rnd() > 0.86 ? 3 : 0,
+        });
       });
-    }
+    });
     for (let i = 1; i < towers.length; i++)
       towers[i].h = Math.min(towers[i].h, towers[0].h * CONTENT_SIG_CAP);
     out[n.id] = towers;
@@ -4714,21 +4700,18 @@ export default function MapPage() {
           ? `rgba(${LOUD},${0.5 * fade})` : `rgba(${INK},${0.3 * fade})`;
         ctx.lineWidth = 1.1 / pr;
         ctx.beginPath(); ctx.arc(0, 0, 0.97, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = `rgba(${INK},${0.15 * fade})`;
-        ctx.beginPath(); ctx.arc(0, 0, 0.62, 0, Math.PI * 2); ctx.stroke();
-        ground(lag.x, lag.y); /* streets/lamps/trees lag (wave 55) */
-        /* streets along the two avenues the towers snap to, plus
-           the block grid between them: with only the cross, the
-           plan-view city read as blocks scattered in an empty
-           disc — the parallel streets are what make the towers
-           sit in blocks. Chords stop at the plaza ring. */
+        ground(lag.x, lag.y); /* ring streets/lamps/trees lag (wave 55) */
+        /* ring streets at the occupied radii (wave 85): the
+           ground draws the plan the towers stand on — body /
+           tags / authors rings — instead of the old block grid
+           the ring plan no longer sits in. Same alpha as the
+           chords they replace; avenue cross/lamps stay. */
         ctx.strokeStyle = `rgba(${INK},${0.11 * streetK * fade})`;
         ctx.lineWidth = 1.4 / pr;
         ctx.beginPath();
-        for (const o of [-0.68, -0.34, 0.34, 0.68]) {
-          const chord = Math.sqrt(Math.max(0, 0.97 * 0.97 - o * o));
-          ctx.moveTo(-chord, o); ctx.lineTo(chord, o);
-          ctx.moveTo(o, -chord); ctx.lineTo(o, chord);
+        for (const rr of (n.authors ? RING_RADII_AUTHORS : RING_RADII_PLAIN)) {
+          ctx.moveTo(rr, 0);
+          ctx.arc(0, 0, rr, 0, Math.PI * 2);
         }
         ctx.stroke();
         ctx.strokeStyle = `rgba(${INK},${0.2 * streetK * fade})`;
@@ -4762,7 +4745,7 @@ export default function MapPage() {
         ctx.setLineDash([]);
         /* plaza trees ring the rim, in ground space */
         for (let i = 0; i < 9; i++) {
-          const a = (i / 9) * Math.PI * 2 + 0.4;
+          const a = (i / 9) * Math.PI * 2 + Math.PI / 9;
           const tx2 = Math.cos(a) * 0.86, ty2 = Math.sin(a) * 0.86;
           ctx.beginPath(); ctx.arc(tx2, ty2, 2.6 / pr, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${LOUD},${0.55 * fade})`; ctx.fill();
