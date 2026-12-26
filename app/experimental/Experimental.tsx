@@ -15,7 +15,7 @@ import {
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, SKILLS, SPAN_BRACKET, printedSkyline, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, RESULT_META, SKILLS, SPAN_BRACKET, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip, flattened into the Index's
@@ -321,6 +321,18 @@ function Entry({ n }: { n: MapNode }) {
             <span className="seg idx-role-seg">
               <span className="idx-sep"> · </span>
               {n.meta[0]}
+            </span>
+          )}
+          {/* RESULT ROW (wave 85): project results in meta[1]
+              ("~70% fewer merge conflicts") printed only in the
+              compare view; the Index kicker now carries them
+              verbatim for the derived RESULT_META set (data.ts)
+              — same seg grammar as the role row, separator in
+              its own span for the phone band. */}
+          {RESULT_META.has(n.id) && (
+            <span className="seg idx-result-seg">
+              <span className="idx-sep"> · </span>
+              <span dangerouslySetInnerHTML={{ __html: n.meta[1] }} />
             </span>
           )}
         </div>

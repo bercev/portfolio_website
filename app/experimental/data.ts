@@ -412,6 +412,31 @@ export const printedSkyline = (n: MapNode): number[] =>
   contentItemsOf(n).map((len) =>
     14 + 26 * (contentHOf(len) - CONTENT_H_MIN) /
       (CONTENT_H_MAX - CONTENT_H_MIN));
+
+/* RESULT ROW (swarm wave 85): a project's meta[1] sometimes
+   carries a measured result ("~70% fewer merge conflicts",
+   "10K+ messages indexed") that rendered only in the compare
+   view — the static Index never printed the outcome. Derived,
+   not listed: project-zone nodes whose meta[1] numeric core
+   (sign/%/~/+ stripped) is absent from body+tags+when, i.e.
+   the number exists nowhere else in the entry. Retention's
+   meta[1] has no numeric core ("" is present in any haystack)
+   and duplicates tags/body, so it stays out. Exactly
+   {vitae, discord} today; a future project result joins by
+   writing one into meta[1]. */
+export const RESULT_META: Set<string> = new Set(
+  NODES
+    .filter((n) => n.zone === "projects")
+    .filter((n) => {
+      const core = (stripHtml(n.meta[1] ?? "")
+        .match(/[~+\-]?\d[\d.,]*[KMB]?%?/)?.[0] ?? "")
+        .replace(/[~%+\-]/g, "");
+      const hay = stripHtml(
+        [...n.body, ...n.tags, n.when].join(" "));
+      return !hay.includes(core);
+    })
+    .map((n) => n.id),
+);
 export interface QuoteHit { token: string; n: number }
 export const QUOTE_MIN_LEN = 4;
 export const QUOTE_STOP = new Set(
