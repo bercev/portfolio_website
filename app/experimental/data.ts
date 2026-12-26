@@ -857,6 +857,52 @@ export const bearingOf = (n: MapNode): number =>
     : ((n.span[0] - BEARING_REF_YEAR) * BEARING_DEG_PER_YEAR *
         Math.PI) / 180;
 
+/* CONCURRENT AVENUES (swarm wave 88): every city's street plan
+   was the same compass cross — a city lived alone (Discord,
+   Aug-Sep 2024) and one lived eight-deep (UC Santa Cruz) had
+   byte-identical streets. Concurrency, proven in the Index as
+   EIGHT LANES (wave 62), had no geography; evidence arcs
+   (wave 64) encode shared vocabulary, nothing shared time.
+   Each real city now paves one avenue per city he was
+   simultaneously living in, pointing across the planet at it
+   (MapPage AVENUE_GEOM), length = overlap. A term-plus lived
+   simultaneously paves a street; brief crossings
+   (GenPlay x Orchestrade 0.09yr, Vitae x Algoverse 0.08) do
+   not. Spans are month-quantised, so the effective floor
+   today is 0.41yr and the next pair down is 0.33 — the 1/3
+   gate sits in a real gap, not on a knife edge. 62 directed
+   avenues: education 10, grokset/tutor 9, skillopt 7,
+   ucsc-research/vitae 5, orchestrade/genplay/algoverse/
+   retention 4, trustd 1, discord 0 — the first project
+   stands alone, honestly. Skills/contact fenced out
+   (LANE_EXCLUDED, invented spans): they keep the generic
+   cross/lamps/dashed plan, bearing pinned 0, no claim. */
+export const AVENUE_MIN_YEARS = 1 / 3;
+export interface Avenue { to: string; overlap: number }
+export const AVENUES: Record<string, Avenue[]> = (() => {
+  const out: Record<string, Avenue[]> = {};
+  const real = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+  for (const n of NODES) {
+    out[n.id] = LANE_EXCLUDED.has(n.id) ? [] : real
+      .filter((m) => m.id !== n.id)
+      .map((m) => ({
+        to: m.id,
+        overlap: Math.min(n.span[1], m.span[1]) -
+          Math.max(n.span[0], m.span[0]),
+      }))
+      .filter((a) => a.overlap >= AVENUE_MIN_YEARS)
+      .sort((a, b) => b.overlap - a.overlap || a.to.localeCompare(b.to));
+  }
+  return out;
+})();
+export const AVENUE_MAX_OVERLAP = Math.max(
+  ...Object.values(AVENUES).flat().map((a) => a.overlap));
+/* Plaza units: 0.687 at the 0.41 floor, 0.884 at 1.24,
+   0.97 = rim at the 1.74 max (education x tutor). */
+export const avenueLen = (ov: number) =>
+  0.42 + 0.55 * Math.sqrt(Math.min(ov, AVENUE_MAX_OVERLAP) /
+    AVENUE_MAX_OVERLAP);
+
 /* THE COURIER SAMPLES (swarm wave 69, 2026-12-25): the walker
    was a metronome — legs in idx order, fixed dwell, identical
    at every city, so the one figure who moves at rest carried
