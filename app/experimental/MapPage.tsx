@@ -2416,7 +2416,8 @@ export default function MapPage() {
   const [present, setPresent] = useState(POP_T1);
   const presentRef = useRef(POP_T1);
   const crankToneRef = useRef<
-    (id: string, stretch: number, contour: number) => void
+    (id: string, stretch: number, contour: number,
+     index: number, count: number) => void
   >(() => {});
   const interacted = useRef(false);
   const lastInteract = useRef(0);
@@ -2441,7 +2442,17 @@ export default function MapPage() {
        open foundings (the papers) still do. Real Dec-2026 endings
        sound when cranked across in 2027 — true. */
     const cv = canvasRef.current;
-    if (!reduced.current && to !== from)
+    if (!reduced.current && to !== from) {
+      /* THE CRANK DOESN'T QUEUE OR CLIP (wave 99): collect every
+         crossing first, then sound them in temporal (travel)
+         order — record order lost the chronology and stacked
+         every voice on one sample at full gain (a 0.6yr flick
+         crosses 7 edges, summed peak 1.51, clipping). Index +
+         count ride to the tone: 40ms stagger per crossing,
+         peak 0.16/sqrt(n); n=1 is delay 0, gain 0.16, identical
+         to before. dataset last-write is now the last edge
+         crossed in time, not the last in record order. */
+      const hits: { id: string; edge: number; ratio: number }[] = [];
       for (const n of NODES) {
         if (n.id === "skills" || n.id === "contact") continue;
         n.span.forEach((edge, k) => {
@@ -2456,12 +2467,17 @@ export default function MapPage() {
           const lifeTo = k === 0
             ? (fwd ? 1 : POP_FOUND)
             : (fwd ? POP_RUIN : 1);
-          const ratio = crankContour(lifeFrom, lifeTo);
-          crankToneRef.current(n.id, 24, ratio);
-          if (cv) cv.dataset.crankContour =
-            `${n.id}:${ratio.toFixed(3)}`;
+          hits.push({ id: n.id, edge,
+            ratio: crankContour(lifeFrom, lifeTo) });
         });
       }
+      hits.sort((a, b) => to > from ? a.edge - b.edge : b.edge - a.edge);
+      hits.forEach((h, i) => {
+        crankToneRef.current(h.id, 24, h.ratio, i, hits.length);
+        if (cv) cv.dataset.crankContour =
+          `${h.id}:${h.ratio.toFixed(3)}`;
+      });
+    }
     if (cv) cv.dataset.crankYear = to.toFixed(3);
   }, []);
 
@@ -7252,14 +7268,31 @@ export default function MapPage() {
   }, [crankTo, draw, geom, kick]);
 
   /* PLUCK tone: one soft sine+triangle, gain decaying ~1.2s;
-     context created lazily inside the release gesture only */
+     context created lazily on the first tone — which is NOT
+     always a gesture: the wheel crank reaches here with no
+     user activation (wave 99). A non-running context (suspended
+     wheel-first, or Safari 'interrupted' after a call) has a
+     frozen currentTime, so scheduling into it queues stale
+     tones that all fire gain-summed on the first real gesture.
+     Defer to the resume promise and drop anything older than
+     250ms; schedule only while running. The first legit pluck
+     inside a gesture resumes in ms and sounds unchanged. */
   const pluckTone = (id: string, stretch: number, echo = false,
-    bus = false, contour = 1) => {
+    bus = false, contour = 1, delayMs = 0, gainScale = 1) => {
     try {
       pluckAudio.current ??= new AudioContext();
       const ac = pluckAudio.current;
-      if (ac.state === "suspended") void ac.resume();
-      const t = ac.currentTime;
+      if (ac.state !== "running") {
+        const calledAt = performance.now();
+        void ac.resume().then(() => {
+          if (ac.state === "running" &&
+              performance.now() - calledAt <= 250)
+            pluckTone(id, stretch, echo, bus, contour,
+              delayMs, gainScale);
+        }).catch(() => { /* stays silent, never queues */ });
+        return;
+      }
+      const t = ac.currentTime + delayMs / 1000;
       let gen: GainNode | null = null;
       if (bus) {
         /* fresh generation per fire (wave 80): prune expired,
@@ -7324,7 +7357,7 @@ export default function MapPage() {
         }
       };
       const f1 = pluckHz(id, stretch);
-      voice(f1, t, 0.16, contour);
+      voice(f1, t, 0.16 * gainScale, contour);
       /* SECOND PLUCK: evidence partners answer at shared-semitone
          intervals; only firePluck passes echo, never the crank */
       if (echo) echoPartners(id).forEach((partner, k) => {
@@ -7339,8 +7372,9 @@ export default function MapPage() {
   /* crank contour rides the 5th pluckTone param — echo/bus
      stay false, so crank tones never echo, duck or mute. */
   useEffect(() => {
-    crankToneRef.current = (id, stretch, contour) =>
-      pluckTone(id, stretch, false, false, contour);
+    crankToneRef.current = (id, stretch, contour, index, count) =>
+      pluckTone(id, stretch, false, false, contour,
+        index * 40, 1 / Math.sqrt(count));
   });
   const firePluck = () => {
     const pk = pluck.current;

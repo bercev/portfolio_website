@@ -6012,7 +6012,7 @@ describe("CRANK THE YEARS, the wheel is a calendar", () => {
       src.includes("const crank = useRef({ year: POP_T1, at: 0 });") &&
       src.includes("clamp(from + dy * CRANK_RATE, POP_T0, presentRef.current)") && /* #215 */
       src.includes("performance.now() - crank.current.at > CRANK_IDLE_MS") &&
-      src.includes("crankToneRef.current(n.id, 24, ratio)") /* wave 84 supersede: contour third arg (#195) */ &&
+      src.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length)") /* wave 99 supersede: temporal index/count args (#225) */ &&
       !src.includes("popYear") && !src.includes("e.ctrlKey ? 0.01 : 0.0016");
     /* audit recompute: max ignitions in any 0.25yr window <= 9 */
     const starts = [...data.matchAll(/span: \[(\d+\.\d+),/g)]
@@ -6648,7 +6648,7 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
       src.includes("return f > ECHO_FOLD_HZ ? f / 2 : f;") &&
       src.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
       src.split("pluckTone(pk.id, pk.stretch, true, true);").length === 2 &&
-      src.includes("crankToneRef.current(n.id, 24, ratio);") /* wave 84 supersede (#195) */ &&
+      src.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       src.includes("dataset.pluckEcho") &&
       !!alpha && parseFloat(alpha[1]) <= 0.45;
     if (!ok)
@@ -7448,7 +7448,7 @@ describe("PALM MUTE ocean damp (#183)", () => {
       map.includes("gen.connect(ac.destination);") &&
       map.includes("gain.connect(gen ?? ac.destination);") &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
-      map.includes("crankToneRef.current(n.id, 24, ratio);") /* wave 84 supersede (#195) */ &&
+      map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       !map.includes("gain.setValueAtTime(1, t)") &&
       map.includes("g.gain.gain.linearRampToValueAtTime(0, t + 0.08);") &&
       map.includes("if (pluckSpring.current) pluckSpring.current.t0 -= 500;") &&
@@ -7759,7 +7759,7 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
       map.includes("cv.dataset.pluckDuck =") &&
       map.includes("delete cv.dataset.pluckDuck;") &&
       map.includes("gain.connect(gen ?? ac.destination);") &&
-      map.includes("crankToneRef.current(n.id, 24, ratio);") /* wave 84 supersede (#195) */ &&
+      map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);");
     if (!ok)
       violation(
@@ -8140,14 +8140,14 @@ describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
       map.includes("if (edge >= presentRef.current) return;") && /* #215 */
       map.includes("if (n.open && k === 1) return;") && /* #215: open endings silent, foundings sound */
       map.includes("dataset.crankContour") &&
-      map.includes("voice(f1, t, 0.16, contour);") &&
-      map.includes("pluckTone(id, stretch, false, false, contour)") &&
+      map.includes("voice(f1, t, 0.16 * gainScale, contour);") /* wave 99 supersede: crank gainScale (#225) */ &&
+      map.includes("pluckTone(id, stretch, false, false, contour,\n        index * 40, 1 / Math.sqrt(count))") &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
       !map.includes("voice(echoHz(f1, partner.shared),\n          t + (k * ECHO_STEP_MS) / 1000,\n          0.16 * (partner.shared / 8) * Math.pow(0.7, k), contour)");
     if (!ok)
       violation(
         `crank prosody drifted (founding=${founding} ending=${ending})`,
-        "keep crankContour sqrt((1+to)/(1+from)) over POP_FOUND/1/POP_RUIN (founding x1.217 rise, ending x0.900 fall), skills/contact + edge>=present + open-ending fences (#215), contour only on main voice via pluckTone(id, stretch, false, false, contour), dataset.crankContour readout in MapPage.tsx",
+        "keep crankContour sqrt((1+to)/(1+from)) over POP_FOUND/1/POP_RUIN (founding x1.217 rise, ending x0.900 fall), skills/contact + edge>=present + open-ending fences (#215), contour only on main voice via the crankToneRef assignment (wave 99: + index*40 stagger, 1/sqrt(count) gainScale, #225), dataset.crankContour readout in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -9984,6 +9984,93 @@ describe("THE SELECTED PLAZA RE-MAGNETIZES (#224, wave 98, 2026-12-26)", () => {
       violation(
         `selected plaza drifted (table=${JSON.stringify(table)})`,
         "keep selected node's pole amp *= (1 - 0.62 * dive) inside the pole fill (selectedRef fence, else 1 so rest is pixel-identical, no hover term), dive from clamp((zoom - 1) / 0.16, 0, 1), 0.62 matching the shader tax (1.0 - 0.62 * pole) (#224)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE CRANK DOESN'T QUEUE OR CLIP (#225, wave 99, 2026-12-26)", () => {
+  /* Two sound flaws, one function. (a) Queue: pluckTone scheduled
+     unconditionally, but the wheel crank reaches it with no user
+     activation — a wheel-first session creates the AudioContext
+     suspended, currentTime frozen, every crossing stacks at t=0
+     and the whole stale stack fires gain-summed on the first
+     real gesture; Safari 'interrupted' missed the ===
+     "suspended" check entirely. Now state !== "running" defers
+     to the resume promise and drops tones older than 250ms;
+     pluckHz reports only a pitch that actually scheduled.
+     (b) Clip: crankTo fired every crossed edge synchronously in
+     record order at peak 0.216/voice — a 0.6yr trackpad flick
+     crosses 7 edges, summed peak 1.51. Crossings are collected,
+     sorted temporally in travel direction, staggered 40ms,
+     peak 0.16/sqrt(n) (summed <= 0.216*sqrt(n), 19 -> 0.9415);
+     n=1 is delay 0 / gain 0.16, identical to before. Crank
+     voices bypass the bus, so palm-mute cannot stop them —
+     declared, they end <=1.49s. Rest frame identical.
+     Failures: unconditional schedule restored (stale stack),
+     === "suspended" restored (interrupted queues), gainScale
+     dropped (clip), sort dropped (record order), stagger 0. */
+  it("edges/window maxima/peak bound/order recomputed; gate + stagger pins", async () => {
+    const map = mapSrc();
+    const raw = read("app/experimental/MapPage.tsx");
+    const { NODES, AUTHORED_PRESENT } =
+      await import("../../app/experimental/data");
+    // sounding edges at authored present, crankTo's own fences
+    const record: number[] = [];
+    for (const n of NODES) {
+      if (n.id === "skills" || n.id === "contact") continue;
+      n.span.forEach((edge, k) => {
+        if (edge >= AUTHORED_PRESENT) return;
+        if (n.open && k === 1) return;
+        record.push(edge);
+      });
+    }
+    const edges = [...record].sort((a, b) => a - b);
+    const windowMax = (w: number) =>
+      Math.max(...edges.map((e) =>
+        edges.filter((x) => x >= e && x < e + w).length));
+    const peak = (n: number) => +(0.16 / Math.sqrt(n)).toFixed(4);
+    const bound = (n: number) => +(0.216 * Math.sqrt(n)).toFixed(4);
+    const gate = map.indexOf('if (ac.state !== "running") {');
+    const ok =
+      AUTHORED_PRESENT === 2026.99 &&
+      edges.length === 19 &&
+      edges[0] === 2024.58 && edges[18] === 2026.67 &&
+      // max crossings per crankTo call by travel: key/wheel/flick/full
+      [0.12, 0.3, 0.6, 1.2].map(windowMax).join() === "3,5,7,12" &&
+      edges.length === 19 && // full-range backward sweep
+      // peak law + summed bound (old law clipped from n=5: 1.08)
+      [1, 3, 5, 7, 12, 19].map(peak).join() ===
+        "0.16,0.0924,0.0716,0.0605,0.0462,0.0367" &&
+      [1, 5, 7, 19].map(bound).join() === "0.216,0.483,0.5715,0.9415" &&
+      bound(19) < 1 &&
+      // n=1 identity: delay 0, gain 0.16; 7 crossings rattle 240ms
+      0 * 40 === 0 && peak(1) === 0.16 && (7 - 1) * 40 === 240 &&
+      // temporal order both ways, from record order
+      [...record].sort((a, b) => a - b).join() === edges.join() &&
+      [...record].sort((a, b) => b - a).join() ===
+        [...edges].reverse().join() &&
+      // (a) no scheduling while not running; interrupted covered
+      gate >= 0 &&
+      !map.includes('ac.state === "suspended"') &&
+      map.includes("performance.now() - calledAt <= 250") &&
+      map.includes('ac.state === "running" &&') &&
+      gate < map.indexOf("const t = ac.currentTime + delayMs / 1000;") &&
+      map.indexOf("voice(f1, t, 0.16 * gainScale, contour);") <
+        map.indexOf("cv.dataset.pluckHz = f1.toFixed(1);") &&
+      gate < map.indexOf("cv.dataset.pluckHz = f1.toFixed(1);") &&
+      !raw.includes("created lazily inside the release gesture only") &&
+      // (b) collect + temporal sort + stagger + sqrt gain
+      map.includes("hits.push({ id: n.id, edge,") &&
+      map.includes(
+        "hits.sort((a, b) => to > from ? a.edge - b.edge : b.edge - a.edge);") &&
+      map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") &&
+      map.includes("index * 40, 1 / Math.sqrt(count)") &&
+      map.includes("voice(f1, t, 0.16 * gainScale, contour);");
+    if (!ok)
+      violation(
+        `crank queue/clip drifted (edges=${edges.length} windows=${[0.12, 0.3, 0.6, 1.2].map(windowMax)})`,
+        "keep pluckTone scheduling only while ac.state === \"running\" (defer to resume, drop >250ms stale, pluckHz inside the scheduled branch) and crankTo collecting crossings, sorting temporally in travel direction, 40ms stagger, peak 0.16/sqrt(n) with n=1 identical (#225)",
         "app/experimental/MapPage.tsx",
       );
   });
