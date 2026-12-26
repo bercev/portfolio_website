@@ -27,6 +27,8 @@ export interface FerroFrame {
   shiftX: number; shiftY: number;
   /** 0..1 dive/descent dimming */
   dim: number;
+  /** 0..1 calendar viscosity: 0 at POP_T0, 1 at authored present */
+  visc: number;
   /** city poles: 14 x vec4 (x, y disc coords y-up, amp, invR2) */
   poles: Float32Array;
 }
@@ -52,6 +54,7 @@ uniform vec2 uStretch;
 uniform vec2 uShift;
 uniform float uDim;
 uniform vec4 uPoles[14];
+uniform float uVisc;  // calendar viscosity 0..1 (wave 97)
 
 vec2 hash2(vec2 p){
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -93,8 +96,14 @@ float height(vec2 p, float t, out float tip){
   q += 0.09 * vec2(sin(q.y * 3.4 + t * 0.4) + 0.5 * sin(q.y * 7.1 - t * 0.6),
                    cos(q.x * 3.1 - t * 0.33) + 0.5 * cos(q.x * 6.3 + t * 0.5));
   float tip1, tip2;
-  float c1 = cones(q, 5.2, t, tip1);
-  float c2 = cones(q * 1.9 + 3.1, 5.2, t * 1.3, tip2);
+  /* VISCOSITY IS THE CALENDAR (wave 97): cone density and base
+     spike height are the record's thickness — coarse, low fluid
+     at POP_T0 thickening to today's dense spikes at the authored
+     present. mix endpoints are exact at uVisc=1 (5.2 / 0.42), so
+     the rest frame is pixel-identical; the magnet term below is
+     the visitor's present-tense hand and stays untaxed. */
+  float c1 = cones(q, mix(4.3, 5.2, uVisc), t, tip1);
+  float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, tip2);
   /* CITY POLES (wave 92): each front city holds a smooth cradle
      in the fluid — spikes part under the plaza, width/height
      from CITY_MASS. max, not sum: cradles never stack into a
@@ -110,7 +119,7 @@ float height(vec2 p, float t, out float tip){
     vec2 pd = p - uPoles[i].xy;
     pole = max(pole, uPoles[i].z * exp(-dot(pd, pd) * uPoles[i].w));
   }
-  float spikeAmp = (0.42 + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)
+  float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)
                  + 0.5 * mag;
   float zone = 0.5 + 0.95 * smoothstep(0.15, 1.05, r)
              + 0.85 * smoothstep(0.85, 1.12, r) + mag * 1.1;
@@ -218,7 +227,8 @@ export function createFerrofluid(
     uStretch: WebGLUniformLocation | null = null,
     uShift: WebGLUniformLocation | null = null,
     uDim: WebGLUniformLocation | null = null,
-    uPoles: WebGLUniformLocation | null = null;
+    uPoles: WebGLUniformLocation | null = null,
+    uVisc: WebGLUniformLocation | null = null;
 
   const init = (): boolean => {
     const compile = (type: number, src: string) => {
@@ -249,7 +259,7 @@ export function createFerrofluid(
     const U = (n: string) => gl!.getUniformLocation(prog, n);
     uCen = U("uCen"); uR = U("uR"); uTime = U("uTime"); uMag = U("uMag");
     uMagStr = U("uMagStr"); uStretch = U("uStretch"); uShift = U("uShift");
-    uDim = U("uDim"); uPoles = U("uPoles[0]");
+    uDim = U("uDim"); uPoles = U("uPoles[0]"); uVisc = U("uVisc");
     return true;
   };
   if (!init()) return null;
@@ -291,6 +301,7 @@ export function createFerrofluid(
       gl!.uniform2f(uStretch, f.stretchX, f.stretchY);
       gl!.uniform2f(uShift, f.shiftX, f.shiftY);
       gl!.uniform1f(uDim, f.dim);
+      gl!.uniform1f(uVisc, f.visc);
       gl!.uniform4fv(uPoles, f.poles);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       gl!.disable(gl!.SCISSOR_TEST);

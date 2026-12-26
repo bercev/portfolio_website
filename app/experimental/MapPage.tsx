@@ -3241,6 +3241,12 @@ export default function MapPage() {
         shiftX: rot.current.yaw * 0.55,
         shiftY: rot.current.pitch * 0.45,
         dim: dive * 0.5,
+        /* viscosity is the calendar (wave 97): authored
+           denominator, never presentRef — a live present past
+           2026.99 must not thin today's fluid; no reduced-motion
+           special case (crank keys/wheel are ungated, forcing
+           visc=1 would rewind cities over present-thick fluid) */
+        visc: clamp((crank.current.year - POP_T0) / (POP_T1 - POP_T0), 0, 1),
         poles: poleBuf.current,
       });
     }

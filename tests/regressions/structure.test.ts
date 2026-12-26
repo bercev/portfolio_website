@@ -2541,9 +2541,9 @@ describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
       fluid.includes("vec2 seed = c + 0.5 + 0.58 * (hash2(c) - 0.5);") &&
       fluid.includes("h += cone * cone;") &&
       fluid.includes("return sqrt(h);") &&
-      fluid.includes("float c1 = cones(q, 5.2, t, tip1);") &&
-      fluid.includes("float c2 = cones(q * 1.9 + 3.1, 5.2, t * 1.3, tip2);") &&
-      fluid.includes("float spikeAmp = (0.42 + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #211 supersedes: base suppressed by city pole, magnet untaxed */ &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, tip1);") /* #222 supersedes: cone scale is calendar viscosity, 5.2 at present */ &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, tip2);") &&
+      fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #211 base suppressed by city pole, magnet untaxed; #222 base is viscosity */ &&
       fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
       fluid.includes("vec2 q = p + uShift - (uMag - p) * mag * 0.22;");
     if (!ok)
@@ -9103,7 +9103,7 @@ describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
       fluid.includes("uniform vec4 uPoles[14];") &&
       fluid.includes("pole = max(pole, uPoles[i].z * exp(-dot(pd, pd) * uPoles[i].w));") &&
       !fluid.includes("pole += uPoles[i].z") &&
-      fluid.includes("float spikeAmp = (0.42 + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") &&
+      fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #222 supersedes: base 0.42 is the uVisc=1 endpoint */ &&
       fluid.includes("+ 0.5 * mag;") &&
       fluid.includes("float h = dome + pole * 0.09 +") &&
       fluid.includes("gl!.uniform4fv(uPoles, f.poles);") &&
@@ -9746,6 +9746,78 @@ describe("FALLBACK CRADLES + BREATHES IN PHASE (#221, wave 97, 2026-12-26)", () 
         `fallback cradles/breathes drifted (table=${JSON.stringify(table)})`,
         "keep pole fill hoisted above if (fluidRef.current) so the fallback reads a filled poleBuf, cradle plinths as 3-stop ice gradients 0.09*amp / *0.3679 / *0.0183 to 2R/sqrt(invR2) at cy - pb*R clipped to the outline, outline on the shader wobble phases (a*3 - 0.35t / a*5 + 0.27t / a*8 - 0.5t) with t = reduced ? 7.3 : now/1000 (#221)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("VISCOSITY IS THE CALENDAR (#222, wave 97, 2026-12-26)", () => {
+  /* Cranking the calendar rewound the cities (popLife) and
+     flooded the coast (sea level, wave 81) but the fluid body
+     itself was date-invariant — present-thick spikes under a
+     2024 skyline of three towers. Cone density and base spike
+     height are now the record's thickness: visc =
+     clamp((crank.year - POP_T0) / (POP_T1 - POP_T0), 0, 1),
+     cones mix(4.3, 5.2, uVisc) both layers, spikeAmp base
+     mix(0.30, 0.42, uVisc), magnet term untaxed outside (the
+     visitor's hand is present-tense). Authored denominator,
+     never presentRef: a live present past 2026.99 must not
+     thin today's fluid. No reduced-motion special case: crank
+     keys/wheel are ungated, so forcing visc=1 would rewind
+     cities over present-thick fluid — reduced rest is present
+     (visc 1 naturally), reduced cranked is honest thin fluid.
+     mix endpoints exact at visc=1, so rest / crank-home /
+     >=2027 frames are pixel-identical. #206/#211 cone/spikeAmp
+     substring pins superseded in place to the mix forms.
+     Failures: presentRef denominator, only c1 scaled (layers
+     disagree), reduced-forced visc, mix endpoints swapped
+     (past denser than present), magnet taxed by viscosity. */
+  it("visc table recomputed; uVisc plumbing + formula pins", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const fluid = read("app/experimental/Ferrofluid.ts");
+    const { AUTHORED_PRESENT } = await import("../../app/experimental/data");
+    const POP_T0 = 2024.58, POP_T1 = AUTHORED_PRESENT;
+    const viscOf = (y: number) =>
+      Math.min(1, Math.max(0, (y - POP_T0) / (POP_T1 - POP_T0)));
+    const table = [2024.58, 2025.5, 2026.0, 2026.99, 2027.5].map((y) => {
+      const v = viscOf(y);
+      return {
+        y, visc: +v.toFixed(4),
+        cone: +(4.3 + (5.2 - 4.3) * v).toFixed(4),
+        base: +(0.30 + (0.42 - 0.30) * v).toFixed(4),
+      };
+    });
+    const viscLine = map.split("\n").find((l) => l.includes("visc: clamp(")) ?? "";
+    const ok =
+      POP_T1 === 2026.99 &&
+      JSON.stringify(table) === JSON.stringify([
+        { y: 2024.58, visc: 0, cone: 4.3, base: 0.3 },
+        { y: 2025.5, visc: 0.3817, cone: 4.6436, base: 0.3458 },
+        { y: 2026, visc: 0.5892, cone: 4.8303, base: 0.3707 },
+        { y: 2026.99, visc: 1, cone: 5.2, base: 0.42 },
+        { y: 2027.5, visc: 1, cone: 5.2, base: 0.42 },
+      ]) &&
+      viscLine.includes(
+        "visc: clamp((crank.current.year - POP_T0) / (POP_T1 - POP_T0), 0, 1),") &&
+      !viscLine.includes("presentRef") &&
+      !viscLine.includes("reduced") &&
+      fluid.includes("visc: number;") &&
+      fluid.includes("uniform float uVisc;") &&
+      fluid.includes("uVisc: WebGLUniformLocation | null = null;") &&
+      fluid.includes('uVisc = U("uVisc");') &&
+      fluid.includes("gl!.uniform1f(uVisc, f.visc);") &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, tip1);") &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, tip2);") &&
+      (fluid.match(/mix\(4\.3, 5\.2, uVisc\)/g) ?? []).length === 2 &&
+      fluid.includes(
+        "float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") &&
+      fluid.includes("+ 0.5 * mag;") &&
+      !fluid.includes("mix(5.2, 4.3, uVisc)") &&
+      !fluid.includes("mix(0.42, 0.30, uVisc)");
+    if (!ok)
+      violation(
+        `viscosity calendar drifted (table=${JSON.stringify(table)} line=${viscLine})`,
+        "keep visc = clamp((crank.current.year - POP_T0) / (POP_T1 - POP_T0), 0, 1) with authored denominator (never presentRef, no reduced special case), uVisc declared/located/set, both cone layers mix(4.3, 5.2, uVisc), spikeAmp base mix(0.30, 0.42, uVisc) with + 0.5 * mag untaxed outside (#222)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });
