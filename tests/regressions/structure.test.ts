@@ -7637,16 +7637,16 @@ describe("COLOPHON + STATS DELETED, duplicates only (wave 73)", () => {
      duplicated print elsewhere 5/5 (Entries 14, Zones 5,
      Papers 2, Span 2024-2026, Base Santa Cruz) and the
      idx-stats band duplicated hero STATS 4/4 exactly
-     (1.09M, 100+, +40%, 4.0). Both deleted; Fig. 06 globe +
-     caption and hero STATS stay. Failures: either duplicate
+     (1.09M, 100+, +40%, 4.0). Both deleted; Fig. 03 globe +
+     caption and hero STATS stay (renumbered wave 79, #185). Failures: either duplicate
      creeps back, dead CSS returns, or the deletion takes the
      surviving original with it. */
-  it("colophon keeps Fig. 06 globe + caption, no dl counts", () => {
+  it("colophon keeps Fig. 03 globe + caption, no dl counts", () => {
     const page = read("app/experimental/Experimental.tsx");
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       page.includes('className="idx-colophon"') &&
-      page.includes("Fig. 06 — The globe, at rest.") &&
+      page.includes("Fig. 03 — The globe, at rest.") &&
       page.includes("<ColophonGlobe />") &&
       !page.includes("<dl>") &&
       !css.includes(".idx-colophon dl") &&
@@ -7654,8 +7654,8 @@ describe("COLOPHON + STATS DELETED, duplicates only (wave 73)", () => {
       !css.includes(".idx-colophon dd");
     if (!ok)
       violation(
-        "colophon counts dl back, or Fig. 06 globe/caption deleted with it",
-        "keep the colophon as fig-head + ColophonGlobe + Fig. 06 caption only — the 5 counts rows duplicated print elsewhere 5/5 (wave 73)",
+        "colophon counts dl back, or Fig. 03 globe/caption deleted with it",
+        "keep the colophon as fig-head + ColophonGlobe + Fig. 03 caption only — the 5 counts rows duplicated print elsewhere 5/5 (wave 73); Fig. 06 renumbered Fig. 03 by wave 79 figure sequence (#185)",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -8295,11 +8295,11 @@ describe("ERRATIC ISLETS co-author fringe (#184)", () => {
       allFound && ringsOk && rejections >= 2 &&
       minClear >= 0.30 && minClear < 0.32 &&
       minBead >= 0.15 && alpha <= 0.16 && alpha > 0 &&
-      clearGate === 0.30 && ringMin === 0.38 && ringMax === 0.52;
+      clearGate === 0.30 && ringMin === 0.38 && ringMax === 0.46;
     if (!ok)
       violation(
         `erratic placement drifted (skillopt=${counts.get("skillopt")} grokset=${counts.get("grokset")} allFound=${allFound} ringsOk=${ringsOk} rejections=${rejections} minClear=${minClear.toFixed(3)} minBead=${minBead.toFixed(3)} alpha=${alpha})`,
-        "keep bearing rejection (bearing + k*golden, ring shrink 0.52->0.38) with ERRATIC_CLEAR 0.30 / ERRATIC_BEAD_MIN 0.15 / ERRATIC_ALPHA <=0.16 in MapPage.tsx ERRATICS",
+        "keep bearing rejection (bearing + k*golden, ring shrink 0.46->0.38) with ERRATIC_CLEAR 0.30 / ERRATIC_BEAD_MIN 0.15 / ERRATIC_ALPHA <=0.16 in MapPage.tsx ERRATICS",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -8312,16 +8312,79 @@ describe("ERRATIC ISLETS co-author fringe (#184)", () => {
       map.includes('const count = n.authors.split(", ").length - 1;') &&
       map.includes("const bearing = (i + k) * ERRATIC_GOLDEN;") &&
       map.includes("if (clear >= ERRATIC_CLEAR && beadMin >= ERRATIC_BEAD_MIN)") &&
-      map.includes("[1.4, 1.7, 2.0].map((r, j)") &&
+      map.includes("[1.7, 1.85, 2.0].map((r, j)") &&
       map.includes("const d = 0.012;") &&
-      map.includes("ERRATIC_ALPHA * (0.35 + 0.65 * p.z)") &&
+      map.includes("ERRATIC_ALPHA * clamp(p.z / 0.35, 0.35, 1)") &&
       map.includes("knot.r * R / 340") &&
       dotsAt >= 0 && drawAt > dotsAt && arcsAt > drawAt;
     if (!ok)
       violation(
         "erratic wiring drifted (count/bearing/knot/alpha/pass order)",
-        "keep authors-1 count, golden bearing rejection, round 3-bead knots r 1.4/1.7/2.0 at R/340 within 0.012 rad, alpha ramp under 0.16 cap, draw after DOTS before arcs in MapPage.tsx",
+        "keep authors-1 count, golden bearing rejection, round 3-bead knots r 1.7/1.85/2.0 at R/340 within 0.012 rad, flat alpha under 0.16 cap, draw after DOTS before arcs in MapPage.tsx",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("OVERLAP BRACKETS + figure sequence (#185)", () => {
+  /* Wave 79: the transcript Index never printed overlap
+     notation, and its four figures carried three numbering
+     logics (FIG. 00 printed twice + false PLATE 1/1, lanes
+     FIG. 01, engagement Fig. 01.2 by entry idx, colophon
+     Fig. 06 by section — Figs. 02-05 nonexistent). Failures:
+     bracket derivation creeping onto the invented-span finale,
+     segment geometry drifting off LANE_DOMAIN, a legend/label
+     added to explain it, figure numbers duplicating or
+     skipping again. Audit recomputes from real spans. */
+  it("12 brackets at audited span positions, finale fenced", async () => {
+    const { LANE_DOMAIN, LANE_EXCLUDED, NODES, SPAN_BRACKET } =
+      await import("../../app/experimental/data");
+    const [t0, t1] = LANE_DOMAIN;
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.05;
+    const spot = (id: string, top: number, height: number) => {
+      const b = SPAN_BRACKET.get(id);
+      return !!b && near(b.top, top) && near(b.height, height);
+    };
+    const ok =
+      SPAN_BRACKET.size === 12 &&
+      !SPAN_BRACKET.has("skills") && !SPAN_BRACKET.has("contact") &&
+      LANE_DOMAIN[0] === 2024.5 && LANE_DOMAIN[1] === 2027.0 &&
+      spot("discord", 3.2, 6.8) && spot("education", 6.8, 92.8) &&
+      spot("tutor", 30, 69.6) && spot("grokset", 36.8, 62.8) &&
+      spot("vitae", 60, 20) && spot("orchestrade", 83.2, 16.4) &&
+      NODES.filter((n) => !LANE_EXCLUDED.has(n.id)).every((n) => {
+        const b = SPAN_BRACKET.get(n.id)!;
+        return near(b.top, ((n.span[0] - t0) / (t1 - t0)) * 100) &&
+          near(b.height, ((n.span[1] - n.span[0]) / (t1 - t0)) * 100) &&
+          b.top >= 0 && b.top + b.height <= 100.05;
+      });
+    if (!ok)
+      violation(
+        `span bracket audit drifted (size=${SPAN_BRACKET.size} discord=${JSON.stringify(SPAN_BRACKET.get("discord"))} education=${JSON.stringify(SPAN_BRACKET.get("education"))} orchestrade=${JSON.stringify(SPAN_BRACKET.get("orchestrade"))})`,
+        "derive SPAN_BRACKET from real spans on LANE_DOMAIN [2024.5,2027] excluding LANE_EXCLUDED finale in data.ts — 12 brackets, no hardcoded percents",
+        "app/experimental/data.ts",
+      );
+  });
+  it("wiring: bracket in numeral column, figures 00/01/02/03 once", () => {
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const figs = [...stripComments(exp).matchAll(/Fig\. (\d\d)|FIG\. (\d\d)/g)]
+      .map((m) => m[1] ?? m[2]);
+    const ok =
+      exp.includes("SPAN_BRACKET.has(n.id)") &&
+      exp.includes('className="idx-bracket" aria-hidden="true"') &&
+      css.includes(".idx-bracket{position:absolute;right:0;top:0;bottom:0;width:5px") &&
+      css.includes("repeating-linear-gradient(180deg,var(--loud-hi) 0 2px,transparent 2px 4px)") &&
+      css.includes(".idx-entry.plate .idx-bracket i{background:repeating-linear-gradient(180deg,rgba(238,248,255,.95)") &&
+      figs.join(",") === "02,03,01,00" &&
+      !exp.includes("Fig. 01.2") && !exp.includes("Fig. 06") &&
+      !exp.includes("PLATE 1 / 1") &&
+      exp.includes("<figcaption>Self-portrait, in profile.");
+    if (!ok)
+      violation(
+        `bracket/figure wiring drifted (figs=${figs.join(",")})`,
+        "keep .idx-bracket track+segment in .idx-num (5px, dithered loud-hi, ice on plate), figure sequence FIG. 00 portrait / FIG. 01 lanes / Fig. 02 engagement / Fig. 03 colophon each printed once, no PLATE 1/1 in Experimental.tsx",
+        "app/experimental/Experimental.tsx",
       );
   });
 });

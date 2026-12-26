@@ -15,7 +15,7 @@ import {
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, SKILLS, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, SKILLS, SPAN_BRACKET, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip: same seeded-cluster idea as
@@ -224,6 +224,20 @@ function Entry({ n }: { n: MapNode }) {
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
       <div className="idx-num">{n.idx}
+        {/* OVERLAP BRACKETS (wave 79): margin bracket at the
+            numeral column's right edge — hairline track the
+            entry height, dithered segment at the entry's real
+            span on LANE_DOMAIN (data.ts SPAN_BRACKET). Finale
+            entries have no bracket. Decorative apparatus like
+            the depth dots; dates live in the kicker. */}
+        {SPAN_BRACKET.has(n.id) && (
+          <span className="idx-bracket" aria-hidden="true">
+            <i style={{
+              top: `${SPAN_BRACKET.get(n.id)!.top}%`,
+              height: `${SPAN_BRACKET.get(n.id)!.height}%`,
+            }} />
+          </span>
+        )}
         {/* JOIN ORDER (wave 66): one dot per entry already speaking
             when this one joined the thread — the numeral column
             shows the conversation it walked into. Finale entries
@@ -369,7 +383,7 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓�
                 ratio (8.3/37.5 ≈ 4/18 cells), labels on-plate. */}
             <pre className="fig-narrow" aria-hidden="true">{`LIKES    ▓▓▓▓··············  −8.3%
 REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
-            <figcaption>Fig. 01.2 — Grok posts vs. comparison, engagement difference</figcaption>
+            <figcaption>Fig. 02 — Grok posts vs. comparison, engagement difference</figcaption>
           </figure>
         )}
         {/* Contact's tags named the same GitHub/LinkedIn the buttons
@@ -583,7 +597,7 @@ function ColophonGlobe() {
           <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
         </g>
       </svg>
-      <figcaption>Fig. 06 — The globe, at rest. {NODES.length} cities.</figcaption>
+      <figcaption>Fig. 03 — The globe, at rest. {NODES.length} cities.</figcaption>
     </figure>
   );
 }
@@ -712,7 +726,7 @@ function IndexSection() {
           </div>
           <div className="idx-cover-side">
             <figure className="plate-fig">
-              <div className="fig-head"><b>FIG. 00</b><span>PLATE 1 / 1</span></div>
+              <div className="fig-head"><b>FIG. 00</b></div>
               {/* tonal bands: one flat ink made the profile read as a
                   blob — background glyphs fade, dense glyphs carry.
                   Five bands, not three: # and @ shared the darkest
@@ -725,7 +739,7 @@ function IndexSection() {
                 : /^#+$/.test(run) ? <span key={i} className="a3">{run}</span>
                 : /^@+$/.test(run) ? <span key={i} className="a4">{run}</span>
                 : run)}</pre>
-              <figcaption>Fig. 00 — Self-portrait, in profile. ASCII rendering, 64 columns.</figcaption>
+              <figcaption>Self-portrait, in profile. ASCII rendering, 64 columns.</figcaption>
             </figure>
             {/* ONE TABLE OF TITLES (wave 76): the coverage contents
                 listed all 14 titles a second time under the plate
