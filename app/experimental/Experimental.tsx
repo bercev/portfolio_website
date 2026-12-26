@@ -15,7 +15,7 @@ import {
   JOIN_DEPTH, JOIN_ORDER,
   LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SPAN_BRACKET, printedSkyline, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SKILL_REFS, SPAN_BRACKET, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip, flattened into the Index's
@@ -370,7 +370,27 @@ function Entry({ n }: { n: MapNode }) {
                 <h3>{s.head}</h3>
                 <ul>
                   {s.items.map((i) => (
-                    <li key={i}>{i}</li>
+                    <li key={i}>
+                      <span className="sk-name">{i}</span>
+                      {/* TOOLBOX REVERSE INDEX (wave 90): where the
+                          skill's tag actually worked, titles as
+                          #idx- anchors (SEE ALSO grammar, no label
+                          copy, no numbering). 5 skills cite nothing
+                          and render no line — absence, not a claim. */}
+                      {SKILL_REFS.has(i) && (
+                        <span className="sk-refs">
+                          {SKILL_REFS.get(i)!.map((id, k) => {
+                            const m = NODES.find((x) => x.id === id)!;
+                            return (
+                              <span key={id}>
+                                {k > 0 && " · "}
+                                <a href={`#idx-${m.id}`}>{m.title}</a>
+                              </span>
+                            );
+                          })}
+                        </span>
+                      )}
+                    </li>
                   ))}
                   {/* A district one row short (AI / Research, 05 vs
                       06/06) ended mid-air, its last dotted rule a row

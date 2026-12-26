@@ -5951,14 +5951,17 @@ describe("FIVE GENRES, ONE PAGE, Index registers by zone", () => {
       css.includes(".idx-entry.genre-research .idx-authors{font-variant:small-caps;") &&
       css.includes(".idx-entry.genre-research .idx-main p{text-align:justify;hyphens:auto;max-width:600px}") &&
       css.includes(".idx-entry.genre-work .idx-main p{border-top:1px solid var(--line);") &&
-      css.includes("counter(clause,decimal-leading-zero)") &&
+      /* wave 90 (#208): clause numerals deleted (deslop completion)
+         — projects register is the links rule, no counter */
+      !css.includes("counter(clause") &&
+      css.includes(".idx-entry.genre-projects .idx-links{border-top:1px solid var(--line2);") &&
       css.includes(".idx-entry.genre-education .idx-main p{border-bottom:1px dotted") &&
       css.includes(".idx-entry.genre-contact .idx-main{border-left:3px solid var(--loud-hi);") &&
       css.includes(".idx-entry.genre-research .idx-main p{text-align:left;hyphens:none}");
     if (!pins)
       violation(
         "five-genres register drifted",
-        "keep genre-${n.zone} derived in Experimental.tsx (never hardcoded per entry) and the five CSS registers in experimental.css: journal small-caps/justified, timesheet ruled rows, spec numbered clauses, transcript dotted rows, address loud rule, phone justification off",
+        "keep genre-${n.zone} derived in Experimental.tsx (never hardcoded per entry) and the five CSS registers in experimental.css: journal small-caps/justified, timesheet ruled rows, projects links rule with NO clause counter (#208), transcript dotted rows, address loud rule, phone justification off",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -8854,6 +8857,66 @@ describe("THE WORLD NEVER VANISHES (#207, wave 90, 2026-12-26)", () => {
         "context-loss fallback unwired: world can vanish silently again",
         "keep Ferrofluid onState + init() re-run on webglcontextrestored, onState?.(false) on loss, MapPage fluidLost gating fluidOk, dataset.fluid flip + kickRef wake in the creation callback, single hoisted kickRef (#207)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("TOOLBOX REVERSE INDEX + CLAUSE COUNTER DELETED (#208, wave 90, 2026-12-26)", () => {
+  /* 17 skills cited nowhere they were used; exact-component tag
+     match derives where each worked (12 cite, 5 honestly empty).
+     Failures: substring match (React -> Retention false-cite),
+     finale exclusion dropped (skills self-cites), split dropped
+     (BERTopic/React/PostgreSQL rows break), hand-added ref,
+     idx numerals instead of titles, clause counter restored
+     (last rendered numbering deslop's JSX scan could not see). */
+  it("skill refs recomputed exact, 12 cited / 5 empty, titles only", async () => {
+    const tsx = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { NODES, SKILLS, SKILL_REFS, JOIN_ORDER } =
+      await import("../../app/experimental/data");
+    const comps = (s: string) =>
+      s.split(/[/&·]/).map((c) => c.trim().toLowerCase());
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const want = new Map<string, string[]>();
+    for (const g of SKILLS) for (const skill of g.items) {
+      const w = new Set(comps(skill));
+      const refs = JOIN_ORDER.filter((id) =>
+        byId.get(id)!.tags.some((t) => comps(t).some((c) => w.has(c))));
+      if (refs.length) want.set(skill, refs);
+    }
+    const all = SKILLS.flatMap((g) => g.items);
+    const empty = all.filter((s) => !SKILL_REFS.has(s));
+    const line = (s: string) => SKILL_REFS.get(s)!
+      .map((id) => byId.get(id)!.title).join(" · ");
+    const longest = Math.max(...[...SKILL_REFS.keys()].map((s) => line(s).length));
+    const ok =
+      all.length === 17 && SKILL_REFS.size === 12 &&
+      JSON.stringify([...SKILL_REFS].sort()) ===
+        JSON.stringify([...want].sort()) &&
+      JSON.stringify(SKILL_REFS.get("Python")) ===
+        JSON.stringify(["algoverse", "ucsc-research", "genplay", "orchestrade"]) &&
+      JSON.stringify(SKILL_REFS.get("React / Next.js")) ===
+        JSON.stringify(["trustd"]) &&
+      JSON.stringify(empty.sort()) === JSON.stringify(
+        ["C / C++", "Data collection & analysis", "Java",
+         "Multi-agent systems", "SQL"].sort()) &&
+      [...SKILL_REFS.values()].flat()
+        .every((id) => id !== "skills" && id !== "contact") &&
+      longest === 54 &&
+      tsx.includes('className="sk-refs"') &&
+      tsx.includes("SKILL_REFS.has(i)") &&
+      tsx.includes("href={`#idx-${m.id}`}>{m.title}</a>") &&
+      !/sk-refs[\s\S]{0,400}\{m\.idx\}/.test(tsx) &&
+      css.includes(".idx-skillcol li{display:flex;align-items:baseline;flex-wrap:wrap;") &&
+      css.includes(".sk-refs a{color:var(--muted);white-space:nowrap}") &&
+      css.includes(".idx-skillcol .sk-name{white-space:nowrap}") &&
+      css.includes("#index .sk-refs a::after{content:none}") &&
+      !css.includes("counter(clause");
+    if (!ok)
+      violation(
+        `toolbox reverse index drifted (cited=${SKILL_REFS.size} empty=${empty.join(",")} longest=${longest}ch)`,
+        "keep SKILL_REFS exact-component tag match in data.ts (split / & ·, finale excluded, JOIN_ORDER refs, 12 cited / 5 named empty, Python 4 in join order), title #idx- anchors in .sk-refs, flex-wrap + ref nowrap + print suppression in experimental.css, no counter(clause anywhere (#208)",
+        "app/experimental/data.ts + Experimental.tsx + experimental.css",
       );
   });
 });

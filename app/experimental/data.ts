@@ -747,6 +747,39 @@ export const JOIN_DEPTH = new Map<string, number>(JOIN_ORDER.map((id) => {
     m.id !== id && m.span[0] < n.span[0] && n.span[0] < m.span[1]).length];
 }));
 
+/* TOOLBOX REVERSE INDEX (swarm wave 90): 17 skills cited nowhere
+   they were used — the Toolbox listed tools, no surface said
+   where each one actually worked. SKILL_REFS derives it: exact
+   component match of skill vs entry TAGS only (both split on
+   / & ·, trim, case-insensitive, whole-component equality),
+   finale (skills/contact) excluded, refs in JOIN_ORDER so Python
+   reads as a history. Exact-tag under-claims (multi-agent really
+   is GenPlay's body) but never false-claims; empty rows are
+   absence of a tag citation, not a claim of absence — no line,
+   no placeholder, never hand-add a ref. Audit: 12/17 cite —
+   Python Algoverse/UCSC Researcher/GenPlay AI/Orchestrade,
+   C# Orchestrade, TypeScript Trustd, LLM evaluation &
+   benchmarking @GrokSet/UCSC Researcher, BERTopic · NLP
+   @GrokSet/Algoverse, LangChain AI Discord Chatbot,
+   React / Next.js Trustd (React Native is not React), .NET
+   Orchestrade, React Native Retention, PostgreSQL / MongoDB
+   Trustd/Vitae, Docker GenPlay AI, AWS Trustd; 5 cite nothing —
+   C / C++, Java, SQL, Multi-agent systems, Data collection &
+   analysis. Refs print as entry titles (deslop: no numbering),
+   the SEE ALSO precedent. */
+export const SKILL_REFS: Map<string, string[]> = (() => {
+  const comps = (s: string) => s.split(/[/&·]/).map((c) => c.trim().toLowerCase());
+  const byId = new Map(NODES.map((n) => [n.id, n]));
+  const out = new Map<string, string[]>();
+  for (const group of SKILLS) for (const skill of group.items) {
+    const want = new Set(comps(skill));
+    const refs = JOIN_ORDER.filter((id) =>
+      byId.get(id)!.tags.some((t) => comps(t).some((c) => want.has(c))));
+    if (refs.length) out.set(skill, refs);
+  }
+  return out;
+})();
+
 /* DEPARTURES (swarm wave 73): join order printed arrivals but
    never departures — 7 of the 12 real entries have ended
    (span end before the 2026.99 present the papers/degree run
