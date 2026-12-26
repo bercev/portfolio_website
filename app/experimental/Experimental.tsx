@@ -13,7 +13,7 @@ import { CalmButton } from "./CalmButton";
 import {
   CONCURRENT, DEPARTURES, EMAIL, EMAIL_HREF, GITHUB_HREF,
   JOIN_ORDER,
-  LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANES, LINKS,
+  LANE_DOMAIN, LANE_MAX_AT, LANE_MAX_CONCURRENT, LANE_OF, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SKILL_REFS, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
@@ -199,14 +199,15 @@ function Entry({ n }: { n: MapNode }) {
     : seam === 0 ? " seam-0"
     : seam >= SEAM_STRONG_MIN ? " seam-strong" : " seam-1";
   return (
-    <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}${seamClass}`} id={`idx-${n.id}`}>
+    <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}${seamClass}`} id={`idx-${n.id}`}
+      aria-labelledby={`idx-title-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
       <div className="idx-main">
         {/* ONE DOOR PER ENTRY (wave 95): the title is bare text for
             all 14 — the labelled pill / contact primary below is
             the one door to each destination. */}
-        <h3>
+        <h3 id={`idx-title-${n.id}`}>
           {n.title}
           {n.now && <NowChip end={n.span[1]} />}
         </h3>
@@ -667,7 +668,15 @@ function LanesPlate() {
               textAnchor={yr === 2027 ? "end" : "middle"}>{yr}</text>
           </g>
         ))}
-        {LANES.map((ids, lane) => ids.map((id) => {
+        {/* TAB READS THE THREAD (swarm wave 96): the plate is
+            the cover's contents and the entries print in
+            JOIN_ORDER, but lane-major render made keyboard/SR
+            traversal read a scrambled record (9 of 12 stops
+            displaced). Same 12 stops, geometry untouched —
+            brackets live in disjoint lanes, so paint order is
+            invisible at rest; traversal now walks the thread. */}
+        {JOIN_ORDER.map((id) => {
+          const lane = LANE_OF.get(id)!;
           const n = byId.get(id)!;
           const top = lane * LANE_ROW;
           const { lx, above } = placed.get(id)!;
@@ -675,6 +684,7 @@ function LanesPlate() {
           const x1 = x(n.span[0]), x2 = x(Math.min(n.span[1], t1));
           return (
             <a key={id} href={`#idx-${id}`} data-id={id}
+              aria-label={`${n.title}, ${n.kind}, ${n.when}`}
               data-conc={[...(CONCURRENT.get(id) ?? [])].join(" ")}
               className={n.now ? "lane-now-seg" : n.tier === 1 ? "lane-t1" : "lane-t2"}>
               <title>{n.title}</title>
@@ -687,7 +697,7 @@ function LanesPlate() {
               </text>
             </a>
           );
-        }))}
+        })}
       </svg>
     </figure>
   );
@@ -699,12 +709,20 @@ function IndexSection() {
       <div className="idx-wrap">
         <div className="idx-cover">
           <div className="idx-cover-main">
+            {/* THE NON-VISUAL INDEX HAS THE SAME STRUCTURE
+                (swarm wave 96): heading nav read the name twice
+                (h1 hero + this cover h2) and never "Index",
+                which sat as a plain span. Index is the h2, the
+                cover name a div — .idx-name is class-only CSS
+                and preflight zeroes h2 margins, so the rest
+                frame is byte-identical; outline reads h1 name
+                > h2 Index > h3 entries > h4 skill groups. */}
             <div className="idx-meta-row">
-              <span>Index</span>
+              <h2>Index</h2>
             </div>
-            <h2 className="idx-name">
+            <div className="idx-name">
               BERAT<br /><span>ERCEVIK</span>
-            </h2>
+            </div>
             <p className="idx-role">Software engineer &amp; <b>LLM researcher.</b></p>
             <p className="idx-about">
               I write software first. And I study how large language models

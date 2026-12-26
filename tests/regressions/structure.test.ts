@@ -1233,7 +1233,7 @@ describe("calm chrome: no duplicate controls, one button family", () => {
        duplicate with a ↗; ONE DOOR PER ENTRY deletes the duplicate
        itself, so the pin now asserts its absence. */
     const css = stripComments(read("app/experimental/experimental.css"));
-    if (/<a[\s>]/.test(exp.match(/<h3>([\s\S]*?)<\/h3>/)?.[1] ?? "<a ") || css.includes(".idx-entry h3 a"))
+    if (/<a[\s>]/.test(exp.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] ?? "<a ") || css.includes(".idx-entry h3 a"))
       violation(
         "entry title link back — a second door to the Paper/View code/Send destination the labelled pill already opens",
         "titles stay bare text; the labelled pill / contact primary is the one door, no .idx-entry h3 a CSS",
@@ -9439,7 +9439,7 @@ describe("ONE DOOR PER ENTRY + THE OUTLINE READS THE RECORD (#217, wave 95)", ()
     const hrefs = NODES.filter((n) => n.link).map((n) => n.link!.href).sort();
     const exp = stripComments(read("app/experimental/Experimental.tsx"));
     const css = stripComments(read("app/experimental/experimental.css"));
-    const h3Block = exp.match(/<h3>([\s\S]*?)<\/h3>/)?.[1] ?? "";
+    const h3Block = exp.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] ?? "";
     const ok =
       JSON.stringify(linked) ===
         JSON.stringify(["contact", "discord", "grokset", "skillopt"]) &&
@@ -9579,7 +9579,7 @@ describe("THE SHEET REMEMBERS WHERE YOUR HAND CAUGHT IT + A CANCELLED SHEET IS N
       dismiss(baseRaw(60) + 30, 0) && !dismiss(baseRaw(60) + 20, 0);
     // Cancel never dismisses: target is rest even past the
     // threshold, where a release would fly to h+56.
-    const cancelTarget = (_dy: number) => 0;
+    const cancelTarget = (dy: number) => dy * 0;
     const cancel = cancelTarget(120) === 0 && dismiss(120, 0);
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const ok =
@@ -9601,6 +9601,67 @@ describe("THE SHEET REMEMBERS WHERE YOUR HAND CAUGHT IT + A CANCELLED SHEET IS N
         `sheet catch/cancel drifted (settle100=${y.toFixed(2)} continuous=${continuous} inverse=${inverse} threshold=${threshold} cancel=${cancel})`,
         "keep sheetYRef written only by setSheetY + cleared at dismiss-done, seed baseRaw via the -( |base|/2.4 )^(1/0.72) inverse above rest, dy = baseRaw + travel, and onPointerCancel springs to rest via onSheetCancel — never the dismiss verdict (#219)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE NON-VISUAL INDEX HAS THE SAME STRUCTURE + TAB READS THE THREAD (#220, wave 96)", () => {
+  /* Heading nav read the name twice (h1 + cover h2) and never
+     "Index" (a plain span, sole meta-row child, dead span/b
+     rules and a numbering-ghost comment beside it); 12 lane
+     links announced title only; 14 articles were unnamed; and
+     the lanes plate rendered lane-major while entries print
+     in JOIN_ORDER, so tab traversal read a scrambled record
+     (9 of 12 stops displaced, current role 9th). Failures:
+     cover name back to h2, lane label back to title-only,
+     lane-major render returning, labelledby dropped, JOIN_ORDER
+     tie-break flipped so contents and entries diverge. */
+  it("outline, lane labels/order, entry names recomputed; wiring pins", async () => {
+    const { NODES, JOIN_ORDER, LANES, LANE_OF, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    // Thread order recomputed from spans + idx tie-break,
+    // independent of the imported JOIN_ORDER it is checked
+    // against; laned set is the same 12 by construction.
+    const expected = NODES.filter((n) => !LANE_EXCLUDED.has(n.id))
+      .sort((a, b) => a.span[0] - b.span[0] || a.idx.localeCompare(b.idx))
+      .map((n) => n.id);
+    const laned = LANES.flat();
+    const labels = JOIN_ORDER.map((id) => {
+      const n = byId.get(id)!;
+      return `${n.title}, ${n.kind}, ${n.when}`;
+    });
+    const exp = stripComments(read("app/experimental/Experimental.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      JOIN_ORDER.length === 12 && laned.length === 12 &&
+      JSON.stringify(JOIN_ORDER) === JSON.stringify(expected) &&
+      JSON.stringify([...JOIN_ORDER].sort()) ===
+        JSON.stringify([...laned].sort()) &&
+      LANE_OF.size === 12 &&
+      JOIN_ORDER.every((id) => LANES[LANE_OF.get(id)!].includes(id)) &&
+      labels.every((l) => l.length >= 32 && l.length <= 50) &&
+      new Set(labels).size === 12 &&
+      (exp.match(/<h2>Index<\/h2>/g) ?? []).length === 1 &&
+      (exp.match(/<h2[\s>]/g) ?? []).length === 1 &&
+      !exp.includes('<h2 className="idx-name">') &&
+      exp.includes('<div className="idx-name">') &&
+      css.includes(".idx-meta-row h2{font:inherit;margin:0}") &&
+      !css.includes(".idx-meta-row span") &&
+      !css.includes(".idx-meta-row b{") &&
+      exp.includes('aria-label={`${n.title}, ${n.kind}, ${n.when}`}') &&
+      exp.includes("{JOIN_ORDER.map((id) => {") &&
+      exp.includes("const lane = LANE_OF.get(id)!;") &&
+      exp.includes("LANE_OF, LANES,") &&
+      !exp.includes("LANES.map((ids, lane)") &&
+      exp.includes("[...JOIN_ORDER, \"skills\", \"contact\"]") &&
+      exp.includes('aria-labelledby={`idx-title-${n.id}`}') &&
+      exp.includes('<h3 id={`idx-title-${n.id}`}>');
+    if (!ok)
+      violation(
+        `non-visual Index drifted (join=${JOIN_ORDER} labels=${labels.map((l) => l.length)})`,
+        "keep <h2>Index</h2> as the only h2 with the cover name a div, lane links announcing title/kind/when and rendering in JOIN_ORDER via LANE_OF (same order the entries print), articles named by aria-labelledby to their h3 id, dead meta-row span/b rules deleted (#220)",
+        "app/experimental/Experimental.tsx",
       );
   });
 });

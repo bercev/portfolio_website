@@ -510,7 +510,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .idx-cover>*{min-width:0}
 .idx-meta-row{display:flex;justify-content:space-between;gap:16px;font-family:var(--mono);font-size:10.5px;
   letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line2)}
-.idx-meta-row b{color:var(--accent);font-weight:500}
+.idx-meta-row h2{font:inherit;margin:0}
 .idx-name{font-size:clamp(64px,9vw,124px);line-height:.92;font-weight:800;letter-spacing:-.02em;color:var(--ink);margin-top:26px}
 /* surname carries the loud colour as an outline — drawn instead of
    filled; the cover was the one screen with no loud colour on it.
@@ -1012,10 +1012,6 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-cover-side .plate-fig figcaption{text-align:center}
 }
 @media (max-width:760px){
-  /* meta row: middle label duplicates the role line below; dropping it
-     keeps "06 Index" and the years on one line instead of three ragged wraps */
-  .idx-meta-row span{white-space:nowrap}
-  .idx-meta-row span:nth-child(2){display:none}
   /* link rows: label over value — side-by-side, the email's unbreakable
      width pushed the arrow off the right edge at 390 and 360 */
   .idx-linkrows a{grid-template-columns:1fr auto;row-gap:3px;padding:13px 10px}
