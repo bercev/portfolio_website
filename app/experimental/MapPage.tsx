@@ -456,6 +456,23 @@ const ISLE_T = 0.42; /* coast threshold on the potential */
 const ISLE_NOISE = 0.22; /* land-field wobble on the coastline */
 const ISLE_OCEAN = 0.34; /* alpha floor far from any island */
 const ISLE_COAST = 0.48; /* coast-band ink lift */
+/* SEA LEVEL IS THE CALENDAR (swarm wave 81): islands were
+   date-invariant while cities popLife on the crank — cranking
+   back unbuilt the towers but left their land standing at full
+   present-day extent, geography claiming a history the calendar
+   had rewound. Now each island's coast threshold rises by
+   SEA_RISE x how much of its city's life is still un-lived at
+   the crank year (popLife at the present minus popLife at the
+   cursor), so unborn cities are shoals, ruins sit lower than
+   the living, and easing home refloods exactly to the rest
+   frame (every T = ISLE_T at POP_T1, byte-identical). Skills/
+   contact are fenced to ISLE_T — invented spans make no
+   calendar claim (finale fence). Audit on the 5400 lattice:
+   rest land 1076 dots; 2024.58 land 766, coast retreats
+   ~29px at 1440 / ~13px at 390, no island drowns (min centre
+   potential 0.890 >> Tmax 0.602). Ceilings untouched: isleK
+   clamp, alpha and coast-ink caps exact. */
+const SEA_RISE = 0.28;
 const islePot = (mass: number, ang: number) =>
   Math.exp(-Math.pow(ang / (ISLE_R * Math.sqrt(mass)), 2));
 
@@ -1861,7 +1878,7 @@ const popLife = (span: [number, number], year: number) => {
       sstep(span[0], Math.min(span[1], span[0] + 0.6), year);
   return 1 - (1 - POP_RUIN) * sstep(span[1], span[1] + 0.5, year);
 };
-interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number; iso: number; isoRim: number; isle: number }
+interface Dot extends Vec { land: number; jitter: number; swell: number; coast: number; contour: number; micro: number; nx: number; ny: number; nz: number; rough: number; ao: number; sssW: number; caustW: number; caustP1: number; caustP2: number; owner: number; margin: number; iso: number; isoRim: number; isle: number; isleOwner: number }
 const DOTS: Dot[] = (() => {
   const N = 5400, out: Dot[] = [], ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -1951,7 +1968,7 @@ const DOTS: Dot[] = (() => {
     const caustP1 = valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441) * 2 * Math.PI;
     const caustP2 = valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718) * 2 * Math.PI;
     /* margin map: nearest + second-nearest city by cosine */
-    let owner = 0, top1 = -2, top2 = -2, iso = 0, isoRim = 0, isle = 0;
+    let owner = 0, top1 = -2, top2 = -2, iso = 0, isoRim = 0, isle = 0, isleOwner = 0;
     for (let ni = 0; ni < NODES.length; ni++) {
       const c = NODE_VEC[NODES[ni].id];
       const cos = x * c.x + y * c.y + z * c.z;
@@ -1969,11 +1986,15 @@ const DOTS: Dot[] = (() => {
          (islands do not stack into a continent where cities
          cluster); noise wobble applied after the loop */
       const pot = islePot(mass, ang);
-      if (pot > isle) isle = pot;
+      /* isleOwner is the potential winner, NOT d.owner (nearest
+         by cosine): they disagree on 765 dots, and sea level
+         must rise against the island that actually raised the
+         dot, or a neighbour's calendar floods the wrong coast */
+      if (pot > isle) { isle = pot; isleOwner = ni; }
     }
     isle += ISLE_NOISE * (land - 0.5);
     const margin = clamp((top1 - top2) / MARGIN_SCALE, 0, 1);
-    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2, owner, margin, iso, isoRim, isle });
+    out.push({ x, y, z, land, jitter, swell, coast, contour, micro, nx, ny, nz, rough, ao, sssW, caustW, caustP1, caustP2, owner, margin, iso, isoRim, isle, isleOwner });
   }
   return out;
 })();
@@ -2910,6 +2931,21 @@ export default function MapPage() {
       secRef.current?.style.setProperty("--dive", dive.toFixed(3));
     }
     const now = performance.now();
+    /* sea level is the calendar (wave 81): per-island coast
+       threshold for this frame — 14 popLife pairs, computed
+       once here, read by the dot loop's isleK/isleBand only.
+       Finale fence: skills/contact stay at ISLE_T. */
+    const seaT = NODES.map((n) =>
+      n.id === "skills" || n.id === "contact" ? ISLE_T
+        : ISLE_T + SEA_RISE * Math.max(0,
+            popLife(n.span, POP_T1) - popLife(n.span, crank.current.year)));
+    const seaYear = crank.current.year.toFixed(3);
+    if (canvas.dataset.seaYear !== seaYear) {
+      canvas.dataset.seaYear = seaYear;
+      let landDots = 0;
+      for (const d of DOTS) if (d.isle > seaT[d.isleOwner]) landDots++;
+      canvas.dataset.seaLand = String(landDots);
+    }
     const focusId = hoverRef.current || selectedRef.current;
     /* focus hierarchy: the focused entry and its linked neighbours
        stay at full strength; everything else recedes — pills, arcs
@@ -3777,8 +3813,8 @@ export default function MapPage() {
          crosses ISLE_T inks up, so the archipelago's shorelines
          carry the geography. Fresnel/fog/reflection below still
          light the water; they compose on the sunk base. */
-      const isleK = clamp((d.isle - ISLE_T) / 0.3 + 0.5, 0, 1);
-      const isleBand = Math.exp(-Math.pow((d.isle - ISLE_T) / 0.07, 2));
+      const isleK = clamp((d.isle - seaT[d.isleOwner]) / 0.3 + 0.5, 0, 1);
+      const isleBand = Math.exp(-Math.pow((d.isle - seaT[d.isleOwner]) / 0.07, 2));
       a *= ISLE_OCEAN + (1 - ISLE_OCEAN) * isleK;
       a *= 1 + 0.18 * isleK;
       rad *= 0.78 + 0.22 * isleK;
