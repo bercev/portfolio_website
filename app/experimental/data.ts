@@ -413,20 +413,22 @@ export const printedSkyline = (n: MapNode): number[] =>
     14 + 26 * (contentHOf(len) - CONTENT_H_MIN) /
       (CONTENT_H_MAX - CONTENT_H_MIN));
 
-/* RESULT ROW (swarm wave 85): a project's meta[1] sometimes
-   carries a measured result ("~70% fewer merge conflicts",
-   "10K+ messages indexed") that rendered only in the compare
-   view — the static Index never printed the outcome. Derived,
-   not listed: project-zone nodes whose meta[1] numeric core
-   (sign/%/~/+ stripped) is absent from body+tags+when, i.e.
-   the number exists nowhere else in the entry. Retention's
-   meta[1] has no numeric core ("" is present in any haystack)
-   and duplicates tags/body, so it stays out. Exactly
-   {vitae, discord} today; a future project result joins by
+/* RESULT ROW (swarm wave 85; ungated wave 86): meta[1]
+   sometimes carries a measured result ("~70% fewer merge
+   conflicts", "10K+ messages indexed", @GrokSet's "1.09M
+   tweets · 182K conversations") that rendered only in the
+   compare view — the static Index never printed the outcome,
+   and the panel never said the job. Derived, not listed:
+   nodes whose meta[1] numeric core (sign/%/~/+ stripped) is
+   absent from body+tags+when, i.e. the number exists nowhere
+   else in the entry. No zone gate: the derivation itself
+   excludes SkillOptimizer (6.85 in body), education (4.0),
+   work results repeated in body, and retention (no numeric
+   core; "" is present in any haystack). Exactly
+   {grokset, vitae, discord} today; a future result joins by
    writing one into meta[1]. */
 export const RESULT_META: Set<string> = new Set(
   NODES
-    .filter((n) => n.zone === "projects")
     .filter((n) => {
       const core = (stripHtml(n.meta[1] ?? "")
         .match(/[~+\-]?\d[\d.,]*[KMB]?%?/)?.[0] ?? "")
