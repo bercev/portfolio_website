@@ -3711,14 +3711,15 @@ describe("next-token prediction arcs stay predicted, not real", () => {
   /* Swarm slice (2026-12-22): dwell prediction could creep into
      clutter or read as real routes — cap count/alpha, gate it
      off panel/menu, keep labels/percentages out. Wave 2: the
-     scorer learns and spin temperature flattens rank alphas
+     scorer learns and spin temperature flattens margin alphas
      while dragging (arcs may show mid-drag, flattened — never
      sharper than the dwell ranks, never a numeric readout). */
   it("3-arc cap, alpha caps, dwell + panel/menu gates, no % labels", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
       map.includes("function predictTargets(id: string, learn?: LearnState): string[]") &&
-      map.includes("const alphas = [0.55, 0.28, 0.16]") &&
+      map.includes("const flat = fanAlphas(pid, survivors, learn.current)") &&
+      !stripComments(map).includes("[0.55, 0.28, 0.16]") && /* wave 93: margin alphas, not rank constants (#214) */
       map.includes("dwellMs >= 600") &&
       map.includes("!selectedRef.current && !menuOpenRef.current") &&
       map.includes("dashPhase") &&
@@ -3726,7 +3727,7 @@ describe("next-token prediction arcs stay predicted, not real", () => {
     if (!ok)
       violation(
         "next-token prediction arcs uncapped, ungated, or labelled",
-        "keep predictTargets capped at 3 real relations, alphas [0.55, 0.28, 0.16], 600ms dwell, panel/menu gates, dashed march, no percentage labels in MapPage.tsx",
+        "keep predictTargets capped at 3 real relations, fan alphas = 0.55*share/share_max via fanAlphas (#214), 600ms dwell, panel/menu gates, dashed march, no percentage labels in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -9242,6 +9243,104 @@ describe("EMPTY GUTTER, no dead numeral column (#213, wave 93)", () => {
         `empty gutter restored or lane geometry drifted (orphans=${found.join(",")} strand=${strand} dot=${dot} plate=${plateStrand}/${plateDot} cap=${cap} gutter=${gutter})`,
         "keep single-column .idx-entry (1fr, padding-left 40 at BOTH the base rule and the 38px cascade override, 14 at <=920 after the cascade), strand/dot 14/20 (plate 28/34, centres equal), plate padding-left 54 desktop / 20 phone, cap 656, and idx-num/ghost-num/meridian/coords/bracket/depth/numwrap/cnum/sk-num/MeridianPlate/STATS deleted (#213)",
         "app/experimental/experimental.css + Experimental.tsx + data.ts",
+      );
+  });
+});
+
+describe("THE FAN PRINTS ITS MARGIN (#214, wave 93)", () => {
+  /* Held w89/w91/w92: the prediction fan drew rank-constant
+     alphas [0.55, 0.28, 0.16] — a confident ranking where the
+     scorer ties exactly (trustd 1/3-1/3-1/3, skills top-two,
+     genplay 2nd/3rd) while panel chips draw true softmax
+     shares. Alpha = 0.55 * share / share_max over survivors
+     (chipShares): ceiling identical, ties equal. Failures:
+     rank constants restored, share not normalised by share_max
+     (ceiling sinks to ~0.29), commitPrune wither starting from
+     a rank constant instead of the shown alpha, spin-temp
+     flattening or the 0.16 prune floor drifting. */
+  it("alpha table recomputed for all 14, ties equal, wiring pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("@/app/experimental/data");
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const candidates = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ORDERED
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) || a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string) => {
+      const scored = candidates(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const epsilon = scored.slice(2).sort((a, b) => b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), epsilon.id];
+    };
+    /* fresh learn state: score = prior, shares = softmax(priors) */
+    const alphasOf = (id: string) => {
+      const targets = predict(id);
+      const pool = candidates(id);
+      const scores = targets.map((t) =>
+        pool.find((c) => c.id === t)?.prior ?? 0.1);
+      const peak = Math.max(...scores);
+      const exps = scores.map((v) => Math.exp(v - peak));
+      const total = exps.reduce((a, b) => a + b, 0);
+      const shares = exps.map((v) => v / total);
+      const shareMax = Math.max(...shares);
+      return shares.map((share) => 0.55 * share / shareMax);
+    };
+    const want: Record<string, number[]> = {
+      skillopt: [0.55, 0.493, 0.395], grokset: [0.55, 0.403, 0.324],
+      education: [0.55, 0.361, 0.324], orchestrade: [0.55, 0.395, 0.354],
+      genplay: [0.55, 0.354, 0.354], "ucsc-research": [0.55, 0.493, 0.395],
+      algoverse: [0.55, 0.403, 0.361], tutor: [0.55, 0.29, 0.29],
+      trustd: [0.55, 0.55, 0.55], vitae: [0.55, 0.493, 0.441],
+      retention: [0.55, 0.493], discord: [0.55, 0.493, 0.493],
+      skills: [0.55, 0.55, 0.493], contact: [0.55, 0.488],
+    };
+    const tableOk = NODES.length === 14 && NODES.every((n) => {
+      const got = alphasOf(n.id);
+      const exp = want[n.id];
+      return exp && got.length === exp.length &&
+        got.every((a, i) => Math.abs(a - exp[i]) <= 0.0015) &&
+        Math.abs(Math.max(...got) - 0.55) < 1e-9;
+    });
+    const tiesOk =
+      alphasOf("trustd").every((a) => Math.abs(a - 0.55) < 1e-9) &&
+      Math.abs(alphasOf("skills")[0] - alphasOf("skills")[1]) < 1e-9 &&
+      Math.abs(alphasOf("genplay")[1] - alphasOf("genplay")[2]) < 1e-9 &&
+      Math.abs(alphasOf("tutor")[1] - alphasOf("tutor")[2]) < 1e-9;
+    const map = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      tableOk && tiesOk &&
+      map.includes("function fanAlphas(id: string, targets: string[], learn: LearnState): number[]") &&
+      map.includes("const shares = chipShares(id, targets, learn);") &&
+      map.includes("return shares.map((share) => 0.55 * share / peak);") &&
+      map.includes("const flat = fanAlphas(pid, survivors, learn.current);") &&
+      map.includes("const shown = flat.map((a) => a + (mean - a) * spinTemp.current * 0.85);") &&
+      map.includes("fanAlphaRef.current.set(key, alpha * ramp);") &&
+      map.includes("const rankAlpha = fanAlphaRef.current.get(key) ??") &&
+      map.includes("fanAlphas(from, targets, learn.current)[targets.indexOf(to)] ?? 0.16;") &&
+      !map.includes("[0.55, 0.28, 0.16]") &&
+      map.includes("anim.from + (0.16 - anim.from)");
+    if (!ok)
+      violation(
+        `fan margin drifted (table=${tableOk} ties=${tiesOk} trustd=${alphasOf("trustd").map((a) => a.toFixed(3))} skillopt=${alphasOf("skillopt").map((a) => a.toFixed(3))})`,
+        "keep fanAlphas = 0.55*share/share_max over chipShares survivors in draw, spin-temp flattening + 0.16 prune floor unchanged, commitPrune rankAlpha from fanAlphaRef (actual shown alpha, fanAlphas fallback), no rank-constant alphas (#214)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

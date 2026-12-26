@@ -985,6 +985,26 @@ function chipShares(id: string, targets: string[], learn: LearnState): number[] 
   const total = exps.reduce((a, b) => a + b, 0);
   return exps.map((v) => v / total);
 }
+/* THE FAN PRINTS ITS MARGIN (wave 93, held w89/w91/w92): the
+   prediction fan drew rank-constant alphas [0.55, 0.28, 0.16] —
+   a confident ranking even where the scorer is in an exact tie
+   (trustd's three targets share 1/3 each; skills' top two tie;
+   genplay's 2nd/3rd tie), while the panel chips already draw
+   true softmax shares. The world contradicted the panel. Fan
+   alpha is now the margin itself: 0.55 * share / share_max over
+   the surviving targets (chipShares, same scorer). Ceiling
+   identical (loudest arc 0.55, still below lit solid arcs
+   0.8-0.95), ties print equal, epsilon slot keeps its place and
+   its alpha now tells the truth too. Spin-temperature
+   flattening toward the mean and the 0.16 prune floor are
+   unchanged; commitPrune captures the arc's actual shown alpha
+   (fanAlphaRef, written in draw) so the wither starts from the
+   truth, not a rank constant. Zero new constants. */
+function fanAlphas(id: string, targets: string[], learn: LearnState): number[] {
+  const shares = chipShares(id, targets, learn);
+  const peak = Math.max(...shares);
+  return shares.map((share) => 0.55 * share / peak);
+}
 
 /* PIN, THEN COMPARE (swarm wave 7, 2026-12-22): Orchestrade is
    merge-conflict tooling — two versions held side by side — and
@@ -2720,6 +2740,9 @@ export default function MapPage() {
   const chipFlying = useRef(false);
   const pruneTimer = useRef(0);
   const pruneAnim = useRef<{ key: string; from: number; start: number } | null>(null);
+  /* wave 93: actual shown fan alpha per pid>tid, written in draw,
+     read by commitPrune so the wither starts from what was shown */
+  const fanAlphaRef = useRef(new Map<string, number>());
   /* THE EDIT session state: taste -1 (plain) .. 1 (dense),
      decided maps city -> accepted direction or "keep";
      proposalId is the city whose revision is currently live.
@@ -3898,7 +3921,7 @@ export default function MapPage() {
        arc withers in view. Alphas stay visibly below the lit solid
        cross-links (0.8–0.95) so predicted never reads as real.
        Temperature is invisible physics: spin the globe fast and
-       the rank alphas flatten toward equal (the model is unsure
+       the margin alphas flatten toward equal (the model is unsure
        while the world moves); release and they re-sharpen as it
        settles. Reduced motion pins the temperature at zero and
        gets static dashes — order still learns, nothing pulses. */
@@ -3925,11 +3948,10 @@ export default function MapPage() {
           (dwellMs >= 600 || spinTemp.current > 0.04)))) {
         const ramp = panelPid || spinTemp.current > 0.04 ? 1
           : clamp((dwellMs - 600) / 300, 0, 1);
-        const alphas = [0.55, 0.28, 0.16];
         const targets = predictTargets(pid, learn.current);
         const survivors = targets.filter(
           (tid) => !prunedRef.current.has(`${pid}>${tid}`));
-        const flat = alphas.slice(0, survivors.length);
+        const flat = fanAlphas(pid, survivors, learn.current);
         const mean = flat.reduce((a, b) => a + b, 0) / Math.max(1, flat.length);
         const shown = flat.map((a) => a + (mean - a) * spinTemp.current * 0.85);
         let rank = 0;
@@ -3944,6 +3966,7 @@ export default function MapPage() {
               : 0.16;
           } else {
             alpha = shown[rank] ?? 0.16;
+            fanAlphaRef.current.set(key, alpha * ramp);
             rank += 1;
           }
           const loud = !prunedRef.current.has(key) && rank === 1;
@@ -7930,7 +7953,8 @@ export default function MapPage() {
     const apply = () => {
       if (selectedRef.current !== from) return;
       const key = `${from}>${to}`;
-      const rankAlpha = [0.55, 0.28, 0.16][targets.indexOf(to)] ?? 0.16;
+      const rankAlpha = fanAlphaRef.current.get(key) ??
+        fanAlphas(from, targets, learn.current)[targets.indexOf(to)] ?? 0.16;
       pruneStep(learn.current, from, to, performance.now());
       setLearnState({ ...learn.current });
       const next = new Set(prunedRef.current);
