@@ -2284,6 +2284,9 @@ export default function MapPage() {
   /* ferrofluid body renderer: undefined = not tried yet,
      null = no WebGL (2D blob fallback paints instead) */
   const fluidRef = useRef<Ferrofluid | null | undefined>(undefined);
+  /* CITY POLES (wave 92): preallocated 14 x vec4 pole buffer,
+     refilled every fluid frame — zero per-frame allocation. */
+  const poleBuf = useRef(new Float32Array(56));
   /* wave 90: context lost after creation -> blob fallback paints
      until restore; kickRef hoisted here so the creation callback
      can wake the loop (reduced motion / phone sheet may have no
@@ -3152,6 +3155,17 @@ export default function MapPage() {
     const fluidOk = !!fluidRef.current && !fluidLost.current;
     if (fluidRef.current) {
       const stretchK = reduced.current ? 0 : 1;
+      /* fill poles unconditionally: cradles are structure, so
+         reduced motion keeps them; z-gate fades a cradle as its
+         city crosses the limb (no cradle through the body). */
+      const pb = poleBuf.current;
+      NODES.forEach((n, i) => {
+        const p = project(NODE_VEC[n.id]);
+        const m = CITY_MASS[n.id];
+        pb[i * 4] = p.x; pb[i * 4 + 1] = p.y;
+        pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m);
+        pb[i * 4 + 3] = 58 - 32 * m;
+      });
       fluidRef.current.render({
         w, h, cx, cy, R,
         time: reduced.current ? 7.3 : now / 1000,
@@ -3162,6 +3176,7 @@ export default function MapPage() {
         shiftX: rot.current.yaw * 0.55,
         shiftY: rot.current.pitch * 0.45,
         dim: dive * 0.5,
+        poles: poleBuf.current,
       });
     }
 

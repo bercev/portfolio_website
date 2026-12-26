@@ -2544,13 +2544,13 @@ describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
       fluid.includes("return sqrt(h);") &&
       fluid.includes("float c1 = cones(q, 5.2, t, tip1);") &&
       fluid.includes("float c2 = cones(q * 1.9 + 3.1, 5.2, t * 1.3, tip2);") &&
-      fluid.includes("float spikeAmp = 0.42 + 0.5 * mag + 0.05 * sin(t * 0.5);") &&
+      fluid.includes("float spikeAmp = (0.42 + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #211 supersedes: base suppressed by city pole, magnet untaxed */ &&
       fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
       fluid.includes("vec2 q = p + uShift - (uMag - p) * mag * 0.22;");
     if (!ok)
       violation(
         "shader cones back to faceted shards or magnet stopped growing/leaning spikes",
-        "keep cone pow(max(0,1-d/0.72),2.3), seed jitter 0.58, smooth-sum sqrt(h), scales 5.2 + 1.9x octave, spikeAmp 0.42+0.5*mag, magnet exp(-md^2*2.6) with 0.22 lean in Ferrofluid.ts (#206)",
+        "keep cone pow(max(0,1-d/0.72),2.3), seed jitter 0.58, smooth-sum sqrt(h), scales 5.2 + 1.9x octave, spikeAmp (0.42+0.05 sin)(1-0.62 pole)+0.5 mag (#211), magnet exp(-md^2*2.6) with 0.22 lean in Ferrofluid.ts (#206)",
         "app/experimental/Ferrofluid.ts",
       );
   });
@@ -4690,7 +4690,7 @@ describe("ACES tone mapping, fitted shoulder in shader (reel 24 #12)", () => {
     const fluid = fluidSrc();
     const ok =
       fluid.includes("col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);") &&
-      fluid.includes("o = vec4(col, cov);") &&
+      fluid.includes("o = vec4(col * cov + grain * cov, cov);") /* #211 supersedes: premultiplied output + grain */ &&
       noDotBody(mapSrc());
     const aces = (x: number) =>
       x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
@@ -4702,7 +4702,7 @@ describe("ACES tone mapping, fitted shoulder in shader (reel 24 #12)", () => {
     if (!(ok && numeric))
       violation(
         `ACES shoulder drifted (toe=${aces(0.1).toFixed(3)} mid=${aces(0.5).toFixed(3)} hi=${aces(2).toFixed(3)})`,
-        "keep col*(2.51col+0.03)/(col*(2.43col+0.59)+0.14) as the last shader step before output in Ferrofluid.ts; no dot-body ACES (#206)",
+        "keep col*(2.51col+0.03)/(col*(2.43col+0.59)+0.14) as the last colour step before premultiplied output (#211) in Ferrofluid.ts; no dot-body ACES (#206)",
         "app/experimental/Ferrofluid.ts",
       );
   });
@@ -9045,6 +9045,82 @@ describe("THE CITATION PRINTS (#210, wave 91, 2026-12-26)", () => {
         `citation print drifted (dests=${JSON.stringify(dests)} maxDest=${maxDest} maxBibLine=${maxBibLine})`,
         "keep dest/bib rendered from n.link.href (https stripped) / n.bib in the non-contact idx-links branch only, idx-bibbtn wrapper on BibButton, screen display:none + print display:block/pre-wrap/bibbtn-hide in experimental.css, noscript reveal + bibbtn hide in page.tsx; 3 dests / 2 bibs, max dest 36ch, max bib line 163ch (#210)",
         "app/experimental/Experimental.tsx + experimental.css + page.tsx",
+      );
+  });
+});
+
+describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
+  /* The body was the one surface that knew nothing: height() had
+     no city term, translucent plazas let full spikes show
+     through, CITY_MASS drove every system except the fluid.
+     Each front city is now a pole: cradle amp z-gated
+     clamp(z*2.2)*(0.45+0.55m), invR2 58-32m, max-not-sum,
+     suppression 1-0.62*pole on the base spike term only (magnet
+     added untaxed after — pointer field stronger than pole
+     field), lift pole*0.09. Cradle lives in warped space and
+     breathes with the silhouette — declared, not compensated.
+     Fold: output was unpremultiplied vec4(col, cov) into
+     premultiplied blending + compositor (bright halo in the cov
+     band); now col*cov plus +-0.5 LSB grain scaled by cov.
+     Failures: z-gate dropped (back city cradles through body),
+     mass constant, suppression deleted, array shrinks below
+     NODES, max->sum trench, magnet taxed by pole, premultiply
+     reverted, grain unscaled (speckle outside body). */
+  it("mass/amp/suppression/lift/invR2 table recomputed; shader + fill pins", async () => {
+    const fluid = read("app/experimental/Ferrofluid.ts");
+    const map = read("app/experimental/MapPage.tsx");
+    const { NODES } = await import("../../app/experimental/data");
+    const raw = NODES.map((n) =>
+      (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+      0.25 * (n.authors ? n.authors.split(",").length : 0));
+    const max = Math.max(...raw);
+    const mass = Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
+    const anchors: Record<string, number> = {
+      grokset: 1, skillopt: 0.969, orchestrade: 0.75,
+      skills: 0.625, contact: 0.3125,
+    };
+    const table = Object.fromEntries(Object.entries(anchors).map(([id, m]) => {
+      const amp = 0.45 + 0.55 * m; // full z-gate
+      return [id, {
+        amp: +amp.toFixed(3),
+        spike: +(1 - 0.62 * amp).toFixed(3),
+        lift: +(amp * 0.09).toFixed(3),
+        invR2: +(58 - 32 * m).toFixed(1),
+        r1e: +Math.pow(58 - 32 * m, -0.5).toFixed(3),
+      }];
+    }));
+    const ok =
+      NODES.length === 14 &&
+      Object.entries(anchors).every(([id, m]) =>
+        Math.abs(mass[id] - m) < 0.001) &&
+      JSON.stringify(table) === JSON.stringify({
+        grokset: { amp: 1, spike: 0.38, lift: 0.09, invR2: 26, r1e: 0.196 },
+        skillopt: { amp: 0.983, spike: 0.391, lift: 0.088, invR2: 27, r1e: 0.192 },
+        orchestrade: { amp: 0.863, spike: 0.465, lift: 0.078, invR2: 34, r1e: 0.171 },
+        skills: { amp: 0.794, spike: 0.508, lift: 0.071, invR2: 38, r1e: 0.162 },
+        contact: { amp: 0.622, spike: 0.614, lift: 0.056, invR2: 48, r1e: 0.144 },
+      }) &&
+      fluid.includes("uniform vec4 uPoles[14];") &&
+      fluid.includes("pole = max(pole, uPoles[i].z * exp(-dot(pd, pd) * uPoles[i].w));") &&
+      !fluid.includes("pole += uPoles[i].z") &&
+      fluid.includes("float spikeAmp = (0.42 + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") &&
+      fluid.includes("+ 0.5 * mag;") &&
+      fluid.includes("float h = dome + pole * 0.09 +") &&
+      fluid.includes("gl!.uniform4fv(uPoles, f.poles);") &&
+      fluid.includes('uPoles = U("uPoles[0]");') &&
+      fluid.includes("o = vec4(col * cov + grain * cov, cov);") &&
+      fluid.includes("(hash1(gl_FragCoord.xy) - 0.5) * (1.0 / 255.0)") &&
+      !fluid.includes("vec4(col, cov)") &&
+      map.includes("const poleBuf = useRef(new Float32Array(56));") &&
+      map.includes("const m = CITY_MASS[n.id];") &&
+      map.includes("pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m);") &&
+      map.includes("pb[i * 4 + 3] = 58 - 32 * m;") &&
+      map.includes("poles: poleBuf.current,");
+    if (!ok)
+      violation(
+        `city poles drifted (mass=${JSON.stringify(mass)} table=${JSON.stringify(table)})`,
+        "keep uPoles[14] max-not-sum cradles, amp clamp(p.z * 2.2, 0, 1)*(0.45+0.55*CITY_MASS), invR2 58-32*m, suppression on base spike term only with + 0.5 * mag untaxed, pole * 0.09 lift, premultiplied o = vec4(col * cov + grain * cov, cov) with grain (1.0 / 255.0) scaled by cov (#211)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });

@@ -27,6 +27,8 @@ export interface FerroFrame {
   shiftX: number; shiftY: number;
   /** 0..1 dive/descent dimming */
   dim: number;
+  /** city poles: 14 x vec4 (x, y disc coords y-up, amp, invR2) */
+  poles: Float32Array;
 }
 
 export interface Ferrofluid {
@@ -49,6 +51,7 @@ uniform float uMagStr;
 uniform vec2 uStretch;
 uniform vec2 uShift;
 uniform float uDim;
+uniform vec4 uPoles[14];
 
 vec2 hash2(vec2 p){
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -92,12 +95,28 @@ float height(vec2 p, float t, out float tip){
   float tip1, tip2;
   float c1 = cones(q, 5.2, t, tip1);
   float c2 = cones(q * 1.9 + 3.1, 5.2, t * 1.3, tip2);
-  float spikeAmp = 0.42 + 0.5 * mag + 0.05 * sin(t * 0.5);
+  /* CITY POLES (wave 92): each front city holds a smooth cradle
+     in the fluid — spikes part under the plaza, width/height
+     from CITY_MASS. max, not sum: cradles never stack into a
+     trench where cities cluster. The cradle lives in warped
+     space (drag stretch + angular wobble above), so it breathes
+     with the silhouette under its fixed city — declared, not
+     compensated. Suppression taxes the base term only: the
+     magnet term is added after, untaxed, so the pointer field
+     stays honestly stronger than the pole field. */
+  float pole = 0.0;
+  for (int i = 0; i < 14; i++){
+    if (uPoles[i].z < 0.001) continue;
+    vec2 pd = p - uPoles[i].xy;
+    pole = max(pole, uPoles[i].z * exp(-dot(pd, pd) * uPoles[i].w));
+  }
+  float spikeAmp = (0.42 + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)
+                 + 0.5 * mag;
   float zone = 0.5 + 0.95 * smoothstep(0.15, 1.05, r)
              + 0.85 * smoothstep(0.85, 1.12, r) + mag * 1.1;
   /* rim spikes stay attached to the body, crown not confetti */
   float attach = exp(-max(0.0, r - 1.03) * 6.0);
-  float h = dome + (c1 * 0.9 + c2 * 0.22) * spikeAmp * zone * attach - 0.10;
+  float h = dome + pole * 0.09 + (c1 * 0.9 + c2 * 0.22) * spikeAmp * zone * attach - 0.10;
   tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);
   return h;
 }
@@ -162,7 +181,13 @@ void main(){
   col *= 1.0 - uDim * 0.45;
   /* ACES fit, same rolloff family as the old dot material */
   col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);
-  o = vec4(col, cov);
+  /* premultiplied output: blend is ONE/ONE_MINUS_SRC_ALPHA and
+     the compositor expects premultiplied too — raw col
+     double-added a bright halo in the cov band. Grain is
+     +-0.5 LSB RPDF dither post-ACES, scaled by cov so rgb
+     never exceeds alpha and nothing speckles outside the body. */
+  float grain = (hash1(gl_FragCoord.xy) - 0.5) * (1.0 / 255.0);
+  o = vec4(col * cov + grain * cov, cov);
 }`;
 
 export function createFerrofluid(
@@ -192,7 +217,8 @@ export function createFerrofluid(
     uMagStr: WebGLUniformLocation | null = null,
     uStretch: WebGLUniformLocation | null = null,
     uShift: WebGLUniformLocation | null = null,
-    uDim: WebGLUniformLocation | null = null;
+    uDim: WebGLUniformLocation | null = null,
+    uPoles: WebGLUniformLocation | null = null;
 
   const init = (): boolean => {
     const compile = (type: number, src: string) => {
@@ -223,7 +249,7 @@ export function createFerrofluid(
     const U = (n: string) => gl!.getUniformLocation(prog, n);
     uCen = U("uCen"); uR = U("uR"); uTime = U("uTime"); uMag = U("uMag");
     uMagStr = U("uMagStr"); uStretch = U("uStretch"); uShift = U("uShift");
-    uDim = U("uDim");
+    uDim = U("uDim"); uPoles = U("uPoles[0]");
     return true;
   };
   if (!init()) return null;
@@ -265,6 +291,7 @@ export function createFerrofluid(
       gl!.uniform2f(uStretch, f.stretchX, f.stretchY);
       gl!.uniform2f(uShift, f.shiftX, f.shiftY);
       gl!.uniform1f(uDim, f.dim);
+      gl!.uniform4fv(uPoles, f.poles);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       gl!.disable(gl!.SCISSOR_TEST);
     },
