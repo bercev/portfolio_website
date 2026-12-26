@@ -8252,7 +8252,26 @@ export default function MapPage() {
   const sheetEnabled = () => window.innerWidth <= 760 && window.innerHeight > 500;
   const setSheetY = (y: number) => {
     const el = panelRef.current;
-    if (el) el.style.transform = y ? `translateY(${y.toFixed(1)}px)` : "";
+    if (!el) return;
+    el.style.transform = y ? `translateY(${y.toFixed(1)}px)` : "";
+    /* BEND/STRESS (swarm wave 83): ANNEAL (wave 60) is the
+       glass's thermal history — slow dwell fringes. This is the
+       other stress in the same material: transient mechanical
+       strain from the finger, through the one funnel drag,
+       rubber-band, spring and dismiss flight all share.
+       Denominators are the sheet's own physics, not tuning:
+       88px is the dismiss threshold (saturates exactly at the
+       commit point, decaying past it so the exit flight does
+       not glow), 38px the rubber-band cap (saturates at maximum
+       resistance). The threshold becomes legible in the material
+       — how close to dismissal, how hard it resists — where
+       displacement alone said neither. Rest = 0, desktop never
+       writes nonzero. */
+    const strain = y >= 0
+      ? Math.min(1, y / 88) * (y > 88 ? Math.max(0, 1 - (y - 88) / 160) : 1)
+      : Math.min(1, -y / 38);
+    el.style.setProperty("--bend", Math.pow(strain, 1.4).toFixed(3));
+    el.style.setProperty("--bend-dir", y >= 0 ? "1" : "-1");
   };
   const springSheet = useCallback((from: number, to: number, v0: number, done?: () => void) => {
     cancelAnimationFrame(sheetAnim.current);
@@ -8861,6 +8880,7 @@ export default function MapPage() {
         {sel && (
           <GlassCard live tint={0.68} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
             <AnnealFringe anneal={anneal} />
+            <div className="bend-fringe" aria-hidden="true" />
             <div className="sheet-grab" aria-hidden="true"><i /></div>
             <button type="button" ref={closeBtnRef} className="pclose" aria-label="Close panel" onClick={(e) => {
               const closingId = selectedRef.current;
