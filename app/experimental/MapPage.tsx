@@ -114,6 +114,33 @@ const GRAV_Z_MIN = 0.15;
 const GRAV_MAX_FRAMES = 150;
 const GRAV_SETTLE_VEL = 0.0004;
 const GRAV_SETTLE_TORQUE = 0.00015;
+
+/* RELEASE ARTICULATION (swarm wave 83): release velocity was a
+   per-event EMA, so the same hand speed read 4x slower at 240Hz
+   than 60Hz (300px/s: flyby at 60, capture at 240 — gravity
+   classified the device, not the gesture), and a flick held
+   still still flung at full stale velocity. Turn-final prosody:
+   how a turn ends is signal. Velocity is re-articulated once at
+   release from a timestamped 90ms sample window, scaled to the
+   per-frame units inertia/gravity already speak; at steady
+   60Hz it reproduces the old EMA fixed point (300px/s ->
+   0.0143), clamps unchanged, held-still releases stop. Live-drag
+   EMA untouched (tide/lag/spin temperature keep their feel). */
+const RELEASE_WINDOW_MS = 90;
+const RELEASE_FRAME_MS = 16.7;
+const releaseVel = (
+  samples: { t: number; x: number; y: number }[],
+  now: number, x: number, y: number, R: number,
+) => {
+  const win = samples.filter((sm) => sm.t >= now - RELEASE_WINDOW_MS);
+  if (!win.length) return { yaw: 0, pitch: 0 };
+  const s0 = win[0];
+  const dt = Math.max(16, now - s0.t);
+  return {
+    yaw: clamp(((x - s0.x) / R) * (RELEASE_FRAME_MS / dt), -0.022, 0.022),
+    pitch: clamp(((y - s0.y) / R) * (RELEASE_FRAME_MS / dt), -0.02, 0.02),
+  };
+};
 const CITY_MASS: Record<string, number> = (() => {
   const raw = NODES.map((n) =>
     (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
@@ -2234,6 +2261,7 @@ export default function MapPage() {
 
   const rot = useRef({ ...HOME });
   const vel = useRef({ yaw: 0, pitch: 0 });
+  const dragSamples = useRef<{ t: number; x: number; y: number }[]>([]);
   /* gravity capture state: off -> capture/flyby on release-speed
      classification, -> spent on disarm until the spin decays back
      under GRAV_MIN_VEL, so a capped capture cannot re-arm itself */
@@ -7760,6 +7788,8 @@ export default function MapPage() {
       try { viewRef.current?.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
     }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragSamples.current = pointers.current.size === 1
+      ? [{ t: e.timeStamp, x: e.clientX, y: e.clientY }] : [];
     /* pin hold arms only on a fresh single-pointer stationary
        press on a pill; a second finger (pinch) cancels it */
     const pillId = (e.target as HTMLElement)
@@ -7991,6 +8021,7 @@ export default function MapPage() {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     lastInteract.current = performance.now();
     if (pointers.current.size === 2) {
+      dragSamples.current = []; /* pinch/crank never articulates a release */
       if (query.current.phase === "candidate" ||
           query.current.phase === "armed") cancelQuery();
       const [a, b] = [...pointers.current.values()];
@@ -8029,6 +8060,9 @@ export default function MapPage() {
     rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
     vel.current.yaw = clamp(vel.current.yaw * 0.55 + dyaw * 0.45, -0.022, 0.022);
     vel.current.pitch = clamp(vel.current.pitch * 0.55 + dpitch * 0.45, -0.02, 0.02);
+    dragSamples.current.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+    dragSamples.current = dragSamples.current
+      .filter((sm) => sm.t >= e.timeStamp - 120).slice(-32);
     draw();
   };
   const endPointer = (e: React.PointerEvent) => {
@@ -8123,6 +8157,13 @@ export default function MapPage() {
     if (pointers.current.size) return;
     setDragging(false);
     lastInteract.current = performance.now();
+    if (wasDrag) {
+      vel.current = releaseVel(dragSamples.current, e.timeStamp,
+        e.clientX, e.clientY, geom().R);
+      if (canvasRef.current)
+        canvasRef.current.dataset.releaseVel = vel.current.yaw.toFixed(5);
+    }
+    dragSamples.current = [];
     if (wasDrag) suppressPillClick.current = true;
     /* a pin hold descends the globe under the still-held finger:
        the pill slides away, so the release lands on empty globe
@@ -8188,6 +8229,7 @@ export default function MapPage() {
       pinchMode.current.mode = "";
     if (pointers.current.size) return;
     vel.current = { yaw: 0, pitch: 0 };
+    dragSamples.current = [];
     setDragging(false);
     lastInteract.current = performance.now();
     kick();
