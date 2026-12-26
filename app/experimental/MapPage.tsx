@@ -460,7 +460,7 @@ const islePot = (mass: number, ang: number) =>
    erratic per co-author (authors - 1: SkillOptimizer 8,
    @GrokSet 7, every solo city exactly 0), round 3-bead knots
    (never the square root beads of wave 74 — different space,
-   surface not interior) on a ring 0.38-0.52 rad out, past the
+   surface not interior) on a ring 0.38-0.46 rad out, past the
    ~0.33 rad coast. Placement is deterministic bearing
    rejection at init: bead i tries bearing i*golden-angle,
    then bearing + k*golden-angle, shrinking the ring in
@@ -478,7 +478,7 @@ const islePot = (mass: number, ang: number) =>
 const ERRATIC_ALPHA = 0.16;
 const ERRATIC_CLEAR = 0.30;
 const ERRATIC_RING_MIN = 0.38;
-const ERRATIC_RING_MAX = 0.52;
+const ERRATIC_RING_MAX = 0.46;
 const ERRATIC_BEAD_MIN = 0.15;
 const ERRATIC_GOLDEN = Math.PI * (3 - Math.sqrt(5));
 interface ErraticKnot { v: Vec; r: number }
@@ -527,7 +527,10 @@ const ERRATICS: Erratic[] = (() => {
       if (!found) continue;
       placed.push(found.v);
       /* round knot: 3 beads on a 0.012 rad triangle around the
-         erratic centre, radii 1.4/1.7/2.0px at R=340 */
+         erratic centre, radii 1.7/1.85/2.0px at R=340 — first
+         capture at 1.4-2.0 with a z-ramp read as dither at 390;
+         top of the spec'd radius range + flat cap alpha below
+         is the legibility fix, alpha never past the ceiling */
       const v = found.v;
       const tl = Math.hypot(v.z, v.x) || 1;
       const t1: Vec = { x: v.z / tl, y: 0, z: -v.x / tl };
@@ -536,7 +539,7 @@ const ERRATICS: Erratic[] = (() => {
         y: v.z * t1.x - v.x * t1.z,
         z: v.x * t1.y - v.y * t1.x,
       };
-      const knots = [1.4, 1.7, 2.0].map((r, j) => {
+      const knots = [1.7, 1.85, 2.0].map((r, j) => {
         const a = i * ERRATIC_GOLDEN + j * (2 * Math.PI / 3);
         const d = 0.012;
         return {
@@ -4128,13 +4131,14 @@ export default function MapPage() {
 
     /* erratic islets (wave 79): co-author knots offshore of the
        two papers, over the dot ocean and under the arcs/cities.
-       Round beads, ice ink at the inclusion ceiling, fading
-       toward the limb like the inclusions (0.35 + 0.65z). */
+       Round beads, ice ink flat at the inclusion ceiling across
+       the front hemisphere, fading only at the limb (z < 0.35)
+       so the fringe never pops at the edge. */
     for (const e of ERRATICS) {
       const p = project(e.v);
       if (p.z <= 0.02) continue;
       ctx.fillStyle =
-        `rgba(${INK},${ERRATIC_ALPHA * (0.35 + 0.65 * p.z)})`;
+        `rgba(${INK},${ERRATIC_ALPHA * clamp(p.z / 0.35, 0.35, 1)})`;
       for (const knot of e.knots) {
         const kp = project(knot.v);
         if (kp.z <= 0) continue;

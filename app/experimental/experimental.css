@@ -601,6 +601,25 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    print as one thread in join order (data.ts). Depth dots under
    the numeral: one per entry already speaking at join. */
 .idx-thread-list{margin-top:24px}
+/* OVERLAP BRACKETS (wave 79): Jefferson-transcript margin
+   bracket at the numeral column's right edge — hairline track
+   the full entry height (the grid stretch), dithered azure
+   segment at the entry's real span on LANE_DOMAIN, end-cap
+   ticks so it reads as apparatus, not a scrollbar. Depth dots
+   keep the left of the column; the bracket is the right edge,
+   distinct channels. 5px wide so it survives the 36px phone
+   gutter where the strand hides. Plate segment flips to ice
+   on azure like the depth dots. */
+.idx-bracket{position:absolute;right:0;top:0;bottom:0;width:5px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 2px,var(--line) 2px,var(--line) 3px,transparent 3px)}
+.idx-bracket i{position:absolute;left:0;right:0;
+  background:repeating-linear-gradient(180deg,var(--loud-hi) 0 2px,transparent 2px 4px);opacity:.8}
+.idx-bracket i::before,.idx-bracket i::after{content:"";position:absolute;left:0;right:0;height:1px;background:var(--loud-hi)}
+.idx-bracket i::before{top:0}
+.idx-bracket i::after{bottom:0}
+.idx-entry.plate .idx-bracket{background:linear-gradient(90deg,transparent 2px,rgba(238,248,255,.35) 2px,rgba(238,248,255,.35) 3px,transparent 3px)}
+.idx-entry.plate .idx-bracket i{background:repeating-linear-gradient(180deg,rgba(238,248,255,.95) 0 2px,transparent 2px 4px)}
+.idx-entry.plate .idx-bracket i::before,.idx-entry.plate .idx-bracket i::after{background:rgba(238,248,255,.95)}
 .idx-depth{display:flex;flex-direction:column;gap:5px;margin-top:12px}
 .idx-depth i{width:5px;height:5px;border-radius:50%;background:var(--loud-hi);opacity:.75}
 .idx-entry.plate .idx-depth i{background:#ffffff}
@@ -2489,6 +2508,11 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .idx-entry.plate{background:#ffffff !important;background-image:none !important;
     color:#333333;border:1.5px solid #124d96;box-shadow:none}
   .idx-entry.plate .idx-num{color:#124d96}
+  .idx-bracket i{background:repeating-linear-gradient(180deg,#124d96 0 2px,transparent 2px 4px);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .idx-bracket i::before,.idx-bracket i::after{background:#124d96;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .idx-entry.plate .idx-bracket{background:linear-gradient(90deg,transparent 2px,#cccccc 2px,#cccccc 3px,transparent 3px)}
+  .idx-entry.plate .idx-bracket i{background:repeating-linear-gradient(180deg,#124d96 0 2px,transparent 2px 4px)}
+  .idx-entry.plate .idx-bracket i::before,.idx-entry.plate .idx-bracket i::after{background:#124d96}
   .idx-entry.plate h3,.idx-entry.plate h3 a{color:#124d96}
   .idx-entry.plate .idx-when{color:#124d96}
   .idx-entry.plate .idx-authors{color:#444444}
@@ -3126,7 +3150,7 @@ a.skip{padding:12px 18px}
 }
 
 /* Colophon caption tracks the plate under 390: fixed 10.5px mono
-   at .1em tracking needs ~301px for "Fig. 06 — The globe, at
+   at .1em tracking needs ~301px for "Fig. 03 — The globe, at
    rest. 14 cities.", but the plate inner width is 252px at 320
    (272 at 340, 292 at 360) — the caption wrapped with "cities."
    orphaned on a second centred line at every phone width below

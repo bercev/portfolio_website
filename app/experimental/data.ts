@@ -700,6 +700,35 @@ export const SEAM_SHARED = new Map<string, number>(
   }),
 );
 
+/* OVERLAP BRACKETS (swarm wave 79): the Index is a transcript
+   (join order, departures, seams) but never printed the
+   transcript's own notation for overlap. Conversation analysis
+   marks overlapping speech with brackets; this record overlaps
+   constantly (eight-deep Jan 2026) yet each entry, read in
+   situ, showed no sign of where its span sits in the whole
+   2024-2026 thread — the lanes plate shows all spans at once
+   on the cover, nothing carried that scale down the page.
+   Each entry now wears a margin bracket in its numeral
+   column: hairline track the full entry height, dithered
+   segment positioned by the entry's real span on the shared
+   LANE_DOMAIN axis (top/height as percents of the track).
+   Discord a tick at the top, Education nearly the full track,
+   Orchestrade low. Finale fence: skills/contact get no
+   bracket — invented spans, the LANE_EXCLUDED precedent —
+   12 brackets, not 14. No copy, numbers or control; the
+   kicker already carries the dates. */
+export const SPAN_BRACKET = new Map<string, { top: number; height: number }>(
+  NODES
+    .filter((n) => !LANE_EXCLUDED.has(n.id))
+    .map((n) => {
+      const [t0, t1] = LANE_DOMAIN;
+      return [n.id, {
+        top: ((n.span[0] - t0) / (t1 - t0)) * 100,
+        height: ((n.span[1] - n.span[0]) / (t1 - t0)) * 100,
+      }];
+    }),
+);
+
 /* THE LONG CITIES ARE WIDE (swarm wave 65): mass drives gravity/
    pluck/isostasy/islands/lag and height is content (wave 49), but
    the city PLAN was invented uniform — tier-only plaza radius and
