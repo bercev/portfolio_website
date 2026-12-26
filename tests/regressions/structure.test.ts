@@ -8204,3 +8204,124 @@ describe("PALM MUTE ocean damp (#183)", () => {
       );
   });
 });
+
+describe("ERRATIC ISLETS co-author fringe (#184)", () => {
+  /* Wave 79: the two papers are the only multi-author cities
+     but their islands looked solo. Failures: bead count
+     drifting from authors - 1 (a solo city trailing islets, a
+     co-author dropped), shrink-only placement stranding beads
+     in the SkillOptimizer contact/discord wedge under the
+     0.30 clearance gate, rejection stacking a bead on the
+     next bead's base bearing, ring sinking to the coast,
+     alpha climbing past the inclusion ceiling, square root
+     beads escaping to the surface. The audit parses the
+     shipped constants and replays the placement from real
+     lat/lon/authors, so mutating a constant moves it. */
+  it("placement replay: 8/7 beads, ring/clearance/bead floors hold", async () => {
+    const { NODES } = await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const num = (name: string) =>
+      Number(map.match(new RegExp(`const ${name} = ([0-9.]+);`))?.[1]);
+    const alpha = num("ERRATIC_ALPHA");
+    const clearGate = num("ERRATIC_CLEAR");
+    const ringMin = num("ERRATIC_RING_MIN");
+    const ringMax = num("ERRATIC_RING_MAX");
+    const beadGate = num("ERRATIC_BEAD_MIN");
+    const tries = Number(
+      map.match(/for \(let k = 0; k < (\d+) && !found; k\+\+\)/)?.[1]);
+    const D2R = Math.PI / 180;
+    const vec = (lat: number, lon: number) => ({
+      x: Math.cos(lat * D2R) * Math.sin(lon * D2R),
+      y: Math.sin(lat * D2R),
+      z: Math.cos(lat * D2R) * Math.cos(lon * D2R),
+    });
+    const V = Object.fromEntries(NODES.map((n) => [n.id, vec(n.lat, n.lon)]));
+    const ang = (a: typeof V[string], b: typeof V[string]) =>
+      Math.acos(Math.min(1, Math.max(-1, a.x * b.x + a.y * b.y + a.z * b.z)));
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    const counts = new Map<string, number>();
+    let minClear = Infinity, minBead = Infinity, rejections = 0;
+    let allFound = true, ringsOk = true;
+    for (const n of NODES) {
+      if (!n.authors) { counts.set(n.id, 0); continue; }
+      const count = n.authors.split(", ").length - 1;
+      const c = V[n.id];
+      const el = Math.hypot(c.z, c.x) || 1;
+      const east = { x: c.z / el, y: 0, z: -c.x / el };
+      const north = {
+        x: c.y * east.z - c.z * east.y,
+        y: c.z * east.x - c.x * east.z,
+        z: c.x * east.y - c.y * east.x,
+      };
+      const placed: (typeof c)[] = [];
+      for (let i = 0; i < count; i++) {
+        let found: { v: typeof c; ring: number; k: number } | null = null;
+        for (let k = 0; k < tries && !found; k++) {
+          const bearing = (i + k) * GA;
+          const dx = Math.cos(bearing) * east.x + Math.sin(bearing) * north.x;
+          const dy = Math.cos(bearing) * east.y + Math.sin(bearing) * north.y;
+          const dz = Math.cos(bearing) * east.z + Math.sin(bearing) * north.z;
+          for (let ring = ringMax; ring >= ringMin - 1e-9; ring -= 0.01) {
+            const v = {
+              x: Math.cos(ring) * c.x + Math.sin(ring) * dx,
+              y: Math.cos(ring) * c.y + Math.sin(ring) * dy,
+              z: Math.cos(ring) * c.z + Math.sin(ring) * dz,
+            };
+            const clear = Math.min(...NODES
+              .filter((m) => m.id !== n.id)
+              .map((m) => ang(v, V[m.id])));
+            const beadMin = placed.length
+              ? Math.min(...placed.map((q) => ang(v, q))) : Infinity;
+            if (clear >= clearGate && beadMin >= beadGate) {
+              found = { v, ring, k };
+              if (clear < minClear) minClear = clear;
+              if (beadMin < minBead) minBead = beadMin;
+              break;
+            }
+          }
+        }
+        if (!found) { allFound = false; continue; }
+        if (found.k > 0) rejections++;
+        if (found.ring < 0.38 - 1e-9 || found.ring > 0.52 + 1e-9)
+          ringsOk = false;
+        placed.push(found.v);
+      }
+      counts.set(n.id, placed.length);
+    }
+    const solo = NODES.filter((n) => !n.authors);
+    const ok =
+      counts.get("skillopt") === 8 && counts.get("grokset") === 7 &&
+      solo.length === 12 && solo.every((n) => counts.get(n.id) === 0) &&
+      allFound && ringsOk && rejections >= 2 &&
+      minClear >= 0.30 && minClear < 0.32 &&
+      minBead >= 0.15 && alpha <= 0.16 && alpha > 0 &&
+      clearGate === 0.30 && ringMin === 0.38 && ringMax === 0.52;
+    if (!ok)
+      violation(
+        `erratic placement drifted (skillopt=${counts.get("skillopt")} grokset=${counts.get("grokset")} allFound=${allFound} ringsOk=${ringsOk} rejections=${rejections} minClear=${minClear.toFixed(3)} minBead=${minBead.toFixed(3)} alpha=${alpha})`,
+        "keep bearing rejection (bearing + k*golden, ring shrink 0.52->0.38) with ERRATIC_CLEAR 0.30 / ERRATIC_BEAD_MIN 0.15 / ERRATIC_ALPHA <=0.16 in MapPage.tsx ERRATICS",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("wiring: count from authors, round knots, pass under arcs", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const drawAt = map.indexOf("for (const e of ERRATICS)");
+    const arcsAt = map.indexOf("/* arcs — the cross-links");
+    const dotsAt = map.indexOf("for (const d of DOTS)");
+    const ok =
+      map.includes('const count = n.authors.split(", ").length - 1;') &&
+      map.includes("const bearing = (i + k) * ERRATIC_GOLDEN;") &&
+      map.includes("if (clear >= ERRATIC_CLEAR && beadMin >= ERRATIC_BEAD_MIN)") &&
+      map.includes("[1.4, 1.7, 2.0].map((r, j)") &&
+      map.includes("const d = 0.012;") &&
+      map.includes("ERRATIC_ALPHA * (0.35 + 0.65 * p.z)") &&
+      map.includes("knot.r * R / 340") &&
+      dotsAt >= 0 && drawAt > dotsAt && arcsAt > drawAt;
+    if (!ok)
+      violation(
+        "erratic wiring drifted (count/bearing/knot/alpha/pass order)",
+        "keep authors-1 count, golden bearing rejection, round 3-bead knots r 1.4/1.7/2.0 at R/340 within 0.012 rad, alpha ramp under 0.16 cap, draw after DOTS before arcs in MapPage.tsx",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

@@ -453,6 +453,110 @@ const ISLE_COAST = 0.48; /* coast-band ink lift */
 const islePot = (mass: number, ang: number) =>
   Math.exp(-Math.pow(ang / (ISLE_R * Math.sqrt(mass)), 2));
 
+/* ERRATIC ISLETS (swarm wave 79): the two papers are the only
+   multi-author cities, but their islands looked solo — the
+   co-authors who carried the work ashore left no geography.
+   Each paper now trails an offshore archipelago fringe: one
+   erratic per co-author (authors - 1: SkillOptimizer 8,
+   @GrokSet 7, every solo city exactly 0), round 3-bead knots
+   (never the square root beads of wave 74 — different space,
+   surface not interior) on a ring 0.38-0.52 rad out, past the
+   ~0.33 rad coast. Placement is deterministic bearing
+   rejection at init: bead i tries bearing i*golden-angle,
+   then bearing + k*golden-angle, shrinking the ring in
+   0.01 steps toward the 0.38 floor, first spot keeping
+   >= ERRATIC_CLEAR from every non-parent city wins. The
+   shrink-only form was infeasible — SkillOptimizer sits in
+   the contact/discord wedge and stranded beads at the floor
+   with 0.238-0.297 clearance — and pure rejection without a
+   bead-bead floor stacks a rejected bead exactly on the
+   next bead's base bearing, so placed beads also keep
+   ERRATIC_BEAD_MIN. Ice ink capped at ERRATIC_ALPHA
+   (INCL/SSS parity), front hemisphere only, no labels,
+   chrome, copy or hue; geography, so reduced motion keeps
+   it. Precomputed once from NODE_VEC + authors. */
+const ERRATIC_ALPHA = 0.16;
+const ERRATIC_CLEAR = 0.30;
+const ERRATIC_RING_MIN = 0.38;
+const ERRATIC_RING_MAX = 0.52;
+const ERRATIC_BEAD_MIN = 0.15;
+const ERRATIC_GOLDEN = Math.PI * (3 - Math.sqrt(5));
+interface ErraticKnot { v: Vec; r: number }
+interface Erratic { parent: string; v: Vec; ring: number; knots: ErraticKnot[] }
+const ERRATICS: Erratic[] = (() => {
+  const out: Erratic[] = [];
+  const ang = (a: Vec, b: Vec) =>
+    Math.acos(clamp(a.x * b.x + a.y * b.y + a.z * b.z, -1, 1));
+  for (const n of NODES) {
+    if (!n.authors) continue;
+    const count = n.authors.split(", ").length - 1;
+    const c = NODE_VEC[n.id];
+    const el = Math.hypot(c.z, c.x) || 1;
+    const east: Vec = { x: c.z / el, y: 0, z: -c.x / el };
+    const north: Vec = {
+      x: c.y * east.z - c.z * east.y,
+      y: c.z * east.x - c.x * east.z,
+      z: c.x * east.y - c.y * east.x,
+    };
+    const placed: Vec[] = [];
+    for (let i = 0; i < count; i++) {
+      let found: { v: Vec; ring: number } | null = null;
+      for (let k = 0; k < 64 && !found; k++) {
+        const bearing = (i + k) * ERRATIC_GOLDEN;
+        const dx = Math.cos(bearing) * east.x + Math.sin(bearing) * north.x;
+        const dy = Math.cos(bearing) * east.y + Math.sin(bearing) * north.y;
+        const dz = Math.cos(bearing) * east.z + Math.sin(bearing) * north.z;
+        for (let ring = ERRATIC_RING_MAX;
+             ring >= ERRATIC_RING_MIN - 1e-9; ring -= 0.01) {
+          const v: Vec = {
+            x: Math.cos(ring) * c.x + Math.sin(ring) * dx,
+            y: Math.cos(ring) * c.y + Math.sin(ring) * dy,
+            z: Math.cos(ring) * c.z + Math.sin(ring) * dz,
+          };
+          const clear = Math.min(...NODES
+            .filter((m) => m.id !== n.id)
+            .map((m) => ang(v, NODE_VEC[m.id])));
+          const beadMin = placed.length
+            ? Math.min(...placed.map((q) => ang(v, q))) : Infinity;
+          if (clear >= ERRATIC_CLEAR && beadMin >= ERRATIC_BEAD_MIN) {
+            found = { v, ring };
+            break;
+          }
+        }
+      }
+      if (!found) continue;
+      placed.push(found.v);
+      /* round knot: 3 beads on a 0.012 rad triangle around the
+         erratic centre, radii 1.4/1.7/2.0px at R=340 */
+      const v = found.v;
+      const tl = Math.hypot(v.z, v.x) || 1;
+      const t1: Vec = { x: v.z / tl, y: 0, z: -v.x / tl };
+      const t2: Vec = {
+        x: v.y * t1.z - v.z * t1.y,
+        y: v.z * t1.x - v.x * t1.z,
+        z: v.x * t1.y - v.y * t1.x,
+      };
+      const knots = [1.4, 1.7, 2.0].map((r, j) => {
+        const a = i * ERRATIC_GOLDEN + j * (2 * Math.PI / 3);
+        const d = 0.012;
+        return {
+          r,
+          v: {
+            x: Math.cos(d) * v.x + Math.sin(d) *
+              (Math.cos(a) * t1.x + Math.sin(a) * t2.x),
+            y: Math.cos(d) * v.y + Math.sin(d) *
+              (Math.cos(a) * t1.y + Math.sin(a) * t2.y),
+            z: Math.cos(d) * v.z + Math.sin(d) *
+              (Math.cos(a) * t1.z + Math.sin(a) * t2.z),
+          },
+        };
+      });
+      out.push({ parent: n.id, v, ring: found.ring, knots });
+    }
+  }
+  return out;
+})();
+
 /* NOLLI INVERSION (swarm wave 47): descent flips figure and
    ground. Giambattista Nolli's 1748 Rome map drew public
    interiors as white void continuous with the streets — the
@@ -4019,6 +4123,25 @@ export default function MapPage() {
           ctx.lineTo(x1 - ux * 5 + uy * 3.4, y1 - uy * 5 - ux * 3.4);
           ctx.stroke();
         }
+      }
+    }
+
+    /* erratic islets (wave 79): co-author knots offshore of the
+       two papers, over the dot ocean and under the arcs/cities.
+       Round beads, ice ink at the inclusion ceiling, fading
+       toward the limb like the inclusions (0.35 + 0.65z). */
+    for (const e of ERRATICS) {
+      const p = project(e.v);
+      if (p.z <= 0.02) continue;
+      ctx.fillStyle =
+        `rgba(${INK},${ERRATIC_ALPHA * (0.35 + 0.65 * p.z)})`;
+      for (const knot of e.knots) {
+        const kp = project(knot.v);
+        if (kp.z <= 0) continue;
+        ctx.beginPath();
+        ctx.arc(cx + kp.x * R, cy - kp.y * R,
+          knot.r * R / 340, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
