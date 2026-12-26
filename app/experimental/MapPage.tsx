@@ -125,7 +125,8 @@ const GRAV_SETTLE_TORQUE = 0.00015;
    per-frame units inertia/gravity already speak; at steady
    60Hz it reproduces the old EMA fixed point (300px/s ->
    0.0143), clamps unchanged, held-still releases stop. Live-drag
-   EMA untouched (tide/lag/spin temperature keep their feel). */
+   EMA untouched then; wave 86 (LIVE ARTICULATION) gave it the
+   same treatment — see the move handler. */
 const RELEASE_WINDOW_MS = 90;
 const RELEASE_FRAME_MS = 16.7;
 const releaseVel = (
@@ -6471,6 +6472,18 @@ export default function MapPage() {
         query.current.phase === "idle";
       let busy = false;
       if (canAuto) { rot.current.yaw += 0.00042; busy = true; }
+      /* LIVE ARTICULATION (wave 86): a drag held still froze vel
+         hot — inertia is gated on pointers.size===0, so tide/lag/
+         spin-temp kept reading a stopped hand as fast. Once the
+         newest drag sample is older than the release window,
+         the hand is saying nothing: vel is zero. */
+      if (pointers.current.size > 0 && dragSamples.current.length &&
+          performance.now() -
+            dragSamples.current[dragSamples.current.length - 1].t >
+            RELEASE_WINDOW_MS) {
+        vel.current.yaw = 0;
+        vel.current.pitch = 0;
+      }
       /* GRAVITY CAPTURE gates: pointer-down kills the torque
          instantly; panel/menu/QUERY/reduced-motion never feel it */
       if (pointers.current.size > 0 || reduced.current ||
@@ -8087,8 +8100,26 @@ export default function MapPage() {
     const dyaw = dx / R, dpitch = dy / R;
     rot.current.yaw += dyaw;
     rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
-    vel.current.yaw = clamp(vel.current.yaw * 0.55 + dyaw * 0.45, -0.022, 0.022);
-    vel.current.pitch = clamp(vel.current.pitch * 0.55 + dpitch * 0.45, -0.02, 0.02);
+    /* LIVE ARTICULATION (swarm wave 86): the live-drag EMA was
+       per-event (0.55/0.45), so the same 300px/s hand read
+       vel .0143 at 60Hz, .0071 at 120, .0036 at 240 — tide
+       shear, city lag and spin temperature classified the
+       device, not the gesture (wave 83 fixed release only).
+       Time-constant form: alpha from elapsed dt, instantaneous
+       velocity normalised to per-frame units; at dt=16.7ms
+       alpha=.45 and inst=dyaw, byte-identical to the old EMA.
+       Held still mid-drag, the motion loop zeroes vel once
+       the newest sample ages past RELEASE_WINDOW_MS. */
+    const lastSample = dragSamples.current[dragSamples.current.length - 1];
+    const dragDt = Math.max(1,
+      e.timeStamp - (lastSample?.t ?? e.timeStamp - RELEASE_FRAME_MS));
+    const dragAlpha = 1 - Math.pow(0.55, dragDt / RELEASE_FRAME_MS);
+    const instYaw = dyaw * (RELEASE_FRAME_MS / dragDt);
+    const instPitch = dpitch * (RELEASE_FRAME_MS / dragDt);
+    vel.current.yaw = clamp(
+      vel.current.yaw * (1 - dragAlpha) + instYaw * dragAlpha, -0.022, 0.022);
+    vel.current.pitch = clamp(
+      vel.current.pitch * (1 - dragAlpha) + instPitch * dragAlpha, -0.02, 0.02);
     dragSamples.current.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
     dragSamples.current = dragSamples.current
       .filter((sm) => sm.t >= e.timeStamp - 120).slice(-32);
