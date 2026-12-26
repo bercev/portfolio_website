@@ -435,7 +435,16 @@ const INSERT_MARGIN = 0.12;
    away), and a revisit skips the ceremony: descent and
    panel kicker elide, known place, no re-introduction.
    Contact never elides — the ask is never common ground.
-   Session-only; reload, no-JS and print meet everyone fresh. */
+   Session-only; reload, no-JS and print meet everyone fresh.
+   THE CONTEXT WINDOW SLIDES (wave 95): common ground is a
+   window, not an archive — grounded held every city ever
+   opened (up to 13 collapsed entries, meta-less pills and
+   380ms ceremony-skips, permanent for the session) while the
+   learn weights decay at a 240s half-life. The window holds
+   the RECALL_POOL most recent groundings in Set insertion
+   order: a revisit refreshes its slot (delete + add), a new
+   grounding evicts the oldest past the cap, and the evicted
+   city re-expands and is re-introduced in full next open. */
 const ELIDE_DESCENT_MS = 380;
 const ELIDE_NEVER = "contact";
 
@@ -6458,9 +6467,17 @@ export default function MapPage() {
        (DOM class on the server-rendered entry, print restores). */
     const revisit = groundedRef.current.has(id);
     setPanelElided(revisit);
-    if (id !== ELIDE_NEVER && !revisit) {
+    if (id !== ELIDE_NEVER) {
+      /* Sliding window: delete+add refreshes a revisit to the
+         newest slot; evict oldest (insertion order) past cap. */
       const next = new Set(groundedRef.current);
+      next.delete(id);
       next.add(id);
+      while (next.size > RECALL_POOL) {
+        const oldest = next.values().next().value;
+        if (oldest === undefined) break;
+        next.delete(oldest);
+      }
       groundedRef.current = next;
       setGrounded(next);
     }

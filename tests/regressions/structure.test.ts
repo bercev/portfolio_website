@@ -5090,7 +5090,7 @@ describe("ELIDE THE COMMON GROUND, grounded cities go quiet", () => {
       src.includes("const ELIDE_DESCENT_MS = 380;") &&
       src.includes('const ELIDE_NEVER = "contact";') &&
       src.includes("const revisit = groundedRef.current.has(id);") &&
-      src.includes("if (id !== ELIDE_NEVER && !revisit)") &&
+      src.includes("if (id !== ELIDE_NEVER) {") /* wave 95: revisit refreshes its window slot (#218) */ &&
       src.includes("revisit ? ELIDE_DESCENT_MS : phone ? 980 : 1020") &&
       src.includes("@media screen{#idx-${id} h3{opacity:.85}") &&
       src.includes(":not(:hover):not(:focus-within) .idx-main>p") &&
@@ -9458,6 +9458,76 @@ describe("ONE DOOR PER ENTRY + THE OUTLINE READS THE RECORD (#217, wave 95)", ()
         `one-door/outline drifted (linked=${linked} hrefTemplates=${(exp.match(/href=\{n\.link\.href\}/g) ?? []).length})`,
         "keep exactly the 4 linked entries, one href={n.link.href} template (the labelled pill), bare <h3>{n.title}</h3> as the only h3 template, <h4>{s.head}</h4> with .idx-skillcol h4 CSS, zero .idx-entry h3 a / .idx-skillcol h3 tokens (#217)",
         "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("THE CONTEXT WINDOW SLIDES (#218, wave 95)", () => {
+  /* Grounded was an unbounded Set: up to 13 of 14 entries
+     collapsed, meta-less and ceremony-skipped for the whole
+     session, while learn weights decay. Common ground is a
+     window of the RECALL_POOL most recent groundings (Set
+     insertion order): revisit refreshes, new grounding evicts
+     oldest, evicted city is re-introduced in full. Failures:
+     cap dropped, refresh dropped (revisit evicted while stale
+     entries stay), contact consuming a slot, eviction from the
+     wrong end. */
+  it("window table recomputed from NODES + wiring pins", async () => {
+    const { NODES } = await import("../../app/experimental/data");
+    const groundable = NODES.map((n) => n.id).filter((id) => id !== "contact");
+    const CAP = 5; // RECALL_POOL, pinned in source below
+    const ground = (set: Set<string>, id: string) => {
+      const revisit = set.has(id);
+      if (id !== "contact") {
+        set.delete(id);
+        set.add(id);
+        while (set.size > CAP) {
+          const oldest = set.values().next().value;
+          if (oldest === undefined) break;
+          set.delete(oldest);
+        }
+      }
+      return revisit;
+    };
+    // Open every groundable city in record order: only the last
+    // CAP stay collapsed (was 13), oldest evicted first.
+    const all = new Set<string>();
+    for (const id of groundable) ground(all, id);
+    const tableAll = [...all];
+    // Revisit refresh: reopening the oldest of a full window
+    // moves it to newest, so the next new grounding evicts the
+    // second-oldest instead.
+    const win = new Set<string>();
+    for (const id of groundable.slice(0, CAP)) ground(win, id);
+    const refreshed = ground(win, groundable[0]);
+    ground(win, groundable[CAP]);
+    // Contact never grounds and consumes no slot; an evicted
+    // city reopens as a first mention (full ceremony).
+    const contactRevisit = ground(win, "contact");
+    const evictedRevisit = ground(new Set(tableAll), groundable[0]);
+    const src = stripComments(read("app/experimental/MapPage.tsx"));
+    const ok =
+      NODES.length === 14 && groundable.length === 13 &&
+      JSON.stringify(tableAll) ===
+        JSON.stringify(groundable.slice(groundable.length - CAP)) &&
+      refreshed === true &&
+      JSON.stringify([...win]) === JSON.stringify([
+        groundable[2], groundable[3], groundable[4],
+        groundable[0], groundable[CAP],
+      ]) &&
+      contactRevisit === false && !win.has("contact") && win.size === CAP &&
+      evictedRevisit === false &&
+      src.includes("const RECALL_POOL = 5;") &&
+      src.includes("while (next.size > RECALL_POOL) {") &&
+      src.includes("const oldest = next.values().next().value;") &&
+      src.includes("next.delete(id);\n      next.add(id);") &&
+      src.includes("if (id !== ELIDE_NEVER) {") &&
+      !src.includes("if (id !== ELIDE_NEVER && !revisit)");
+    if (!ok)
+      violation(
+        `context window drifted (all=${tableAll} win=${[...win]})`,
+        "keep grounded capped at RECALL_POOL via Set insertion order — delete+add refresh on revisit, evict values().next() oldest past cap, contact fenced by ELIDE_NEVER, revisit read before grounding (#218)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
