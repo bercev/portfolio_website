@@ -22,7 +22,7 @@ import {
   EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, STATS, ZONES, prefixFillLen, prefixMatches, prefixNorm,
-  replyWave, quoteMatches, stripHtml, tagClass,
+  contentHOf, contentItemsOf, replyWave, quoteMatches, stripHtml, tagClass,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
@@ -2016,9 +2016,8 @@ const CURRENT_LAND: Record<string, number> = (() => {
    layout is deterministic per entry (seeded by index) so the skyline
    is stable across frames and visits. Tier-1 entries (papers, current
    role) get taller, denser cities; the @GrokSet plate city is green. */
-const CONTENT_H_MIN = 0.64;
-const CONTENT_H_MAX = 1.14;
-const CONTENT_LEN_CAP = 240;
+/* CONTENT_H_MIN/MAX/LEN_CAP moved to data.ts (wave 81 printed
+   city) — one definition shared with the Index skyline */
 const CONTENT_SIG_CAP = 0.94;
 interface Tower { base: Vec; h: number; w: number; shade: number; windows: number[]; seed: number; kind: number }
 const CITIES: Record<string, Tower[]> = (() => {
@@ -2052,17 +2051,9 @@ const CITIES: Record<string, Tower[]> = (() => {
        long bullets and nine authors stands differently from a
        one-bullet project. Signature tower keeps its profile and
        caps the rest, so it always reads first. */
-    const contentItems = [
-      ...n.body,
-      ...n.tags,
-      ...(n.authors ? n.authors.split(",") : []),
-    ].map((t) => t.replace(/<[^>]+>/g, "").trim().length);
-    const contentH = (i: number) => {
-      const len = contentItems[(i - 1) % contentItems.length] ?? 0;
-      return CONTENT_H_MIN +
-        (CONTENT_H_MAX - CONTENT_H_MIN) *
-          Math.sqrt(Math.min(len, CONTENT_LEN_CAP) / CONTENT_LEN_CAP);
-    };
+    const contentItems = contentItemsOf(n);
+    const contentH = (i: number) =>
+      contentHOf(contentItems[(i - 1) % contentItems.length] ?? 0);
     const towers: Tower[] = [];
     for (let i = 0; i < count; i++) {
       /* street-grid layout: towers snap to two avenues crossing at

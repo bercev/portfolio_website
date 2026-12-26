@@ -387,6 +387,31 @@ export const SKILLS: { head: string; items: string[] }[] = [
 export const stripHtml = (h: string) => h
   .replace(/<[^>]+>/g, "")
   .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
+
+/* PRINTED CITY (swarm wave 81): the globe's wave-49 content
+   heights lived only in MapPage while the Index skyline was
+   coordinate-seed noise — the same city printed two ways, one
+   honest, one fiction. The content scale now has ONE definition
+   here: each item of an entry (body bullets, then tags, then
+   authors) has a stripped length, a height factor on the sqrt
+   curve, and a printed tower height 14-40 absolute — never
+   renormalised per entry, so a sparse entry really is a low
+   town and a paper really is a skyline. MapPage's CITIES and
+   the Index Skyline both read this; seed survives only for
+   tone/windows/trees. */
+export const CONTENT_H_MIN = 0.64;
+export const CONTENT_H_MAX = 1.14;
+export const CONTENT_LEN_CAP = 240;
+export const contentItemsOf = (n: MapNode): number[] =>
+  [...n.body, ...n.tags, ...(n.authors ? n.authors.split(",") : [])]
+    .map((t) => stripHtml(t).length);
+export const contentHOf = (len: number): number =>
+  CONTENT_H_MIN + (CONTENT_H_MAX - CONTENT_H_MIN) *
+    Math.sqrt(Math.min(len, CONTENT_LEN_CAP) / CONTENT_LEN_CAP);
+export const printedSkyline = (n: MapNode): number[] =>
+  contentItemsOf(n).map((len) =>
+    14 + 26 * (contentHOf(len) - CONTENT_H_MIN) /
+      (CONTENT_H_MAX - CONTENT_H_MIN));
 export interface QuoteHit { token: string; n: number }
 export const QUOTE_MIN_LEN = 4;
 export const QUOTE_STOP = new Set(

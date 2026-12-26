@@ -1146,12 +1146,12 @@ describe("index prose clears the ghost numeral", () => {
        the beacon clipped clean off. Heights normalise to a
        tallest of 39, putting the beacon top at y 0.9. */
     const src = stripComments(read("app/experimental/Experimental.tsx"));
-    const cap = src.match(/const capH = (\d+) \+ \(seedIn % (\d+)\);\s*if \(tallest\.h > capH\) \{\s*const hs = capH \/ tallest\.h;/);
+    const cap = src.match(/const capH = (\d+) \+ \(seedIn % (\d+)\);\s*if \(tallest\.h > capH\) \{\s*const hs = node \? 1 : capH \/ tallest\.h;/); /* #189: node skylines absolute, district keeps cap */
     const beacon = src.match(/className="sky-beacon"[^>]*cy=\{([\d.]+) - tallest\.h\} r=\{([\d.]+)\}/);
     if (!cap || !beacon)
       violation(
         "skyline height normalisation or beacon geometry unparsable",
-        "keep capH = 36 + (seedIn % 4) normalisation and sky-beacon cy={42.5 - tallest.h} r={2.6} in Experimental.tsx",
+        "keep capH = 36 + (seedIn % 4) normalisation (district skylines; node skylines absolute per #189) and sky-beacon cy={43.5 - tallest.h} r={2.6} in Experimental.tsx",
         "app/experimental/Experimental.tsx",
       );
     const maxCap = parseInt(cap![1]) + parseInt(cap![2]) - 1;
@@ -1159,7 +1159,7 @@ describe("index prose clears the ghost numeral", () => {
     if (top < 0)
       violation(
         `skyline beacon top at y ${top.toFixed(1)} — clipped above the 58-tall viewBox`,
-        "cap normalised tallest tower at 39 max so beacon cy 42.5-39=3.5 minus r 2.6 stays inside the viewBox",
+        "cap district tallest tower at 39 max so beacon cy 43.5-39=4.5 minus r 2.6 stays inside the viewBox (43.5 also clears printed-city absolute heights to 40: top y 0.9)",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -6339,13 +6339,16 @@ describe("EACH TOWER IS A BULLET, skyline from real content", () => {
      the signature cap dropping. */
   it("content-mapped heights, clamped, signature caps the rest", () => {
     const src = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    /* #189 supersede: constants + item mapping moved to data.ts
+       (printed city, one definition); MapPage imports them */
     const pins =
-      src.includes("const CONTENT_H_MIN = 0.64;") &&
-      src.includes("const CONTENT_H_MAX = 1.14;") &&
-      src.includes("const CONTENT_LEN_CAP = 240;") &&
+      data.includes("export const CONTENT_H_MIN = 0.64;") &&
+      data.includes("export const CONTENT_H_MAX = 1.14;") &&
+      data.includes("export const CONTENT_LEN_CAP = 240;") &&
       src.includes("const CONTENT_SIG_CAP = 0.94;") &&
-      src.includes("...n.body,") &&
-      src.includes("...(n.authors ? n.authors.split(\",\") : []),") &&
+      data.includes("[...n.body, ...n.tags, ...(n.authors ? n.authors.split(\",\") : [])]") &&
+      src.includes("contentHOf, contentItemsOf,") &&
       src.includes("contentItems[(i - 1) % contentItems.length]") &&
       src.includes("(i === 0 ? 1 : contentH(i))") &&
       src.includes("towers[i].h = Math.min(towers[i].h, towers[0].h * CONTENT_SIG_CAP);");
@@ -6359,7 +6362,7 @@ describe("EACH TOWER IS A BULLET, skyline from real content", () => {
     if (!ok)
       violation(
         `tower-content mapping drifted (pins=${pins})`,
-        "keep CONTENT_H_MIN 0.64 / CONTENT_H_MAX 1.14 / CONTENT_LEN_CAP 240 / CONTENT_SIG_CAP 0.94, body+tags+authors cyclic mapping, signature exempt and capping in MapPage.tsx CITIES",
+        "keep CONTENT_H_MIN 0.64 / CONTENT_H_MAX 1.14 / CONTENT_LEN_CAP 240 single-defined in data.ts (#189), CONTENT_SIG_CAP 0.94, body+tags+authors cyclic mapping via contentItemsOf/contentHOf, signature exempt and capping in MapPage.tsx CITIES",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -8550,6 +8553,58 @@ describe("SEA LEVEL IS THE CALENDAR island thresholds (#188)", () => {
         "sea-level wiring drifted (rise/fence/isleOwner substitutions)",
         "keep SEA_RISE 0.28, skills/contact fenced to ISLE_T, seaT from popLife(span,POP_T1)-popLife(span,crank year), isleOwner = potential winner at init, seaT[d.isleOwner] in exactly isleK + isleBand, dataset.seaLand readout in MapPage.tsx",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PRINTED CITY index skyline from real content (#189)", () => {
+  /* Wave 81: the Index skyline was coordinate-seed noise
+     (8-10 towers normalised to a cap) while globe cities stood
+     on wave-49 content heights. Now one tower per content item,
+     absolute 14-40, never renormalised. Failures: seed heights
+     restored for entries, cap renormalisation creeping back
+     (every entry stamps at one tallest roof), tower count
+     reverting to a tier/seed count, constants redefined in
+     MapPage instead of single-defined in data.ts. */
+  it("counts/heights recomputed from NODES + node-prop wiring", async () => {
+    const { NODES, contentItemsOf, printedSkyline } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const counts = Object.fromEntries(
+      NODES.map((n) => [n.id, printedSkyline(n).length]));
+    const allH = NODES.flatMap((n) => printedSkyline(n));
+    const skillopt = printedSkyline(byId.get("skillopt")!);
+    const items = contentItemsOf(byId.get("skillopt")!);
+    const longest = items.indexOf(Math.max(...items));
+    const ok =
+      counts.skillopt === 14 && counts.grokset === 14 &&
+      counts.education === 6 && counts.orchestrade === 6 &&
+      counts.genplay === 6 && counts["ucsc-research"] === 6 &&
+      counts.algoverse === 6 && counts.trustd === 5 &&
+      counts.vitae === 5 && counts.tutor === 4 &&
+      counts.discord === 4 && counts.retention === 4 &&
+      counts.skills === 8 && counts.contact === 3 &&
+      Math.max(...allH) <= 40 && Math.min(...allH) >= 14 &&
+      skillopt[longest] === Math.max(...skillopt) &&
+      skillopt[0] > skillopt[2]; /* long bullet tower > tag tower */
+    const exp = read("app/experimental/Experimental.tsx");
+    const map = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const wiring =
+      exp.includes("node?: MapNode") &&
+      exp.includes("const heights = printedSkyline(node);") &&
+      exp.includes("const slot = Math.min(34, 236 / heights.length);") &&
+      exp.includes("const hs = node ? 1 : capH / tallest.h;") &&
+      exp.includes("node={n} />") &&
+      map.includes("contentHOf, contentItemsOf,") &&
+      !map.includes("const CONTENT_H_MIN") &&
+      !map.includes("const CONTENT_LEN_CAP") &&
+      data.includes("14 + 26 * (contentHOf(len) - CONTENT_H_MIN)");
+    if (!(ok && wiring))
+      violation(
+        `printed city drifted (counts=${JSON.stringify(counts)} maxH=${Math.max(...allH).toFixed(1)} wiring=${wiring})`,
+        "keep one tower per content item via printedSkyline in data.ts (papers 14, retention 4, contact 3, skills 8), absolute heights 14-40 never renormalised (node hs=1), slot min(34,236/count), node prop on entry Skyline, CONTENT_* single-defined in data.ts with MapPage importing contentHOf/contentItemsOf",
+        "app/experimental/data.ts + Experimental.tsx + MapPage.tsx",
       );
   });
 });
