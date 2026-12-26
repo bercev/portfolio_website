@@ -640,6 +640,18 @@ export const SEE_ALSO: Map<string, string[]> = (() => {
     .map((x) => x.id)]));
 })();
 
+/* LATENCY IS COPRESENCE (wave 91): in @GrokSet's mediated
+   multi-party conversations a turn between parties never in
+   the room together arrives later. Co-presence already dims
+   and beads the strand (wave 80); pulse speed was still a die
+   roll. Endpoints are the old random range verbatim — the
+   only change is the die becomes the data. The predict pulse
+   is fenced: a prediction is not a reply. */
+export const PULSE_V_MIN = 0.006;
+export const PULSE_V_SPAN = 0.004;
+export const pulseSpeedOf = (copres: number) =>
+  PULSE_V_MIN + PULSE_V_SPAN * copres;
+
 /* THIRD VOICE (swarm wave 77, 2026-12-25): multi-party
    conversation is @GrokSet's thesis; PIN-THEN-COMPARE was
    still strictly dyadic. While a compare is live the panel

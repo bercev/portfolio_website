@@ -23,7 +23,7 @@ import {
   AVENUES, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
   LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
-  RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm,
+  RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
   contentHOf, contentItemsOf, replyWave, quoteMatches, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
@@ -6238,7 +6238,7 @@ export default function MapPage() {
   const spawnPulse = useCallback((arc?: Arc, loud?: boolean) => {
     if (reduced.current) return;
     const a = arc || ARCS[Math.floor(Math.random() * ARCS.length)];
-    pulses.current.push({ arc: a, t: 0, v: 0.006 + Math.random() * 0.004, loud: loud ?? Math.random() > 0.5 });
+    pulses.current.push({ arc: a, t: 0, v: pulseSpeedOf(a.copres), loud: loud ?? Math.random() > 0.5 });
     kick();
   }, [kick]);
 

@@ -8920,3 +8920,67 @@ describe("TOOLBOX REVERSE INDEX + CLAUSE COUNTER DELETED (#208, wave 90, 2026-12
       );
   });
 });
+
+describe("LATENCY IS COPRESENCE (#209, wave 91, 2026-12-26)", () => {
+  /* Pulse speed was a die roll (0.006 + random*0.004); a turn
+     between parties never in the room together now arrives
+     later — speed reads off the same co-presence that already
+     dims/beads the strand. Endpoints are the old random range
+     verbatim. Failures: law inverted (never-together fastest),
+     random v restored, predict pulse routed through the law
+     (a prediction is not a reply; it would silently speed
+     0.007 -> 0.010), endpoints silently retuned. */
+  it("copresence table and pulse speeds recomputed from spans", async () => {
+    const { NODES, EVIDENCE_ARCS, pulseSpeedOf, PULSE_V_MIN, PULSE_V_SPAN } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const rows = EVIDENCE_ARCS.map(({ a, b }) => {
+      const sa = byId.get(a)!.span, sb = byId.get(b)!.span;
+      const overlap = Math.max(0,
+        Math.min(sa[1], sb[1]) - Math.max(sa[0], sb[0]));
+      const copres = Math.min(1, Math.max(0, overlap /
+        Math.min(sa[1] - sa[0], sb[1] - sb[0])));
+      return { id: [a, b].sort().join("|"), copres, v: pulseSpeedOf(copres) };
+    });
+    const copresSorted = rows.map((r) => r.copres).sort((x, y) => x - y);
+    const wantCopres = [0, 0.219512, 0.5, 1, 1, 1, 1, 1];
+    const vSorted = rows.map((r) => r.v).sort((x, y) => x - y);
+    const wantV = [0.006, 0.006878, 0.008, 0.01, 0.01, 0.01, 0.01, 0.01];
+    const byCopres = [...rows].sort((x, y) => x.copres - y.copres);
+    const ok =
+      rows.length === 8 &&
+      copresSorted.every((c, i) => Math.abs(c - wantCopres[i]) <= 0.005) &&
+      rows.find((r) => r.copres === 0)?.id === "orchestrade|vitae" &&
+      vSorted.every((v, i) => Math.abs(v - wantV[i]) <= 1e-6) &&
+      byCopres.every((r, i) => i === 0 || r.v >= byCopres[i - 1].v) &&
+      PULSE_V_MIN === 0.006 && PULSE_V_SPAN === 0.004 &&
+      pulseSpeedOf(0) === 0.006 && pulseSpeedOf(1) === 0.01 &&
+      Math.abs(1 / (60 * pulseSpeedOf(0)) - 2.778) < 0.001 &&
+      Math.abs(1 / (60 * pulseSpeedOf(1)) - 1.667) < 0.001;
+    if (!ok)
+      violation(
+        `latency law drifted (rows=${rows.map((r) => `${r.id}:${r.copres.toFixed(4)}->${r.v.toFixed(6)}`).join(" ")})`,
+        "keep pulseSpeedOf = 0.006 + 0.004*copres in data.ts; 8 arcs, copres {0, 0.219512, 0.5, 1x5}, zero arc orchestrade|vitae, speeds {0.006, 0.006878, 0.008, 0.010x5}, transit 2.778s/1.667s (#209)",
+        "app/experimental/data.ts",
+      );
+  });
+  it("spawnPulse wired to the law; predict pulse fenced at 0.007", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const spawnAt = map.indexOf("const spawnPulse");
+    const spawn = map.slice(spawnAt, map.indexOf("const burst", spawnAt));
+    const ok =
+      map.includes("v: pulseSpeedOf(a.copres)") &&
+      spawn.length > 0 && !spawn.includes("Math.random() * 0.004") &&
+      map.includes("v: 0.007, loud: true") &&
+      !map.includes("pulseSpeedOf(1)") &&
+      data.includes("export const PULSE_V_MIN = 0.006;") &&
+      data.includes("export const PULSE_V_SPAN = 0.004;");
+    if (!ok)
+      violation(
+        "pulse wiring drifted (random v back, or predict pulse routed through the latency law)",
+        "spawnPulse v: pulseSpeedOf(a.copres) with no Math.random() * 0.004; predict pulse stays v: 0.007, loud: true and never pulseSpeedOf(1); PULSE_V_MIN/SPAN pinned 0.006/0.004 in data.ts (#209)",
+        "app/experimental/MapPage.tsx + data.ts",
+      );
+  });
+});
