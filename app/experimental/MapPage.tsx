@@ -15,6 +15,7 @@
    reading of the same content. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CalmButton } from "./CalmButton";
+import { createFerrofluid, type Ferrofluid } from "./Ferrofluid";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
@@ -2311,6 +2312,10 @@ export default function MapPage() {
   const secRef = useRef<HTMLElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fluidCanvasRef = useRef<HTMLCanvasElement>(null);
+  /* ferrofluid body renderer: undefined = not tried yet,
+     null = no WebGL (2D blob fallback paints instead) */
+  const fluidRef = useRef<Ferrofluid | null | undefined>(undefined);
   const coordsRef = useRef<HTMLSpanElement>(null);
   const labelRefs = useRef(new Map<string, HTMLButtonElement>());
   /* Frame-cost caches: draw() runs every animation frame while
@@ -3163,6 +3168,31 @@ export default function MapPage() {
     const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.35 * dwellF);
     const fX = ferro.current.x, fY = ferro.current.y;
 
+    /* FERROFLUID WORLD (2026-12-26): the body is a WebGL fluid
+       under the 2D canvas — glossy black spikes, pointer as
+       magnet, drag stretch, pattern travels with yaw/pitch.
+       Cities/arcs/pills above keep the same projection. Reduced
+       motion renders one static frame (time pinned, no magnet). */
+    if (fluidRef.current === undefined && fluidCanvasRef.current) {
+      fluidRef.current = createFerrofluid(fluidCanvasRef.current);
+      canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";
+    }
+    const fluidOk = !!fluidRef.current;
+    if (fluidRef.current) {
+      const stretchK = reduced.current ? 0 : 1;
+      fluidRef.current.render({
+        w, h, cx, cy, R,
+        time: reduced.current ? 7.3 : now / 1000,
+        magX: (fX - cx) / R, magY: -(fY - cy) / R,
+        magStr: fStr,
+        stretchX: clamp(vel.current.yaw * 14, -0.5, 0.5) * stretchK,
+        stretchY: clamp(-vel.current.pitch * 14, -0.5, 0.5) * stretchK,
+        shiftX: rot.current.yaw * 0.55,
+        shiftY: rot.current.pitch * 0.45,
+        dim: dive * 0.5,
+      });
+    }
+
     /* sinter heating: attention only; relaxation timestamp-derived (snap on wake, idle-stop safe) */
     const sn = sinter.current;
     const sdt = Math.min(250, Math.max(0, now - sn.last)); sn.last = now;
@@ -3561,25 +3591,48 @@ export default function MapPage() {
         emit(tx, ty, R * 0.09, LOUD, 0.4 * s * fade);
       }
     };
+    /* back halves pass BEHIND the fluid: clip them out of the
+       body disc (the fluid lives on the canvas underneath, so
+       without this they would paint over the spikes) */
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.arc(cx, cy, R * 1.03, 0, Math.PI * 2, true);
+    ctx.clip("evenodd");
     drawSat(false);
     drawOrbit(false);
+    ctx.restore();
 
-    /* sphere body: one directional gradient, light from upper-left
-       falling to deep midnight lower-right. The ethereal remap
-       compressed all four stops into near-identical indigo, so the
-       disc read flat against the gradient field — the lit stop now
-       lifts toward periwinkle and the shade stop sinks below the
-       ground, giving the planet a lit hemisphere and a night side */
-    const body = ctx.createLinearGradient(cx - R * 0.85, cy - R * 0.95, cx + R * 0.8, cy + R * 0.95);
-    body.addColorStop(0, "#3d558f");
-    body.addColorStop(0.42, "#223564");
-    body.addColorStop(0.78, "#121d38");
-    body.addColorStop(1, "#091024");
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.fillStyle = body; ctx.fill();
+    /* body: the ferrofluid canvas underneath IS the world. Only
+       the no-WebGL fallback paints here — a static glossy blob
+       silhouette (wobbled outline, radial gloss, ice spec dot),
+       dignified, never a broken page. */
+    if (!fluidOk) {
+      ctx.beginPath();
+      for (let i = 0; i <= 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        const rr = R * (1 + 0.045 * Math.sin(a * 3 + 1.2)
+          + 0.035 * Math.sin(a * 5 - 0.6) + 0.02 * Math.sin(a * 8 + 2.1));
+        const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      const blob = ctx.createRadialGradient(
+        cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
+      blob.addColorStop(0, "#1b2c52");
+      blob.addColorStop(0.45, "#0a1226");
+      blob.addColorStop(1, "#04060f");
+      ctx.fillStyle = blob;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx - R * 0.38, cy - R * 0.48, R * 0.16, R * 0.07,
+        -0.6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(203,234,251,.35)";
+      ctx.fill();
+    }
 
     ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath(); ctx.arc(cx, cy, R * 1.06, 0, Math.PI * 2); ctx.clip();
 
     const arcPoint = (a: Vec, b: Vec, t: number): Vec => {
       const dot = clamp(a.x * b.x + a.y * b.y + a.z * b.z, -1, 1);
@@ -3701,137 +3754,10 @@ export default function MapPage() {
       }
     };
 
-    /* roots of the thread (wave 74): radial dither beads from
-       each rooted city's plaza toward the disc centre, inner
-       radius 1-(depth/7)*ROOT_MAX_DEPTH_FRAC of the surface
-       point. Far side compresses by INCL_K like the inclusions
-       (blended over z 0..-.25 so crossing the limb doesn't snap
-       the root inward), alpha mirrors the inclusion ramp
-       ROOT_ALPHA*(0.35+0.65*|z|) so front/far agree at the limb.
-       Inclusions carry no panel/dive fade — roots mirror that;
-       the dive zoom scales them with R. */
-    for (const n of NODES) {
-      const jd = JOIN_DEPTH.get(n.id);
-      if (!jd) continue;
-      const p = project(NODE_VEC[n.id]);
-      const k = p.z >= 0 ? 1
-        : INCL_K + (1 - INCL_K) * clamp(1 + p.z / 0.25, 0, 1);
-      const rEnd = 1 - (jd / 7) * ROOT_MAX_DEPTH_FRAC;
-      const a = ROOT_ALPHA * (0.55 + 0.45 * Math.abs(p.z));
-      ctx.fillStyle = `rgba(${n.plate ? LOUD : INK},${a})`;
-      for (let i = 0; i < ROOT_BEADS; i++) {
-        const t = i / (ROOT_BEADS - 1);
-        const f = k * (1 - t * (1 - rEnd));
-        const bx = cx + p.x * R * f, by = cy - p.y * R * f;
-        const br = 1.6 - 0.9 * t; /* taper 1.6 -> 0.7px */
-        ctx.fillRect(bx - br, by - br, br * 2, br * 2);
-      }
-    }
-
-    /* far-side inclusions (wave 67) — each far city refracts
-       through the glass marble: centre compressed by INCL_K,
-       tower offsets inverted (ball-lens image), towers hanging
-       toward the disc centre, alpha rising with depth (-z) but
-       capped at INCL_ALPHA. Drawn before graticule/dots so the
-       surface sits over them — inside the glass, not on it.
-       Farthest first so nearer inclusions overlay deeper ones. */
-    const inclusions = NODES
-      .map((n) => ({ n, p: project(NODE_VEC[n.id]) }))
-      .filter((c) => c.p.z < 0)
-      .sort((a, b) => a.p.z - b.p.z);
-    for (const { n, p } of inclusions) {
-      const depth = -p.z;
-      const ix = cx + p.x * R * INCL_K, iy = cy - p.y * R * INCL_K;
-      /* inward = toward disc centre; at dead centre fall back down */
-      let ux = cx - ix, uy = cy - iy;
-      const ul = Math.hypot(ux, uy);
-      if (ul < 1) { ux = 0; uy = 1; } else { ux /= ul; uy /= ul; }
-      const px = -uy, py = ux; /* baseline perpendicular */
-      const a = INCL_ALPHA * (0.35 + 0.65 * depth);
-      ctx.fillStyle = `rgba(${n.plate ? LOUD : INK},${a})`;
-      for (const t of CITIES[n.id]) {
-        const tp = project(t.base);
-        /* inverted, compressed offset from the city centre */
-        const off = ((tp.x - p.x) * px - (tp.y - p.y) * py) * R * INCL_K;
-        const bx = ix - off * px, by = iy - off * py;
-        const len = t.h * R * INCL_K * 0.5;
-        const wid = Math.max(1, t.w * R * INCL_K * 0.5);
-        ctx.beginPath();
-        ctx.moveTo(bx - px * wid / 2, by - py * wid / 2);
-        ctx.lineTo(bx + px * wid / 2, by + py * wid / 2);
-        ctx.lineTo(bx + px * wid / 2 + ux * len, by + py * wid / 2 + uy * len);
-        ctx.lineTo(bx - px * wid / 2 + ux * len, by - py * wid / 2 + uy * len);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-
-    /* graticule */
-    ctx.lineWidth = 1;
-    for (let lat = -60; lat <= 60; lat += 20) {
-      ctx.beginPath();
-      let pen = false;
-      for (let lon = -180; lon <= 180; lon += 4) {
-        const p = project(llToVec(lat, lon));
-        if (p.z > 0.01) {
-          const sx = cx + p.x * R, sy = cy - p.y * R;
-          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
-        } else pen = false;
-      }
-      ctx.strokeStyle = `rgba(${INK},${lat === 0 ? 0.16 : 0.09})`;
-      ctx.stroke();
-    }
-    for (let lon = -180; lon < 180; lon += 30) {
-      ctx.beginPath();
-      let pen = false;
-      for (let lat = -84; lat <= 84; lat += 4) {
-        const p = project(llToVec(lat, lon));
-        if (p.z > 0.01) {
-          const sx = cx + p.x * R, sy = cy - p.y * R;
-          if (!pen) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
-        } else pen = false;
-      }
-      ctx.strokeStyle = `rgba(${INK},.09)`;
-      ctx.stroke();
-    }
-
-    /* dither dots — the sphere's surface, landmass-dense. Near the
-       pointer they rise into ferrofluid spikes: displaced along the
-       local surface normal (screen-outward from centre), pulled a
-       little toward the magnet, smeared by drag velocity, drawn as a
-       tapered spike with a bright tip. Falloff is spatial only, so
-       the cost is bounded to dots near the pointer. */
-    const fRadius = R * 0.3;
-    /* tide shear: pure function of drag velocity, snapped to
-       exactly zero at rest (idle pixel-calm), forced zero under
-       reduced motion, and faded out by the dive ramp so the
-       surface never smears under the descent zoom */
-    const tideCap = clamp(TIDE_CAP_R * R, TIDE_CAP_MIN, TIDE_CAP_MAX);
-    const tideStill = reduced.current ||
-      (Math.abs(vel.current.yaw) < 0.0002 && Math.abs(vel.current.pitch) < 0.0002);
-    const tideX = tideStill ? 0
-      : clamp(-vel.current.yaw * TIDE_SHEAR_X, -tideCap, tideCap) * (1 - dive);
-    const tideY = tideStill ? 0
-      : clamp(-vel.current.pitch * TIDE_SHEAR_Y, -0.6 * tideCap, 0.6 * tideCap) * (1 - dive);
-    /* normal-map rotation trig, once per frame: stored normals
-       rotate with the same yaw/pitch project() applies to dots */
-    const nCy = Math.cos(rot.current.yaw), nSy = Math.sin(rot.current.yaw);
-    const nCp = Math.cos(rot.current.pitch), nSp = Math.sin(rot.current.pitch);
-    /* caustic drift (reel 24 #8): two counter-drifting phases,
-       ~7s/~10s periods; reduced motion pins a fixed phase so
-       the web is static. LUT units: radians * 256/2PI. */
-    const caustNow = reduced.current ? 4200 : now;
-    const caustOff1 = caustNow * 0.0009 * 40.7437;
-    const caustOff2 = -caustNow * 0.00063 * 40.7437;
-    /* margin territory under the pointer (or the open panel's
-       city): its dots keep full saturation, the rest mute */
-    const territoryId = selectedRef.current
-      ?? (now - pointer.current.t < 2600
-        ? marginOwnerAt(pointer.current.x, pointer.current.y) : null);
-    const territoryOwner = territoryId
-      ? NODES.findIndex((n) => n.id === territoryId) : -1;
     /* ERASE charge easing (snap under reduced motion); dataset
-       readout is the gate-only proof, no visible chrome */
+       readout is the gate-only proof, no visible chrome. Lived in
+       the dot-loop setup; the dots are gone, the charge stays —
+       arcs sever and cities sink on it. */
     {
       const er = erase.current;
       er.charge = reduced.current ? er.target
@@ -3843,447 +3769,6 @@ export default function MapPage() {
     }
     const eraseId = erase.current.id;
     const eraseCharge = erase.current.charge;
-    const eraseOwner = eraseId
-      ? NODES.findIndex((n) => n.id === eraseId) : -1;
-    for (const d of DOTS) {
-      const p = project(d);
-      if (p.z <= 0.012) continue;
-      const sx0 = cx + p.x * R, sy0 = cy - p.y * R;
-      const limb = Math.sqrt(Math.max(0, 1 - p.x * p.x - p.y * p.y));
-      /* land/ocean split with the top end compressed: at full land
-         the old curve saturated every dot to the same black disc and
-         the continent facing the viewer read as a stain. Alpha and
-         radius now plateau, per-dot jitter swings wider, contour
-         bands ink up like survey height lines, and a dither dropout
-         punches breathing holes in the deep interior — terrain, not
-         halftone. Ocean stays small and faint. */
-      let a = (0.05 + 0.3 * d.land) + (0.15 + 0.52 * d.land) * p.z * p.z;
-      a *= 0.7 + 0.6 * d.land * d.jitter + 0.3 * (1 - d.land) * d.jitter;
-      /* swell crests lift ocean dots (bigger, loud-hi) and
-         troughs sink them, so the empty hemisphere flows;
-         coastline dots ink up so landmass edges read as shores */
-      const oceanF = clamp((0.55 - d.land) / 0.35, 0, 1);
-      a *= 1 + oceanF * (d.swell - 0.22) * 1.7;
-      /* ocean micro-noise alpha shimmer (reel 24 #1) deleted by
-         #8 caustics below: static noise pretending water moves
-         light; micro keeps radius/roughness jobs only */
-      /* engraved-map interior: deep land away from a coast/contour
-         line falls back toward paper, so the continent facing the
-         viewer is drawn by its shoreline and height lines instead
-         of filling in as a dense black dot blob at centre-globe.
-         The ink lives on the lines; the interior just tints. */
-      const interior = clamp((d.land - 0.6) / 0.35, 0, 1)
-        * (1 - Math.max(d.coast, d.contour));
-      a *= 1 - interior * 0.52;
-      /* coastline ink a step up (2026-12-20): at 0.26/0.34 the
-         shore lines dissolved into the interior tint at hero
-         scale and the facing landmass read as undifferentiated
-         dot texture — the engraved-map read needs the coast to
-         carry the shape. Interior falloff above keeps the fill
-         from staining; only the lines ink up. */
-      a += d.coast * 0.4 * p.z + d.contour * 0.44 * p.z;
-      const hole = d.land > 0.7 && d.jitter < 0.18 && d.contour < 0.4 ? 0.45 : 1;
-      a *= hole;
-      /* soft knee on the top end: facing landmass alpha ran past
-         1.0 and saturated, so the lit hemisphere (and the whole
-         disc on descent zoom) read as a uniform halftone screen
-         of identical ice dots — the fibonacci rows showing
-         through. Compressing the top keeps coast/contour ink
-         relative order while per-dot jitter modelling survives;
-         ocean alphas sit low on the curve and barely move, and
-         the crest floor below still lifts moonlit swell. */
-      a = a / (1 + 0.38 * a);
-      /* moonlit swell crests: the southern/western ocean quadrant
-         compounded ocean + night + limb dimming into a near-black
-         void inside the disc while the landmass hemisphere carried
-         all the texture. Crest dots (narrow swell bands, ocean
-         only) keep an alpha floor scaled by limb and facing, so
-         current lines read across the dark water like light on
-         swell — troughs still sink, the void keeps its depth. */
-      const crest = oceanF * clamp((d.swell - 0.62) / 0.38, 0, 1);
-      a = Math.max(a, crest * crest * 0.6 * (0.3 + 0.7 * limb) * p.z);
-      /* soft cap on radius, same knee as alpha: land + facing +
-         swell/coast/contour stack multiplicatively, so the fattest
-         dots reached ~7.8px radius — texture at hero scale, but at
-         descent zoom (spacing widens, radius is fixed px) they sat
-         as isolated soft blobs beside the crisp city, bokeh not
-         chart. The knee barely moves ordinary dots (1.5 -> 1.42)
-         and pulls the tail in (7.8 -> 4.2); spike cone widths ride
-         rad too, so hover cones on fat dots stop ballooning. */
-      const radRaw = (0.5 + 1.12 * d.land * (0.8 + 0.48 * d.jitter) + 0.2 * d.jitter)
-        * (0.55 + 0.85 * p.z)
-        * (1 + oceanF * d.swell * 0.95 + d.coast * 0.38 + d.contour * 0.3)
-        * (1 + oceanF * (d.micro - 0.5) * 0.35)
-        * (1 - interior * 0.3)
-        * hole;
-      let rad = radRaw / Math.sqrt(1 + (radRaw / 4.6) ** 2);
-      a *= 0.3 + 0.7 * limb;
-      /* isostasy (wave 46): dots inside a city's basin sink —
-         alpha and cell shrink with the load — and the rim ring
-         of displaced crust catches a step more light */
-      if (d.iso > 0.01 || d.isoRim > 0.01) {
-        a *= 1 - ISO_DEPTH * d.iso;
-        rad *= 1 - 0.34 * d.iso;
-        a *= 1 + ISO_RIM * d.isoRim * p.z;
-      }
-      /* fourteen islands (wave 59): unwritten ocean sinks —
-         alpha and cell size fall to the ISLE_OCEAN floor far
-         from any city — and the coast band where potential
-         crosses ISLE_T inks up, so the archipelago's shorelines
-         carry the geography. Fresnel/fog/reflection below still
-         light the water; they compose on the sunk base. */
-      const isleK = clamp((d.isle - seaT[d.isleOwner]) / 0.3 + 0.5, 0, 1);
-      const isleBand = Math.exp(-Math.pow((d.isle - seaT[d.isleOwner]) / 0.07, 2));
-      a *= ISLE_OCEAN + (1 - ISLE_OCEAN) * isleK;
-      a *= 1 + 0.18 * isleK;
-      rad *= 0.78 + 0.22 * isleK;
-      a += ISLE_COAST * isleBand * p.z;
-      /* normal-mapped relief (reel 24 #2): rotate the precomputed
-         normal into view space, relief = N·L - p·L against the
-         fixed upper-left light; slopes facing it ink up, lee
-         slopes fall off. Land-gated so ocean keeps micro-noise/
-         swell only. Alpha only, existing palette colours. */
-      const reliefGate = clamp((d.land - 0.42) / 0.18, 0, 1);
-      const nx1 = d.nx * nCy + d.nz * nSy;
-      const nz1 = -d.nx * nSy + d.nz * nCy;
-      const ny2 = d.ny * nCp - nz1 * nSp;
-      const nz2 = d.ny * nSp + nz1 * nCp;
-      const aPreShade = a;
-      let relief = 0;
-      if (reliefGate > 0) {
-        relief = (nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z)
-          - (p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z);
-        a *= 1 + NORMAL_ALPHA * reliefGate * clamp(relief, -0.5, 0.5);
-      }
-      /* ambient occlusion (reel 24 #4): valleys, inlets and
-         coastal notches — dots whose ring of neighbours stands
-         higher — sink toward the ground; ridges stay open.
-         Land/coast-gated so ocean micro-noise/glint are
-         untouched. Alpha only, existing palette colours. */
-      if (d.ao > 0) {
-        const aoGate = clamp((d.land - 0.34) / 0.2, 0, 1);
-        a *= 1 - AO_ALPHA * aoGate * d.ao;
-      }
-      /* dot self-shadow (reel 24 #5): cast shadow is a
-         threshold, not another linear term — where relief
-         falls below -0.18 the slope has turned fully from the
-         sun and sinks further, the penumbra edge widened by
-         roughness (rough land, softer edge). The combined
-         relief/AO/self-shadow multiplier floors at 0.45 so
-         the SE quadrant cannot compound to black. */
-      if (reliefGate > 0 && relief < -0.18) {
-        const penW = 0.24 * (0.5 + d.rough);
-        const pt = clamp((-0.18 - relief) / penW, 0, 1);
-        const pen = pt * pt * (3 - 2 * pt);
-        a *= 1 - SHADOW_ALPHA * reliefGate * pen;
-        a = Math.max(a, aPreShade * 0.45);
-      }
-      const smooth = 1 - d.rough;
-      /* subsurface scattering (reel 24 #6): wrap band on the
-         rotated normal, peaking just past the terminator
-         where direct light is gone but thin coast/shallow
-         water still transmits it; shadows vacate exactly
-         where this peaks (incident gate, #5), so the two
-         are complementary, never mud. Alpha + cell swell,
-         existing palette colour. */
-      if (d.sssW > 0.02) {
-        const ndl = nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z;
-        const st = (ndl - SSS_PEAK) / SSS_WIDTH;
-        if (st > -2.5 && st < 2.5) {
-          const band = 1 / (1 + st * st);
-          const limbGate = 0.35 + 0.65 * limb;
-          a += SSS_ALPHA * band * d.sssW * limbGate;
-          rad *= 1 + 0.35 * band * d.sssW;
-        }
-      }
-      /* fresnel rim (reel 24 #9): Schlick grazing term on the
-         rotated normal; roughness tightens/strengthens it,
-         incident light gates it so the night limb stays
-         near-dark. Replaces the painted rim arc. */
-      const grazing = 1 - clamp(nz2, 0, 1);
-      if (grazing > 0.55) {
-        const fPow = 3.2 + 3.3 * smooth * smooth;
-        const fres = Math.pow(grazing, fPow);
-        const ndlF = nx1 * LIGHT_DIR.x + ny2 * LIGHT_DIR.y + nz2 * LIGHT_DIR.z;
-        const fGate = 0.15 + 0.85 * clamp((ndlF + 0.35) / 0.9, 0, 1);
-        const fMat = 0.45 + 0.55 * smooth;
-        a += FRESNEL_ALPHA * fres * fGate * fMat;
-        rad *= 1 + 0.6 * fres * fGate * fMat;
-      }
-      /* planar reflection (reel 24 #7): smooth water mirrors the
-         backdrop field — reflect view about the rotated normal,
-         sample sky/name-band/ground by R.y, blend colour toward
-         the environment. Rough land reflects nothing. */
-      let reflK = 0, envR = 16, envG = 21, envB = 43;
-      if (smooth > 0.45) {
-        const ndv = clamp(nz2, 0, 1);
-        const ry = 2 * ndv * ny2;
-        const skyT = clamp((ry + 0.25) / 1.1, 0, 1);
-        const sky = skyT * skyT * (3 - 2 * skyT);
-        const nameBand = Math.exp(-Math.pow((ry - 0.66) / 0.13, 2));
-        reflK = REFL_ALPHA * smooth * smooth
-          * (0.18 + 0.82 * grazing * grazing) * (0.35 + 0.65 * sky);
-        const iceK = clamp(nameBand * 0.85 + sky * sky * sky * 0.3, 0, 1);
-        envR = Math.round((16 + (29 - 16) * sky) * (1 - iceK) + 203 * iceK);
-        envG = Math.round((21 + (107 - 21) * sky) * (1 - iceK) + 234 * iceK);
-        envB = Math.round((43 + (198 - 43) * sky) * (1 - iceK) + 251 * iceK);
-        a += 0.3 * reflK * sky + 0.18 * reflK * nameBand;
-      }
-      /* water caustics (reel 24 #8): evidence-shallows filament web,
-         incident-gated, LUT product of the two drifting fields.
-         After reflection, before glint (alpha-stack budget). */
-      if (d.caustW > 0.02) {
-        const pdl = p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z;
-        const incident = clamp(0.15 + pdl, 0, 1);
-        if (incident > 0) {
-          const c = CAUST_LUT[(caustOff1 + d.caustP1 * 40.7437) & 255]
-            * CAUST_LUT[(caustOff2 + d.caustP2 * 40.7437) & 255];
-          const caust = CAUSTIC_ALPHA * d.caustW * c * incident;
-          a += caust;
-          rad *= 1 + 0.35 * caust;
-        }
-      }
-      /* roughness glint (reel 24 #3), last in the stack: Blinn-
-         Phong specular off the rotated normal — smooth ocean
-         throws a tight sun-glint path toward the half-vector,
-         rough land's (1-rough)^3 kills it, coast ramps between.
-         Alpha plus slight cell-size lift, palette colours. */
-      const ndh = nx1 * HALF_DIR.x + ny2 * HALF_DIR.y + nz2 * HALF_DIR.z;
-      if (ndh > 0) {
-        const glint = Math.pow(ndh, 6 + (GLINT_POW - 6) * smooth * smooth)
-          * smooth * smooth * smooth;
-        a += GLINT_ALPHA * glint * limb;
-        rad *= 1 + 1.2 * glint;
-      }
-      /* ACES display transform (reel 24 #12): the accumulated
-         stack (glint+SSS+fresnel+reflection+caustics on one
-         dot) rolls off on the fitted shoulder instead of
-         clipping at the old hard 0.95 cap */
-      a = acesTone(a);
-      /* volumetric fog (reel 24 #10): airmass extinction +
-         in-scatter, geometric p.z (atmosphere is smooth —
-         relief sparkle is fresnel's job), micro density */
-      let fogF = 0, fogR = 16, fogG = 21, fogB = 43, fogA = a;
-      if (p.z < 0.9) {
-        const airmass = Math.min(1 / Math.max(p.z, 0.14), 6);
-        const density = 0.72 + 0.56 * d.micro;
-        const tau = FOG_TAU * (airmass - 1) * density;
-        fogF = tau / (1 + tau);
-        const pdlF = p.x * LIGHT_DIR.x + p.y * LIGHT_DIR.y + p.z * LIGHT_DIR.z;
-        const illumT = clamp((pdlF + 0.28) / 1.1, 0, 1);
-        const illum = illumT * illumT * (3 - 2 * illumT);
-        if (illum < 0.5) {
-          const t = illum * 2;
-          fogR = Math.round(16 + (29 - 16) * t);
-          fogG = Math.round(21 + (107 - 21) * t);
-          fogB = Math.round(43 + (198 - 43) * t);
-        } else {
-          const t = (illum - 0.5) * 2;
-          fogR = Math.round(29 + (203 - 29) * t);
-          fogG = Math.round(107 + (234 - 107) * t);
-          fogB = Math.round(198 + (251 - 198) * t);
-        }
-        fogA = a * (1 - fogF) + fogF * (0.06 + 0.62 * illum);
-      }
-      let spike = 0;
-      if (fStr > 0.01) {
-        const dx = sx0 - fX, dy = sy0 - fY;
-        const dist = Math.hypot(dx, dy);
-        if (dist < fRadius) {
-          /* quadratic falloff inside the tighter 0.3R field: the
-             old 0.46R quadratic raised every dot in a third of
-             the disc to near-full ink (combed scratch field /
-             radial burst), but the cubic that replaced it starved
-             the cluster — ocean dots sit ~18px apart, so at 50px
-             from the magnet spike was ~0.13 and hover read as a
-             few faint grey dashes, not liquid. Quadratic at 0.3R
-             keeps the field local and gives the inner ring real
-             lift + green crests. */
-          const fall = 1 - dist / fRadius;
-          spike += fStr * fall * fall * (0.55 + 0.45 * d.jitter)
-            * (1 + dwellF * 0.14 * Math.sin(now * 0.021 + d.jitter * 22));
-        }
-      }
-      if (spike > 0.045) {
-        const ul = Math.hypot(p.x, p.y) || 1;
-        const ux = p.x / ul, uy = -p.y / ul;
-        /* short, dark, tapered cones clustered at the magnet —
-           at 0.23R lift with a grey uniform stroke the spikes read
-           as long hair/urchin streaks across the hemisphere, not
-           liquid. Half the lift, a stronger pull toward the
-           pointer, and a two-segment taper (wide dark base, thin
-           tip) keep them glossy and local. */
-        /* Cones lean toward the magnet, not just screen-outward:
-           pure normal displacement combed every spike the same way
-           on the east limb and burst them radially at centre.
-           Blend the outward normal with the direction to the
-           pointer, keep the lift short and the base wide, and
-           scale ink with height — fringe dots stay faint surface,
-           only the crest inks up and takes the green tip. */
-        /* lift capped near 0.07R: at 0.14R a crest spike ran
-           ~50px on a ~3px stroke — 15:1, a dash/hair bursting
-           radially from a pale centre, not a liquid cone; at
-           0.105R with the to-magnet lean the gather still read
-           as an inward starburst of arrowhead shards beside the
-           descent panel, not liquid. Real ferrofluid spikes are
-           short and fat (length ~2-3x base width) with concave
-           sides. Drawn as a filled cone: wide base, sides
-           bowing inward to the tip, deep-azure body turning
-           loud-hi then ice at the crest where the light catches. */
-        const lift = spike * R * 0.07;
-        const mdx = fX - sx0, mdy = fY - sy0;
-        const ml = Math.hypot(mdx, mdy) || 1;
-        /* spikes stand on the surface, leaning only slightly to
-           the magnet: at 0.82 to-pointer lean the sparse ocean
-           cones converged into a pinwheel of fan triangles at
-           descent zoom (2026-12-20 crop) — field lines converge
-           in 3D, but in screen space a spike's silhouette is its
-           rise off the surface (the outward normal), tipped a
-           little toward the magnet. */
-        const lean = fStr > 0.01 ? 0.28 : 0;
-        const dirx = ux * (1 - lean) + (mdx / ml) * lean;
-        const diry = uy * (1 - lean) + (mdy / ml) * lean;
-        const dl = Math.hypot(dirx, diry) || 1;
-        const ndx = dirx / dl, ndy = diry / dl;
-        const tx = sx0 + ndx * lift + ferro.current.vx * spike * 0.35;
-        const ty = sy0 + ndy * lift + ferro.current.vy * spike * 0.35;
-        const ink = Math.min(1, a + spike * 0.85);
-        /* base width grows with height: a fixed 3.2px floor gave
-           fringe dots (spike ~0.03, lift ~1px) full arrowheads.
-           Fatter base (4.2) with the shorter lift: droplet cones
-           standing in the pool, not shards converging on it. */
-        /* half-width capped against lift: fringe cones (spike
-           ~0.1, lift ~5px at descent) kept a ~7px base, so the
-           concave sides made bright bowties wider than tall in
-           the pool (2026-12-20 crop). A cone is always taller
-           than its base now; crest cones are untouched. */
-        const halfW = Math.min(
-          Math.max(3.2, rad * (4.2 - spike * 0.6))
-            * clamp(spike * 2.4, 0.22, 1),
-          lift * 0.34 + 0.6,
-        );
-        const pxn = -ndy * halfW, pyn = ndx * halfW;
-        /* sides bow slightly OUT (teardrop), not concave: pulled
-           to 0.42 of the half-width the short cones pinched at
-           mid-length and read as bowties/hourglasses in the pool
-           (2026-12-20 crop); at 0.95 the profile is a droplet
-           swelling from its base to the tip. */
-        const c1x = sx0 + (tx - sx0) * 0.45 + pxn * 0.95;
-        const c1y = sy0 + (ty - sy0) * 0.45 + pyn * 0.95;
-        const c2x = sx0 + (tx - sx0) * 0.45 - pxn * 0.95;
-        const c2y = sy0 + (ty - sy0) * 0.45 - pyn * 0.95;
-        /* dark glossy body, light only near the crest: the old
-           azure -> loud -> ice gradient at full ink made every
-           short fat cone a bright bowtie floating in the pool
-           sheen at descent zoom (2026-12-20 crop) — ferrofluid
-           is a dark mound, the pool comment's own rule, so the
-           body stays deep azure and only the top fifth catches
-           loud-hi. */
-        const cone = ctx.createLinearGradient(sx0, sy0, tx, ty);
-        cone.addColorStop(0, `rgba(18,77,150,${ink})`);
-        cone.addColorStop(0.72, `rgba(29,107,198,${ink})`);
-        cone.addColorStop(1, `rgba(${LOUD},${ink})`);
-        ctx.beginPath();
-        ctx.moveTo(sx0 + pxn, sy0 + pyn);
-        ctx.quadraticCurveTo(c1x, c1y, tx, ty);
-        ctx.quadraticCurveTo(c2x, c2y, sx0 - pxn, sy0 - pyn);
-        ctx.closePath();
-        ctx.fillStyle = cone;
-        ctx.fill();
-        /* tip: droplet, ice only at the crest like light on
-           liquid metal; fringe tips stay blue-hi */
-        ctx.beginPath();
-        ctx.arc(tx, ty, Math.max(1.1, rad * (0.85 + spike * 0.9)), 0, Math.PI * 2);
-        ctx.fillStyle = spike > 0.55
-          ? `rgba(${INK},${0.4 + spike * 0.4})`
-          : `rgba(${LOUD},${ink})`;
-        ctx.fill();
-      } else {
-        /* fused grain: solid irregular cells, midnight hairline
-           boundaries (never a radial gradient); sphere-anchored */
-        let grain = 0, gtemp = 0;
-        if (fused.length) {
-          const cosEdge = Math.cos(SINTER_RADIUS * (0.8 + 0.4 * d.jitter));
-          for (const f of fused) {
-            const cos = d.x * f.v.x + d.y * f.v.y + d.z * f.v.z;
-            if (cos <= cosEdge) continue;
-            const g = f.eff * clamp((cos - cosEdge) / (1 - cosEdge) * 1.7, 0, 1);
-            if (g > grain) { grain = g; gtemp = f.temp; }
-          }
-        }
-        if (grain > 0.22) {
-          const cellR = R * 0.029 * (0.72 + 0.55 * d.jitter) * Math.sqrt(grain) * (0.55 + 0.45 * p.z);
-          const mix = (hot: number, cool: number) => Math.round(cool + (hot - cool) * gtemp);
-          ctx.beginPath();
-          for (let i = 0; i < 6; i++) {
-            const ang = d.jitter * 6.283 + i * 1.047;
-            const rr = cellR * (0.82 + 0.3 * Math.abs(Math.sin(i * 2.39 + d.jitter * 17)));
-            const vx = sx0 + Math.cos(ang) * rr, vy = sy0 + Math.sin(ang) * rr;
-            if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
-          }
-          ctx.closePath();
-          ctx.fillStyle = `rgba(${mix(29, 150)},${mix(107, 198)},${mix(198, 242)},${0.88 * grain})`;
-          ctx.fill(); ctx.strokeStyle = `rgba(16,21,43,${0.8 * grain})`;
-          ctx.lineWidth = 1; ctx.stroke();
-          ctx.beginPath(); ctx.arc(sx0, sy0, Math.max(1, rad * 0.7), 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${INK},${0.45 * grain})`; ctx.fill(); continue;
-        }
-        /* square dither cell, equal-area to the old round dot;
-           sheared against the hand by facing weight (limb
-           near-anchored, centre lags) */
-        const side = clamp(2 * rad * 0.89, 1.25, 8.5);
-        const tideW = 0.25 + 0.75 * p.z;
-        const cellX = sx0 + tideX * tideW, cellY = sy0 + tideY * tideW;
-        /* deepest landmass takes a green-black tint, tying the
-           surface to the loud colour without spending it */
-        const base = isleBand > 0.6 ? [107, 167, 255]
-          : d.land > 0.82 ? [92, 150, 246]
-            : d.swell > 0.72 && d.land < 0.42 ? [92, 161, 255]
-              : [203, 234, 251];
-        /* margin saturation: boundary dots drain to slate,
-           confident territory keeps its colour; the hovered /
-           selected territory saturates, other territories mute */
-        let desat = (1 - d.margin) * MARGIN_DESAT;
-        if (territoryOwner >= 0)
-          desat = d.owner === territoryOwner
-            ? desat * 0.1 : Math.min(0.9, desat + 0.28);
-        /* INSERTION: both tied territories saturate, rest mute */
-        if (insertionRef.current) {
-          const [ia, ib] = insertionRef.current;
-          const own = NODES[d.owner]?.id;
-          desat = own === ia || own === ib
-            ? desat * 0.1 : Math.min(0.9, desat + 0.28);
-        }
-        /* ERASE: the ablated territory drains to slate and thins
-           to a dither hole — alpha cut, colour drained, the
-           planet keeps its shape and loses the claim */
-        if (eraseOwner >= 0 && d.owner === eraseOwner) {
-          desat = Math.min(0.95, desat + ERASE_TERRITORY * eraseCharge);
-          a *= 1 - ERASE_TERRITORY * eraseCharge;
-        }
-        const satR = base[0] + (MARGIN_SLATE[0] - base[0]) * desat;
-        const satG = base[1] + (MARGIN_SLATE[1] - base[1]) * desat;
-        const satB = base[2] + (MARGIN_SLATE[2] - base[2]) * desat;
-        const cellR = reflK > 0.03 ? satR + (envR - satR) * reflK : satR;
-        const cellG = reflK > 0.03 ? satG + (envG - satG) * reflK : satG;
-        const cellB = reflK > 0.03 ? satB + (envB - satB) * reflK : satB;
-        ctx.fillStyle = fogF > 0.003
-          ? `rgba(${Math.round(cellR + (fogR - cellR) * fogF)},${Math.round(cellG + (fogG - cellG) * fogF)},${Math.round(cellB + (fogB - cellB) * fogF)},${Math.min(1, fogA)})`
-          : `rgba(${Math.round(cellR)},${Math.round(cellG)},${Math.round(cellB)},${Math.min(1, a)})`;
-        ctx.fillRect(cellX - side / 2, cellY - side / 2, side, side);
-        /* city lights on the night side: where the terminator shade
-           falls (lower-right, away from the upper-left light), dense
-           landmass dots light up green — the same lit windows as the
-           mini cities, at planetary scale, so the shaded hemisphere
-           reads inhabited instead of empty */
-        const night = clamp((p.x * 0.58 - p.y * 0.8 - 0.16) / 0.85, 0, 1);
-        if (night > 0.2 && d.land > 0.5 && d.jitter > 0.45) {
-          const nightSide = side * 0.62;
-          ctx.fillStyle = `rgba(203,234,251,${night * (0.5 + 0.6 * d.jitter) * limb})`;
-          ctx.fillRect(cellX - nightSide / 2, cellY - nightSide / 2, nightSide, nightSide);
-        }
-      }
-    }
 
     /* conversation currents — the southern ocean was the one empty
        hemisphere (every city sits north). Three dashed streamlines
@@ -4555,115 +4040,7 @@ export default function MapPage() {
       ctx.stroke();
     }
 
-    /* terminator gradient demoted at reel 24 #10 (.09/.32 ->
-       .06/.20): fog extinction + SSS wrap carry the transition
-       now; deleting it outright brightened the night limb
-       +8.6% in frozen A/B (fog is per-dot, the gaps between
-       cells still need seating), so it survives only as deep-
-       night seat. Limb shading demoted at #10: fog is
-       per-dot, so this ring only seats the gaps between cells
-       at the limb (stops .12/.34/.55 -> .10/.28/.46; the
-       first demotions (.05/.14/.26, then .06/.20/.38 + term .04/.14) brightened the night limb
-       +8.6% in A/B — fog is per-dot and cannot seat the gaps). No
-       specular pool: water mirrors the backdrop per dot now
-       (planar reflection, reel 24 #7) */
-    const term = ctx.createLinearGradient(cx - R * 0.2, cy - R * 0.3, cx + R, cy + R);
-    term.addColorStop(0, "rgba(4,9,24,0)");
-    term.addColorStop(0.62, "rgba(4,9,24,.06)");
-    term.addColorStop(1, "rgba(4,9,24,.20)");
-    ctx.fillStyle = term;
-    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-    const limbShade = ctx.createRadialGradient(
-      cx - R * 0.18, cy - R * 0.22, R * 0.42, cx, cy, R);
-    limbShade.addColorStop(0, "rgba(4,9,24,0)");
-    limbShade.addColorStop(0.78, "rgba(4,9,24,.10)");
-    limbShade.addColorStop(0.94, "rgba(4,9,24,.28)");
-    limbShade.addColorStop(1, "rgba(3,7,18,.46)");
-    ctx.fillStyle = limbShade;
-    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
     ctx.restore();
-
-    /* rim */
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(${INK},.42)`;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    /* no painted bright arc: the lit limb is the per-dot
-       fresnel term (reel 24 #9), material- and light-gated */
-
-    /* engraved longitude dial: a tick ring just off the limb that
-       travels as the globe turns, longitude numerals riding their
-       ticks past a fixed green index mark at the left — the globe
-       reads as an instrument you turn, and the dial agrees with the
-       coordinates chip. Numerals fade behind the bottom link pills. */
-    {
-      const centreLon = -rot.current.yaw / D2R;
-      const r0 = R + 9, r1 = R + (w < 760 ? 16 : 20);
-      /* full ring now that no curved name needs the top sector */
-      for (const rr of [r0 - 3, r1 + 3]) {
-        for (let d = 0; d < 360; d += 5) {
-          const f = 1;
-          ctx.beginPath();
-          ctx.arc(cx, cy, rr, d * D2R, (d + 5.4) * D2R);
-          ctx.strokeStyle = `rgba(${INK},${0.17 * f})`;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
-      }
-      ctx.font = "9.5px ui-monospace, Menlo, Consolas, monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      for (let L = -180; L < 180; L += 6) {
-        const th = (180 - L + centreLon) * D2R;
-        const d = ((180 - L + centreLon) % 360 + 360) % 360;
-        const f = 1;
-        const major = L % 30 === 0;
-        const ro = major ? r1 : r0 + (r1 - r0) * 0.55;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(th) * r0, cy + Math.sin(th) * r0);
-        ctx.lineTo(cx + Math.cos(th) * ro, cy + Math.sin(th) * ro);
-        ctx.strokeStyle = `rgba(${INK},${(major ? 0.52 : 0.3) * f})`;
-        ctx.lineWidth = major ? 1.4 : 1;
-        ctx.stroke();
-        if (major && w >= 760) {
-          const bf = clamp((Math.abs(d - 90) - 28) / 16, 0, 1);
-          const nx = cx + Math.cos(th) * (r1 + 15);
-          const ny = cy + Math.sin(th) * (r1 + 15);
-          /* numerals fade out before they reach the corner blocks
-             (role text lower-left, stats lower-right) */
-          const zoneFade = (x0: number, y0: number, x1: number, y1: number) =>
-            clamp(Math.hypot(Math.max(x0 - nx, 0, nx - x1), Math.max(y0 - ny, 0, ny - y1)) / 36, 0, 1);
-          const zf = Math.min(zoneFade(0, h - 330, 345, h), zoneFade(w - 375, h - 255, w, h));
-          /* …and where the backdrop name's letters cross the dial:
-             upper-arc numerals landed half-readable behind BERAT /
-             ERCEVIK glyphs at desktop widths. Band mirrors the CSS
-             (.globe-name top + font-size per breakpoint); the centre
-             word-gap stays readable, so fade grows with distance
-             from centre. */
-          const nameFs = h <= 520 ? 0.115 * h
-            : w >= 921 && w <= 1100 ? 0.074 * w
-            : clamp(0.089 * w, 46, 160);
-          const nameTop = h <= 520 ? 64 : Math.max(76, 0.09 * h);
-          const bandTop = nameTop + nameFs * 0.08, bandBot = nameTop + nameFs * 0.82;
-          const vf = clamp((ny - (bandTop - 14)) / 14, 0, 1) *
-            clamp(((bandBot + 16) - ny) / 16, 0, 1);
-          const hf = clamp((Math.abs(nx - cx) - nameFs * 0.85) / (nameFs * 0.35), 0, 1);
-          const nf = 1 - vf * hf;
-          if (bf > 0 && zf > 0 && nf > 0.02) {
-            ctx.fillStyle = `rgba(${INK},${0.58 * f * bf * zf * nf})`;
-            ctx.fillText(L === 0 ? "0°" : `${Math.abs(L)}°${L > 0 ? "E" : "W"}`, nx, ny);
-          }
-        }
-      }
-      /* fixed index mark the dial turns past */
-      ctx.beginPath();
-      ctx.moveTo(cx - r1 - 11, cy - 5);
-      ctx.lineTo(cx - r1 - 3, cy);
-      ctx.lineTo(cx - r1 - 11, cy + 5);
-      ctx.closePath();
-      ctx.fillStyle = `rgba(${LOUD},.9)`;
-      ctx.fill();
-    }
 
     /* mini cities — towers standing along the local normal, ink
        silhouettes with green lit windows, depth-scaled, far cities
@@ -6820,6 +6197,10 @@ export default function MapPage() {
         if (cv) cv.dataset.crankYear = crank.current.year.toFixed(3);
         busy = true;
       }
+      /* ferrofluid breathing: the body is alive while the hero is
+         on screen (phone sheet open covers it — let it rest) */
+      if (!reduced.current && visible.current && !document.hidden &&
+          !(selectedRef.current && window.innerWidth <= 760)) busy = true;
       draw();
       if (busy || pointers.current.size > 0) {
         rafId.current = requestAnimationFrame(step);
@@ -8881,6 +8262,7 @@ export default function MapPage() {
         onPointerLeave={() => { hoverGlobe.current = false; ferro.current.target = 0; par.current.tx = 0; par.current.ty = 0; lastInteract.current = performance.now(); kick(); }}
       >
         <div className="globe-layer">
+        <canvas ref={fluidCanvasRef} className="fluid-canvas" aria-hidden="true" />
         <canvas ref={canvasRef} className="globe-canvas" aria-hidden="true" />
 
         {NODES.map((n) => (

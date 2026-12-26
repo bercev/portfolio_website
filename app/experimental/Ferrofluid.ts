@@ -1,0 +1,247 @@
+/* Ferrofluid world body (2026-12-26, his order: "make the entire
+   world ferrofluid… one-to-one to ferrofluid and how it looks").
+   Hand-rolled WebGL2 fragment shader, zero dependencies. The fluid
+   is a heightfield over the disc domain: a dome plus Rosensweig
+   cone spikes (jittered lattice, smooth-summed), normals from the
+   height gradient, glossy near-black material with ice/azure env
+   reflections and sharp specular glints. The pointer is the
+   magnet: spikes grow, sharpen and lean toward it. Drag velocity
+   stretches the body; yaw/pitch travel the spike pattern so the
+   fluid turns with the world. Silhouette is organic — angular
+   wobble plus rim spikes poking past the nominal radius, never a
+   clean circle. Rendered on its own canvas under the 2D canvas;
+   cities/arcs/pills keep the same spherical projection above it.
+   No WebGL -> createFerrofluid returns null and MapPage paints a
+   static glossy blob fallback. */
+
+export interface FerroFrame {
+  /** view CSS px */
+  w: number; h: number; cx: number; cy: number; R: number;
+  /** seconds, viscous clock */
+  time: number;
+  /** magnet in disc coords (x right, y up, radius 1 = limb) */
+  magX: number; magY: number; magStr: number;
+  /** drag stretch vector, disc units */
+  stretchX: number; stretchY: number;
+  /** spike-pattern travel from yaw/pitch */
+  shiftX: number; shiftY: number;
+  /** 0..1 dive/descent dimming */
+  dim: number;
+}
+
+export interface Ferrofluid {
+  render: (f: FerroFrame) => void;
+  dispose: () => void;
+}
+
+const VS = `#version 300 es
+layout(location=0) in vec2 a;
+void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+
+const FS = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec2 uCen;    // disc centre, device px (y down)
+uniform float uR;     // disc radius, device px
+uniform float uTime;
+uniform vec2 uMag;    // disc coords, y up
+uniform float uMagStr;
+uniform vec2 uStretch;
+uniform vec2 uShift;
+uniform float uDim;
+
+vec2 hash2(vec2 p){
+  p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+  return fract(sin(p) * 43758.5453);
+}
+float hash1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+/* Rosensweig cones on a jittered lattice, smooth-summed so valleys
+   stay liquid instead of faceting along cell borders. */
+float cones(vec2 p, float s, float t, out float tip){
+  vec2 g = p * s;
+  vec2 id = floor(g);
+  float h = 0.0;
+  tip = 0.0;
+  for (int j = -1; j <= 1; j++)
+  for (int i = -1; i <= 1; i++){
+    vec2 c = id + vec2(float(i), float(j));
+    vec2 seed = c + 0.5 + 0.58 * (hash2(c) - 0.5);
+    float d = length(g - seed);
+    float ph = hash1(c) * 6.2831;
+    float amp = 0.75 + 0.45 * sin(t * 0.7 + ph);
+    float cone = pow(max(0.0, 1.0 - d / 0.72), 2.3) * amp;
+    h += cone * cone;
+    tip = max(tip, smoothstep(0.5, 0.95, cone));
+  }
+  return sqrt(h);
+}
+
+float height(vec2 p, float t, out float tip){
+  float r = length(p);
+  float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9
+                       : -(r - 1.0) * 1.7;
+  float md = length(p - uMag);
+  float mag = uMagStr * exp(-md * md * 2.6);
+  /* lean: sample the pattern shifted toward the magnet so spikes
+     tilt into the field */
+  vec2 q = p + uShift - (uMag - p) * mag * 0.22;
+  q = mat2(0.921, 0.39, -0.39, 0.921) * q;
+  q += 0.09 * vec2(sin(q.y * 3.4 + t * 0.4) + 0.5 * sin(q.y * 7.1 - t * 0.6),
+                   cos(q.x * 3.1 - t * 0.33) + 0.5 * cos(q.x * 6.3 + t * 0.5));
+  float tip1, tip2;
+  float c1 = cones(q, 5.2, t, tip1);
+  float c2 = cones(q * 1.9 + 3.1, 5.2, t * 1.3, tip2);
+  float spikeAmp = 0.42 + 0.5 * mag + 0.05 * sin(t * 0.5);
+  float zone = 0.5 + 0.95 * smoothstep(0.15, 1.05, r)
+             + 0.85 * smoothstep(0.85, 1.12, r) + mag * 1.1;
+  /* rim spikes stay attached to the body, crown not confetti */
+  float attach = exp(-max(0.0, r - 1.03) * 6.0);
+  float h = dome + (c1 * 0.9 + c2 * 0.22) * spikeAmp * zone * attach - 0.10;
+  tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);
+  return h;
+}
+
+void main(){
+  vec2 px = (gl_FragCoord.xy - uCen) / uR;
+  px.y = -px.y;
+  /* drag stretch: anisotropic warp along velocity */
+  float sl = length(uStretch);
+  if (sl > 0.001){
+    vec2 sd = uStretch / sl;
+    float along = dot(px, sd);
+    vec2 perp = px - sd * along;
+    px = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);
+  }
+  float t = uTime;
+  /* organic silhouette: low-frequency angular wobble, the outline
+     breathes instead of sitting on a circle */
+  float ang = atan(px.y, px.x);
+  float wob = 0.045 * sin(ang * 3.0 + t * 0.35)
+            + 0.035 * sin(ang * 5.0 - t * 0.27)
+            + 0.02 * sin(ang * 8.0 + t * 0.5);
+  px *= 1.0 - wob * smoothstep(0.4, 1.0, length(px));
+
+  float tip, tx, ty;
+  float h = height(px, t, tip);
+  float e = 0.010;
+  float hx = height(px + vec2(e, 0.0), t, tx);
+  float hy = height(px + vec2(0.0, e), t, ty);
+  vec3 n = normalize(vec3(-(hx - h) / e * 0.16, -(hy - h) / e * 0.16, 1.0));
+
+  float cov = smoothstep(-0.02, 0.03, h);
+  if (cov <= 0.001){ o = vec4(0.0); return; }
+
+  vec3 V = vec3(0.0, 0.0, 1.0);
+  vec3 L = normalize(vec3(-0.45, 0.65, 0.75));
+  vec3 L2 = normalize(vec3(0.7, -0.25, 0.55));
+  float dif = max(dot(n, L), 0.0);
+  float spec = pow(max(dot(n, normalize(L + V)), 0.0), 340.0) * 2.2;
+  float spec2 = pow(max(dot(n, normalize(L2 + V)), 0.0), 90.0) * 0.35;
+  float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+
+  /* fake environment: midnight below, azure band, ice sky streak —
+     the only colour a black fluid shows is what it reflects */
+  vec3 Rr = reflect(-V, n);
+  float envBand = smoothstep(-0.6, 0.9, Rr.y);
+  vec3 env = mix(vec3(0.004, 0.005, 0.012), vec3(0.035, 0.065, 0.13), envBand);
+  env += vec3(0.45, 0.65, 0.85) * pow(max(Rr.y, 0.0), 10.0) * 0.55;
+  env += vec3(0.11, 0.42, 0.78)
+       * pow(max(dot(Rr, normalize(vec3(-0.4, 0.5, 0.4))), 0.0), 14.0) * 0.8;
+
+  vec3 base = vec3(0.003, 0.004, 0.010);
+  vec3 col = base + env * (0.55 + 1.15 * fres)
+           + vec3(0.03, 0.07, 0.16) * dif * 0.6;
+  col *= 0.38 + 0.62 * smoothstep(-0.05, 0.6, h); /* valley AO */
+  col += vec3(0.06, 0.13, 0.28)
+       * pow(max(dot(n, normalize(vec3(-0.5, 0.6, 0.62))), 0.0), 3.0) * 0.35;
+  col += vec3(0.80, 0.90, 1.0) * spec;           /* ice glints */
+  col += vec3(0.42, 0.65, 1.0) * spec2;
+  col += vec3(0.20, 0.38, 0.80) * fres * 0.5;    /* azure rim */
+  col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);
+  col *= 1.0 - uDim * 0.45;
+  /* ACES fit, same rolloff family as the old dot material */
+  col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);
+  o = vec4(col, cov);
+}`;
+
+export function createFerrofluid(canvas: HTMLCanvasElement): Ferrofluid | null {
+  let gl: WebGL2RenderingContext | null = null;
+  try {
+    gl = canvas.getContext("webgl2", {
+      alpha: true, antialias: false, depth: false, stencil: false,
+      powerPreference: "high-performance",
+    });
+  } catch { gl = null; }
+  if (!gl) return null;
+
+  const compile = (type: number, src: string) => {
+    const s = gl!.createShader(type)!;
+    gl!.shaderSource(s, src);
+    gl!.compileShader(s);
+    if (!gl!.getShaderParameter(s, gl!.COMPILE_STATUS)) return null;
+    return s;
+  };
+  const vs = compile(gl.VERTEX_SHADER, VS);
+  const fs = compile(gl.FRAGMENT_SHADER, FS);
+  if (!vs || !fs) return null;
+  const prog = gl.createProgram()!;
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  const U = (n: string) => gl!.getUniformLocation(prog, n);
+  const uCen = U("uCen"), uR = U("uR"), uTime = U("uTime"), uMag = U("uMag"),
+    uMagStr = U("uMagStr"), uStretch = U("uStretch"), uShift = U("uShift"),
+    uDim = U("uDim");
+
+  let lost = false;
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });
+
+  return {
+    render(f: FerroFrame) {
+      if (lost) return;
+      /* cap DPR at 1.5: the fluid is soft-glossy, retina pixels buy
+         nothing and cost fragment time on phones */
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const W = Math.round(f.w * dpr), H = Math.round(f.h * dpr);
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W; canvas.height = H;
+      }
+      gl!.viewport(0, 0, W, H);
+      /* scissor to the body + crown margin: full-screen fragment
+         work on empty sky is waste */
+      const m = f.R * 1.45 * dpr;
+      const sx = Math.max(0, Math.floor(f.cx * dpr - m));
+      const sy = Math.max(0, Math.floor(H - (f.cy * dpr + m)));
+      gl!.enable(gl!.SCISSOR_TEST);
+      gl!.scissor(sx, sy,
+        Math.min(W - sx, Math.ceil(m * 2)), Math.min(H - sy, Math.ceil(m * 2)));
+      gl!.clearColor(0, 0, 0, 0);
+      gl!.clear(gl!.COLOR_BUFFER_BIT);
+      gl!.uniform2f(uCen, f.cx * dpr, H - f.cy * dpr);
+      gl!.uniform1f(uR, f.R * dpr);
+      gl!.uniform1f(uTime, f.time);
+      gl!.uniform2f(uMag, f.magX, f.magY);
+      gl!.uniform1f(uMagStr, f.magStr);
+      gl!.uniform2f(uStretch, f.stretchX, f.stretchY);
+      gl!.uniform2f(uShift, f.shiftX, f.shiftY);
+      gl!.uniform1f(uDim, f.dim);
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+      gl!.disable(gl!.SCISSOR_TEST);
+    },
+    dispose() {
+      gl!.getExtension("WEBGL_lose_context")?.loseContext();
+    },
+  };
+}
