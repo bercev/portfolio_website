@@ -8984,3 +8984,67 @@ describe("LATENCY IS COPRESENCE (#209, wave 91, 2026-12-26)", () => {
       );
   });
 });
+
+describe("THE CITATION PRINTS (#210, wave 91, 2026-12-26)", () => {
+  /* Print/no-JS lost the only three entry destinations (bare
+     Paper/View code pills; no attr(href) anywhere) and the
+     BibTeX text existed only behind a JS clipboard button —
+     the Index billed as the complete print record missing the
+     one content class a paper record exists to carry. The
+     control now degrades into the content: JS screen keeps
+     the pills, print/no-JS get destination + full BibTeX.
+     Failures: dest rendered for contact (mailto leaks into
+     print), pre-wrap dropped (163ch author line overflows
+     Letter), screen display:none dropped (rest frame moves),
+     noscript reveal dropped, hand-typed dest string drifting
+     from data.ts. Resume href is a relative path — fenced
+     out, no domain invented. */
+  it("3 destinations / 2 bibs recomputed; JSX/CSS/noscript pins", async () => {
+    const tsx = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const page = read("app/experimental/page.tsx");
+    const { NODES } = await import("../../app/experimental/data");
+    const dest = (h: string) => h.replace(/^https:\/\//, "");
+    const linked = NODES.filter((n) => n.link && n.id !== "contact");
+    const bibbed = NODES.filter((n) => n.bib);
+    const dests = Object.fromEntries(linked.map((n) => [n.id, dest(n.link!.href)]));
+    const maxDest = Math.max(...Object.values(dests).map((d) => d.length));
+    const maxBibLine = Math.max(...bibbed.flatMap((n) =>
+      n.bib!.split("\n").map((l) => l.length)));
+    const printAt = css.indexOf("@media print{\n  @page");
+    const print = css.slice(printAt, css.indexOf("\n}", printAt));
+    const ok =
+      JSON.stringify(dests) === JSON.stringify({
+        skillopt: "openreview.net/forum?id=nZYF0aPAMP",
+        grokset: "arxiv.org/abs/2602.21236",
+        discord: "github.com/bercev/Discord-Chatbot-AI",
+      }) &&
+      maxDest === 36 &&
+      JSON.stringify(bibbed.map((n) => n.id).sort()) ===
+        JSON.stringify(["grokset", "skillopt"]) &&
+      bibbed.every((n) => n.bib!.split("\n").length === 7) &&
+      maxBibLine === 163 &&
+      !linked.some((n) => n.id === "skills") &&
+      tsx.split('className="idx-dest"').length === 2 &&
+      tsx.indexOf('n.id === "contact"') < tsx.indexOf('className="idx-dest"') &&
+      tsx.includes('className="idx-dest">{n.link.href.replace(/^https:\\/\\//, "")}</span>') &&
+      tsx.includes('className="idx-bib">{n.bib}</pre>') &&
+      tsx.includes('<span className="idx-bibbtn"><BibButton') &&
+      !tsx.includes("openreview") && !tsx.includes("arxiv.org") &&
+      !tsx.includes("Discord-Chatbot-AI") &&
+      css.includes(".idx-dest{display:none;flex-basis:100%") &&
+      css.includes(".idx-bib{display:none;flex-basis:100%") &&
+      print.includes(".idx-dest{display:block;flex-basis:100%") &&
+      print.includes(".idx-bib{display:block;flex-basis:100%") &&
+      print.includes("white-space:pre-wrap") &&
+      print.includes(".idx-bibbtn{display:none}") &&
+      page.includes(".idx-dest,.idx-bib{display:block !important}") &&
+      page.includes(".idx-bibbtn{display:none !important}");
+    if (!ok)
+      violation(
+        `citation print drifted (dests=${JSON.stringify(dests)} maxDest=${maxDest} maxBibLine=${maxBibLine})`,
+        "keep dest/bib rendered from n.link.href (https stripped) / n.bib in the non-contact idx-links branch only, idx-bibbtn wrapper on BibButton, screen display:none + print display:block/pre-wrap/bibbtn-hide in experimental.css, noscript reveal + bibbtn hide in page.tsx; 3 dests / 2 bibs, max dest 36ch, max bib line 163ch (#210)",
+        "app/experimental/Experimental.tsx + experimental.css + page.tsx",
+      );
+  });
+});

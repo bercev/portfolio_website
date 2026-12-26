@@ -51,6 +51,8 @@ export const metadata: Metadata = {
 const NOSCRIPT_CSS = `
 .mapsec{display:none !important}
 #index{border-top:0}
+.idx-dest,.idx-bib{display:block !important}
+.idx-bibbtn{display:none !important}
 `;
 
 export default function ExperimentalPage() {

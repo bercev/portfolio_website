@@ -489,7 +489,17 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
                 </a>
               </CalmButton>
             )}
-            {n.bib && <BibButton bib={n.bib} tint={n.plate ? 0.16 : 0.42} />}
+            {n.bib && <span className="idx-bibbtn"><BibButton bib={n.bib} tint={n.plate ? 0.16 : 0.42} /></span>}
+            {/* THE CITATION PRINTS (wave 91): the control degrades
+                into the content. Screen with JS keeps the pills
+                (dest/bib display:none); print and no-JS get the
+                destination and the full BibTeX as text — data.ts
+                verbatim, no new copy, no extra tab stop. Contact
+                is the separate branch above, so its mailto never
+                prints here; the resume href is a relative path,
+                useless on paper, fenced out. */}
+            {n.link && <span className="idx-dest">{n.link.href.replace(/^https:\/\//, "")}</span>}
+            {n.bib && <pre className="idx-bib">{n.bib}</pre>}
           </div>
         )}
       </div>

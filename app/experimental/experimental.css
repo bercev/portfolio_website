@@ -821,6 +821,20 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    MapPage (screen-only); the revisit panel kicker elides here. */
 .map-panel .pk.elided .pk-when{display:none}
 .idx-links{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap;max-width:656px}
+/* THE CITATION PRINTS (wave 91): destination + BibTeX text,
+   hidden on the JS screen (pills carry it), revealed in print
+   and no-JS. Base typography lives here so print/noscript only
+   flip display; colours ride --muted/--body, which the print
+   root already re-inks to #555/#333. flex-basis:100% drops
+   each under the pills in the flex-wrap row. pre-wrap is
+   mandatory: the longest bib line is 163ch, far past a Letter
+   measure unwrapped; break-word wraps at spaces first. */
+.idx-dest{display:none;flex-basis:100%;font-family:var(--mono);
+  font-size:10px;letter-spacing:.02em;color:var(--muted)}
+.idx-bib{display:none;flex-basis:100%;font-family:var(--mono);
+  font-size:9px;line-height:1.55;white-space:pre-wrap;
+  overflow-wrap:break-word;color:var(--body);
+  border-left:2px solid var(--loud-deep);padding-left:12px;margin:4px 0 0}
 /* FIVE GENRES, ONE PAGE (swarm wave 56): one register per zone,
    derived in Experimental.tsx as .genre-<zone>. Form only — copy,
    DOM order, anchors, palette and type family are untouched, and
@@ -3168,6 +3182,13 @@ a.skip{padding:12px 18px}
   .idx-colophon{max-width:none;display:block}
   .idx-links a,.idx-close-links a{text-decoration:none !important}
   .idx-links a::after,.idx-close-links a::after{content:none !important}
+  .idx-dest{display:block;flex-basis:100%;font-family:var(--mono);
+    font-size:10px;letter-spacing:.02em;color:#555}
+  .idx-bib{display:block;flex-basis:100%;font-family:var(--mono);
+    font-size:9px;line-height:1.55;white-space:pre-wrap;
+    overflow-wrap:break-word;color:#333;
+    border-left:2px solid #124d96;padding-left:12px;margin:4px 0 0}
+  .idx-bibbtn{display:none}
   footer a{display:none !important}
 }
 
