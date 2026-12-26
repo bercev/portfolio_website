@@ -708,16 +708,6 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 @media (prefers-reduced-motion:reduce){.idx-strand{transition:none}}
 @media (max-width:920px){.idx-strand,.idx-strand-dot{display:none}}
 .idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
-.idx-entry h3 a{color:var(--ink)}
-.idx-entry h3 a:hover{color:var(--accent)}
-/* Linked titles say so: only 4 of 14 entry titles are links (the two
-   papers, AI Discord Chatbot, Say hello), each duplicating the
-   Paper/View code/Send button below with no marker — a hidden
-   duplicate, calm-chrome tenth surface. The ↗ the cover rows
-   already wear marks the linked titles; unlinked titles stay bare. */
-.idx-entry h3 a i{font-style:normal;font-size:.42em;font-weight:700;color:var(--loud-hi);
-  margin-left:.22em;vertical-align:.85em;display:inline-block}
-.idx-entry.plate h3 a i{color:rgba(238,248,255,.85)}
 .now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
   color:var(--loud-hi);background:rgba(29,107,198,.22);
   border:1px solid rgba(107,167,255,.5);border-radius:999px;padding:4px 11px;font-weight:700}
@@ -854,7 +844,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   color:rgba(238,248,255,.95);margin:14px -14px;padding-left:54px;padding-right:28px;
   border-bottom:0;border-radius:20px;
   box-shadow:0 24px 54px rgba(6,11,26,.42),inset 0 1px 0 rgba(238,248,255,.28),inset 0 0 0 1px rgba(238,248,255,.10)}
-.idx-entry.plate h3,.idx-entry.plate h3 a{color:#ffffff}
+.idx-entry.plate h3{color:#ffffff}
 .idx-entry.plate .idx-when{color:rgba(238,248,255,.96)}
 .idx-entry.plate .idx-authors{color:rgba(238,248,255,.96)}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
@@ -880,9 +870,9 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-entry .idx-skillcol:first-child{padding-left:0}
 .idx-skillcol+.idx-skillcol{border-left:1px solid var(--line)}
 .idx-skillcol .skill-skyline{width:100%;height:auto;max-width:248px;display:block;margin-bottom:16px}
-.idx-skillcol h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+.idx-skillcol h4{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
   font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
-.idx-skillcol h3 span{color:var(--dim);letter-spacing:.08em}
+.idx-skillcol h4 span{color:var(--dim);letter-spacing:.08em}
 .idx-skillcol ul{list-style:none}
 .idx-skillcol li{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;font-size:18px;font-weight:600;color:var(--ink);
   padding:8px 0;letter-spacing:-.01em;border-top:1px dotted rgba(203,234,251,.28)}
@@ -1133,7 +1123,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .node.plate .nt,.node.plate .nm,.node.plate .nk{color:CanvasText}
   .idx-entry.plate{background:Canvas;color:CanvasText;box-shadow:none}
   .plate-fig,.idx-colophon{background:Canvas;color:CanvasText;box-shadow:none}
-  .idx-entry.plate h3,.idx-entry.plate h3 a,.idx-entry.plate .idx-main p b{color:CanvasText}
+  .idx-entry.plate h3,.idx-entry.plate .idx-main p b{color:CanvasText}
   a:focus-visible,button:focus-visible{outline-color:Highlight;box-shadow:none}
 }
 
@@ -1149,7 +1139,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   .idx-ghost{display:none}
   .idx-entry.plate{background:#ffffff;color:var(--body);border:1px solid #999999;box-shadow:none}
   .plate-fig,.idx-colophon{background:#ffffff;box-shadow:none}
-  .idx-entry.plate h3,.idx-entry.plate h3 a{color:var(--ink)}
+  .idx-entry.plate h3{color:var(--ink)}
   .idx-entry,.plate-fig,.idx-colophon{break-inside:avoid}
   [data-glass-host]{background:#ffffff !important;color:var(--body) !important;border:1px solid #cccccc !important;box-shadow:none !important}
   a{color:var(--accent) !important}
@@ -2455,7 +2445,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   .idx-finale a b::after,.idx-linkrows a b::after{border-bottom-color:#bbbbbb}
   .idx-entry.plate{background:#ffffff !important;background-image:none !important;
     color:#333333;border:1.5px solid #124d96;box-shadow:none}
-  .idx-entry.plate h3,.idx-entry.plate h3 a{color:#124d96}
+  .idx-entry.plate h3{color:#124d96}
   .idx-entry.plate .idx-when{color:#124d96}
   .idx-entry.plate .idx-authors{color:#444444}
   .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#111111}
@@ -2713,14 +2703,10 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   #index .sk-refs a::after{content:none}
   .sk-refs{font-size:9.5px}
   #index a{text-decoration:none !important}
-  /* Fourth surface (2026-12-19, Letter PDF): entry titles are http
-     links too, so SkillOptimizer/@GrokSet printed the raw URL inline
-     at 9pt against the title baseline — duplicated verbatim in the
-     Paper pill below, where it belongs. And the cover side's
+  /* Fourth surface (2026-12-19, Letter PDF): the cover side's
      tablet split squeezes at print width, so stack the side
-     on paper (plate, then the one table full width). */
-  #index .idx-entry h3 a::after{content:none}
-  #index .idx-entry h3 a i{display:none}
+     on paper (plate, then the one table full width). Title-link
+     URL suppression went with the title links (wave 95). */
   .idx-cover-side{display:block;max-width:none}
   .idx-finale small{white-space:nowrap}
 }
@@ -2758,15 +2744,15 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
    Arrows nudge along their own direction on hover and keyboard
    focus, leader dots already brighten; reduced motion keeps the
    tint only. */
-.idx-linkrows a i,.idx-entry h3 a i{transition:transform .22s cubic-bezier(.32,.72,0,1)}
+.idx-linkrows a i{transition:transform .22s cubic-bezier(.32,.72,0,1)}
 @media (hover:hover){
-  .idx-linkrows a:hover i,.idx-entry h3 a:hover i{transform:translate(2px,-2px)}
+  .idx-linkrows a:hover i{transform:translate(2px,-2px)}
 }
-.idx-linkrows a:focus-visible i,.idx-entry h3 a:focus-visible i{transform:translate(2px,-2px)}
+.idx-linkrows a:focus-visible i{transform:translate(2px,-2px)}
 @media (prefers-reduced-motion:reduce){
-  .idx-linkrows a i,.idx-entry h3 a i{transition:none}
-  .idx-linkrows a:hover i,.idx-entry h3 a:hover i,
-  .idx-linkrows a:focus-visible i,.idx-entry h3 a:focus-visible i{transform:none}
+  .idx-linkrows a i{transition:none}
+  .idx-linkrows a:hover i,
+  .idx-linkrows a:focus-visible i{transform:none}
 }
 
 /* Index plates rise as they enter (60fps scroll pattern): the

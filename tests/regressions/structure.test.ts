@@ -1228,16 +1228,15 @@ describe("calm chrome: no duplicate controls, one button family", () => {
           "app/experimental/experimental.css",
         );
   });
-  it("linked entry titles carry the ↗ marker, unlinked stay bare", () => {
-    /* Tenth surface 2026-12-19: only 4 of 14 Index titles are links
-       (papers, AI Discord Chatbot, Say hello), each duplicating the
-       button below with no marker — a hidden duplicate. */
+  it("entry titles are bare text — no title link duplicates the pill (#217)", () => {
+    /* Superseded in place (wave 95): this pin marked the hidden
+       duplicate with a ↗; ONE DOOR PER ENTRY deletes the duplicate
+       itself, so the pin now asserts its absence. */
     const css = stripComments(read("app/experimental/experimental.css"));
-    if (!/<h3>[\s\S]*?<i aria-hidden="true">↗<\/i>[\s\S]*?<\/h3>/.test(exp) ||
-        !css.includes(".idx-entry h3 a i{"))
+    if (/<a[\s>]/.test(exp.match(/<h3>([\s\S]*?)<\/h3>/)?.[1] ?? "<a ") || css.includes(".idx-entry h3 a"))
       violation(
-        "linked entry title without ↗ marker — hidden duplicate of the Paper/View code/Send button below",
-        "title link carries <i aria-hidden=\"true\">↗</i> styled by .idx-entry h3 a i, like the cover rows",
+        "entry title link back — a second door to the Paper/View code/Send destination the labelled pill already opens",
+        "titles stay bare text; the labelled pill / contact primary is the one door, no .idx-entry h3 a CSS",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -1876,13 +1875,12 @@ describe("print link rows keep their own labels", () => {
     const ok =
       /#index \.idx-linkrows a::after,#index \.idx-close-links a::after\{content:none\}/.test(blocks) &&
       /#index a\{text-decoration:none !important\}/.test(blocks) &&
-      /#index \.idx-entry h3 a::after\{content:none\}/.test(blocks) &&
       /\.idx-cover-side\{display:block;max-width:none\}/.test(blocks) &&
       /\.idx-finale small\{white-space:nowrap\}/.test(blocks);
     if (!ok)
       violation(
-        "print expands labelled link rows/entry titles with duplicate URLs or squeezes the cover side at print width (root print stylesheet leak)",
-        "add @media print #index .idx-linkrows a::after,#index .idx-close-links a::after,#index .idx-entry h3 a::after{content:none}, #index a{text-decoration:none !important}, .idx-cover-side{display:block;max-width:none} and .idx-finale small{white-space:nowrap} in experimental.css",
+        "print expands labelled link rows with duplicate URLs or squeezes the cover side at print width (root print stylesheet leak)",
+        "add @media print #index .idx-linkrows a::after,#index .idx-close-links a::after{content:none}, #index a{text-decoration:none !important}, .idx-cover-side{display:block;max-width:none} and .idx-finale small{white-space:nowrap} in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -9422,6 +9420,44 @@ describe("THE PRESENT EXPIRES (#215, wave 94)", () => {
         `present-expires drifted (table=${tableOk} open=${open} realEnds=${realEnds})`,
         "keep open on skillopt/grokset/skills/contact only, presentOf floored at AUTHORED_PRESENT 2026.99, spanOf/nowLive year-end gate, effect-only clock reads in MapPage + NowChip island, no bare POP_T1 ceiling at crank/sea/idle/wheel sites (#215)",
         "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("ONE DOOR PER ENTRY + THE OUTLINE READS THE RECORD (#217, wave 95)", () => {
+  /* 4 of 14 entries carry n.link; each rendered the destination
+     twice (title anchor + labelled pill / contact primary) — 8 tab
+     stops, 4 destinations. Skill-group heads were h3 siblings of
+     the 14 entry h3s though contained in the Toolbox entry, and
+     print .idx-entry h3 26px beat their 12px mono rule on a
+     specificity tie. Failures: title anchor or its CSS returning,
+     a 5th linked entry re-opening the audit unnoticed, skill heads
+     back to h3, JSX/CSS rename orphaning either side. */
+  it("linked set, one href template, bare titles, h4 skill groups", async () => {
+    const { NODES, SKILLS } = await import("../../app/experimental/data");
+    const linked = NODES.filter((n) => n.link).map((n) => n.id).sort();
+    const hrefs = NODES.filter((n) => n.link).map((n) => n.link!.href).sort();
+    const exp = stripComments(read("app/experimental/Experimental.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const h3Block = exp.match(/<h3>([\s\S]*?)<\/h3>/)?.[1] ?? "";
+    const ok =
+      JSON.stringify(linked) ===
+        JSON.stringify(["contact", "discord", "grokset", "skillopt"]) &&
+      hrefs.length === 4 && new Set(hrefs).size === 4 &&
+      (exp.match(/href=\{n\.link\.href\}/g) ?? []).length === 1 &&
+      !/<a[\s>]/.test(h3Block) && h3Block.includes("{n.title}") &&
+      (exp.match(/<h3[\s>]/g) ?? []).length === 1 &&
+      exp.includes("<h4>{s.head}</h4>") &&
+      SKILLS.length === 3 && NODES.length === 14 &&
+      !css.includes(".idx-entry h3 a") &&
+      !css.includes(".idx-skillcol h3") &&
+      css.includes(".idx-skillcol h4{") &&
+      css.includes(".idx-skillcol h4 span{");
+    if (!ok)
+      violation(
+        `one-door/outline drifted (linked=${linked} hrefTemplates=${(exp.match(/href=\{n\.link\.href\}/g) ?? []).length})`,
+        "keep exactly the 4 linked entries, one href={n.link.href} template (the labelled pill), bare <h3>{n.title}</h3> as the only h3 template, <h4>{s.head}</h4> with .idx-skillcol h4 CSS, zero .idx-entry h3 a / .idx-skillcol h3 tokens (#217)",
+        "app/experimental/Experimental.tsx",
       );
   });
 });

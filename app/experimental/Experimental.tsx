@@ -203,15 +203,11 @@ function Entry({ n }: { n: MapNode }) {
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
       <div className="idx-main">
+        {/* ONE DOOR PER ENTRY (wave 95): the title is bare text for
+            all 14 — the labelled pill / contact primary below is
+            the one door to each destination. */}
         <h3>
-          {n.link ? (
-            <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
-              {n.title}
-              <i aria-hidden="true">↗</i>
-            </a>
-          ) : (
-            n.title
-          )}
+          {n.title}
           {n.now && <NowChip end={n.span[1]} />}
         </h3>
         {/* Kicker segments stay whole (#38/#73), and under 360
@@ -325,7 +321,7 @@ function Entry({ n }: { n: MapNode }) {
                     with no city on it. */}
                 <Skyline className="skill-skyline" ground
                   seed={[...s.head].reduce((a, c) => a + c.charCodeAt(0) * 31, 7) + ci * 977} />
-                <h3>{s.head}</h3>
+                <h4>{s.head}</h4>
                 <ul>
                   {s.items.map((i) => (
                     <li key={i}>
