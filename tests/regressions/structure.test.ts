@@ -8830,8 +8830,9 @@ describe("ROLE ROW, work kicker names the job (#194)", () => {
       exp.includes('n.zone === "work" && (') &&
       exp.includes('className="seg idx-role-seg"') &&
       (exp.match(/n\.meta\[0\]/g) ?? []).length === 1 &&
-      css.includes(".idx-when .idx-role-seg{display:block}") &&
-      css.includes(".idx-when .idx-role-seg .idx-sep{display:none}");
+      /* wave 85: phone rule extended to .idx-result-seg (#197) */
+      css.includes(".idx-when .idx-role-seg,.idx-when .idx-result-seg{display:block}") &&
+      css.includes(".idx-when .idx-role-seg .idx-sep,.idx-when .idx-result-seg .idx-sep{display:none}");
     if (!ok)
       violation(
         `role row drifted (work=${work.length} widest=${widest.toFixed(0)}px)`,
@@ -8933,6 +8934,62 @@ describe("THE PLAN IS THE ENTRY, one tower per item (#196)", () => {
         `plan-is-entry drifted (total=${total} capBinds=${capBinds} per=${per.join(",")})`,
         "keep signature + one tower per content item (105 total) on RING_RADII_AUTHORS [0.34,0.58,0.8] / RING_RADII_PLAIN [0.42,0.74] fractions of P = plazaR(n, 1), h = 0.105*contentHOf(len) pure, w capped 0.26*P, no cyclic modulo or tier count, signature cap non-binding in MapPage.tsx CITIES",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("RESULT ROW, Index prints the outcome (#197)", () => {
+  /* Wave 85: vitae "~70% fewer merge conflicts" and discord
+     "10K+ messages indexed" (meta[1]) rendered only in the
+     compare view — the static Index never printed either
+     result. RESULT_META derives the set: project-zone nodes
+     whose meta[1] numeric core is absent from body+tags+when.
+     Failures: zone gate flipping (non-project meta prints),
+     absence term dropping (retention's duplicate meta[1]
+     prints), a longer future result wrapping the desktop
+     kicker silently, phone wrap stranding a separator. */
+  it("derived set exactly {vitae,discord}, kicker fits 768, phone rules", async () => {
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const data = read("app/experimental/data.ts");
+    const { NODES, RESULT_META, stripHtml } =
+      await import("../../app/experimental/data");
+    /* independent recompute of the derivation */
+    const derived = new Set(NODES
+      .filter((n) => n.zone === "projects")
+      .filter((n) => {
+        const core = (stripHtml(n.meta[1] ?? "")
+          .match(/[~+\-]?\d[\d.,]*[KMB]?%?/)?.[0] ?? "")
+          .replace(/[~%+\-]/g, "");
+        return !stripHtml([...n.body, ...n.tags, n.when].join(" "))
+          .includes(core);
+      })
+      .map((n) => n.id));
+    /* mono 12px ls .14em = 8.88px/char; main column 602px at
+       768 — longest result kicker (vitae) stays one line */
+    const widest = Math.max(...[...RESULT_META].map((id) => {
+      const n = NODES.find((m) => m.id === id)!;
+      return ("Project · " + n.when + " · " +
+        stripHtml(n.meta[1])).length * 8.88;
+    }));
+    const ok =
+      derived.size === 2 && derived.has("vitae") &&
+      derived.has("discord") && !derived.has("retention") &&
+      RESULT_META.size === derived.size &&
+      [...derived].every((id) => RESULT_META.has(id)) &&
+      widest <= 602 &&
+      data.includes('n.zone === "projects"') &&
+      data.includes("return !hay.includes(core);") &&
+      exp.includes("RESULT_META.has(n.id) && (") &&
+      exp.includes('className="seg idx-result-seg"') &&
+      exp.includes("dangerouslySetInnerHTML={{ __html: n.meta[1] }}") &&
+      css.includes(".idx-when .idx-role-seg,.idx-when .idx-result-seg{display:block}") &&
+      css.includes(".idx-when .idx-role-seg .idx-sep,.idx-when .idx-result-seg .idx-sep{display:none}");
+    if (!ok)
+      violation(
+        `result row drifted (derived=${[...derived].join(",")} widest=${widest.toFixed(0)}px)`,
+        "keep RESULT_META derived in data.ts (projects zone, meta[1] numeric core absent from body+tags+when = exactly {vitae,discord}, retention excluded), rendered verbatim as .idx-result-seg after the role segment, longest kicker model <=602px at 768, phone own-line with separator dropped",
+        "app/experimental/data.ts + Experimental.tsx + experimental.css",
       );
   });
 });
