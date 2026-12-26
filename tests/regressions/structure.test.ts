@@ -1998,7 +1998,7 @@ describe("index plate rise keeps degraded states static", () => {
       !/@keyframes plate-rise\{[^}]*transform:/.test(css) &&
       /\.idx-entry\{view-timeline-name:--idx-entry\}/.test(css) &&
       /\.idx-ghost\{animation-timeline:--idx-entry\}/.test(css) &&
-      /@media print\{\s*\.idx-ghost,\.idx-colophon\{animation:none\}/.test(css);
+      /@media print\{\s*\.idx-ghost,\.idx-colophon,\.idx-name,\.idx-close-name\{animation:none\}/.test(css); /* #191 supersede */
     if (!ok)
       violation(
         "index plate rise lost a degraded-state guard (reduced-motion/print/unsupported would see half-risen plates, or transform overrode ghost centring)",
@@ -8675,6 +8675,37 @@ describe("TRANSFER order-2 prediction (#190)", () => {
         `transfer drifted (flips=${flips}/${total} step=${TRANSFER_STEP} wiring=${wiring})`,
         "keep TRANSFER_STEP 0.22, bonus = step*REPLY_DECAY*|A n B n C| with cand===prev + skills/contact fenced to 0 (12/132 rank-1 flips, education->discord predicts tutor not genplay), one scoreOf at predict/learn/prune/chipShares, prev assigned after learnStep in select + completeCompare",
         "app/experimental/data.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("THE NAME ANNEALS index bookends (#191)", () => {
+  /* Wave 82: cover BERAT disperses on exit, close BERAT anneals
+     on entry; outlined ERCEVIK fenced by its own letter-spacing.
+     Failures: dispersion endpoint collapsing to rest (motion
+     deleted), surname tracking dropped (outline joins the
+     animation and breaks its measured width budget), keyframes
+     escaping the reduced-motion fence, print animating. */
+  it("scroll-timeline tracking + surname fence + print/RM", () => {
+    const css = read("app/experimental/experimental.css");
+    const supports = css.slice(css.indexOf("@supports (animation-timeline:view())"));
+    const ok =
+      supports.includes(".idx-name{animation:name-disperse linear both;animation-timeline:view();") &&
+      supports.includes("animation-range:exit 0% exit 70%}") &&
+      supports.includes(".idx-close-name{animation:name-anneal linear both;animation-timeline:view();") &&
+      supports.includes("animation-range:entry 0% entry 60%}") &&
+      supports.includes("@keyframes name-disperse{from{letter-spacing:-.02em}to{letter-spacing:.14em}}") &&
+      supports.includes("@keyframes name-anneal{from{letter-spacing:.14em}to{letter-spacing:-.035em}}") &&
+      supports.indexOf("@media (prefers-reduced-motion:no-preference)") <
+        supports.indexOf("@keyframes name-disperse") &&
+      css.includes(".idx-name span{letter-spacing:.09em}") &&
+      css.includes(".idx-close-name .surname{letter-spacing:.08em}") &&
+      css.includes(".idx-ghost,.idx-colophon,.idx-name,.idx-close-name{animation:none}");
+    if (!ok)
+      violation(
+        "name anneal drifted (ranges/endpoints/surname fence/print)",
+        "keep name-disperse exit 0-70% -.02em->.14em + name-anneal entry 0-60% .14em->-.035em inside @supports view-timeline + no-preference, surname letter-spacing .09em/.08em intact (outline never animates), print animation:none covers both names in experimental.css",
+        "app/experimental/experimental.css",
       );
   });
 });

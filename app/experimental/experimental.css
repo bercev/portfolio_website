@@ -2857,10 +2857,25 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
       from{opacity:.12;translate:0 26px}
       to{opacity:1;translate:0 0}
     }
+    /* THE NAME ANNEALS (swarm wave 82): the Index is bookended
+       by the same name; the solid BERAT carries the sampler's
+       temperature arc — dispersing (tracking opens) as the cover
+       exits into the entries, annealing to the tight signature
+       as the close enters. Outlined ERCEVIK never moves: its own
+       letter-spacing (.09em/.08em) fences it from the parent
+       animation — the constant under the sampling. Exit/entry
+       ranges keep every reading position at rest tracking;
+       prose fully inked throughout, tracking only. */
+    .idx-name{animation:name-disperse linear both;animation-timeline:view();
+      animation-range:exit 0% exit 70%}
+    .idx-close-name{animation:name-anneal linear both;animation-timeline:view();
+      animation-range:entry 0% entry 60%}
+    @keyframes name-disperse{from{letter-spacing:-.02em}to{letter-spacing:.14em}}
+    @keyframes name-anneal{from{letter-spacing:.14em}to{letter-spacing:-.035em}}
   }
 }
 @media print{
-  .idx-ghost,.idx-colophon{animation:none}
+  .idx-ghost,.idx-colophon,.idx-name,.idx-close-name{animation:none}
 }
 
 /* Chrome hit floor (mistake #30, second surface): the pill fix gave
