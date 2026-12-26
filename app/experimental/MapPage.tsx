@@ -3226,7 +3226,24 @@ export default function MapPage() {
       const p = project(NODE_VEC[n.id]);
       const m = CITY_MASS[n.id];
       pb[i * 4] = p.x; pb[i * 4 + 1] = p.y;
-      pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m);
+      /* SELECTED PLAZA RE-MAGNETIZES (wave 98): selection
+         descended into the city but the pole tax stayed — the
+         shader suppresses spikes by (1 - 0.62 * pole), so the
+         one plaza being read was the flattest fluid on the
+         disc (@GrokSet amp 1.000, spike factor 0.380, lift
+         0.090 under its own panel). The selected node's amp
+         now decays with the dive by the shader's own tax
+         constant: amp *= (1 - 0.62 * dive) — at full dive
+         @GrokSet amp 0.380, spike factor 0.764, lift 0.034;
+         lightest city (m 0.3125) amp 0.6219 -> 0.2363, factor
+         0.614 -> 0.854. Half-dive linear. Nothing selected at
+         rest, factor 1: rest frame pixel-identical. Fallback
+         plinths read the same pb amp, so the selected plinth
+         dims 0.090 -> 0.034 under the sheet for free —
+         declared, consistent. Hover never re-magnetizes:
+         attention that has not committed keeps its cradle. */
+      pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *
+        (selectedRef.current === n.id ? 1 - 0.62 * dive : 1);
       pb[i * 4 + 3] = 58 - 32 * m;
     });
     if (fluidRef.current) {

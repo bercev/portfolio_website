@@ -9124,7 +9124,8 @@ describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
       !fluid.includes("vec4(col, cov)") &&
       map.includes("const poleBuf = useRef(new Float32Array(56));") &&
       map.includes("const m = CITY_MASS[n.id];") &&
-      map.includes("pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m);") &&
+      map.includes("pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *") /* #224 supersedes: selected plaza decays amp by (1 - 0.62 * dive) */ &&
+      map.includes("(selectedRef.current === n.id ? 1 - 0.62 * dive : 1);") &&
       map.includes("pb[i * 4 + 3] = 58 - 32 * m;") &&
       map.includes("poles: poleBuf.current,");
     if (!ok)
@@ -9913,6 +9914,77 @@ describe("LAST DEPARTURE (#223, wave 98, 2026-12-26)", () => {
         `last departure drifted (authored=${authored.size}/${terminalsOf(authored)} future=${future.size}/${terminalsOf(future)})`,
         "keep departuresOf(present) pure + open-fenced in data.ts (2026.99: 7 entries, genplay sole terminal; 2027.5: 10 entries, terminals education/genplay/orchestrade/tutor, papers absent), DEPARTURES = departuresOf(AUTHORED_PRESENT) alias, DepartureLine island on all 12 real entries with authored first paint, clock in useEffect only, 'last departure' only when terminals === 1 (#223)",
         "app/experimental/data.ts + islands.tsx + Experimental.tsx",
+      );
+  });
+});
+
+describe("THE SELECTED PLAZA RE-MAGNETIZES (#224, wave 98, 2026-12-26)", () => {
+  /* Selection descended into a city but its pole tax stayed:
+     the shader suppresses spikes by (1 - 0.62 * pole), so the
+     one plaza being read was the flattest fluid on the disc
+     (@GrokSet amp 1.000, spike factor 0.380, lift 0.090 under
+     its own panel). The selected node's pole amp now decays
+     with the dive by the shader's own tax constant, amp *=
+     (1 - 0.62 * dive): full dive @GrokSet amp 0.380, factor
+     0.764, lift 0.034; lightest city (m 0.3125) amp 0.6219 ->
+     0.2363, factor 0.614 -> 0.854, lift 0.056 -> 0.021.
+     Half-dive linear (amp 0.690, factor 0.572). Nothing
+     selected at rest, factor 1 — rest frame pixel-identical.
+     Fallback plinths read the same pb amp, so the selected
+     plinth dims with it (declared, consistent). Hover never
+     re-magnetizes. #211 amp-line pin superseded in place,
+     named. Failures: fence dropped (every plaza rises on
+     dive), sign flip (selected plaza flattens further),
+     dive -> boolean (pop instead of ramp), hover fence added
+     (uncommitted attention loses its cradle). */
+  it("amp/factor/lift table recomputed; fence + dive-source pins", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const fluid = read("app/experimental/Ferrofluid.ts");
+    const { NODES } = await import("../../app/experimental/data");
+    const raw = NODES.map((n) =>
+      (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+      0.25 * (n.authors ? n.authors.split(",").length : 0));
+    const max = Math.max(...raw);
+    const mass = Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
+    const row = (m: number, dive: number) => {
+      const amp = (0.45 + 0.55 * m) * (1 - 0.62 * dive); // full z-gate
+      return {
+        m, dive, amp: +amp.toFixed(4),
+        factor: +(1 - 0.62 * amp).toFixed(4),
+        lift: +(0.09 * amp).toFixed(4),
+      };
+    };
+    const table = [row(1, 0), row(1, 0.5), row(1, 1),
+      row(0.3125, 0), row(0.3125, 1)];
+    const fillStart = map.indexOf("const pb = poleBuf.current;");
+    const fill = map.slice(fillStart,
+      map.indexOf("if (fluidRef.current) {", fillStart));
+    const ok =
+      Math.abs(mass.grokset - 1) < 0.001 &&
+      Math.abs(Math.min(...Object.values(mass)) - 0.3125) < 0.001 &&
+      JSON.stringify(table) === JSON.stringify([
+        { m: 1, dive: 0, amp: 1, factor: 0.38, lift: 0.09 },
+        { m: 1, dive: 0.5, amp: 0.69, factor: 0.5722, lift: 0.0621 },
+        { m: 1, dive: 1, amp: 0.38, factor: 0.7644, lift: 0.0342 },
+        { m: 0.3125, dive: 0, amp: 0.6219, factor: 0.6144, lift: 0.056 },
+        { m: 0.3125, dive: 1, amp: 0.2363, factor: 0.8535, lift: 0.0213 },
+      ]) &&
+      // selected fence + decay, exact form, inside the pole fill
+      fill.includes(
+        "pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *") &&
+      fill.includes("(selectedRef.current === n.id ? 1 - 0.62 * dive : 1);") &&
+      !fill.includes("hover") &&
+      // dive is the zoom clamp, defined before the fill reads it
+      map.includes("const dive = clamp((rot.current.zoom - 1) / 0.16, 0, 1);") &&
+      map.indexOf("const dive = clamp(") < fillStart &&
+      // decay constant is the shader's own tax, lift its own 0.09
+      fluid.includes("(1.0 - 0.62 * pole)") &&
+      fluid.includes("float h = dome + pole * 0.09 +");
+    if (!ok)
+      violation(
+        `selected plaza drifted (table=${JSON.stringify(table)})`,
+        "keep selected node's pole amp *= (1 - 0.62 * dive) inside the pole fill (selectedRef fence, else 1 so rest is pixel-identical, no hover term), dive from clamp((zoom - 1) / 0.16, 0, 1), 0.62 matching the shader tax (1.0 - 0.62 * pole) (#224)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
