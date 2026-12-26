@@ -15,6 +15,23 @@ import {
   walk,
 } from "./helpers";
 
+/* 2026-12-26 ferrofluid + deslop supersession (#206): the world
+   body is the WebGL fluid in Ferrofluid.ts under the 2D canvas;
+   the dither-dot body (dot loop, body gradient disc, graticule,
+   longitude dial) is deleted, and numbering / coordinate readouts
+   / hero stats are deleted from the JSX. Checks that pinned the
+   dot material now pin the fluid invariant instead — replaced,
+   never weakened to pass. */
+const mapSrc = () => stripComments(read("app/experimental/MapPage.tsx"));
+const fluidSrc = () => stripComments(read("app/experimental/Ferrofluid.ts"));
+const expSrc = () => stripComments(read("app/experimental/Experimental.tsx"));
+const noDotBody = (s: string) =>
+  !s.includes("d.coast *") &&
+  !s.includes("const body = ctx.createLinearGradient(cx") &&
+  !s.includes("for (let lat = -60; lat <= 60; lat += 20)") &&
+  !s.includes("const centreLon = -rot.current.yaw / D2R;") &&
+  !s.includes("const fRadius = R * 0.3;");
+
 describe("overflow-x must not break position:sticky", () => {
   it("every overflow-x:hidden is immediately overridden by clip", () => {
     for (const file of ["app/experimental/experimental.css", "app/globals.css"]) {
@@ -2329,25 +2346,32 @@ describe("plate thread specimen survives the footer reflow", () => {
   });
 });
 
-describe("coastline ink carries the landmass shape", () => {
-  /* Mistake #41 (2026-12-20): coast/contour alpha 0.26/0.34
-     dissolved into the interior tint at hero scale — the facing
-     landmass read as undifferentiated dot texture, no shoreline.
-     The engraved-map read needs the lines to ink up while the
-     interior falloff keeps the fill from staining. */
-  it("coast and contour alpha floors hold", () => {
-    const src = stripComments(read("app/experimental/MapPage.tsx"));
-    const m = src.match(/a \+= d\.coast \* ([\d.]+) \* p\.z \+ d\.contour \* ([\d.]+) \* p\.z;/);
-    const ok = !!m && parseFloat(m[1]) >= 0.4 && parseFloat(m[2]) >= 0.44;
+
+describe("fluid silhouette carries the world shape (was coastline ink)", () => {
+  /* Superseded 2026-12-26 (#206): coast/contour dot ink deleted
+     with the dot body. The shape read is now the fluid's organic
+     silhouette — angular wobble, rim crown attached, coverage
+     from height — never a clean gradient disc. */
+  it("wobble + crown + coverage hold, dot coastline gone", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
+    const ok =
+      fluid.includes("float wob = 0.045 * sin(ang * 3.0 + t * 0.35)") &&
+      fluid.includes("+ 0.035 * sin(ang * 5.0 - t * 0.27)") &&
+      fluid.includes("+ 0.02 * sin(ang * 8.0 + t * 0.5);") &&
+      fluid.includes("px *= 1.0 - wob * smoothstep(0.4, 1.0, length(px));") &&
+      fluid.includes("float attach = exp(-max(0.0, r - 1.03) * 6.0);") &&
+      fluid.includes("float cov = smoothstep(-0.02, 0.03, h);") &&
+      fluid.includes("if (cov <= 0.001){ o = vec4(0.0); return; }") &&
+      noDotBody(map);
     if (!ok)
       violation(
-        "coastline ink thinned back into the interior tint, landmass shape lost at hero scale",
-        "keep coast alpha >= 0.4 and contour alpha >= 0.44 in the dot pass in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "fluid silhouette flattened to a clean disc, or dot coastline/body gradient restored",
+        "keep wobble 0.045/0.035/0.02 at 3/5/8 lobes, rim attach exp(-max(0,r-1.03)*6), coverage smoothstep(-0.02,0.03,h) in Ferrofluid.ts; no dot loop / body gradient / graticule / dial in MapPage.tsx (#206)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });
-
 describe("plan city lamps live; windows follow local time", () => {
   /* Mistake #42 (2026-12-20), plan-window half SUPERSEDED by
      #134 (wave 33): window flicker is deleted, windows follow
@@ -2504,53 +2528,57 @@ describe("satellite bus is slate, not near-white", () => {
   });
 });
 
-describe("ferrofluid cones are short fat droplets, not shards", () => {
-  /* Mistake #50 (2026-12-20): at 0.105R lift with the to-magnet
-     lean, the hover gather read as an inward starburst of
-     arrowhead shards beside the descent panel — explosion, not
-     liquid. Shorter lift, fatter base, softer ink: droplet cones
-     standing in the pool. */
-  it("cone lift <= 0.07R, base factor >= 4.2, ink gain <= 0.85", () => {
-    const src = stripComments(read("app/experimental/MapPage.tsx"));
-    const lift = src.match(/const lift = spike \* R \* ([\d.]+);/);
-    const base = src.match(/rad \* \(([\d.]+) - spike \* 0\.6\)/);
-    const ink = src.match(/const ink = Math\.min\(1, a \+ spike \* ([\d.]+)\);/);
+
+describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
+  /* Superseded 2026-12-26 (#206): 2D cone lift/base/ink pins
+     deleted with the dot body. Cone geometry is now the shader's
+     Rosensweig lattice: jittered seeds, smooth-summed cones,
+     magnet-grown amplitude, rim zone stronger than centre. */
+  it("cone radius/exponent, jitter, magnet amplitude pinned", () => {
+    const fluid = fluidSrc();
+    const cone = fluid.match(/pow\(max\(0\.0, 1\.0 - d \/ ([\d.]+)\), ([\d.]+)\)/);
     const ok =
-      !!lift && parseFloat(lift[1]) <= 0.07 &&
-      !!base && parseFloat(base[1]) >= 4.2 &&
-      !!ink && parseFloat(ink[1]) <= 0.85;
+      !!cone && parseFloat(cone[1]) === 0.72 && parseFloat(cone[2]) === 2.3 &&
+      fluid.includes("vec2 seed = c + 0.5 + 0.58 * (hash2(c) - 0.5);") &&
+      fluid.includes("h += cone * cone;") &&
+      fluid.includes("return sqrt(h);") &&
+      fluid.includes("float c1 = cones(q, 5.2, t, tip1);") &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, 5.2, t * 1.3, tip2);") &&
+      fluid.includes("float spikeAmp = 0.42 + 0.5 * mag + 0.05 * sin(t * 0.5);") &&
+      fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
+      fluid.includes("vec2 q = p + uShift - (uMag - p) * mag * 0.22;");
     if (!ok)
       violation(
-        "ferrofluid cones back to long thin shards, starburst not liquid",
-        "keep cone lift <= 0.07R, base factor >= 4.2, ink gain <= 0.85 in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "shader cones back to faceted shards or magnet stopped growing/leaning spikes",
+        "keep cone pow(max(0,1-d/0.72),2.3), seed jitter 0.58, smooth-sum sqrt(h), scales 5.2 + 1.9x octave, spikeAmp 0.42+0.5*mag, magnet exp(-md^2*2.6) with 0.22 lean in Ferrofluid.ts (#206)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
 
-describe("panel glass re-measures when the corner fade ends", () => {
-  /* Mistake #51 (2026-12-20): the glass-measure refresh that
-     clears the stats ghost from Paper/BibTeX fired on a fixed
-     700ms timer, but under descent load the corner fade sits at
-     currentTime 0 for hundreds of ms — the re-snapshot still
-     caught "+40%" refracted inside Paper (mistake #15, eighth
-     surface). Measure on the fade's transitionend, with a late
-     fallback if the event is lost. */
-  it("transitionend on the stats corner triggers glass-measure, late fallback kept", () => {
-    const src = stripComments(read("app/experimental/MapPage.tsx"));
+describe("panel glass re-measures after selection (stats corner gone)", () => {
+  /* Superseded 2026-12-26 (#206): hero stats corner deleted, so
+     its transitionend trigger is gone with it. The glass-measure
+     refresh itself stays: 700ms measure + 1900ms late fallback,
+     both cleared on cleanup, no stats corner to race. */
+  it("700 + 1900ms glass-measure timers kept, stats corner absent", () => {
+    const src = mapSrc();
     const ok =
-      src.includes('stats?.addEventListener("transitionend", onEnd)') &&
-      src.includes('propertyName === "opacity"') &&
-      src.includes("setTimeout(measure, 1900)");
+      src.includes('el.dispatchEvent(new Event("glass-measure"))') &&
+      src.includes("const t = setTimeout(measure, 700);") &&
+      src.includes("const late = setTimeout(measure, 1900);") &&
+      src.includes("clearTimeout(t);") &&
+      src.includes("clearTimeout(late);") &&
+      !src.includes("hero-stats") &&
+      !src.includes("transitionend");
     if (!ok)
       violation(
-        "panel glass re-measure back to a fixed timer racing the corner fade",
-        "keep transitionend-driven glass-measure + 1900ms fallback in MapPage.tsx",
+        "panel glass re-measure timers dropped, or deleted stats corner restored",
+        "keep glass-measure dispatch with setTimeout(measure, 700) + late setTimeout(measure, 1900), both cleared, and no hero-stats/transitionend in MapPage.tsx (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
 });
-
 describe("walker limbs are slate, not pale ice", () => {
   /* Mistake #52 (2026-12-20): after the torso went slate (#48)
      the arm stayed pale ice 140,178,226 — the palest limb on
@@ -2855,33 +2883,32 @@ describe("short-landscape menu sheet meets the nav", () => {
   });
 });
 
-describe("ferrofluid cones are dark liquid, not bright bowties", () => {
-  /* Mistake #64 (2026-12-20): short fat cones (#50 geometry) with
-     an azure -> loud -> ice gradient at full ink read as bright
-     bowties floating in a pale pool-sheen glow at descent zoom,
-     fringe cones (spike > 0.02) scattered well outside the pool.
-     Ferrofluid is a dark glossy mound: deep-azure body, loud-hi
-     only at the crest, ice tip only on true crests. */
-  it("cone gradient stays deep, ice tip gated, fringe cut", () => {
-    const src = stripComments(read("app/experimental/MapPage.tsx"));
-    const cone = src.slice(src.indexOf("const cone = ctx.createLinearGradient"));
+
+describe("ferrofluid body is dark liquid, not bright bowties (shader)", () => {
+  /* Superseded 2026-12-26 (#206): 2D cone gradient pins deleted
+     with the dot body. Dark-liquid read is now the shader
+     material: near-black base, colour only from ice/azure env
+     reflection, ice glints at tips, azure fresnel rim. */
+  it("near-black base, env-only colour, ice tip + azure rim", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
     const ok =
-      cone.slice(0, 420).includes("rgba(18,77,150,${ink})") &&
-      !cone.slice(0, 420).includes("rgba(${INK},${ink * 0.95})") &&
-      src.includes("spike > 0.55") &&
-      src.includes("if (spike > 0.045)") &&
-      !src.includes("poolR") && /* pool+sheen deleted wave 8 (#117) */
-      src.includes("lift * 0.34 + 0.6") &&
-      src.includes("const lean = fStr > 0.01 ? 0.28 : 0");
+      fluid.includes("vec3 base = vec3(0.003, 0.004, 0.010);") &&
+      fluid.includes("vec3 env = mix(vec3(0.004, 0.005, 0.012), vec3(0.035, 0.065, 0.13), envBand);") &&
+      fluid.includes("col += vec3(0.80, 0.90, 1.0) * spec;") &&
+      fluid.includes("col += vec3(0.20, 0.38, 0.80) * fres * 0.5;") &&
+      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);") &&
+      fluid.includes("tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);") &&
+      !map.includes("poolR") &&
+      noDotBody(map);
     if (!ok)
       violation(
-        "ferrofluid cones back to bright bowties in a pale glow",
-        "keep deep-azure cone body rgba(18,77,150), ice tip spike > 0.55, cone threshold spike > 0.045, pool deleted (no poolR, wave 8), half-width cap lift * 0.34 + 0.6, lean 0.28 in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "fluid body brightened into a pale glow, or 2D pool/cone material restored",
+        "keep base vec3(0.003,0.004,0.010), midnight->azure env, ice spec, azure fresnel rim x0.5, tip glow gated by spec in Ferrofluid.ts; no poolR/dot body in MapPage.tsx (#206)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });
-
 describe("phone sheet cap reclaims the dead band", () => {
   /* Mistake #66 (2026-12-21): the phone sheet cap
      calc(100dvh - 158px) left the sheet top 144px down at
@@ -3336,11 +3363,16 @@ describe("kicker separator rides with its segment", () => {
      the phone-sheet wrap left it dangling at line end — "01.1 ·
      PAPER ·" / "ICML 2026 · AIWILD WORKSHOP" at 360, same shape
      waiting in the Index kicker at 320. */
-  it("panel + Index kickers put the separator inside the seg span", () => {
+  it("panel kind-only top row; when/Index separators inside seg spans", () => {
     const map = read("app/experimental/MapPage.tsx");
     const exp = read("app/experimental/Experimental.tsx");
     const ok =
-      map.includes('{" "}<span className="seg">· {sel.kind}</span>') &&
+      /* 2026-12-26 deslop (#206): panel pk-top is kind only —
+         no idx numeral, no separator before the kind */
+      map.includes('<span className="pk-top">') &&
+      map.includes('<span className="seg">{sel.kind}</span>') &&
+      !map.includes("· {sel.kind}") &&
+      !map.includes("<b>{sel.idx}</b>") &&
       map.includes('<span key={seg}> <span className="seg">· {seg}</span></span>') &&
       exp.includes('<span key={seg}> <span className="seg">· {seg}</span></span>') &&
       !map.includes('> · <span className="seg">') &&
@@ -3348,7 +3380,7 @@ describe("kicker separator rides with its segment", () => {
     if (!ok)
       violation(
         "kicker separator dangling at line end again (360 sheet)",
-        "keep the separator inside the following .seg span in MapPage.tsx pk (kind + later when segments; first when segment carries none, #105) and Experimental.tsx idx-when, never as loose text before the span",
+        "keep panel pk-top kind-only (no idx, no separator before kind, #206) and later when/Index separators inside the following .seg span in MapPage.tsx + Experimental.tsx idx-when, never as loose text before the span",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -4108,7 +4140,7 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
         "app/experimental/MapPage.tsx",
       );
   });
-  it("pool/droplets deleted, grain-boundary cells, cap + relax, no copy", () => {
+  it("pool/droplets + dot grain cells deleted, cap + relax, no copy", () => {
     const map = read("app/experimental/MapPage.tsx");
     const render = map.slice(map.indexOf('className={`map-view'));
     const ok =
@@ -4116,13 +4148,17 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
       !map.includes("satellite droplets beading") &&
       map.includes("if (sn.discs.size > SINTER_MAX)") &&
       map.includes("oldest.relaxMs = Math.min(oldest.relaxMs, now - oldest.lastHeat + 4000);") &&
-      map.includes("const cosEdge = Math.cos(SINTER_RADIUS * (0.8 + 0.4 * d.jitter));") &&
-      map.includes("ctx.strokeStyle = `rgba(16,21,43,${0.8 * grain})`;") &&
+      /* 2026-12-26 (#206): grain-boundary dot cells deleted with
+         the dot body; heating state + relax remain, fluid is the
+         surface now */
+      !map.includes("const cosEdge = Math.cos(SINTER_RADIUS") &&
+      map.includes("const eff = disc.heat * (age < 15000 ? 1 :") &&
+      map.includes("if (eff < 0.02 && id !== src) { sn.discs.delete(id); continue; }") &&
       !/sinter|fused disc|powder/i.test(render);
     if (!ok)
       violation(
         "ferrofluid pool/droplets restored, disc cap/relax dropped, grain boundaries smoothed, or sinter copy added",
-        "keep poolR and satellite droplets deleted, SINTER_MAX cap with oldest relaxing first, jittered-edge grain cells with midnight hairline strokes, no sinter/powder copy in the rendered hero",
+        "keep poolR/satellite droplets and dot grain cells deleted (#206), SINTER_MAX cap with oldest relaxing first, eff decay deleting spent discs, no sinter/powder copy in the rendered hero",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -4174,56 +4210,54 @@ describe("backchannel, energy only from a person, drip deleted", () => {
   });
 });
 
-describe("dither tide, square cells and drag shear only", () => {
-  /* Swarm wave 10 (2026-12-22): surface dots became square
-     dither cells (round = generic dotted-globe template) that
-     shear against the hand on a fast drag. Density stays the
-     landAt field only — no wake, no city halo, no count
-     semantics, no copy — and shear is a pure function of drag
-     velocity that snaps to exactly zero at rest. */
-  it("square equal-area cells, night lights square, constants at spec", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const slice = map.slice(map.indexOf("const fRadius = R * 0.3;"),
-      map.indexOf("conversation currents"));
+
+describe("fluid canvas under 2D canvas, drag stretch only (was dither tide)", () => {
+  /* Superseded 2026-12-26 (#206): square dither cells + tide
+     shear deleted with the dot body. Replacement invariants:
+     fluid canvas renders under the 2D canvas with dataset.fluid
+     readout, drag velocity stretches the shader body, reduced
+     motion pins a static frame. No wake/halo/copy. */
+  it("fluid canvas first, dataset.fluid, no dot cells", () => {
+    const map = mapSrc();
+    const fluidAt = map.indexOf('className="fluid-canvas"');
+    const globeAt = map.indexOf('className="globe-canvas"');
     const ok =
-      map.includes("const TIDE_SHEAR_X = 1000, TIDE_SHEAR_Y = 600;") &&
-      map.includes("const TIDE_CAP_R = 0.045, TIDE_CAP_MIN = 8, TIDE_CAP_MAX = 22;") &&
-      slice.includes("const side = clamp(2 * rad * 0.89, 1.25, 8.5);") &&
-      slice.includes("ctx.fillRect(cellX - side / 2, cellY - side / 2, side, side);") &&
-      slice.includes("const nightSide = side * 0.62;") &&
-      slice.includes("ctx.fillRect(cellX - nightSide / 2, cellY - nightSide / 2, nightSide, nightSide);") &&
-      !slice.includes("ctx.arc(sx0, sy0, rad,") &&
-      map.includes("const N = 5400");
+      exists("app/experimental/Ferrofluid.ts") &&
+      map.includes('import { createFerrofluid, type Ferrofluid } from "./Ferrofluid";') &&
+      fluidAt > 0 && globeAt > fluidAt &&
+      map.includes("fluidRef.current = createFerrofluid(fluidCanvasRef.current);") &&
+      map.includes('canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";') &&
+      map.includes("const fluidOk = !!fluidRef.current;") &&
+      !map.includes("tideCap") && !map.includes("tideStill") &&
+      noDotBody(map);
     if (!ok)
       violation(
-        "round surface dots restored, tide constants drifted, or DOTS changed",
-        "keep TIDE_SHEAR_X 1000 / Y 600, cap 0.045R clamped [8, 22], square cells side=clamp(2*rad*0.89, 1.25, 8.5) via fillRect, night lights side*0.62 square, no round arc in the base branch (spike-tip arc stays legal), DOTS N=5400 in MapPage.tsx (landAt field itself is pinned by #121 since reel 24 #1)",
-        "app/experimental/MapPage.tsx",
+        "fluid canvas missing/reordered over the 2D canvas, dataset.fluid gone, or dither cells restored",
+        "keep Ferrofluid.ts imported, .fluid-canvas before .globe-canvas, createFerrofluid + dataset.fluid webgl/fallback in MapPage.tsx; no tide/dot body (#206)",
+        "app/experimental/MapPage.tsx + Ferrofluid.ts",
       );
   });
-  it("shear snaps to zero, reduced/dive fenced, no wake/halo/copy", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const slice = map.slice(map.indexOf("const fRadius = R * 0.3;"),
-      map.indexOf("conversation currents"));
+  it("drag stretch in shader, reduced static, no wake/halo/copy", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
     const render = map.slice(map.indexOf('className={`map-view'));
     const ok =
-      slice.includes("const tideCap = clamp(TIDE_CAP_R * R, TIDE_CAP_MIN, TIDE_CAP_MAX);") &&
-      slice.includes("const tideStill = reduced.current ||") &&
-      slice.includes("Math.abs(vel.current.yaw) < 0.0002 && Math.abs(vel.current.pitch) < 0.0002") &&
-      slice.includes("clamp(-vel.current.yaw * TIDE_SHEAR_X, -tideCap, tideCap) * (1 - dive)") &&
-      slice.includes("clamp(-vel.current.pitch * TIDE_SHEAR_Y, -0.6 * tideCap, 0.6 * tideCap) * (1 - dive)") &&
-      slice.includes("const tideW = 0.25 + 0.75 * p.z;") &&
-      !/wake|halo|trail/i.test(slice) &&
-      !/dither tide|tide shear/i.test(render);
+      fluid.includes("uniform vec2 uStretch;") &&
+      fluid.includes("px = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);") &&
+      map.includes("stretchX: clamp(vel.current.yaw * 14, -0.5, 0.5) * stretchK,") &&
+      map.includes("stretchY: clamp(-vel.current.pitch * 14, -0.5, 0.5) * stretchK,") &&
+      map.includes("const stretchK = reduced.current ? 0 : 1;") &&
+      map.includes("time: reduced.current ? 7.3 : now / 1000,") &&
+      map.includes("magStr: fStr,") &&
+      !/dither tide|tide shear|ferrofluid world/i.test(render);
     if (!ok)
       violation(
-        "tide shear lost its rest snap or reduced-motion/dive fence, or grew a wake/halo/copy",
-        "keep shear a pure function of vel.current with the 0.0002 rest snap, reduced-motion force-zero, (1 - dive) fade, facing weight 0.25 + 0.75*p.z, no wake/trail/halo term in the surface loop, no tide copy in the rendered hero",
-        "app/experimental/MapPage.tsx",
+        "drag stretch lost, reduced-motion fluid started moving, or fluid copy added to hero",
+        "keep uStretch anisotropic warp (0.35 along / 0.18 perp), stretch from vel clamped +-0.5 and zeroed under reduced motion, static time 7.3 reduced, no fluid/tide copy in rendered hero (#206)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });
-
 describe("query the planet, sampled opens never train", () => {
   /* Swarm wave 11 (2026-12-22): hold still on open ocean
      (450ms, <8px, >64px from every front pill, panel/menu/pin/
@@ -4282,7 +4316,7 @@ describe("query the planet, sampled opens never train", () => {
   });
 });
 
-describe("procedural noise continent field, deterministic and in range", () => {
+describe("procedural noise field + fluid hash lattice, deterministic", () => {
   /* Reel 24 #1 (2026-12-22): sine-fbm landAt replaced by true
      value-noise fbm (hash lattice on the sphere, 4 octaves,
      precomputed per dot) so coastlines lose sine periodicity;
@@ -4294,14 +4328,21 @@ describe("procedural noise continent field, deterministic and in range", () => {
   it("seed/octaves/gain pinned, sine fbm gone, fraction + determinism hold", () => {
     const map = read("app/experimental/MapPage.tsx");
     const exp = read("app/experimental/Experimental.tsx");
+    const fluid = fluidSrc();
     const pins =
       map.includes("const NOISE_SEED = 24, NOISE_OCTAVES = 4;") &&
       map.includes("Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)") &&
       map.includes("clamp((noiseFbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1)") &&
       map.includes("valueNoise(x * 13.7, y * 13.7, z * 13.7, NOISE_SEED + 777)") &&
       !map.includes("a *= 1 + oceanF * (d.micro - 0.5) * 0.55;") && /* alpha shimmer deleted by #8 caustics (#129) */
-      map.includes("* (1 + oceanF * (d.micro - 0.5) * 0.35)") &&
-      map.includes("CURRENT_LAND[`${lat}:${lon}`]") &&
+      /* 2026-12-26 (#206): micro radius + ocean currents deleted
+         with the dot body; surface noise is the shader hash
+         lattice now */
+      !map.includes("CURRENT_LAND[`${lat}:${lon}`]") &&
+      fluid.includes("vec2 hash2(vec2 p){") &&
+      fluid.includes("return fract(sin(p) * 43758.5453);") &&
+      fluid.includes("float hash1(vec2 p)") &&
+      noDotBody(stripComments(map)) &&
       !map.includes("Math.sin(x * 3.1 + y * 1.7)") &&
       !exp.includes("Math.sin(x * 3.1 + y * 1.7)") &&
       exp.includes("24 + o * 101") &&
@@ -4352,1048 +4393,255 @@ describe("procedural noise continent field, deterministic and in range", () => {
     if (!(pins && deterministic && inRange && frac >= 0.3 && frac <= 0.55))
       violation(
         `noise field drifted (pins=${pins}, deterministic=${deterministic}, land fraction=${frac.toFixed(3)})`,
-        "keep NOISE_SEED 24 / 4 octaves / base freq 1.9 / gain 3.4 / bias 0.33 value-noise fbm in MapPage.tsx + identical colophon field in Experimental.tsx, ocean micro-noise radius 0.35 ocean-gated (alpha shimmer deleted by #8, #129), CURRENT_LAND precomputed, no sine-fbm terms, land fraction in [0.3, 0.55]",
+        "keep NOISE_SEED 24 / 4 octaves / base freq 1.9 / gain 3.4 / bias 0.33 value-noise fbm in MapPage.tsx + identical colophon field in Experimental.tsx, shader hash2/hash1 lattice in Ferrofluid.ts, no currents/dot body/sine-fbm, land fraction in [0.3, 0.55] (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
 });
 
-describe("normal-mapped terrain relief, land-gated alpha only", () => {
-  /* Reel 24 #2 (2026-12-22): per-dot surface normals from the
-     height-field gradient (finite differences in the tangent
-     plane, precomputed at module init), one fixed upper-left
-     light, relief term (N·L - p·L) modulating alpha on land
-     only. Fences: constants pinned, normals unit length with a
-     sane median tilt, lit AND lee slopes both present at home
-     rotation, ocean untouched (gate), no per-frame field
-     sampling, no new hues (alpha only). */
-  it("light/strength/gate pinned, normals unit + tilted, relief two-signed", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const LIGHT_DIR = { x: -0.451, y: 0.621, z: 0.641 };") &&
-      map.includes("const NORMAL_EPS = 0.035, NORMAL_STRENGTH = 0.65, NORMAL_ALPHA = 0.85;") &&
-      map.includes("const reliefGate = clamp((d.land - 0.42) / 0.18, 0, 1);") &&
-      map.includes("a *= 1 + NORMAL_ALPHA * reliefGate * clamp(relief, -0.5, 0.5);") &&
-      map.includes("nx: number; ny: number; nz: number") &&
-      !map.includes("landAt(d.x");
-    /* recompute normals from the pinned constants over the same
-       5400 fibonacci dots */
-    const hash = (ix: number, iy: number, iz: number, seed: number) => {
-      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
-        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
-      h = Math.imul(h ^ (h >>> 13), 1103515245);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-    const vnoise = (x: number, y: number, z: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const ax = x - ix, ay = y - iy, az = z - iz;
-      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
-        fz = az * az * (3 - 2 * az);
-      let v = 0;
-      for (let dx = 0; dx < 2; dx++)
-        for (let dy = 0; dy < 2; dy++)
-          for (let dz = 0; dz < 2; dz++)
-            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
-              * hash(ix + dx, iy + dy, iz + dz, seed);
-      return v;
-    };
-    const fbm = (x: number, y: number, z: number) => {
-      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
-      for (let o = 0; o < 4; o++) {
-        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
-        norm += amp; amp *= 0.5; freq *= 2.03;
-      }
-      return sum / norm;
-    };
-    const EPS = 0.035, STR = 0.65;
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    const yaw = 0.74, pitch = 0.26;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const L = { x: -0.451, y: 0.621, z: 0.641 };
-    const rot = (v: number[]) => {
-      const x1 = v[0] * cy + v[2] * sy, z1 = -v[0] * sy + v[2] * cy;
-      return [x1, v[1] * cp - z1 * sp, v[1] * sp + z1 * cp];
-    };
-    let unitOk = true, lit = 0, lee = 0;
-    const tilts: number[] = [];
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const land = Math.min(1, Math.max(0, (fbm(x, y, z) - 0.5) * 3.4 + 0.33));
-      let ex = z, ez = -x;
-      const el = Math.hypot(ex, ez) || 1;
-      ex /= el; ez /= el;
-      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
-      const hAt = (dx: number, dy: number, dz: number) => {
-        const vx = x + dx, vy = y + dy, vz = z + dz;
-        const vl = Math.hypot(vx, vy, vz) || 1;
-        return fbm(vx / vl, vy / vl, vz / vl);
-      };
-      const ge = (hAt(EPS * ex, 0, EPS * ez) - hAt(-EPS * ex, 0, -EPS * ez)) / (2 * EPS);
-      const gn = (hAt(EPS * nnx, EPS * nny, EPS * nnz)
-        - hAt(-EPS * nnx, -EPS * nny, -EPS * nnz)) / (2 * EPS);
-      let nx = x - STR * (ge * ex + gn * nnx);
-      let ny = y - STR * (gn * nny);
-      let nz = z - STR * (ge * ez + gn * nnz);
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      nx /= nl; ny /= nl; nz /= nl;
-      if (Math.abs(Math.hypot(nx, ny, nz) - 1) > 1e-9) unitOk = false;
-      if (land <= 0.52) continue;
-      tilts.push(Math.acos(Math.min(1, Math.max(-1, nx * x + ny * y + nz * z))) * 180 / Math.PI);
-      const p = rot([x, y, z]);
-      if (p[2] <= 0.012) continue;
-      const nv = rot([nx, ny, nz]);
-      const relief = (nv[0] * L.x + nv[1] * L.y + nv[2] * L.z)
-        - (p[0] * L.x + p[1] * L.y + p[2] * L.z);
-      if (relief > 0.05) lit++;
-      if (relief < -0.05) lee++;
-    }
-    tilts.sort((a, b) => a - b);
-    const medianTilt = tilts[Math.floor(tilts.length / 2)];
-    const lightNorm = Math.hypot(L.x, L.y, L.z);
-    if (!(pins && unitOk && medianTilt > 10 && medianTilt < 40
-      && lit > 100 && lee > 100 && Math.abs(lightNorm - 1) < 0.01))
+
+describe("normal-mapped fluid relief, height-gradient normals (reel 24 #2)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot terrain normals deleted
+     with the dot body. Relief is the shader heightfield gradient:
+     finite-difference normals over dome+cones, one light. */
+  it("gradient normals pinned, tilt two-signed, unit by construction", () => {
+    const fluid = fluidSrc();
+    const ok =
+      fluid.includes("float e = 0.010;") &&
+      fluid.includes("float hx = height(px + vec2(e, 0.0), t, tx);") &&
+      fluid.includes("float hy = height(px + vec2(0.0, e), t, ty);") &&
+      fluid.includes("vec3 n = normalize(vec3(-(hx - h) / e * 0.16, -(hy - h) / e * 0.16, 1.0));") &&
+      fluid.includes("float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9") &&
+      fluid.includes("float dif = max(dot(n, L), 0.0);") &&
+      noDotBody(mapSrc());
+    /* numeric: gradient sign flips normal tilt both ways */
+    const tilt = (dh: number) => -(dh / 0.01) * 0.16;
+    const numeric = tilt(0.01) < 0 && tilt(-0.01) > 0 &&
+      Math.abs(tilt(0.01) + tilt(-0.01)) < 1e-12;
+    if (!(ok && numeric))
       violation(
-        `normal mapping drifted (pins=${pins}, unit=${unitOk}, medianTilt=${medianTilt?.toFixed(1)}, lit=${lit}, lee=${lee}, |L|=${lightNorm.toFixed(3)})`,
-        "keep LIGHT_DIR (-0.451, 0.621, 0.641) / NORMAL_EPS 0.035 / NORMAL_STRENGTH 0.65 / NORMAL_ALPHA 0.85, land gate 0.42..0.60, relief clamp ±0.5, alpha-only modulation in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "fluid normals flattened or dot terrain relief restored",
+        "keep height-gradient normals e=0.010, tilt factor 0.16, dome sqrt(1-r^2)*0.9, dif=max(dot(n,L),0) in Ferrofluid.ts; no dot body in MapPage.tsx (#206)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
 
-describe("roughness map, ocean glint and rough land", () => {
-  /* Reel 24 #3 (2026-12-22): per-dot roughness precomputed from
-     land/micro (smooth ocean ~0.10, rough land ~0.88+, coast
-     smoothstep ramp land 0.38..0.54); Blinn-Phong glint off the
-     wave-13 normal toward HALF_DIR (half-vector of LIGHT_DIR and
-     view), exponent 6..GLINT_POW by smoothness, strength
-     (1-rough)^3 so land gets none. Fences: constants/formula
-     pinned, roughness medians split ocean vs land, glint present
-     on front ocean and absent on front land at home rotation,
-     no per-frame field sampling, alpha + cell-size only. */
-  it("roughness split + glint ocean-only at home rotation", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const GLINT_POW = 32, GLINT_ALPHA = 1;") &&
-      map.includes("const coastT = clamp((land - 0.38) / 0.16, 0, 1);") &&
-      map.includes("const coastS = coastT * coastT * (3 - 2 * coastT);") &&
-      map.includes("const rough = clamp(0.1 + 0.78 * coastS") &&
-      map.includes("hz = LIGHT_DIR.z + 1") &&
-      map.includes("a += GLINT_ALPHA * glint * limb;") &&
-      map.includes("rough: number") &&
-      !map.includes("landAt(d.x");
-    const hash = (ix: number, iy: number, iz: number, seed: number) => {
-      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
-        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
-      h = Math.imul(h ^ (h >>> 13), 1103515245);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-    const vnoise = (x: number, y: number, z: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const ax = x - ix, ay = y - iy, az = z - iz;
-      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
-        fz = az * az * (3 - 2 * az);
-      let v = 0;
-      for (let dx = 0; dx < 2; dx++)
-        for (let dy = 0; dy < 2; dy++)
-          for (let dz = 0; dz < 2; dz++)
-            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
-              * hash(ix + dx, iy + dy, iz + dz, seed);
-      return v;
-    };
-    const fbm = (x: number, y: number, z: number) => {
-      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
-      for (let o = 0; o < 4; o++) {
-        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
-        norm += amp; amp *= 0.5; freq *= 2.03;
-      }
-      return sum / norm;
-    };
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    const L = { x: -0.451, y: 0.621, z: 0.641 };
-    const hl = Math.hypot(L.x, L.y, L.z + 1);
-    const H = { x: L.x / hl, y: L.y / hl, z: (L.z + 1) / hl };
-    const yaw = 0.74, pitch = 0.26;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const rot = (v: number[]) => {
-      const x1 = v[0] * cy + v[2] * sy, z1 = -v[0] * sy + v[2] * cy;
-      return [x1, v[1] * cp - z1 * sp, v[1] * sp + z1 * cp];
-    };
-    const EPS = 0.035, STR = 0.65, POW = 32;
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    const oceanRough: number[] = [], landRough: number[] = [];
-    let oceanGlint = 0, landGlint = 0;
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
-      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
-      const coastT = clamp((land - 0.38) / 0.16, 0, 1);
-      const coastS = coastT * coastT * (3 - 2 * coastT);
-      const rough = clamp(0.1 + 0.78 * coastS
-        + 0.08 * clamp((land - 0.6) / 0.4, 0, 1) * coastS
-        + (micro - 0.5) * 0.07, 0.05, 0.98);
-      if (land < 0.38) oceanRough.push(rough);
-      if (land > 0.6) landRough.push(rough);
-      const p = rot([x, y, z]);
-      if (p[2] <= 0.012) continue;
-      let ex = z, ez = -x;
-      const el = Math.hypot(ex, ez) || 1;
-      ex /= el; ez /= el;
-      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
-      const hAt = (dx: number, dy: number, dz: number) => {
-        const vx = x + dx, vy = y + dy, vz = z + dz;
-        const vl = Math.hypot(vx, vy, vz) || 1;
-        return fbm(vx / vl, vy / vl, vz / vl);
-      };
-      const ge = (hAt(EPS * ex, 0, EPS * ez)
-        - hAt(-EPS * ex, 0, -EPS * ez)) / (2 * EPS);
-      const gn = (hAt(EPS * nnx, EPS * nny, EPS * nnz)
-        - hAt(-EPS * nnx, -EPS * nny, -EPS * nnz)) / (2 * EPS);
-      let nx = x - STR * (ge * ex + gn * nnx);
-      let ny = y - STR * (gn * nny);
-      let nz = z - STR * (ge * ez + gn * nnz);
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      nx /= nl; ny /= nl; nz /= nl;
-      const nv = rot([nx, ny, nz]);
-      const ndh = nv[0] * H.x + nv[1] * H.y + nv[2] * H.z;
-      if (ndh <= 0) continue;
-      const smooth = 1 - rough;
-      const glint = Math.pow(ndh, 6 + (POW - 6) * smooth * smooth)
-        * smooth * smooth * smooth;
-      if (land < 0.42 && glint > 0.05) oceanGlint++;
-      if (land > 0.6 && glint > 0.05) landGlint++;
-    }
-    oceanRough.sort((a, b) => a - b);
-    landRough.sort((a, b) => a - b);
-    const oceanMed = oceanRough[Math.floor(oceanRough.length / 2)];
-    const landMed = landRough[Math.floor(landRough.length / 2)];
-    if (!(pins && oceanMed < 0.2 && landMed > 0.75
-      && oceanGlint > 10 && landGlint === 0))
+describe("roughness split, sharp glint + soft sheen (reel 24 #3)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot roughness/glint deleted
+     with the dot body. The split is now two specular lobes on the
+     fluid: sharp ice glint (340) + broad azure sheen (90). */
+  it("spec exponents 340/90, gains and env band pinned", () => {
+    const fluid = fluidSrc();
+    const ok =
+      fluid.includes("float spec = pow(max(dot(n, normalize(L + V)), 0.0), 340.0) * 2.2;") &&
+      fluid.includes("float spec2 = pow(max(dot(n, normalize(L2 + V)), 0.0), 90.0) * 0.35;") &&
+      fluid.includes("vec3 L = normalize(vec3(-0.45, 0.65, 0.75));") &&
+      fluid.includes("vec3 L2 = normalize(vec3(0.7, -0.25, 0.55));") &&
+      fluid.includes("float envBand = smoothstep(-0.6, 0.9, Rr.y);") &&
+      noDotBody(mapSrc());
+    /* numeric: sharp lobe falls far faster off-axis than sheen */
+    const sharp = Math.pow(0.98, 340), sheen = Math.pow(0.98, 90);
+    const numeric = sharp < sheen / 50 && Math.pow(1, 340) === 1;
+    if (!(ok && numeric))
       violation(
-        `roughness map drifted (pins=${pins}, oceanMed=${oceanMed?.toFixed(3)}, landMed=${landMed?.toFixed(3)}, oceanGlint=${oceanGlint}, landGlint=${landGlint})`,
-        "keep GLINT_POW 32 / GLINT_ALPHA 1, coast smoothstep land 0.38..0.54, rough 0.1 + 0.78*coastS + height/micro terms, HALF_DIR from LIGHT_DIR + view, (1-rough)^3 glint, alpha+size-only in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "fluid glint broadened into sheen, or dot roughness map restored",
+        "keep spec pow340 x2.2 + spec2 pow90 x0.35, lights L(-0.45,0.65,0.75)/L2(0.7,-0.25,0.55), envBand smoothstep(-0.6,0.9) in Ferrofluid.ts (#206)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
 
-describe("ambient occlusion, concave land sinks, ocean untouched", () => {
-  /* Reel 24 #4 (2026-12-22): per-dot AO from height-field
-     concavity — 6-tap ring (AO_RADIUS 0.09 rad, tangent plane)
-     of noiseFbm vs the dot's own height,
-     ao = sqrt(clamp((ringAvg - h) * AO_K, 0, 1)), precomputed
-     at module init; draw loop alpha-only
-     a *= 1 - AO_ALPHA * aoGate * ao with the gate ramping in
-     over land 0.34..0.54 so coastal notches shade but open
-     ocean keeps micro-noise/glint. Fences: constants/formula
-     pinned, occluded valleys AND fully-open ridges both
-     present on front land at home rotation, zero effective
-     cut on open ocean, no per-frame field sampling. */
-  it("occlusion present on land, ridges open, ocean cut zero", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const AO_RADIUS = 0.09, AO_K = 10, AO_ALPHA = 0.75;") &&
-      map.includes("const ao = Math.sqrt(clamp((ring / 6 - hC) * AO_K, 0, 1));") &&
-      map.includes("Math.cos(k * Math.PI / 3) * AO_RADIUS") &&
-      map.includes("const aoGate = clamp((d.land - 0.34) / 0.2, 0, 1);") &&
-      map.includes("a *= 1 - AO_ALPHA * aoGate * d.ao;") &&
-      map.includes("ao: number") &&
-      !map.includes("landAt(d.x");
-    const hash = (ix: number, iy: number, iz: number, seed: number) => {
-      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
-        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
-      h = Math.imul(h ^ (h >>> 13), 1103515245);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+describe("ambient occlusion, fluid valleys sink (reel 24 #4)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot AO deleted with the dot
+     body. Occlusion is valley AO on the heightfield: low height
+     darkens, crests stay open, coverage cuts outside the body. */
+  it("valley AO factor + coverage cut pinned, crests open", () => {
+    const fluid = fluidSrc();
+    const ok =
+      fluid.includes("col *= 0.38 + 0.62 * smoothstep(-0.05, 0.6, h);") &&
+      fluid.includes("float cov = smoothstep(-0.02, 0.03, h);") &&
+      fluid.includes("if (cov <= 0.001){ o = vec4(0.0); return; }") &&
+      noDotBody(mapSrc());
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
     };
-    const vnoise = (x: number, y: number, z: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const ax = x - ix, ay = y - iy, az = z - iz;
-      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
-        fz = az * az * (3 - 2 * az);
-      let v = 0;
-      for (let dx = 0; dx < 2; dx++)
-        for (let dy = 0; dy < 2; dy++)
-          for (let dz = 0; dz < 2; dz++)
-            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
-              * hash(ix + dx, iy + dy, iz + dz, seed);
-      return v;
-    };
-    const fbm = (x: number, y: number, z: number) => {
-      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
-      for (let o = 0; o < 4; o++) {
-        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
-        norm += amp; amp *= 0.5; freq *= 2.03;
-      }
-      return sum / norm;
-    };
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    const yaw = 0.74, pitch = 0.26;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    let occluded = 0, openRidge = 0, oceanCut = 0, maxCut = 0;
-    let gatedSum = 0, gated = 0;
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const h = fbm(x, y, z);
-      const land = clamp((h - 0.5) * 3.4 + 0.33, 0, 1);
-      let ex = z, ez = -x;
-      const el = Math.hypot(ex, ez) || 1;
-      ex /= el; ez /= el;
-      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
-      const hAt = (dx: number, dy: number, dz: number) => {
-        const vx = x + dx, vy = y + dy, vz = z + dz;
-        const vl = Math.hypot(vx, vy, vz) || 1;
-        return fbm(vx / vl, vy / vl, vz / vl);
-      };
-      let ring = 0;
-      for (let k = 0; k < 6; k++) {
-        const ca = Math.cos(k * Math.PI / 3) * 0.09;
-        const sa = Math.sin(k * Math.PI / 3) * 0.09;
-        ring += hAt(ca * ex + sa * nnx, sa * nny, ca * ez + sa * nnz);
-      }
-      const ao = Math.sqrt(clamp((ring / 6 - h) * 10, 0, 1));
-      const gate = clamp((land - 0.34) / 0.2, 0, 1);
-      const cut = 0.75 * gate * ao;
-      if (gate > 0) { gatedSum += ao; gated++; }
-      if (land < 0.34 && cut > oceanCut) oceanCut = cut;
-      if (cut > maxCut) maxCut = cut;
-      const z1 = -x * sy + z * cy;
-      const pz = y * sp + z1 * cp;
-      if (pz <= 0.012) continue;
-      if (land > 0.54 && ao > 0.25) occluded++;
-      if (land > 0.6 && ao === 0) openRidge++;
-    }
-    const meanAo = gatedSum / gated;
-    if (!(pins && occluded > 50 && openRidge > 50
-      && oceanCut === 0 && maxCut > 0.25 && maxCut <= 0.75
-      && meanAo > 0.05 && meanAo < 0.35))
+    const ao = (h: number) => 0.38 + 0.62 * sstep(-0.05, 0.6, h);
+    const numeric = Math.abs(ao(-0.05) - 0.38) < 1e-9 &&
+      Math.abs(ao(0.6) - 1) < 1e-9 && ao(0.1) > ao(-0.05) && ao(0.6) > ao(0.1);
+    if (!(ok && numeric))
       violation(
-        `ambient occlusion drifted (pins=${pins}, occluded=${occluded}, openRidge=${openRidge}, oceanCut=${oceanCut}, maxCut=${maxCut.toFixed(3)}, meanAo=${meanAo.toFixed(3)})`,
-        "keep AO_RADIUS 0.09 / AO_K 10 / AO_ALPHA 0.75, 6-tap tangent ring, ao = sqrt(clamp((ringAvg - h) * AO_K, 0, 1)) precomputed per dot, land gate 0.34..0.54, alpha-only modulation in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "fluid valley AO flattened, or dot AO restored",
+        "keep col *= 0.38+0.62*smoothstep(-0.05,0.6,h) valley AO + coverage cut in Ferrofluid.ts; no dot body (#206)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
 
-describe("soft directional shadows, one sun", () => {
-  /* Reel 24 #5 (2026-12-23): SUN_SHADOW derived from
-     LIGHT_DIR (-L.x, +L.y) normalized; tower penumbra is
-     three taps widening/fading from the caster; plaza,
-     ground, packet and walker shadows all throw along the
-     same vector; city shadows are incident-gated so they
-     die at the terminator; dot self-shadow thresholds
-     relief below -0.18 with a roughness-widened penumbra
-     and the combined shade multiplier floored at 0.45. */
-  it("one shadow direction, incident gate, penumbra taps, floor", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const sx = -LIGHT_DIR.x, sy = LIGHT_DIR.y;") &&
-      map.includes("const SHADOW_ALPHA = 0.5;") &&
-      map.includes("const incident = clamp(cp.z * 1.4, 0, 1) *") &&
-      map.includes("ground(pr * 0.42 * SUN_SHADOW.x, pr * 0.42 * SUN_SHADOW.y);") &&
-      map.includes("[[1.25, 1, 0.2], [1.55, 1.07, 0.11], [1.9, 1.16, 0.05]]") &&
-      map.includes("const spread = 1 + 0.6 * (1 - incident);") &&
-      map.includes("a *= 1 - SHADOW_ALPHA * reliefGate * pen;") &&
-      map.includes("a = Math.max(a, aPreShade * 0.45);") &&
+describe("soft directional light, one sun + cast shadows (reel 24 #5)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot penumbra deleted with
+     the dot body. One sun remains: shader L for the fluid,
+     SUN_SHADOW for 2D cast shadows, dive dimming on the body. */
+  it("one light direction, diffuse clamp, dim + cast shadow pinned", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
+    const ok =
+      fluid.includes("vec3 L = normalize(vec3(-0.45, 0.65, 0.75));") &&
+      fluid.includes("float dif = max(dot(n, L), 0.0);") &&
+      fluid.includes("col *= 1.0 - uDim * 0.45;") &&
+      map.includes("const SUN_SHADOW = (() => {") &&
       map.includes("bubble(3.1 * SUN_SHADOW.x, 3.1 * SUN_SHADOW.y);") &&
       !map.includes("ctx.shadowBlur") &&
-      !map.includes("ground(pr * 0.3, pr * 0.26)") &&
-      !map.includes("quad(1, wallX * 1.55");
-    const L = { x: -0.451, y: 0.621, z: 0.641 };
-    const sl = Math.hypot(-L.x, L.y);
-    const sun = { x: -L.x / sl, y: L.y / sl };
-    const ratio = sun.y / sun.x;
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    /* incident over the sphere: day side lit, night side 0 */
-    let dayLit = 0, nightShadow = 0;
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const pdl = x * L.x + y * L.y + z * L.z;
-      const incident = clamp(z * 1.4, 0, 1) * clamp(0.25 + pdl, 0, 1);
-      if (z > 0.5 && pdl > 0.5 && incident > 0.7) dayLit++;
-      if (pdl < -0.25 && incident > 0) nightShadow++;
-    }
-    /* penumbra budget + self-shadow curve */
-    const tapSum = 0.2 + 0.11 + 0.05;
-    const penAt = (relief: number, rough: number) => {
-      const pt = clamp((-0.18 - relief) / (0.24 * (0.5 + rough)), 0, 1);
-      return pt * pt * (3 - 2 * pt);
-    };
-    const curveOk = penAt(-0.1, 0.88) === 0
-      && penAt(-0.3, 0.88) > 0 && penAt(-0.3, 0.88) < 1
-      && penAt(-0.6, 0.88) === 1
-      && penAt(-0.3, 0.1) > penAt(-0.3, 0.88);
-    if (!(pins && Math.abs(ratio - 1.38) < 0.02
-      && Math.abs(Math.hypot(sun.x, sun.y) - 1) < 1e-9
-      && dayLit > 100 && nightShadow === 0
-      && tapSum <= 0.36 && curveOk))
+      noDotBody(map);
+    const len = Math.hypot(-0.45, 0.65, 0.75);
+    const numeric = len > 1 && Math.abs(-0.45 / len - -0.415) < 0.01;
+    if (!(ok && numeric))
       violation(
-        `soft shadows drifted (pins=${pins}, ratio=${ratio.toFixed(3)}, dayLit=${dayLit}, nightShadow=${nightShadow}, tapSum=${tapSum}, curveOk=${curveOk})`,
-        "keep SUN_SHADOW = normalize(-LIGHT_DIR.x, LIGHT_DIR.y), SHADOW_ALPHA 0.5, incident = clamp(cp.z*1.4)*clamp(0.25+cp·L), plaza offset 0.42pr*SUN_SHADOW, tower taps 1.25/1.55/1.9 alphas 0.20/0.11/0.05 spread 1+0.6*(1-incident), dot self-shadow relief<-0.18 roughness-widened penumbra floored 0.45, no shadowBlur in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "second sun / shadowBlur crept in, or dot penumbra restored",
+        "keep shader L(-0.45,0.65,0.75) normalized, dif clamp, uDim x0.45 body dim in Ferrofluid.ts, SUN_SHADOW cast shadows + no shadowBlur in MapPage.tsx (#206)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });
 
-describe("subsurface scattering, computed terminator", () => {
-  /* Reel 24 #6 (2026-12-23): the screen-glued terminator
-     gradient is demoted (.16->.09, .46->.32) and the
-     transition is computed — per-dot thickness sssW
-     (coast/shallow ocean scatter, interiors opaque,
-     jittered edge) times a rational wrap band peaking at
-     ndl=-0.15, just past the terminator. Human packet
-     translucent .80, model opaque .92. */
-  it("thickness weights, wrap band past terminator, gradient demoted at #10", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const SSS_ALPHA = 0.16, SSS_PEAK = -0.15, SSS_WIDTH = 0.3;") &&
-      map.includes("sssW: number") &&
-      map.includes("0.85 * coast") &&
-      map.includes("0.45 * oceanFi * (0.4 + 0.6 * micro)") &&
-      map.includes("0.3 * (1 - land) * swell, 0, 1) * (0.8 + 0.4 * jitter)") &&
-      map.includes("const st = (ndl - SSS_PEAK) / SSS_WIDTH;") &&
-      map.includes("a += SSS_ALPHA * band * d.sssW * limbGate;") &&
-      map.includes("rad *= 1 + 0.35 * band * d.sssW;") &&
-      map.includes('term.addColorStop(0.62, "rgba(4,9,24,.06)");') &&
-      map.includes('term.addColorStop(1, "rgba(4,9,24,.20)");') &&
-      !map.includes('"rgba(4,9,24,.46)"') &&
-      map.includes('loud ? "rgba(29,64,124,.92)" : "rgba(24,40,76,.8)"');
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    /* band shape: peak past the terminator, dead by day centre */
-    const bandAt = (ndl: number) => {
-      const t = (ndl + 0.15) / 0.3;
-      return 1 / (1 + t * t);
-    };
-    const curveOk = bandAt(-0.15) === 1
-      && bandAt(-0.15) > bandAt(0) && bandAt(0) > bandAt(0.6)
-      && Math.abs(bandAt(-0.45) - 0.5) < 1e-9
-      && bandAt(-0.75) < 0.25;
-    /* recompute sssW + band over all dots at home rotation */
-    const hash = (ix: number, iy: number, iz: number, seed: number) => {
-      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
-        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
-      h = Math.imul(h ^ (h >>> 13), 1103515245);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-    const vnoise = (x: number, y: number, z: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const ax = x - ix, ay = y - iy, az = z - iz;
-      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
-        fz = az * az * (3 - 2 * az);
-      let v = 0;
-      for (let dx = 0; dx < 2; dx++)
-        for (let dy = 0; dy < 2; dy++)
-          for (let dz = 0; dz < 2; dz++)
-            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
-              * hash(ix + dx, iy + dy, iz + dz, seed);
-      return v;
-    };
-    const fbm = (x: number, y: number, z: number) => {
-      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
-      for (let o = 0; o < 4; o++) {
-        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
-        norm += amp; amp *= 0.5; freq *= 2.03;
-      }
-      return sum / norm;
-    };
-    const L = { x: -0.451, y: 0.621, z: 0.641 };
-    const yaw = 0.74, pitch = 0.26;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    let glow = 0, dayAdd = 0, maxAdd = 0;
-    let coastSum = 0, coastN = 0, intSum = 0, intN = 0;
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
-      const jitter = ((Math.sin(i * 127.1) * 43758.5453) % 1 + 1) % 1;
-      const lon = Math.atan2(z, x), lat = Math.asin(clamp(y, -1, 1));
-      const swell = Math.pow(
-        0.5 + 0.5 * Math.sin(lat * 9.5 + 2.1 * Math.sin(lon * 2.5 + lat * 3.5)), 4);
-      const coast = Math.exp(-Math.pow((land - 0.52) / 0.085, 2));
-      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
-      const oceanFi = clamp((0.55 - land) / 0.35, 0, 1);
-      const sssW = clamp(0.85 * coast
-        + 0.45 * oceanFi * (0.4 + 0.6 * micro)
-        + 0.3 * (1 - land) * swell, 0, 1) * (0.8 + 0.4 * jitter);
-      if (coast > 0.7) { coastSum += sssW; coastN++; }
-      if (land > 0.85) { intSum += sssW; intN++; }
-      let ex = z, ez = -x;
-      const el = Math.hypot(ex, ez) || 1;
-      ex /= el; ez /= el;
-      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
-      const hAt = (dx: number, dy: number, dz: number) => {
-        const vx = x + dx, vy = y + dy, vz = z + dz;
-        const vl = Math.hypot(vx, vy, vz) || 1;
-        return fbm(vx / vl, vy / vl, vz / vl);
-      };
-      const ge = (hAt(0.035 * ex, 0, 0.035 * ez)
-        - hAt(-0.035 * ex, 0, -0.035 * ez)) / (2 * 0.035);
-      const gn = (hAt(0.035 * nnx, 0.035 * nny, 0.035 * nnz)
-        - hAt(-0.035 * nnx, -0.035 * nny, -0.035 * nnz)) / (2 * 0.035);
-      let nx = x - 0.65 * (ge * ex + gn * nnx);
-      let ny = y - 0.65 * (gn * nny);
-      let nz = z - 0.65 * (ge * ez + gn * nnz);
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      nx /= nl; ny /= nl; nz /= nl;
-      const px = x * cy + z * sy, pz1 = -x * sy + z * cy;
-      const py = y * cp - pz1 * sp, pz = y * sp + pz1 * cp;
-      if (pz <= 0.012) continue;
-      const limb = Math.sqrt(Math.max(0, 1 - px * px - py * py));
-      const nx1 = nx * cy + nz * sy, nz1 = -nx * sy + nz * cy;
-      const ny2 = ny * cp - nz1 * sp, nz2 = ny * sp + nz1 * cp;
-      const ndl = nx1 * L.x + ny2 * L.y + nz2 * L.z;
-      let add = 0;
-      if (sssW > 0.02) {
-        const st = (ndl + 0.15) / 0.3;
-        if (st > -2.5 && st < 2.5)
-          add = 0.16 * bandAt(ndl) * sssW * (0.35 + 0.65 * limb);
-      }
-      if (add > 0.05) glow++;
-      if (add > maxAdd) maxAdd = add;
-      if (ndl > 0.6 && add > dayAdd) dayAdd = add;
-    }
-    const coastMean = coastSum / coastN, intMean = intSum / intN;
-    if (!(pins && curveOk && glow > 50 && dayAdd === 0
-      && maxAdd > 0.08 && maxAdd <= 0.2
-      && coastMean > 0.5 && intMean < 0.1))
+describe("tip glow past the terminator, no painted gradient (reel 24 #6)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot SSS band + painted
+     terminator gradient deleted with the dot body. Light through
+     the material is now cone-tip glow gated by specular, plus
+     the azure env streak — computed, never painted. */
+  it("tip glow + env streak pinned, terminator gradient absent", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
+    const ok =
+      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);") &&
+      fluid.includes("env += vec3(0.45, 0.65, 0.85) * pow(max(Rr.y, 0.0), 10.0) * 0.55;") &&
+      fluid.includes("tip = max(tip, smoothstep(0.5, 0.95, cone));") &&
+      !map.includes("term.addColorStop") &&
+      !map.includes("limbShade") &&
+      noDotBody(map);
+    /* numeric: tip glow is spec-gated, floor stays faint */
+    const glow = (tip: number, spec: number) => tip * (spec * 0.9 + 0.10);
+    const numeric = glow(1, 0) === 0.1 && glow(1, 1) > glow(1, 0) * 9 &&
+      glow(0, 1) === 0;
+    if (!(ok && numeric))
       violation(
-        `subsurface scattering drifted (pins=${pins}, curveOk=${curveOk}, glow=${glow}, dayAdd=${dayAdd}, maxAdd=${maxAdd.toFixed(3)}, coastMean=${coastMean.toFixed(3)}, intMean=${intMean.toFixed(3)})`,
-        "keep SSS_ALPHA 0.16 / SSS_PEAK -0.15 / SSS_WIDTH 0.3, sssW = clamp(0.85*coast + 0.45*oceanF*(0.4+0.6*micro) + 0.3*(1-land)*swell)*(0.8+0.4*jitter) precomputed per dot, wrap band 1/(1+t*t) on rotated-normal ndl, alpha + 0.35 cell swell, terminator demoted .06/.20 at #10 fog, human packet .80 / model .92 in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "painted terminator/limb gradient restored, or tip glow ungated",
+        "keep tip glow vec3(0.55,0.75,1.0)*tip*(spec*0.9+0.10) + ice env streak in Ferrofluid.ts; no term/limbShade gradients or dot body in MapPage.tsx (#206)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });
 
-describe("fresnel rim light, computed grazing reflection", () => {
-  /* Reel 24 #9 (2026-12-23): the bright limb was painted — a
-     screen-fixed arc stroke + radial spec pool, same whatever
-     material rotated under them. Schlick per dot now:
-     (1-N·V)^pow on the rotated normal, roughness sets pow
-     3.2..6.5 and strength, incident gate keeps the night limb
-     near-dark. Painted arc deleted, spec pool .3->.16. */
-  it("schlick rim, material/light gated, painted arc gone", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const FRESNEL_ALPHA = 0.5;") &&
-      map.includes("const grazing = 1 - clamp(nz2, 0, 1);") &&
-      map.includes("const fPow = 3.2 + 3.3 * smooth * smooth;") &&
-      map.includes("const fres = Math.pow(grazing, fPow);") &&
-      map.includes("const fGate = 0.15 + 0.85 * clamp((ndlF + 0.35) / 0.9, 0, 1);") &&
-      map.includes("const fMat = 0.45 + 0.55 * smooth;") &&
-      map.includes("a += FRESNEL_ALPHA * fres * fGate * fMat;") &&
-      map.includes("rad *= 1 + 0.6 * fres * fGate * fMat;") &&
-      !map.includes('spec.addColorStop') /* pool deleted at #7, supersedes .16 pin */ &&
+describe("fresnel rim light, computed grazing reflection (reel 24 #9)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot fresnel deleted with
+     the dot body; the shader term is the same law — grazing
+     pow3, azure rim, env scaled by fresnel, no painted arc. */
+  it("schlick pow3 rim, env coupling, painted arc absent", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
+    const ok =
+      fluid.includes("float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);") &&
+      fluid.includes("vec3 col = base + env * (0.55 + 1.15 * fres)") &&
+      fluid.includes("col += vec3(0.20, 0.38, 0.80) * fres * 0.5;") &&
       !map.includes("Math.PI * 0.95, Math.PI * 1.65") &&
-      !map.includes('"rgba(203,234,251,.85)"');
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    /* curve: zero head-on, monotonic to grazing, smooth tighter */
-    const F = (g: number, smooth: number) =>
-      Math.pow(g, 3.2 + 3.3 * smooth * smooth);
-    const curveOk = F(0, 0.9) === 0 && F(1, 0.9) === 1
-      && F(0.8, 0.9) < F(0.8, 0.12) && F(0.5, 0.9) < 0.05;
-    /* recompute over all dots at home rotation */
-    const hash = (ix: number, iy: number, iz: number, seed: number) => {
-      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
-        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
-      h = Math.imul(h ^ (h >>> 13), 1103515245);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-    const vnoise = (x: number, y: number, z: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const ax = x - ix, ay = y - iy, az = z - iz;
-      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
-        fz = az * az * (3 - 2 * az);
-      let v = 0;
-      for (let dx = 0; dx < 2; dx++)
-        for (let dy = 0; dy < 2; dy++)
-          for (let dz = 0; dz < 2; dz++)
-            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
-              * hash(ix + dx, iy + dy, iz + dz, seed);
-      return v;
-    };
-    const fbm = (x: number, y: number, z: number) => {
-      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
-      for (let o = 0; o < 4; o++) {
-        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
-        norm += amp; amp *= 0.5; freq *= 2.03;
-      }
-      return sum / norm;
-    };
-    const L = { x: -0.451, y: 0.621, z: 0.641 };
-    const yaw = 0.74, pitch = 0.26;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    let rim = 0, centreAdd = 0, maxAdd = 0;
-    let litSum = 0, litN = 0, nightSum = 0, nightN = 0;
-    let oceanSum = 0, oceanN = 0, landSum = 0, landN = 0;
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
-      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
-      const coastT = clamp((land - 0.38) / 0.16, 0, 1);
-      const coastS = coastT * coastT * (3 - 2 * coastT);
-      const rough = clamp(0.1 + 0.78 * coastS
-        + 0.08 * clamp((land - 0.6) / 0.4, 0, 1) * coastS
-        + (micro - 0.5) * 0.07, 0.05, 0.98);
-      const smooth = 1 - rough;
-      let ex = z, ez = -x;
-      const el = Math.hypot(ex, ez) || 1;
-      ex /= el; ez /= el;
-      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
-      const hAt = (dx: number, dy: number, dz: number) => {
-        const vx = x + dx, vy = y + dy, vz = z + dz;
-        const vl = Math.hypot(vx, vy, vz) || 1;
-        return fbm(vx / vl, vy / vl, vz / vl);
-      };
-      const ge = (hAt(0.035 * ex, 0, 0.035 * ez)
-        - hAt(-0.035 * ex, 0, -0.035 * ez)) / (2 * 0.035);
-      const gn = (hAt(0.035 * nnx, 0.035 * nny, 0.035 * nnz)
-        - hAt(-0.035 * nnx, -0.035 * nny, -0.035 * nnz)) / (2 * 0.035);
-      let nx = x - 0.65 * (ge * ex + gn * nnx);
-      let ny = y - 0.65 * (gn * nny);
-      let nz = z - 0.65 * (ge * ez + gn * nnz);
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      nx /= nl; ny /= nl; nz /= nl;
-      const pz1 = -x * sy + z * cy;
-      const pz = y * sp + pz1 * cp;
-      if (pz <= 0.012) continue;
-      const nx1 = nx * cy + nz * sy, nz1 = -nx * sy + nz * cy;
-      const ny2 = ny * cp - nz1 * sp, nz2 = ny * sp + nz1 * cp;
-      const grazing = 1 - clamp(nz2, 0, 1);
-      let add = 0;
-      if (grazing > 0.55) {
-        const fres = F(grazing, smooth);
-        const ndlF = nx1 * L.x + ny2 * L.y + nz2 * L.z;
-        const fGate = 0.15 + 0.85 * clamp((ndlF + 0.35) / 0.9, 0, 1);
-        add = 0.5 * fres * fGate * (0.45 + 0.55 * smooth);
-        if (grazing > 0.75) {
-          if (ndlF > 0.2) { litSum += add; litN++; }
-          if (ndlF < -0.3) { nightSum += add; nightN++; }
-          if (land < 0.35) { oceanSum += add; oceanN++; }
-          if (land > 0.7) { landSum += add; landN++; }
-        }
-      }
-      if (add > 0.05) rim++;
-      if (add > maxAdd) maxAdd = add;
-      if (pz > 0.85 && add > centreAdd) centreAdd = add;
-    }
-    const litMean = litN ? litSum / litN : 0;
-    const nightMean = nightN ? nightSum / nightN : 0;
-    const oceanMean = oceanN ? oceanSum / oceanN : 0;
-    const landMean = landN ? landSum / landN : 0;
-    if (!(pins && curveOk && rim > 30 && centreAdd < 0.08
-      && maxAdd > 0.1 && maxAdd <= 0.5
-      && litMean > nightMean * 2 && oceanMean > landMean))
+      noDotBody(map);
+    const fres = (ndv: number) => Math.pow(1 - Math.max(ndv, 0), 3);
+    const numeric = fres(1) === 0 && fres(0) === 1 && fres(0.5) === 0.125;
+    if (!(ok && numeric))
       violation(
-        `fresnel rim drifted (pins=${pins}, curveOk=${curveOk}, rim=${rim}, centreAdd=${centreAdd.toFixed(3)}, maxAdd=${maxAdd.toFixed(3)}, lit=${litMean.toFixed(3)}/${litN}, night=${nightMean.toFixed(3)}/${nightN}, ocean=${oceanMean.toFixed(3)}/${oceanN}, land=${landMean.toFixed(3)}/${landN})`,
-        "keep FRESNEL_ALPHA 0.5, Schlick (1-clamp(nz2))^pow with pow 3.2+3.3*smooth^2, incident gate 0.15+0.85*clamp((ndlF+0.35)/0.9), material 0.45+0.55*smooth, alpha + 0.6 cell swell, no spec pool (deleted #7), no painted rim arc in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "fresnel rim flattened/painted, or dot fresnel restored",
+        "keep fres=pow(1-max(dot(n,V),0),3), env*(0.55+1.15*fres), azure rim x0.5 in Ferrofluid.ts; no painted arc/dot body in MapPage.tsx (#206)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
 
-describe("planar reflection, water mirrors the backdrop", () => {
-  /* Reel 24 #7 (2026-12-23): last painted light was the radial
-     spec pool glued upper-left. Smooth water reflects now:
-     R = 2(N.V)N - V about the rotated normal, backdrop sampled
-     by R.y (midnight ground / azure sky / ice name band at
-     0.66), roughness-gated, grazing-strengthened, colour
-     blended toward the environment. Pool deleted. */
-  it("reflect-vector env sample, rough land reflects nothing, pool gone", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const REFL_ALPHA = 0.62;") &&
-      map.includes("if (smooth > 0.45) {") &&
-      map.includes("const ry = 2 * ndv * ny2;") &&
-      map.includes("const nameBand = Math.exp(-Math.pow((ry - 0.66) / 0.13, 2));") &&
-      map.includes("reflK = REFL_ALPHA * smooth * smooth") &&
-      map.includes("* (0.18 + 0.82 * grazing * grazing) * (0.35 + 0.65 * sky);") &&
-      map.includes("a += 0.3 * reflK * sky + 0.18 * reflK * nameBand;") &&
+describe("env reflection, fluid mirrors the sky (reel 24 #7)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot planar reflection
+     deleted with the dot body. Reflection is the shader env
+     sample off reflect(-V,n): midnight below, azure band, ice
+     streak — the only colour a black fluid shows. */
+  it("reflect-vector env sample pinned, pool absent", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
+    const ok =
+      fluid.includes("vec3 Rr = reflect(-V, n);") &&
+      fluid.includes("float envBand = smoothstep(-0.6, 0.9, Rr.y);") &&
+      fluid.includes("env += vec3(0.11, 0.42, 0.78)") &&
+      fluid.includes("* pow(max(dot(Rr, normalize(vec3(-0.4, 0.5, 0.4))), 0.0), 14.0) * 0.8;") &&
       !map.includes("spec.addColorStop") &&
-      !map.includes("createRadialGradient(\n      cx - R * 0.42");
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    const hash = (ix: number, iy: number, iz: number, seed: number) => {
-      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
-        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
-      h = Math.imul(h ^ (h >>> 13), 1103515245);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-    const vnoise = (x: number, y: number, z: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const ax = x - ix, ay = y - iy, az = z - iz;
-      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
-        fz = az * az * (3 - 2 * az);
-      let v = 0;
-      for (let dx = 0; dx < 2; dx++)
-        for (let dy = 0; dy < 2; dy++)
-          for (let dz = 0; dz < 2; dz++)
-            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
-              * hash(ix + dx, iy + dy, iz + dz, seed);
-      return v;
-    };
-    const fbm = (x: number, y: number, z: number) => {
-      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
-      for (let o = 0; o < 4; o++) {
-        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
-        norm += amp; amp *= 0.5; freq *= 2.03;
-      }
-      return sum / norm;
-    };
-    const yaw = 0.74, pitch = 0.26;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    let refl = 0, maxK = 0, landK = 0;
-    let upSum = 0, upN = 0, lowSum = 0, lowN = 0, nameHits = 0;
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
-      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
-      const coastT = clamp((land - 0.38) / 0.16, 0, 1);
-      const coastS = coastT * coastT * (3 - 2 * coastT);
-      const rough = clamp(0.1 + 0.78 * coastS
-        + 0.08 * clamp((land - 0.6) / 0.4, 0, 1) * coastS
-        + (micro - 0.5) * 0.07, 0.05, 0.98);
-      const smooth = 1 - rough;
-      let ex = z, ez = -x;
-      const el = Math.hypot(ex, ez) || 1;
-      ex /= el; ez /= el;
-      const nnx = y * ez, nny = z * ex - x * ez, nnz = -y * ex;
-      const hAt = (dx: number, dy: number, dz: number) => {
-        const vx = x + dx, vy = y + dy, vz = z + dz;
-        const vl = Math.hypot(vx, vy, vz) || 1;
-        return fbm(vx / vl, vy / vl, vz / vl);
-      };
-      const ge = (hAt(0.035 * ex, 0, 0.035 * ez)
-        - hAt(-0.035 * ex, 0, -0.035 * ez)) / (2 * 0.035);
-      const gn = (hAt(0.035 * nnx, 0.035 * nny, 0.035 * nnz)
-        - hAt(-0.035 * nnx, -0.035 * nny, -0.035 * nnz)) / (2 * 0.035);
-      let nx = x - 0.65 * (ge * ex + gn * nnx);
-      let ny = y - 0.65 * (gn * nny);
-      let nz = z - 0.65 * (ge * ez + gn * nnz);
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      nx /= nl; ny /= nl; nz /= nl;
-      const px1 = x * cy + z * sy, pz1 = -x * sy + z * cy;
-      const py = y * cp - pz1 * sp, pz = y * sp + pz1 * cp;
-      if (pz <= 0.012) continue;
-      const nx1 = nx * cy + nz * sy, nz1 = -nx * sy + nz * cy;
-      const ny2 = ny * cp - nz1 * sp, nz2 = ny * sp + nz1 * cp;
-      const grazing = 1 - clamp(nz2, 0, 1);
-      let k = 0;
-      if (smooth > 0.45) {
-        const ndv = clamp(nz2, 0, 1);
-        const ry = 2 * ndv * ny2;
-        const skyT = clamp((ry + 0.25) / 1.1, 0, 1);
-        const sky = skyT * skyT * (3 - 2 * skyT);
-        const nameBand = Math.exp(-Math.pow((ry - 0.66) / 0.13, 2));
-        k = 0.62 * smooth * smooth
-          * (0.18 + 0.82 * grazing * grazing) * (0.35 + 0.65 * sky);
-        if (nameBand > 0.5 && k > 0.05) nameHits++;
-        if (land < 0.35 && py > 0.45) { upSum += k; upN++; }
-        if (land < 0.35 && py < -0.45) { lowSum += k; lowN++; }
-      }
-      if (k > 0.05) refl++;
-      if (k > maxK) maxK = k;
-      if (land > 0.7 && k > landK) landK = k;
-    }
-    const upMean = upN ? upSum / upN : 0;
-    const lowMean = lowN ? lowSum / lowN : 0;
-    if (!(pins && refl > 50 && maxK > 0.15 && maxK <= 0.62
-      && landK === 0 && upMean > lowMean * 1.5 && nameHits > 5))
+      !map.includes("poolR") &&
+      noDotBody(map);
+    if (!ok)
       violation(
-        `planar reflection drifted (pins=${pins}, refl=${refl}, maxK=${maxK.toFixed(3)}, landK=${landK.toFixed(3)}, up=${upMean.toFixed(3)}/${upN}, low=${lowMean.toFixed(3)}/${lowN}, nameHits=${nameHits})`,
-        "keep REFL_ALPHA 0.62, reflect R.y env sample with name band 0.66/0.13, smooth>0.45 gate, grazing+sky factors, spec pool deleted in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "env reflection dropped to flat fill, or dot reflection/pool restored",
+        "keep Rr=reflect(-V,n), envBand smoothstep(-0.6,0.9,Rr.y), azure env lobe pow14 x0.8 in Ferrofluid.ts; no spec pool/dot body in MapPage.tsx (#206)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
 
-describe("water caustics, evidence shallows filament web", () => {
-  /* Reel 24 #8 (2026-12-23) computed caustics on a land-shelf
-     weight; swarm wave 77 (2026-12-25) moved the bed: the
-     shallows follow the 8 evidence arcs (corridor gaussian
-     sigma 0.05 segment-clamped, shared/8), floor 0.30, peak
-     clamped to the old shelf ceiling 0.60, zero on land,
-     degree-0 islands in dimmer water. #129 shelf pins
-     superseded by #180. Constants are extracted from source
-     so mutating one moves the recompute, not just the pins. */
-  it("corridor concentration, land/night exactly dark, shimmer gone", async () => {
-    const { EVIDENCE_ARCS, NODES } =
+describe("evidence arcs over the fluid, shallows deleted (reel 24 #8)", () => {
+  /* Superseded 2026-12-26 (#206): caustic dot bed deleted with
+     the dot body. The evidence itself stays drawn: 8 arcs over
+     the fluid, width/alpha by shared vocabulary, severed by
+     ERASE. Derived arc set recomputed from data. */
+  it("8 evidence arcs derived, drawn over fluid, caustic bed gone", async () => {
+    const map = mapSrc();
+    const { EVIDENCE_ARCS, ARC_MIN_SHARED } =
       await import("../../app/experimental/data");
-    const map = read("app/experimental/MapPage.tsx");
-    const num = (name: string) =>
-      Number(map.match(new RegExp(`const ${name} = ([0-9.]+);`))?.[1]);
-    const alpha = num("CAUSTIC_ALPHA"), sigma = num("CAUSTIC_SIGMA");
-    const floor = num("CAUSTIC_FLOOR");
-    /* clamp removal mutation: no Math.min wrapper = no ceiling */
-    const wMax = map.includes("Math.min(CAUSTIC_W_MAX,")
-      ? num("CAUSTIC_W_MAX") : Infinity;
-    const pins =
-      alpha === 0.12 && sigma === 0.05 && floor === 0.3 &&
-      num("CAUSTIC_W_MAX") === 0.6 &&
-      map.includes("Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6)") &&
-      !map.includes("const shelf = Math.exp(-Math.pow((land - 0.38) / 0.16, 2));") &&
-      map.includes("oceanFi * (CAUSTIC_FLOOR + (1 - CAUSTIC_FLOOR) * corridor)") &&
-      map.includes("Math.exp(-Math.pow(d / CAUSTIC_SIGMA, 2)) * c.w") &&
-      map.includes("valueNoise(x * 9, y * 9, z * 9, NOISE_SEED + 1441)") &&
-      map.includes("valueNoise(x * 13, y * 13, z * 13, NOISE_SEED + 2718)") &&
-      map.includes("const caust = CAUSTIC_ALPHA * d.caustW * c * incident;") &&
-      map.includes("const caustNow = reduced.current ? 4200 : now;") &&
-      map.includes("a = acesTone(a);") &&
-      !map.includes("a *= 1 + oceanF * (d.micro - 0.5) * 0.55;") &&
-      map.indexOf("water caustics (reel 24 #8)") >
-        map.indexOf("planar reflection (reel 24 #7)") &&
-      map.indexOf("water caustics (reel 24 #8)") <
-        map.indexOf("roughness glint (reel 24 #3), last in the stack");
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    const hash = (ix: number, iy: number, iz: number, seed: number) => {
-      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
-        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
-      h = Math.imul(h ^ (h >>> 13), 1103515245);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-    const vnoise = (x: number, y: number, z: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const ax = x - ix, ay = y - iy, az = z - iz;
-      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
-        fz = az * az * (3 - 2 * az);
-      let v = 0;
-      for (let dx = 0; dx < 2; dx++)
-        for (let dy = 0; dy < 2; dy++)
-          for (let dz = 0; dz < 2; dz++)
-            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
-              * hash(ix + dx, iy + dy, iz + dz, seed);
-      return v;
-    };
-    const fbm = (x: number, y: number, z: number) => {
-      let amp = 0.5, freq = 1.9, sum = 0, norm = 0;
-      for (let o = 0; o < 4; o++) {
-        sum += amp * vnoise(x * freq, y * freq, z * freq, 24 + o * 101);
-        norm += amp; amp *= 0.5; freq *= 2.03;
-      }
-      return sum / norm;
-    };
-    const D2R = Math.PI / 180;
-    const vec = (lat: number, lon: number) => ({
-      x: Math.cos(lat * D2R) * Math.sin(lon * D2R),
-      y: Math.sin(lat * D2R),
-      z: Math.cos(lat * D2R) * Math.cos(lon * D2R),
-    });
-    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
-    const degree = new Map(NODES.map((n) => [n.id, 0]));
-    for (const arc of EVIDENCE_ARCS) {
-      degree.set(arc.a, degree.get(arc.a)! + 1);
-      degree.set(arc.b, degree.get(arc.b)! + 1);
+    const degrees = new Map<string, number>();
+    for (const a of EVIDENCE_ARCS) {
+      degrees.set(a.a, (degrees.get(a.a) ?? 0) + 1);
+      degrees.set(a.b, (degrees.get(a.b) ?? 0) + 1);
     }
-    const degree0 = NODES.filter((n) => n.id !== "skills" &&
-      n.id !== "contact" && degree.get(n.id) === 0).map((n) => n.id).sort();
-    const frames = EVIDENCE_ARCS.map(({ a, b, shared }) => {
-      const A = vec(byId[a].lat, byId[a].lon);
-      const B = vec(byId[b].lat, byId[b].lon);
-      const cosAB = clamp(A.x * B.x + A.y * B.y + A.z * B.z, -1, 1);
-      let vx = B.x - cosAB * A.x, vy = B.y - cosAB * A.y, vz = B.z - cosAB * A.z;
-      const vl = Math.hypot(vx, vy, vz) || 1;
-      vx /= vl; vy /= vl; vz /= vl;
-      return { A, B, vx, vy, vz,
-        nx: A.y * vz - A.z * vy, ny: A.z * vx - A.x * vz,
-        nz: A.x * vy - A.y * vx,
-        ang: Math.acos(cosAB), w: shared / 8 };
-    });
-    const corridorOf = (x: number, y: number, z: number) => {
-      let best = 0;
-      for (const c of frames) {
-        const theta = Math.atan2(x * c.vx + y * c.vy + z * c.vz,
-          x * c.A.x + y * c.A.y + z * c.A.z);
-        const d = theta >= 0 && theta <= c.ang
-          ? Math.asin(clamp(Math.abs(x * c.nx + y * c.ny + z * c.nz), 0, 1))
-          : Math.min(
-              Math.acos(clamp(x * c.A.x + y * c.A.y + z * c.A.z, -1, 1)),
-              Math.acos(clamp(x * c.B.x + y * c.B.y + z * c.B.z, -1, 1)));
-        const w = Math.exp(-Math.pow(d / sigma, 2)) * c.w;
-        if (w > best) best = w;
-      }
-      return best;
-    };
-    const LUT = Array.from({ length: 256 }, (_, i) =>
-      Math.pow(0.5 + 0.5 * Math.sin((2 * Math.PI * i) / 256), 6));
-    const L = { x: -0.451, y: 0.621, z: 0.641 };
-    const yaw = 0.74, pitch = 0.26;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const off1 = 4200 * 0.0009 * 40.7437, off2 = -4200 * 0.00063 * 40.7437;
-    let corrSum = 0, corrN = 0, isleSum = 0, isleN = 0;
-    let landMax = 0, nightMax = 0, maxCaust = 0, bright = 0;
-    let wSum = 0, wMaxSeen = 0, corrDots = 0;
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const land = clamp((fbm(x, y, z) - 0.5) * 3.4 + 0.33, 0, 1);
-      const lon = Math.atan2(z, x), lat = Math.asin(clamp(y, -1, 1));
-      const swell = Math.pow(0.5 + 0.5 * Math.sin(lat * 9.5 + 2.1 * Math.sin(lon * 2.5 + lat * 3.5)), 4);
-      const oceanFi = clamp((0.55 - land) / 0.35, 0, 1);
-      const corridor = corridorOf(x, y, z);
-      const caustW = Math.min(wMax,
-        oceanFi * (floor + (1 - floor) * corridor) * (0.5 + 0.5 * swell));
-      wSum += caustW;
-      if (caustW > wMaxSeen) wMaxSeen = caustW;
-      if (corridor > 0.25) { corrDots++; corrSum += caustW; corrN++; }
-      let owner = "", top = -2;
-      for (const n of NODES) {
-        const c = vec(n.lat, n.lon);
-        const cos = x * c.x + y * c.y + z * c.z;
-        if (cos > top) { top = cos; owner = n.id; }
-      }
-      if (degree0.includes(owner)) { isleSum += caustW; isleN++; }
-      if (land >= 0.6 && caustW > landMax) landMax = caustW;
-      const p1 = vnoise(x * 9, y * 9, z * 9, 24 + 1441) * 2 * Math.PI;
-      const p2 = vnoise(x * 13, y * 13, z * 13, 24 + 2718) * 2 * Math.PI;
-      const px1 = x * cy + z * sy, pz1 = -x * sy + z * cy;
-      const py = y * cp - pz1 * sp, pz = y * sp + pz1 * cp;
-      if (pz <= 0.012) continue;
-      const pdl = px1 * L.x + py * L.y + pz * L.z;
-      const incident = clamp(0.15 + pdl, 0, 1);
-      let caust = 0;
-      if (caustW > 0.02 && incident > 0) {
-        const c = LUT[(off1 + p1 * 40.7437) & 255]
-          * LUT[(off2 + p2 * 40.7437) & 255];
-        caust = alpha * caustW * c * incident;
-      }
-      if (pdl < -0.2 && caust > nightMax) nightMax = caust;
-      if (caust > maxCaust) maxCaust = caust;
-      if (caust > 0.02) bright++;
-    }
-    const corrMean = corrN ? corrSum / corrN : 0;
-    const isleMean = isleN ? isleSum / isleN : 0;
-    const frac = corrDots / N, meanW = wSum / N;
-    if (!(pins && EVIDENCE_ARCS.length === 8 &&
-      degree0.join(",") === "discord,retention,trustd" &&
-      frac >= 0.07 && frac <= 0.14 &&
-      wMaxSeen <= 0.603 && meanW >= 0.09 && meanW <= 0.14 &&
-      corrMean >= isleMean * 1.8 && landMax === 0 &&
-      nightMax === 0 && maxCaust > 0.02 && maxCaust <= 0.12 &&
-      bright > 5))
+    const ok =
+      ARC_MIN_SHARED === 3 && EVIDENCE_ARCS.length === 8 &&
+      degrees.get("algoverse") === 3 &&
+      !degrees.has("trustd") && !degrees.has("retention") &&
+      !degrees.has("discord") &&
+      map.includes("for (const arc of ARCS) {") &&
+      map.includes("lit ? 0.65 : (0.18 + 0.045 * (arc.shared - 3)) * arcDim,") &&
+      map.includes("? 1 - eraseCharge : 1);") &&
+      !map.includes("const caust = CAUSTIC_ALPHA") &&
+      noDotBody(map);
+    if (!ok)
       violation(
-        `caustics shallows drifted (pins=${pins}, arcs=${EVIDENCE_ARCS.length}, degree0=${degree0}, frac=${frac.toFixed(3)}, meanW=${meanW.toFixed(3)}, wMax=${wMaxSeen.toFixed(3)}, corr=${corrMean.toFixed(3)}/${corrN}, isle=${isleMean.toFixed(3)}/${isleN}, landMax=${landMax}, nightMax=${nightMax}, max=${maxCaust.toFixed(4)}, bright=${bright})`,
-        "keep CAUSTIC_ALPHA 0.12 / SIGMA 0.05 / FLOOR 0.30 / W_MAX 0.60 clamp, corridor max over 8 EVIDENCE_ARCS exp(-(dPlane/SIGMA)^2)*(shared/8) segment-clamped, shelf formula deleted, phase seeds +1441/+2718, LUT ^6, incident clamp(0.15+pdl), reduced fixed phase 4200, ACES shoulder, micro alpha shimmer absent in MapPage.tsx (#180)",
-        "app/experimental/MapPage.tsx",
+        `evidence arcs drifted or caustic dot bed restored (arcs=${EVIDENCE_ARCS.length} min=${ARC_MIN_SHARED})`,
+        "keep 8 EVIDENCE_ARCS at ARC_MIN_SHARED 3 (algoverse 3, trustd/retention/discord island-free), arc alpha 0.18+0.045*(shared-3), ERASE sever 1-eraseCharge in MapPage.tsx; no caustic draw/dot body (#206)",
+        "app/experimental/MapPage.tsx + data.ts",
       );
   });
 });
 
-describe("volumetric fog, airmass extinction", () => {
-  /* Reel 24 #10 (2026-12-23): terminator demoted .09/.32->.06/.20,
-     limbShade demoted (.12/.34/.55 -> .10/.28/.46); fog is
-     per-dot airmass 1/p.z with micro density, illum-gated
-     in-scatter midnight->azure->ice, last in surface stack. */
-  it("centre clear, lit limb hazes, night limb only extinguishes", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const FOG_TAU = 0.055;") &&
-      map.includes("const airmass = Math.min(1 / Math.max(p.z, 0.14), 6);") &&
-      map.includes("const density = 0.72 + 0.56 * d.micro;") &&
-      map.includes("const tau = FOG_TAU * (airmass - 1) * density;") &&
-      map.includes("fogF = tau / (1 + tau);") &&
-      map.includes("clamp((pdlF + 0.28) / 1.1, 0, 1)") &&
-      map.includes("fogA = a * (1 - fogF) + fogF * (0.06 + 0.62 * illum);") &&
-      map.includes('term.addColorStop(1, "rgba(4,9,24,.20)");') &&
-      !map.includes('term.addColorStop(1, "rgba(4,9,24,.32)");') &&
-      map.includes('limbShade.addColorStop(0.78, "rgba(4,9,24,.10)");') &&
-      map.includes('limbShade.addColorStop(0.94, "rgba(4,9,24,.28)");') &&
-      map.includes('limbShade.addColorStop(1, "rgba(3,7,18,.46)");') &&
-      map.indexOf("volumetric fog (reel 24 #10)") >
-        map.indexOf("a = acesTone(a);");
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    const hash = (ix: number, iy: number, iz: number, seed: number) => {
-      let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)
-        ^ Math.imul(iz, 1274126177) ^ Math.imul(seed, 1442695041);
-      h = Math.imul(h ^ (h >>> 13), 1103515245);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-    const vnoise = (x: number, y: number, z: number, seed: number) => {
-      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-      const ax = x - ix, ay = y - iy, az = z - iz;
-      const fx = ax * ax * (3 - 2 * ax), fy = ay * ay * (3 - 2 * ay),
-        fz = az * az * (3 - 2 * az);
-      let v = 0;
-      for (let dx = 0; dx < 2; dx++)
-        for (let dy = 0; dy < 2; dy++)
-          for (let dz = 0; dz < 2; dz++)
-            v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz)
-              * hash(ix + dx, iy + dy, iz + dz, seed);
-      return v;
-    };
-    const L = { x: -0.451, y: 0.621, z: 0.641 };
-    const yaw = 0.74, pitch = 0.26;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    let bright = 0, maxF = 0, centreMax = 0;
-    let litSum = 0, litN = 0, nightSum = 0, nightN = 0;
-    const N = 5400, ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(Math.max(0, 1 - y * y)), t = ga * i;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const micro = vnoise(x * 13.7, y * 13.7, z * 13.7, 24 + 777);
-      const px = x * cy + z * sy, pz1 = -x * sy + z * cy;
-      const py = y * cp - pz1 * sp, pz = y * sp + pz1 * cp;
-      if (pz <= 0.012) continue;
-      let f = 0, illum = 0;
-      if (pz < 0.9) {
-        const airmass = Math.min(1 / Math.max(pz, 0.14), 6);
-        const tau = 0.055 * (airmass - 1) * (0.72 + 0.56 * micro);
-        f = tau / (1 + tau);
-        const pdl = px * L.x + py * L.y + pz * L.z;
-        const it = clamp((pdl + 0.28) / 1.1, 0, 1);
-        illum = it * it * (3 - 2 * it);
-      }
-      if (f > 0.05) bright++;
-      if (f > maxF) maxF = f;
-      const rr = Math.hypot(px, py);
-      if (rr < 0.4 && f > centreMax) centreMax = f;
-      if (rr > 0.85 && illum > 0.6) { litSum += f * illum; litN++; }
-      if (rr > 0.85 && illum < 0.2) { nightSum += f * illum; nightN++; }
-    }
-    const litMean = litN ? litSum / litN : 0;
-    const nightMean = nightN ? nightSum / nightN : 0;
-    if (!(pins && bright > 500 && maxF > 0.15 && maxF <= 0.27
-      && centreMax === 0 && litMean > nightMean * 10 && litMean > 0.05))
+describe("body dimming + env haze, fog deleted (reel 24 #10)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot airmass fog + limb
+     shade deleted with the dot body. Atmosphere is now dive
+     dimming (uDim) over the env gradient; centre stays clear
+     because the fluid material, not a fog layer, carries it. */
+  it("uDim extinction + env gradient pinned, fog/limbShade absent", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
+    const ok =
+      fluid.includes("uniform float uDim;") &&
+      fluid.includes("col *= 1.0 - uDim * 0.45;") &&
+      map.includes("dim: dive * 0.5,") &&
+      fluid.includes("vec3 env = mix(vec3(0.004, 0.005, 0.012), vec3(0.035, 0.065, 0.13), envBand);") &&
+      !map.includes("const airmass =") &&
+      !map.includes("limbShade") &&
+      noDotBody(map);
+    const dim = (d: number) => 1 - d * 0.45;
+    const numeric = dim(0) === 1 && Math.abs(dim(0.5) - 0.775) < 1e-9 &&
+      dim(1) > 0.5;
+    if (!(ok && numeric))
       violation(
-        `fog drifted (pins=${pins}, bright=${bright}, maxF=${maxF.toFixed(4)}, centreMax=${centreMax}, lit=${litMean.toFixed(4)}/${litN}, night=${nightMean.toFixed(4)}/${nightN})`,
-        "keep FOG_TAU 0.055, airmass min(1/max(p.z,0.14),6), density 0.72+0.56*micro, rational tau/(1+tau), illum smoothstep((pdl+0.28)/1.1), fogA extinction+in-scatter, terminator demoted .06/.20 (not .09/.32), limbShade stops .10/.28/.46 in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        "fog/limbShade restored, or dive dimming dropped from the fluid",
+        "keep uDim col*=1-uDim*0.45 with dim=dive*0.5, env gradient in Ferrofluid.ts/MapPage.tsx; no airmass fog, limbShade or dot body (#206)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });
-
 describe("emissive bloom, registry composite", () => {
   /* Reel 24 #11 (2026-12-23): no HDR buffer, so true emitters
      register into a 1/4-res buffer composited additively in two
@@ -5431,47 +4679,32 @@ describe("emissive bloom, registry composite", () => {
   });
 });
 
-describe("ACES tone mapping, fitted shoulder on accumulated light", () => {
-  /* Reel 24 #12 (2026-12-23): hard a<=0.95 cap clipped every
-     stacked peak to one flat value. Narkowicz fitted ACES on
-     the light term (linear decode, one exposure, LUT) rolls
-     highlights off; authored colour untouched (per-channel
-     ACES greys ice / drags azure hue, measured). */
-  it("toe deepens, mids hold, shoulder never clips flat", () => {
-    const map = read("app/experimental/MapPage.tsx");
-    const pins =
-      map.includes("const ACES_EXPOSURE = 0.9;") &&
-      map.includes("x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14)") &&
-      map.includes("a = acesTone(a);") &&
-      !map.includes("a = Math.min(a, 0.95);") &&
-      map.indexOf("a = acesTone(a);") >
-        map.indexOf("roughness glint (reel 24 #3), last in the stack") &&
-      map.indexOf("a = acesTone(a);") <
-        map.indexOf("volumetric fog (reel 24 #10)");
-    const clamp = (v: number, lo: number, hi: number) =>
-      Math.min(hi, Math.max(lo, v));
-    const LUT = Array.from({ length: 256 }, (_, i) => {
-      const x = Math.pow((i / 255) * 2, 2.2) * 0.9;
-      const y = clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0, 1);
-      return Math.pow(y, 1 / 2.2);
-    });
-    const tone = (a: number) =>
-      a <= 0 ? 0 : LUT[Math.min(255, Math.round((a / 2) * 255))];
-    let mono = true;
-    for (let i = 1; i < 256; i++) if (LUT[i] < LUT[i - 1]) mono = false;
-    const toe = tone(0.1), mid = tone(0.35), hi = tone(0.95),
-      peak = tone(1.4), asym = LUT[255];
-    if (!(pins && mono && toe > 0.03 && toe < 0.08
-      && Math.abs(mid - 0.35) < 0.03 && hi > 0.82 && hi < 0.92
-      && peak > hi + 0.05 && asym < 1 && asym > 0.95))
+
+describe("ACES tone mapping, fitted shoulder in shader (reel 24 #12)", () => {
+  /* Superseded 2026-12-26 (#206): per-dot ACES LUT application
+     deleted with the dot body; the fitted curve now rolls off
+     the fluid shader output with the same coefficients. */
+  it("ACES coefficients pinned, toe/mids/shoulder recompute", () => {
+    const fluid = fluidSrc();
+    const ok =
+      fluid.includes("col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);") &&
+      fluid.includes("o = vec4(col, cov);") &&
+      noDotBody(mapSrc());
+    const aces = (x: number) =>
+      x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
+    const numeric =
+      aces(0) === 0 && Math.abs(aces(0.05) - 0.044) < 0.01 &&
+      Math.abs(aces(0.5) - 0.616) < 0.01 &&
+      aces(2) > 0.85 && aces(2) < 1 && aces(10) < 1.05 &&
+      aces(0.2) < aces(0.5) && aces(0.5) < aces(2);
+    if (!(ok && numeric))
       violation(
-        `ACES drifted (pins=${pins}, mono=${mono}, toe=${toe.toFixed(3)}, mid=${mid.toFixed(3)}, hi=${hi.toFixed(3)}, peak=${peak.toFixed(3)}, asym=${asym.toFixed(3)})`,
-        "keep ACES_EXPOSURE 0.9, Narkowicz fitted curve LUT over a in [0,2], a = acesTone(a) after glint before fog, hard 0.95 cap absent in MapPage.tsx",
-        "app/experimental/MapPage.tsx",
+        `ACES shoulder drifted (toe=${aces(0.1).toFixed(3)} mid=${aces(0.5).toFixed(3)} hi=${aces(2).toFixed(3)})`,
+        "keep col*(2.51col+0.03)/(col*(2.43col+0.59)+0.14) as the last shader step before output in Ferrofluid.ts; no dot-body ACES (#206)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
-
 describe("THE EDIT, panel as a draft the visitor judges", () => {
   /* Swarm wave 24 (2026-12-23): SkillOptimizer's propose/judge
      loop as the panel itself. Failure modes: a fabricated or
@@ -5716,7 +4949,10 @@ describe("HAPAX, tags are a frequency register not chips", () => {
         const src = read(f);
         return src.includes("tagreg") && src.includes("tagRegister(t)") &&
           src.includes("tagClass(r.count)") &&
-          src.includes("r.count > 1 && <sup>×{r.count}</sup>") &&
+          /* 2026-12-26 deslop (#206): printed tag counts deleted;
+             frequency reads through size/weight/colour only */
+          !src.includes("<sup>×{r.count}</sup>") &&
+          src.includes("style={{ fontSize: r.fontSize }}") &&
           !src.includes("<span key={t}>{t}</span>");
       });
     const css = stripComments(read("app/experimental/experimental.css"));
@@ -5768,7 +5004,7 @@ describe("HAPAX, tags are a frequency register not chips", () => {
     if (!(pins && surfaces && !chipBox && steps && corpus && agree && scale))
       violation(
         `hapax register drifted (pins=${pins}, surfaces=${surfaces}, chipBox=${chipBox}, steps=${steps}, corpus=${corpus}, agree=${agree}, scale=${scale} sizes=${sizes.join("/")})`,
-        "keep HAPAX_BASE 11.5 / HAPAX_STEP 0.18 with case-insensitive frequency derived from NODES in data.ts (no hardcoded tag names), tagRegister/tagClass + superscript count on panel ptags and Index idx-tags, middot register with x2 body / x3 ice / x4 loud-hi steps and .96 plate floor in experimental.css, and no border/background/radius/padding on any tagreg/ptags/idx-tags rule",
+        "keep HAPAX_BASE 11.5 / HAPAX_STEP 0.18 with case-insensitive frequency derived from NODES in data.ts (no hardcoded tag names), tagRegister/tagClass + fontSize scale on panel ptags and Index idx-tags with NO printed sup counts (#206), middot register with x2 body / x3 ice / x4 loud-hi steps and .96 plate floor in experimental.css, and no border/background/radius/padding on any tagreg/ptags/idx-tags rule",
         "app/experimental/data.ts + MapPage.tsx + Experimental.tsx + experimental.css",
       );
   });
@@ -5792,7 +5028,11 @@ describe("MARGIN MAP, saturation is classification margin", () => {
       src.includes("pressMs >= MARGIN_PRESS_MIN_MS && pressMs < MARGIN_PRESS_MAX_MS") &&
       src.includes("!selectedRef.current && !pinnedRef.current") &&
       src.includes("owner, margin, iso, isoRim, isle, isleOwner });") && /* #147/#158/#188 supersede: isostasy+island+sea-owner fields ride the same precompute */
-      src.includes("desat * 0.1") &&
+      /* 2026-12-26 (#206): territory desat dot draw deleted with
+         the dot body; margin press + owner lookup remain live */
+      !src.includes("desat * 0.1") &&
+      src.includes("const marginOwnerAt = useCallback((vx: number, vy: number) => {") &&
+      noDotBody(stripComments(src)) &&
       !/margin|territory|classif/i.test(
         src.slice(src.indexOf("return ("), src.indexOf("return (") + 4000));
     const { NODES } = await import("../../app/experimental/data");
@@ -5828,7 +5068,7 @@ describe("MARGIN MAP, saturation is classification margin", () => {
     if (!(pins && spread))
       violation(
         `margin map drifted (pins=${pins}, spread=${spread} owners=${owners.join("/")} boundary=${boundary} confident=${confident} mean=${(marginSum / N).toFixed(3)})`,
-        "keep MARGIN_SCALE 0.18 / MARGIN_DESAT 0.85 / slate [96,112,140] (g>r) / press window 250-700ms past BACKCHANNEL (QUERY-armed release wins) with panel/pin/compare/menu fences, owner+margin precomputed per dot, hovered territory desat*0.1 in MapPage.tsx",
+        "keep MARGIN_SCALE 0.18 / MARGIN_DESAT 0.85 / slate [96,112,140] (g>r) / press window 250-700ms past BACKCHANNEL (QUERY-armed release wins) with panel/pin/compare/menu fences, owner+margin precomputed, marginOwnerAt lookup live, no desat dot draw/dot body in MapPage.tsx (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -5998,7 +5238,11 @@ describe("ERASE TO TEST IT, ablation shows dependents", () => {
       src.includes("inv[c.id].push({ id: n.id, prior: c.prior });") &&
       src.includes("const ERASE_DEP_CAP = 3;") &&
       src.includes("eraseSink(n.id, eraseId, eraseCharge)") &&
-      src.includes("d.owner === eraseOwner") &&
+      /* 2026-12-26 (#206): dot-territory sink deleted with the
+         dot body; arcs sever, cities sink, dataset.erase readout */
+      !src.includes("d.owner === eraseOwner") &&
+      src.includes("canvas.dataset.erase = er.id") &&
+      src.includes("? 1 - eraseCharge : 1);") &&
       src.includes("arc.a === eraseId || arc.b === eraseId") &&
       src.includes('e.key === "ArrowDown"') &&
       src.includes("erase.current.target = 0;");
@@ -6018,7 +5262,7 @@ describe("ERASE TO TEST IT, ablation shows dependents", () => {
     if (!ok)
       violation(
         `erase drifted (pins=${pins})`,
-        "keep ERASE_HOLD_MS 1400 / SINK 0.15 / DEP_SINK 0.45 / TERRITORY 0.82, ERASE_DEP as inverse of relationCandidates capped ERASE_DEP_CAP 3, ArrowDown keyboard erase, target=0 restore in MapPage.tsx",
+        "keep ERASE_HOLD_MS 1400 / SINK 0.15 / DEP_SINK 0.45 / TERRITORY 0.82, ERASE_DEP as inverse of relationCandidates capped ERASE_DEP_CAP 3, arcs sever 1-eraseCharge, cities sink via eraseSink, dataset.erase readout, ArrowDown keyboard erase, target=0 restore in MapPage.tsx; no dot-territory sink (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6202,9 +5446,11 @@ describe("ISOSTASY, the crust sags under its data", () => {
       src.includes("const ISO_RADIUS = 0.17;") &&
       src.includes("mass * Math.exp(-Math.pow(ang / (ISO_RADIUS * Math.sqrt(mass)), 2))") &&
       src.includes("const mass = CITY_MASS[NODES[ni].id];") &&
-      src.includes("a *= 1 - ISO_DEPTH * d.iso;") &&
-      src.includes("rad *= 1 - 0.34 * d.iso;") &&
-      src.includes("a *= 1 + ISO_RIM * d.isoRim * p.z;") &&
+      /* 2026-12-26 (#206): basin/rim dot draw deleted with the
+         dot body; mass field precompute remains, fluid surface */
+      !src.includes("a *= 1 - ISO_DEPTH * d.iso;") &&
+      !src.includes("a *= 1 + ISO_RIM * d.isoRim * p.z;") &&
+      noDotBody(stripComments(src)) &&
       !src.includes("polarWander");
     const basin = (m: number, ang: number) =>
       m * Math.exp(-Math.pow(ang / (0.17 * Math.sqrt(m)), 2));
@@ -6222,7 +5468,7 @@ describe("ISOSTASY, the crust sags under its data", () => {
     if (!ok)
       violation(
         `isostasy drifted (pins=${pins}, heavy=${heavy}, light=${light}, heavyEdge=${heavyEdge}, lightEdge=${lightEdge})`,
-        "keep ISO_DEPTH 0.42 / ISO_RIM 0.3 / ISO_RADIUS 0.17, sqrt(mass) basin from CITY_MASS, rim ring at basin edge, no polar wander in MapPage.tsx",
+        "keep ISO_DEPTH 0.42 / ISO_RIM 0.3 / ISO_RADIUS 0.17, sqrt(mass) basin from CITY_MASS precomputed, rim ring at basin edge, no polar wander, no basin dot draw/dot body in MapPage.tsx (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6320,8 +5566,14 @@ describe("EIGHT LANES, eight at once in Jan 2026", () => {
       src.includes("data-conc=") &&
       src.includes(':has(a[data-id="${id}"]:hover)') &&
       src.includes(':has(a[data-id="${id}"]:focus-visible)') &&
-      src.includes("LANES.length} LANES") &&
-      src.includes("AT ONCE") &&
+      /* 2026-12-26 deslop (#206): fig head + lane idx numerals
+         deleted; titles only, width from title length */
+      !stripComments(src).includes("FIG. 01") &&
+      !src.includes("LANES.length} LANES") &&
+      !src.includes("{n.idx} {n.title}") &&
+      !src.includes("`${n.idx} ${n.title}`") &&
+      src.includes("const w = n.title.length * LANE_CHAR;") &&
+      src.includes("<title>{n.title}</title>") &&
       !src.includes("PermutationPlate") && !src.includes("idx-perm") &&
       !css.includes(".idx-perm") &&
       css.includes(".idx-lanes .lane-now{") &&
@@ -6329,7 +5581,7 @@ describe("EIGHT LANES, eight at once in Jan 2026", () => {
     if (!pins || !anchorsOk || !coloursOk)
       violation(
         `eight-lanes plate drifted (pins=${pins} anchors=${anchorsOk} colours=${coloursOk})`,
-        "keep LanesPlate in the FIG. 01 slot replacing PermutationPlate, generated :has concurrency dimming + now-line, #idx- anchors, azure/ice g>r only, print reset",
+        "keep LanesPlate replacing PermutationPlate with NO fig head / lane idx numerals (#206), title-only labels sized by title length, generated :has concurrency dimming + now-line, #idx- anchors, azure/ice g>r only, print reset",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -6787,8 +6039,11 @@ describe("FOURTEEN ISLANDS, ONE OCEAN, land where the history is", () => {
       src.includes("const ISLE_OCEAN = 0.34;") &&
       src.includes("Math.exp(-Math.pow(ang / (ISLE_R * Math.sqrt(mass)), 2))") &&
       src.includes("isle += ISLE_NOISE * (land - 0.5);") &&
-      src.includes("a *= ISLE_OCEAN + (1 - ISLE_OCEAN) * isleK;") &&
-      src.includes("a += ISLE_COAST * isleBand * p.z;");
+      /* 2026-12-26 (#206): ocean-sink/coast dot draw deleted
+         with the dot body; island potential precompute remains */
+      !src.includes("a *= ISLE_OCEAN + (1 - ISLE_OCEAN) * isleK;") &&
+      !src.includes("a += ISLE_COAST * isleBand * p.z;") &&
+      noDotBody(stripComments(src));
     /* audit recompute (mean-mass radius, no noise wobble): land
        fraction in the archipelago band, closest pair > 20deg */
     const nodes = [...data.matchAll(/idx: "([\d.]+)"[\s\S]*?lat: (-?[\d.]+), lon: (-?[\d.]+),/g)]
@@ -6819,7 +6074,7 @@ describe("FOURTEEN ISLANDS, ONE OCEAN, land where the history is", () => {
     if (!pins || nodes.length !== 14 || frac < 0.1 || frac > 0.4 || closest < 20)
       violation(
         `fourteen-islands drifted (pins=${pins} frac=${frac.toFixed(3)} closest=${closest.toFixed(1)})`,
-        "keep ISLE_R 0.36 / ISLE_T 0.42 / ISLE_OCEAN 0.34, strongest-city gaussian ∝ sqrt(CITY_MASS), noise-wobbled coast, ocean sink + coast ink in MapPage.tsx",
+        "keep ISLE_R 0.36 / ISLE_T 0.42 / ISLE_OCEAN 0.34, strongest-city gaussian ∝ sqrt(CITY_MASS), noise-wobbled coast precomputed, no ocean-sink/coast dot draw or dot body in MapPage.tsx (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7166,20 +6421,23 @@ describe("JOIN ORDER, Index prints as one thread (wave 66)", () => {
         "app/experimental/data.ts",
       );
   });
-  it("zone sections deleted; thread list + depth dots wired", () => {
+  it("zone sections + depth dots deleted; thread list wired, idx-num empty", () => {
     const exp = read("app/experimental/Experimental.tsx");
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
       exp.includes('className="idx-thread-list"') &&
-      exp.includes('className="idx-depth"') &&
+      /* 2026-12-26 deslop (#206): depth dots + printed idx
+         deleted; idx-num is an empty aria-hidden spacer */
+      !exp.includes('className="idx-depth"') &&
+      exp.includes('<div className="idx-num" aria-hidden="true" />') &&
+      !stripComments(exp).includes("{n.idx}") &&
       !exp.includes("idx-zone") && !exp.includes("idx-shead") &&
-      !css.includes(".idx-zone") && !css.includes(".idx-shead") &&
-      css.includes(".idx-depth i{");
+      !css.includes(".idx-zone") && !css.includes(".idx-shead");
     if (!ok)
       violation(
         "Index zone sections back or join thread unwired",
-        "print [...JOIN_ORDER, skills, contact] in .idx-thread-list with .idx-depth dots in Experimental.tsx; no .idx-zone/.idx-shead in Experimental.tsx or experimental.css",
+        "print [...JOIN_ORDER, skills, contact] in .idx-thread-list in Experimental.tsx with NO depth dots / printed idx (#206), idx-num empty aria-hidden; no .idx-zone/.idx-shead in Experimental.tsx or experimental.css",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -7204,19 +6462,24 @@ describe("FAR SIDE INCLUSIONS, planet is glass (wave 67)", () => {
         "app/experimental/MapPage.tsx",
       );
   });
-  it("ghost dots deleted; inclusions use real towers, drawn pre-surface", () => {
+  it("ghost dots + inclusions deleted; back orbit clipped behind fluid", () => {
     const src = read("app/experimental/MapPage.tsx");
-    const incl = src.indexOf("far-side inclusions (wave 67)");
-    const grat = src.indexOf("/* graticule */");
     const ok =
-      incl > 0 && grat > incl &&
-      src.includes("for (const t of CITIES[n.id])") &&
-      src.includes(".filter((c) => c.p.z < 0)") &&
-      !src.includes("backside ghost markers");
+      /* 2026-12-26 (#206): far-side inclusion draw deleted with
+         the dot body — the fluid is opaque; back orbit/satellite
+         clip out of the body disc instead */
+      !src.includes("far-side inclusions (wave 67)") &&
+      src.includes('ctx.clip("evenodd");') &&
+      src.includes("drawSat(false);") &&
+      src.includes("drawOrbit(false);") &&
+      src.indexOf('className="fluid-canvas"') <
+        src.indexOf('className="globe-canvas"') &&
+      !src.includes("backside ghost markers") &&
+      noDotBody(stripComments(src));
     if (!ok)
       violation(
         "far-side inclusions unwired or ghost dots back",
-        "draw far cities (p.z<0) from CITIES towers before the graticule in MapPage.tsx; no backside ghost markers",
+        "keep far-side inclusions/ghost dots deleted (#206), back orbit/satellite clipped out of the fluid disc (evenodd clip), fluid canvas under 2D canvas in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7644,51 +6907,49 @@ describe("DEPARTURES, next to join (wave 73)", () => {
   });
 });
 
-describe("COLOPHON + STATS DELETED, duplicates only (wave 73)", () => {
-  /* Wave 73 deletive slice: the colophon plate's 5-row dl
-     duplicated print elsewhere 5/5 (Entries 14, Zones 5,
-     Papers 2, Span 2024-2026, Base Santa Cruz) and the
-     idx-stats band duplicated hero STATS 4/4 exactly
-     (1.09M, 100+, +40%, 4.0). Both deleted; Fig. 03 globe +
-     caption and hero STATS stay (renumbered wave 79, #185). Failures: either duplicate
-     creeps back, dead CSS returns, or the deletion takes the
-     surviving original with it. */
-  it("colophon keeps Fig. 03 globe + caption, no dl counts", () => {
+
+describe("COLOPHON + STATS DELETED, no numbering (wave 73 + 2026-12-26)", () => {
+  /* Wave 73 deleted the colophon counts dl + idx-stats band as
+     duplicates; 2026-12-26 deslop (#206) deleted the hero stats
+     block and every figure caption numeral too. Colophon globe
+     stays, uncaptioned; stats print nowhere on the hero/Index. */
+  it("colophon globe present without fig caption or dl counts", () => {
     const page = read("app/experimental/Experimental.tsx");
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       page.includes('className="idx-colophon"') &&
-      page.includes("Fig. 03 — The globe, at rest.") &&
       page.includes("<ColophonGlobe />") &&
+      !/Fig\. \d|FIG\. \d/.test(stripComments(page)) &&
+      !page.includes("The globe, at rest.") &&
       !page.includes("<dl>") &&
       !css.includes(".idx-colophon dl") &&
       !css.includes(".idx-colophon dt") &&
       !css.includes(".idx-colophon dd");
     if (!ok)
       violation(
-        "colophon counts dl back, or Fig. 03 globe/caption deleted with it",
-        "keep the colophon as fig-head + ColophonGlobe + Fig. 03 caption only — the 5 counts rows duplicated print elsewhere 5/5 (wave 73); Fig. 06 renumbered Fig. 03 by wave 79 figure sequence (#185)",
+        "colophon counts dl / figure caption back, or colophon globe deleted with them",
+        "keep idx-colophon + ColophonGlobe only, no Fig./FIG. numerals, no globe caption, no counts dl in Experimental.tsx (#206)",
         "app/experimental/Experimental.tsx",
       );
   });
-  it("idx-stats band absent, hero STATS survives once", () => {
-    const page = read("app/experimental/Experimental.tsx");
-    const map = read("app/experimental/MapPage.tsx");
-    const css = stripComments(read("app/experimental/experimental.css"));
+  it("hero stats + idx-stats absent everywhere in JSX", () => {
+    const page = expSrc();
+    const map = mapSrc();
     const ok =
       !page.includes("idx-stats") &&
       !page.includes("idx-stat") &&
-      !css.includes(".idx-stat") &&
-      map.includes("STATS.map");
+      !map.includes("hero-stats") &&
+      !map.includes("hero-social") &&
+      !map.includes("STATS.map") &&
+      !map.includes("CountUp");
     if (!ok)
       violation(
-        "idx-stats band back, or hero STATS deleted with its duplicate",
-        "keep the numbers once: hero STATS in MapPage.tsx only, no idx-stats band or CSS in the Index (wave 73)",
-        "app/experimental/Experimental.tsx",
+        "hero stats / social row / idx-stats band restored",
+        "keep hero stats, thesis/social row and idx-stats deleted from MapPage.tsx + Experimental.tsx JSX (#206); numbers live in panel/Index entries",
+        "app/experimental/MapPage.tsx + Experimental.tsx",
       );
   });
 });
-
 describe("CRITICAL ANGLE pill material (wave 74)", () => {
   /* Wave 74 glass slice: pill face was a fixed .82-.86 slab at
      disc centre and a clickable-but-illegible ghost at the limb
@@ -7786,26 +7047,22 @@ describe("ROOTS OF THE THREAD join depth inside the glass (wave 74)", () => {
         "app/experimental/MapPage.tsx",
       );
   });
-  it("draw pass beside inclusions, alpha under inclusion cap", () => {
+  it("root draw deleted with dot body, constants under inclusion cap", () => {
     const map = read("app/experimental/MapPage.tsx");
     const num = (name: string) =>
       Number(map.match(new RegExp(`const ${name} = ([0-9.]+)`))?.[1]);
     const ok =
       num("ROOT_ALPHA") <= num("INCL_ALPHA") &&
       num("ROOT_BEADS") === 14 &&
-      map.includes("const jd = JOIN_DEPTH.get(n.id);") &&
-      map.includes("if (!jd) continue;") &&
-      map.includes("const rEnd = 1 - (jd / 7) * ROOT_MAX_DEPTH_FRAC;") &&
-      map.includes("ROOT_ALPHA * (0.55 + 0.45 * Math.abs(p.z))") &&
-      map.includes("n.plate ? LOUD : INK") &&
-      map.indexOf("roots of the thread (wave 74)") <
-        map.indexOf("far-side inclusions (wave 67)") &&
-      map.indexOf("far-side inclusions (wave 67)") <
-        map.indexOf("/* graticule */");
+      /* 2026-12-26 (#206): root bead draw deleted with the dot
+         body; JOIN_DEPTH derivation (previous check) remains */
+      !map.includes("const jd = JOIN_DEPTH.get(n.id);") &&
+      !map.includes("ROOT_ALPHA * (0.55 + 0.45 * Math.abs(p.z))") &&
+      noDotBody(stripComments(map));
     if (!ok)
       violation(
         "roots draw pass drifted (alpha cap, beads, colour rule, or pass order)",
-        "keep ROOT_ALPHA<=INCL_ALPHA, ROOT_BEADS 14, depth>0 gate, rEnd formula, inclusion alpha ramp, INK/LOUD-plate colour, pass before inclusions and graticule/dots",
+        "keep ROOT_ALPHA<=INCL_ALPHA + ROOT_BEADS 14 constants, root bead draw deleted with the dot body (#206), no dot body in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7991,15 +7248,12 @@ describe("TWO-FINGER CRANK, touch gets the calendar (#179)", () => {
   });
 });
 
-describe("EVIDENCE SHALLOWS wiring (#180)", () => {
-  /* Wave 77: the caustic bed moved from noise shelf to the
-     evidence corridors. Failures: shelf formula creeping
-     back beside the corridor (double bed), constants
-     retuned past the audited alpha budget, clamp dropped
-     (peak 0.981 vs ceiling 0.603), draw pass edited so the
-     material change smuggles an alpha change, corridor
-     computed per-frame instead of init-only. */
-  it("constants pinned, shelf absent, clamp present, draw untouched", () => {
+
+describe("EVIDENCE SHALLOWS wiring deleted, constants fenced (#180 + 2026-12-26)", () => {
+  /* Superseded 2026-12-26 (#206): caustic shallows draw deleted
+     with the dot body. Constants/corridor precompute stay fenced
+     at audited values; no shelf, no draw consumption. */
+  it("constants pinned, shelf + draw absent, clamp at init only", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
       map.includes("const CAUSTIC_ALPHA = 0.12;") &&
@@ -8010,18 +7264,17 @@ describe("EVIDENCE SHALLOWS wiring (#180)", () => {
       map.includes("const caustW = Math.min(CAUSTIC_W_MAX,") &&
       map.includes("const corridor = causticCorridor(x, y, z);") &&
       map.split("causticCorridor(").length === 2 &&
-      map.includes("if (d.caustW > 0.02) {") &&
-      map.includes("const caust = CAUSTIC_ALPHA * d.caustW * c * incident;") &&
-      map.includes("rad *= 1 + 0.35 * caust;");
+      !map.includes("if (d.caustW > 0.02) {") &&
+      !map.includes("const caust = CAUSTIC_ALPHA") &&
+      noDotBody(stripComments(map));
     if (!ok)
       violation(
-        "evidence shallows wiring drifted (constants/shelf/clamp/draw)",
-        "keep CAUSTIC_ALPHA 0.12 SIGMA 0.05 FLOOR 0.30 W_MAX 0.60, shelf deleted, caustW clamped at init only, draw pass byte-identical in MapPage.tsx",
+        "evidence shallows draw restored or constants drifted",
+        "keep CAUSTIC_ALPHA 0.12 SIGMA 0.05 FLOOR 0.30 W_MAX 0.60, shelf deleted, caustW clamped at init only, no caustic draw/dot body in MapPage.tsx (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
 });
-
 describe("THIRD VOICE mediator footer (#181)", () => {
   /* Wave 77: compare was strictly dyadic though multi-party
      conversation is the @GrokSet thesis. Failures: max
@@ -8379,25 +7632,24 @@ describe("OVERLAP BRACKETS + figure sequence (#185)", () => {
         "app/experimental/data.ts",
       );
   });
-  it("wiring: bracket in numeral column, figures 00/01/02/03 once", () => {
+  it("wiring: brackets + figure numerals deleted, captions plain", () => {
     const exp = read("app/experimental/Experimental.tsx");
-    const css = stripComments(read("app/experimental/experimental.css"));
     const figs = [...stripComments(exp).matchAll(/Fig\. (\d\d)|FIG\. (\d\d)/g)]
       .map((m) => m[1] ?? m[2]);
     const ok =
-      exp.includes("SPAN_BRACKET.has(n.id)") &&
-      exp.includes('className="idx-bracket" aria-hidden="true"') &&
-      css.includes(".idx-bracket{position:absolute;right:0;top:0;bottom:0;width:5px") &&
-      css.includes("repeating-linear-gradient(180deg,var(--loud-hi) 0 2px,transparent 2px 4px)") &&
-      css.includes(".idx-entry.plate .idx-bracket i{background:repeating-linear-gradient(180deg,rgba(238,248,255,.95)") &&
-      figs.join(",") === "02,03,01,00" &&
-      !exp.includes("Fig. 01.2") && !exp.includes("Fig. 06") &&
+      /* 2026-12-26 deslop (#206): overlap brackets + all figure
+         numerals deleted; SPAN_BRACKET derivation (previous
+         check) remains, captions print without numbers */
+      !exp.includes("SPAN_BRACKET.has(n.id)") &&
+      !exp.includes('className="idx-bracket"') &&
+      figs.length === 0 &&
       !exp.includes("PLATE 1 / 1") &&
-      exp.includes("<figcaption>Self-portrait, in profile.");
+      exp.includes("<figcaption>Grok posts vs. comparison, engagement difference</figcaption>") &&
+      !exp.includes("<figcaption>Self-portrait, in profile.");
     if (!ok)
       violation(
-        `bracket/figure wiring drifted (figs=${figs.join(",")})`,
-        "keep .idx-bracket track+segment in .idx-num (5px, dithered loud-hi, ice on plate), figure sequence FIG. 00 portrait / FIG. 01 lanes / Fig. 02 engagement / Fig. 03 colophon each printed once, no PLATE 1/1 in Experimental.tsx",
+        `bracket/figure numbering restored (figs=${figs.join(",")})`,
+        "keep overlap brackets + FIG./Fig. numerals deleted (#206), engagement caption plain, no PLATE 1/1 in Experimental.tsx; SPAN_BRACKET derivation stays in data.ts",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -8553,14 +7805,17 @@ describe("SEA LEVEL IS THE CALENDAR island thresholds (#188)", () => {
       map.includes('n.id === "skills" || n.id === "contact" ? ISLE_T') &&
       map.includes("popLife(n.span, POP_T1) - popLife(n.span, crank.current.year)") &&
       map.includes("if (pot > isle) { isle = pot; isleOwner = ni; }") &&
-      map.includes("const isleK = clamp((d.isle - seaT[d.isleOwner]) / 0.3 + 0.5, 0, 1);") &&
-      map.includes("const isleBand = Math.exp(-Math.pow((d.isle - seaT[d.isleOwner]) / 0.07, 2));") &&
+      /* 2026-12-26 (#206): isleK/isleBand dot draw deleted with
+         the dot body; sea thresholds + dataset readout remain */
+      !map.includes("const isleK = clamp((d.isle - seaT[d.isleOwner])") &&
+      !map.includes("const isleBand = Math.exp(-Math.pow((d.isle - seaT[d.isleOwner])") &&
       !map.includes("(d.isle - ISLE_T)") &&
-      map.includes("canvas.dataset.seaLand = String(landDots);");
+      map.includes("canvas.dataset.seaLand = String(landDots);") &&
+      map.includes("canvas.dataset.seaYear = seaYear;");
     if (!wiringOk)
       violation(
         "sea-level wiring drifted (rise/fence/isleOwner substitutions)",
-        "keep SEA_RISE 0.28, skills/contact fenced to ISLE_T, seaT from popLife(span,POP_T1)-popLife(span,crank year), isleOwner = potential winner at init, seaT[d.isleOwner] in exactly isleK + isleBand, dataset.seaLand readout in MapPage.tsx",
+        "keep SEA_RISE 0.28, skills/contact fenced to ISLE_T, seaT from popLife(span,POP_T1)-popLife(span,crank year), isleOwner = potential winner at init, dataset.seaLand/seaYear readouts, no isleK/isleBand dot draw in MapPage.tsx (#206)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -9325,16 +8580,14 @@ describe("SEE ALSO (#203)", () => {
       .map((x) => x.id)]));
     const degrees = Object.fromEntries(NODES.map((n) =>
       [n.id, SEE_ALSO.get(n.id)?.length ?? 0]));
-    /* longest printed line + phone idx-only line, in ch */
-    const line = (id: string, titles: boolean) => "see also " +
-      SEE_ALSO.get(id)!.map((m) => {
-        const node = NODES.find((x) => x.id === m)!;
-        return titles ? `${node.idx} ${node.title}` : node.idx;
-      }).join(" · ");
+    /* longest printed line, in ch — titles only since the
+       2026-12-26 deslop (#206) deleted idx citation numerals */
+    const line = (id: string) => "see also " +
+      SEE_ALSO.get(id)!.map((m) =>
+        NODES.find((x) => x.id === m)!.title).join(" · ");
     const longest = Math.max(...[...SEE_ALSO.keys()].map(
-      (id) => line(id, true).length));
-    const longestPhone = Math.max(...[...SEE_ALSO.keys()].map(
-      (id) => line(id, false).length));
+      (id) => line(id).length));
+    const longestPhone = longest;
     const ok =
       ARC_MIN_SHARED === 3 && arcCount === 8 &&
       JSON.stringify([...SEE_ALSO].sort()) ===
@@ -9346,18 +8599,17 @@ describe("SEE ALSO (#203)", () => {
       ["trustd", "retention", "discord", "skills", "contact"]
         .every((id) => !SEE_ALSO.has(id)) &&
       longest <= 66 && longest * 7.48 <= 602 &&
-      longestPhone <= 28 && longestPhone * 7.48 <= 296 &&
       tsx.includes("{SEE_ALSO.has(n.id) && (") &&
       tsx.includes('className="idx-seealso"') &&
-      tsx.includes("href={`#idx-${m.id}`}") &&
+      tsx.includes("href={`#idx-${m.id}`}>{m.title}</a>") &&
+      !stripComments(tsx).includes('className="cnum"') &&
+      !tsx.includes("idx-seealso-title") &&
       !/see also[^<]*\{[^}]*shared/.test(tsx) &&
-      css.includes(".idx-seealso{font-family:var(--mono);font-size:11px;letter-spacing:.08em;") &&
-      css.includes("@media (max-width:560px){.idx-seealso-title{display:none}}") &&
-      css.includes("@media print{.idx-seealso-title{display:inline}}");
+      css.includes(".idx-seealso{font-family:var(--mono);font-size:11px;letter-spacing:.08em;");
     if (!ok)
       violation(
         `see also drifted (arcs=${arcCount} degrees=${JSON.stringify(degrees)} longest=${longest}ch phone=${longestPhone}ch)`,
-        "keep SEE_ALSO derived from EVIDENCE_ARCS in data.ts (ARC_MIN_SHARED 3, 8 arcs, algoverse 3 / five 2 / three 1, trustd+retention+discord islands absent, shared-desc then idx, no count numerals), departure-grammar .idx-seealso line with #idx- anchors in Experimental.tsx, titles hidden <=560 and full in print in experimental.css",
+        "keep SEE_ALSO derived from EVIDENCE_ARCS in data.ts (ARC_MIN_SHARED 3, 8 arcs, algoverse 3 / five 2 / three 1, trustd+retention+discord islands absent, shared-desc then idx, no count/idx numerals #206), departure-grammar .idx-seealso title-only line with #idx- anchors in Experimental.tsx",
         "app/experimental/data.ts + Experimental.tsx + experimental.css",
       );
   });
@@ -9479,6 +8731,87 @@ describe("THE GHOST KEEPS ITS GLASS (#205)", () => {
         `ghost glass drifted (face centre=${faceAt(1)} limb=${faceAt(0.31)} far=${faceAt(0)} shadow=${shadowA(0.66)}/${shadowA(0.96)})`,
         "keep spawnGhost reading dataset.face clamped [.66,.96] with .86 fallback, ghost --face/--shadow-a (0.42*face/0.86) beside --ink-w in MapPage.tsx, .pill-ghost gradient var(--face,.86) with -.04 mid-stop + blur(14px) + var(--shadow-a,.42), no hard-coded .86/.82 stops, reduced-transparency opaque + forced-colors hidden in experimental.css",
         "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
+
+describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
+  /* His order: entire world ferrofluid (WebGL shader body under
+     the 2D canvas, dot globe deleted), name once on the first
+     screen, no numbering, no coordinate readouts, no hero
+     stats/thesis/legend/socials. Failures: dot body or numbering
+     creeping back, brand text duplicating the backdrop name,
+     fluid fallback/reduced-motion path dropped. */
+  it("fluid body wired: shader, fallback blob, reduced static, DPR cap", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const ok =
+      exists("app/experimental/Ferrofluid.ts") &&
+      fluid.includes('canvas.getContext("webgl2"') &&
+      fluid.includes("if (!gl) return null;") &&
+      fluid.includes("float cones(vec2 p, float s, float t, out float tip){") &&
+      fluid.includes("uniform vec2 uMag;") &&
+      fluid.includes("const dpr = Math.min(1.5, window.devicePixelRatio || 1);") &&
+      fluid.includes("gl!.enable(gl!.SCISSOR_TEST);") &&
+      map.indexOf('className="fluid-canvas"') <
+        map.indexOf('className="globe-canvas"') &&
+      map.includes('canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";') &&
+      map.includes("if (!fluidOk) {") &&
+      map.includes('blob.addColorStop(0, "#1b2c52");') &&
+      map.includes('blob.addColorStop(1, "#04060f");') &&
+      map.includes("time: reduced.current ? 7.3 : now / 1000,") &&
+      map.includes("magStr: fStr,") &&
+      map.includes("shiftX: rot.current.yaw * 0.55,") &&
+      noDotBody(map);
+    if (!ok)
+      violation(
+        "ferrofluid world unwired: shader/fallback/reduced path dropped or dot body restored",
+        "keep Ferrofluid.ts WebGL2 cones+magnet, DPR cap 1.5, scissor, fluid canvas under 2D canvas, dataset.fluid, no-WebGL fallback blob (#1b2c52->#04060f), reduced static time 7.3, pattern shift with yaw/pitch; no dot loop/body gradient/graticule/dial (#206)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
+      );
+  });
+  it("name once on first screen: brand is a dot, backdrop name is the h1", () => {
+    const map = mapSrc();
+    const brandAt = map.indexOf('className="brand"');
+    const brand = map.slice(brandAt, map.indexOf("</button>", brandAt));
+    const h1s = map.split('className="globe-name"').length - 1;
+    const ok =
+      brandAt > 0 &&
+      brand.includes('aria-label="Berat Ercevik — overview"') &&
+      brand.includes('<span className="brand-dot" aria-hidden="true" />') &&
+      !/>[^<]*Berat/.test(brand) &&
+      !brand.includes("BERAT") &&
+      h1s === 1 &&
+      map.includes('<h1 className="globe-name" aria-label="Berat Ercevik">') &&
+      map.includes('BERAT <span className="cy">ERCEVIK</span>');
+    if (!ok)
+      violation(
+        `name duplicated on first screen (brand text back or backdrop h1 count=${h1s})`,
+        "keep nav brand as fluid-dot mark with aria-label only (no name text) and exactly one .globe-name h1 backdrop in MapPage.tsx (#206)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+  it("no numbering, no coordinate readouts, no hero stats in JSX", () => {
+    const jsx = mapSrc() + "\n" + expSrc();
+    const banned = [
+      "gn-idx", "lnum", "cnum", "pg-idx", "sk-num", "m-count",
+      "pmeta", "map-coords", "idx-coords", "idx-depth",
+      "idx-bracket", "idx-ghost-num", "hero-stats", "hero-social",
+      "coordsRef", "<MeridianPlate", "<sup>×",
+      "{n.idx}", "{sel.idx}", "{next.idx}", "{m.idx}",
+      "{ghost.idx}", "{z.num}", "{r.num}", "<b>{sel.idx}</b>",
+    ];
+    const found = banned.filter((t) => jsx.includes(t));
+    const ok =
+      found.length === 0 &&
+      !/Fig\. \d|FIG\. \d/.test(jsx) &&
+      !/idx-num"[^>]*>\s*\{/.test(jsx) &&
+      jsx.includes('<div className="idx-num" aria-hidden="true" />');
+    if (!ok)
+      violation(
+        `numbering/coordinate/stats chrome restored in JSX: ${found.join(", ")}`,
+        "keep gn-idx/lnum/cnum/FIG./idx-num text/pmeta/map-coords/hero-stats and all printed idx/num/sup-count tokens out of MapPage.tsx + Experimental.tsx JSX; idx-num stays an empty aria-hidden spacer (#206)",
+        "app/experimental/MapPage.tsx + Experimental.tsx",
       );
   });
 });

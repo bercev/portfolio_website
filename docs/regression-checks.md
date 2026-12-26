@@ -16,6 +16,31 @@ mistake, then fix.
 Run locally: `npm run check:regressions` (~2s). CI job:
 "Regression checks (past mistakes)" in `.github/workflows/ci.yml`.
 
+**Supersession 2026-12-26 — ferrofluid world + deslop (#206):** owner's
+order replaced the dither-dot globe with a WebGL ferrofluid body
+(`app/experimental/Ferrofluid.ts` under the 2D canvas; dot loop, body
+gradient disc, graticule, longitude dial deleted) and deleted numbering
+(zone/pill/panel/Index/figure/skill/tag counts), coordinate readouts
+(coords chip, panel lat/lon, Index coords), hero stats/thesis/legend/
+socials, and the nav brand text (name once: backdrop h1 + fluid-dot
+mark). Every check that pinned the deleted dot material or printed
+numerals was **replaced with the new invariant, not weakened**: dot-body
+material checks (coastline, 2D ferro cones, sinter grain cells, dither
+tide, reel-24 #2–#10/#12, margin/isostasy/islands/sea-level/evidence-
+shallows draw, far-side inclusions, roots) now pin the fluid shader
+(cones/magnet/specular/fresnel/env/valley-AO/ACES), canvas order,
+`dataset.fluid`, fallback blob, reduced-motion static frame, and
+absence of the dot draw; numbering checks (overlap brackets/figures,
+join depth dots, eight-lanes fig head, see-also idx refs, hapax sup
+counts, colophon fig caption, hero stats) now assert absence in JSX
+while keeping derived-data assertions (arcs, lanes, join order, tag
+register scale, span brackets); erase keeps dependents/arcs-sever/
+cities-sink/`dataset.erase`; kicker is panel kind-only + when segments;
+panel glass keeps 700/1900ms measure timers with the stats corner gone.
+Mutation-proven 2026-12-26: cone exponent 2.3→1.0, `dataset.fluid`
+fallback dropped, brand name text restored, and `gn-idx` numbering
+restored each went red; suite 289 checks.
+
 | # | Mistake (when) | Layer | Check |
 |---|---|---|---|
 | 1 | Banned palette colors returning to /experimental — originally purple, pink, blueish bg, tangerine/lime, dark bg, red, cyan, gold each rejected (2026-12-12/13); **rule changed by owner's explicit order 2026-12-16** (reel 22 "Use the last lne": ice #CBEAFB / violet #6B1DC6 / midnight #10112B ethereal, overriding the purple/blueish/dark bans); **rebalanced by owner 2026-12-17** ("Less purple more blue": azure #1D6BC6 loud, midnight #10152B, violet demoted out) | test (hue/chroma scan) | `tests/regressions/palette.test.ts` — saturated colors must sit in the blue band (185–248°: ice→azure→midnight; violet/purple above the cap banned again, old #6B1DC6 fails — mutation-proven 2026-12-17); red/pink/tangerine/lime/yellow/gold/green/cyan still banned; `--bg` must stay a midnight anchor; chroma floor tightened .25→.10 on 2026-12-16 after dark-green/cream/mint rgba leftovers (chroma .14–.23) slipped it — mutation-proven |
@@ -265,3 +290,4 @@ together. Without approval, CI red is the correct outcome — revert.
 | 203 | SEE ALSO (swarm wave 88, 2026-12-26): globe drew 8 evidence arcs, Index named none — departures printed temporal next turn, topical neighbours nowhere, strand double-ring without printed referent; arc gate could drift to 2 (17 arcs, islands vanish), sort invert, island fence drop rendering empty lines, count numerals creep in, phone line wrap to 3 | test (ENTRY_TOKENS recompute + source/CSS scan) | `structure.test.ts` — SEE_ALSO derived from EVIDENCE_ARCS, arcs recomputed 8 at ARC_MIN_SHARED 3, degrees algoverse 3 / five 2 / three 1, trustd+retention+discord+skills+contact absent, shared-desc then idx order, longest line 66ch<=602px, phone idx-only 27ch<=296px, #idx- anchors, no shared-count copy, titles hidden <=560 / full in print; mutation-proven red on ARC_MIN_SHARED 3→2, sort inversion, island fence dropped (284 checks) |
 | 204 | WALL-CLOCK TURNS (swarm wave 89, 2026-12-26): world clocks per-rAF-tick — turn encounter 19.2s @60Hz vs 4.8s @240, gravity capture 2.50s vs 0.62s, predict pulses stacking at low fps, spinTemp cooling a monitor property, pulses/spinTemp/erase advancing per pointermove inside draw() | test (rate recompute + source scan) | `structure.test.ts` — FRAME_MS 1000/60 + FRAME_DT_CAP_MS 250, k seeded in kick, step clocks (auto-yaw/orbit/torque/frames/crank) ×k, inertia exact-integral pow(decay,k) telescoping to vel0/0.12 over any partition, turnStep substepped drive·h/h, draw frameK scaling pulses/spinTemp/erase, lerp partition 1−0.89^20.25, 3fps cap ratio 0.75 declared, dataset.frameK; mutation-proven red on k≡1, linear decay, draw-k dropped (285 checks) |
 | 205 | THE GHOST KEEPS ITS GLASS (swarm wave 89, 2026-12-26): pill-to-panel ghost was a frozen .86/.82/.86 photograph — centre pill (.66) darkened +.20 in one frame, limb (.96) cleared, frost 14px→0, shadow flat .28; ink weight travelled (w87), face did not | test (face-law recompute + source/CSS scan) | `structure.test.ts` — face .66@z1 / .80@z.31 / .96@z0, shadow-a .322/.391/.420/.469, spawnGhost reads dataset.face clamped [.66,.96] .86 fallback, ghost --face/--shadow-a beside --ink-w, .pill-ghost var(--face,.86) −.04 mid-stop + blur(14px), no hard-coded stops, reduced-transparency opaque, forced-colors hidden; mutation-proven red on clamp dropped, --face pin removed, shadow coupling flattened (286 checks) |
+| 206 | FERROFLUID WORLD + DESLOP LAW (2026-12-26, owner order): dot globe / numbering / coordinates / hero stats / duplicate name returning after deletion | test (source/JSX scan + shader pins) | `structure.test.ts` — Ferrofluid.ts WebGL2 cones+magnet, DPR cap 1.5, scissor, fluid canvas under 2D canvas, dataset.fluid webgl/fallback, fallback blob, reduced static time 7.3, no dot loop/body gradient/graticule/dial; brand fluid-dot aria-label only + exactly one .globe-name h1; no gn-idx/lnum/cnum/FIG./idx-num text/pmeta/map-coords/hero-stats/printed idx/sup counts in JSX, idx-num empty spacer; superseded dot-material + numbering checks replaced in place (see supersession note above); mutation-proven red on cone exponent, dataset.fluid, brand text, gn-idx (289 checks) |
