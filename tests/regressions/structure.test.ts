@@ -4959,7 +4959,10 @@ describe("HAPAX, tags are a frequency register not chips", () => {
       });
     const css = stripComments(read("app/experimental/experimental.css"));
     const chipBox = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter((m) => /\.tagreg|\.ptags|\.idx-tags/.test(m[1]))
+      /* #239: margin-rail apparatus rule (hairline + space-2) is
+         not a chip box; every other tag rule stays box-free */
+      .filter((m) => /\.tagreg|\.ptags|\.idx-tags/.test(m[1]) &&
+        !m[1].includes(".idx-entry:not(.plate) .idx-tags"))
       .some((m) =>
         /border\s*:\s*(?!0\b|none)/.test(m[2]) ||
         /border-radius/.test(m[2]) ||
@@ -11023,3 +11026,71 @@ describe("ZOOM KEEPS ITS POINT + NOTCH CAP (#238, wave 105, 2026-12-26)", () => 
   });
 });
 
+describe("THE MARGIN APPARATUS — tags take the rail (#239, wave 105, 2026-12-26)", () => {
+  /* At >=1101 the tag register leaves the prose column for the
+     margin rail under the skyline (apparatus under its figure,
+     edges flush with the 276px ghost plate); links stay with
+     the text. Plate fenced (thread+skyline ghost is taller
+     than the rail budget), skills/contact render no tags.
+     Screen fence keeps print/phone/no-JS byte-identical;
+     forced-colors hides the ghost, so the rail restores to
+     static flow. Failures: screen fence dropped (rail prints),
+     :not(.plate) dropped (plate tags hit the thread ghost),
+     rail width off the skyline's 276 (edges unflush), top
+     without the 32px skyline half-height (tags under the
+     figure), forced-colors restore dropped (tags float alone
+     in a margin whose figure was removed), ad-hoc px spacing
+     in the rail block (276/32 are the skyline's own box). */
+  it("spread census recomputed; rail geometry + fences pinned", async () => {
+    const css = read("app/experimental/experimental.css");
+    const { NODES, JOIN_ORDER } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const rendered = NODES.filter(
+      (n) => n.id !== "skills" && n.id !== "contact",
+    );
+    const spread = JOIN_ORDER.filter((id) => !byId.get(id)?.plate);
+    const tagLens = spread.map(
+      (id) => byId.get(id)!.tags.join(" · ").length,
+    );
+    const skylineW = css.match(
+      /\.idx-ghost \.idx-skyline\{width:(\d+)px;height:64px\}/,
+    )?.[1];
+    const rail = css.match(
+      /@media screen and \(min-width:1101px\)\{\s*\.idx-entry:not\(\.plate\) \.idx-tags\{([^}]*)\}/,
+    )?.[1] ?? "";
+    const railPx = [...rail.matchAll(/(\d+)px/g)].map((m) => +m[1]);
+    const ok =
+      NODES.length === 14 &&
+      NODES.filter((n) => n.plate).map((n) => n.id).join() === "grokset" &&
+      rendered.length === 12 &&
+      spread.join() ===
+        "discord,education,trustd,tutor,algoverse,retention,skillopt,ucsc-research,vitae,genplay,orchestrade" &&
+      Math.max(...tagLens) === 50 &&
+      /* render fence the census rests on */
+      expSrc().includes('n.id !== "skills" && n.id !== "contact"') &&
+      /* rail: screen-fenced, plate-fenced, flush with skyline */
+      rail.includes("position:absolute") &&
+      rail.includes("right:var(--space-1)") &&
+      rail.includes(`width:${skylineW}px`) &&
+      skylineW === "276" &&
+      rail.includes("top:calc(50% + 32px + var(--space-3))") &&
+      rail.includes("margin:0") &&
+      rail.includes("padding-top:var(--space-2)") &&
+      rail.includes("border-top:1px solid var(--line)") &&
+      /* token-clean: only the skyline box (276/32) + hairline */
+      railPx.every((v) => [276, 32, 1].includes(v)) &&
+      /* exactly two rail selectors: the rail + its restore */
+      css.split(".idx-entry:not(.plate) .idx-tags").length - 1 === 2 &&
+      /* forced-colors restores static flow, margin included */
+      /@media \(forced-colors:active\)\{\s*\.idx-entry:not\(\.plate\) \.idx-tags\{position:static;width:auto;\s*margin-top:20px;border-top:0;padding-top:0\}/.test(
+        css,
+      );
+    if (!ok)
+      violation(
+        `margin apparatus drifted (spread=${spread.length} maxTag=${Math.max(...tagLens)} skylineW=${skylineW} railPx=${railPx})`,
+        "keep the >=1101 screen-fenced rail .idx-entry:not(.plate) .idx-tags{position:absolute;right:var(--space-1);width:276px (= skyline width);top:calc(50% + 32px + var(--space-3));margin:0;padding-top:var(--space-2);border-top:1px solid var(--line)} + forced-colors static restore with margin-top:20px; plate/skills/contact stay out of the rail (#239)",
+        "app/experimental/experimental.css",
+      );
+  });
+});

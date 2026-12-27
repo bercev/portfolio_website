@@ -1987,6 +1987,39 @@ footer{border-top:0}
   .idx-thread{width:276px}
 }
 
+/* THE MARGIN APPARATUS (wave 105): at >=1101 the tag register
+   leaves the prose column and takes the rail under the skyline —
+   apparatus in the margin, skyline as the plate's figure, tags
+   its caption-register under a hairline. Geometry is the ghost's
+   own box, not new spacing: ghost right:18px, skyline 276x64
+   centred, so its bottom edge is entry-centre + 32px (the 32px
+   below is that half-height, pinned to the rule above). Tags
+   live in .idx-main (prose at x=40, entry right padding 14), so
+   right:var(--space-1) lands their right edge at entryW-18,
+   flush with the skyline's, and width:276 flushes the left
+   edges too. top:50% is .idx-main's centre, which is the
+   entry's centre (sole in-flow child, 38px padding top/bottom).
+   Prose/links cap at 656px (ends x=696); rail left edge is
+   743 at the 1101 boundary — 47px clear, growing with width.
+   Plate fenced out (its ghost carries thread+skyline, taller
+   than the rail budget; specimen vs spread); skills/contact
+   render no .idx-tags. Screen fence: print/phone/no-JS keep
+   tags under the prose byte-identical. Forced-colors hides
+   the ghost, so the rail restores to static flow (margin-top
+   re-pins the 20px cascade value the rail zeroed) — tags
+   never float alone in a margin whose figure was removed. */
+@media screen and (min-width:1101px){
+  .idx-entry:not(.plate) .idx-tags{
+    position:absolute;right:var(--space-1);width:276px;
+    top:calc(50% + 32px + var(--space-3));
+    margin:0;padding-top:var(--space-2);
+    border-top:1px solid var(--line)}
+}
+@media (forced-colors:active){
+  .idx-entry:not(.plate) .idx-tags{position:static;width:auto;
+    margin-top:20px;border-top:0;padding-top:0}
+}
+
 /* Index cover leader dots: contents and link rows floated their
    right-hand values (entry counts, arrows) across ~300px of dead
    paper with nothing joining label to value — the colophon plate
