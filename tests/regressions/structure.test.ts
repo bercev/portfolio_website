@@ -10697,3 +10697,57 @@ describe("GRAB POINT TRACKS THE FINGER (#233, wave 103, 2026-12-26)", () => {
       );
   });
 });
+
+describe("THE DOOR PRINTS ITS ADDRESS (#234, wave 103, 2026-12-26)", () => {
+  /* 11 outbound Index anchors (cover 4, contact 4, entry
+     doors 3; 9 new-tab, 2 mailto). The two Paper doors
+     (OpenReview vs arXiv) were identical visually and in a
+     links list; .idx-dest existed but screen-hidden (print/
+     no-JS only, wave 91). Cover glyphs were not aria-hidden
+     (Email wore one, opens no tab) and no new-tab was
+     announced anywhere. Now: hover/focus-within reveal of
+     the existing dest span, host-derived entry labels,
+     new-tab suffixes on the 6 static new-tab anchors,
+     glyphs aria-hidden. Rest byte-identical. Failures:
+     focus-within dropped (keyboard loses address), host
+     hardcoded (rots), mailto labelled new-tab, glyph
+     un-hidden, reveal ungated from hover (touch trap). */
+  it("outbound census recomputed; reveal + label templates pinned", async () => {
+    const tsx = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const { NODES } = await import("../../app/experimental/data");
+    const doors = NODES.filter((n) => n.link && n.id !== "contact");
+    const papers = doors.filter((n) => n.link!.label === "Paper");
+    const hosts = papers.map((n) => new URL(n.link!.href).hostname);
+    const count = (s: string, sub: string) => s.split(sub).length - 1;
+    const ok =
+      doors.length === 3 && papers.length === 2 &&
+      hosts.join(",") === "openreview.net,arxiv.org" &&
+      /* reveal: hover-gated + focus-within, rest still none */
+      css.includes(".idx-dest{display:none;flex-basis:100%") &&
+      css.includes("@media(hover:hover){.idx-links:hover .idx-dest{display:block}}") &&
+      css.includes(".idx-links:focus-within .idx-dest{display:block}") &&
+      count(tsx, 'className="idx-dest"') === 1 &&
+      /* entry label host-derived, mailto fenced, no hardcode */
+      tsx.includes('aria-label={n.link.href.startsWith("mailto") ? undefined : `${n.link.label} on ${new URL(n.link.href).hostname.replace(/^www\\./, "")}, opens in new tab`}') &&
+      !tsx.includes("openreview.net") && !tsx.includes("arxiv.org") &&
+      /* 6 static new-tab labels + 1 entry template = 7 suffixes;
+         the 2 mailto anchors carry none */
+      count(tsx, "opens in new tab") === 7 &&
+      tsx.includes('aria-label="Resume (PDF), opens in new tab"') &&
+      tsx.includes('aria-label="GitHub, github.com/bercev, opens in new tab"') &&
+      tsx.includes('aria-label="LinkedIn, in/berat-ercevik, opens in new tab"') &&
+      tsx.includes('aria-label="Resume, opens in new tab"') &&
+      !/<a className="close-primary" href=\{EMAIL_HREF\}[^>]*aria-label/.test(tsx) &&
+      !/<a href=\{EMAIL_HREF\}[^>]*aria-label/.test(tsx) &&
+      /* all 4 cover glyphs aria-hidden, none bare */
+      count(tsx, '<i aria-hidden="true">↗</i>') === 4 &&
+      !tsx.includes("<i>↗</i>");
+    if (!ok)
+      violation(
+        `door address drifted (doors=${doors.length} hosts=${hosts} suffixes=${count(tsx, "opens in new tab")} glyphs=${count(tsx, '<i aria-hidden="true">↗</i>')})`,
+        "keep .idx-dest hover(hover:hover)/focus-within reveal over display:none rest, host-derived entry aria-label with mailto fence and no hardcoded host, new-tab suffix on exactly the 9 new-tab doors (6 static + entry template), 4 cover glyphs aria-hidden (#234)",
+        "app/experimental/Experimental.tsx + experimental.css",
+      );
+  });
+});

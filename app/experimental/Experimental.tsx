@@ -423,9 +423,9 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
         {n.id === "contact" ? (
           <div className="idx-links idx-close-links">
             <CalmButton asChild size="lg" tint={0.42} className="font-semibold"><a className="close-primary" href={EMAIL_HREF}>Send a message</a></CalmButton>
-            <CalmButton asChild size="md" tint={0.42}><a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a></CalmButton>
-            <CalmButton asChild size="md" tint={0.42}><a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a></CalmButton>
-            <CalmButton asChild size="md" tint={0.42}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a></CalmButton>
+            <CalmButton asChild size="md" tint={0.42}><a href={RESUME_HREF} target="_blank" rel="noreferrer" aria-label="Resume, opens in new tab">Resume</a></CalmButton>
+            <CalmButton asChild size="md" tint={0.42}><a href={GITHUB_HREF} target="_blank" rel="noreferrer" aria-label="GitHub, opens in new tab">GitHub</a></CalmButton>
+            <CalmButton asChild size="md" tint={0.42}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" aria-label="LinkedIn, opens in new tab">LinkedIn</a></CalmButton>
           </div>
         ) : (n.link || n.bib) && (
           <div className="idx-links">
@@ -436,7 +436,8 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
                  in the Index. Plate buttons run a light tint so
                  the azure shows through the glass. */
               <CalmButton asChild size="md" tint={n.plate ? 0.16 : 0.42}>
-                <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
+                <a href={n.link.href} target={n.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer"
+                  aria-label={n.link.href.startsWith("mailto") ? undefined : `${n.link.label} on ${new URL(n.link.href).hostname.replace(/^www\./, "")}, opens in new tab`}>
                   {n.link.label}
                 </a>
               </CalmButton>
@@ -753,17 +754,17 @@ function IndexSection() {
               finishing December 2026.
             </p>
             <div className="idx-linkrows">
-              <a href={RESUME_HREF} target="_blank" rel="noreferrer">
-                <span>Resume</span><b>PDF</b><i>↗</i>
+              <a href={RESUME_HREF} target="_blank" rel="noreferrer" aria-label="Resume (PDF), opens in new tab">
+                <span>Resume</span><b>PDF</b><i aria-hidden="true">↗</i>
               </a>
-              <a href={GITHUB_HREF} target="_blank" rel="noreferrer">
-                <span>GitHub</span><b>github.com/bercev</b><i>↗</i>
+              <a href={GITHUB_HREF} target="_blank" rel="noreferrer" aria-label="GitHub, github.com/bercev, opens in new tab">
+                <span>GitHub</span><b>github.com/bercev</b><i aria-hidden="true">↗</i>
               </a>
-              <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">
-                <span>LinkedIn</span><b>in/berat-ercevik</b><i>↗</i>
+              <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" aria-label="LinkedIn, in/berat-ercevik, opens in new tab">
+                <span>LinkedIn</span><b>in/berat-ercevik</b><i aria-hidden="true">↗</i>
               </a>
               <a href={EMAIL_HREF}>
-                <span>Email</span><b>{EMAIL}</b><i>↗</i>
+                <span>Email</span><b>{EMAIL}</b><i aria-hidden="true">↗</i>
               </a>
             </div>
           </div>
