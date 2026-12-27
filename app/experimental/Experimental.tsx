@@ -78,12 +78,19 @@ function Skyline({ seed: seedIn, className = "", ground = false, node }:
     const hs = node ? 1 : capH / tallest.h;
     for (const t of towers) t.h *= hs;
   }
+  /* SHADOW + TREES FIT THEIR TOWN (wave 122): width went honest
+     in wave 114 but the cast shadow stayed 236 wide for every
+     entry — contact's 50.6-wide town cast a 4.67x shadow, and
+     the fixed plaza trees stood in empty fields in 12 of 14
+     entries (contact 4/4). Both now take the cluster's own
+     width; papers and districts (236) are byte-identical. */
+  const clusterW = node ? PRINTED_SLOT * towers.length : 236;
   return (
     <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true"
       preserveAspectRatio={ground ? "xMidYMax meet" : undefined}>
       {/* cast shadow pooling under the cluster, thrown right of the
           upper-left light the globe cities use */}
-      <ellipse className="sky-shadow" cx={130} cy={53.6} rx={118} ry={2.4} />
+      <ellipse className="sky-shadow" cx={130} cy={53.6} rx={clusterW / 2} ry={2.4} />
       {towers.map((t, i) => {
         /* modelled like the globe towers, not flat slabs: taller
            towers step back to a narrower upper tier, the right
@@ -146,7 +153,8 @@ function Skyline({ seed: seedIn, className = "", ground = false, node }:
           lollipop circle per trunk — three overlapping muted
           blobs at seeded sizes read as foliage against the
           sandstone, a single perfect disc read as a map pin */}
-      {[28, 96, 168, 228].map((tx, ti) => {
+      {[28, 96, 168, 228].map((tx0, ti) => {
+        const tx = 124 + (tx0 - 124) * (clusterW / 236);
         const cx = tx + ((seed >> (ti * 3)) % 5);
         const s = 0.85 + ((seed >> (ti * 5 + 1)) % 4) * 0.14;
         return (
@@ -222,7 +230,15 @@ function Entry({ n }: { n: MapNode }) {
     : seam >= SEAM_STRONG_MIN ? " seam-strong" : " seam-1";
   return (
     <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}${seamClass}`} id={`idx-${n.id}`}
-      style={{ "--ink-w": inkW(n.id) } as CSSProperties}
+      style={{ "--ink-w": inkW(n.id),
+        /* SEAMS GRADE THEIR INK (wave 122): the three strong
+           seams span shared 5/6/8 and printed one ink while the
+           anchors inside those entries grade the same number
+           (wave 108) and the arrival echo grades it again
+           (wave 121). --seam-t carries evidenceT strong-only;
+           t=1 (the plate) reproduces today exactly. */
+        ...(seam !== undefined && seam >= SEAM_STRONG_MIN
+          ? { "--seam-t": evidenceT(seam) } : {}) } as CSSProperties}
       aria-labelledby={`idx-title-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />

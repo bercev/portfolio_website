@@ -6881,6 +6881,29 @@ export default function MapPage() {
     flyTo(HOME.yaw, HOME.pitch, HOME.zoom, dur);
   }, [flyTo]);
 
+  /* EXPOSURE IS NOT PREFERENCE (wave 122): grounding is exposure
+     bookkeeping, shared by every arrival that showed the entry —
+     select() and completeCompare() alike. It used to live inline
+     in select(), so a sampled city grounded instantly while
+     compare's second entry (the most deliberate pick on the page)
+     never grounded and re-introduced itself at full ceremony. */
+  const groundEntry = useCallback((id: string) => {
+    if (id !== ELIDE_NEVER) {
+      /* Sliding window: delete+add refreshes a revisit to the
+         newest slot; evict oldest (insertion order) past cap. */
+      const next = new Set(groundedRef.current);
+      next.delete(id);
+      next.add(id);
+      while (next.size > RECALL_POOL) {
+        const oldest = next.values().next().value;
+        if (oldest === undefined) break;
+        next.delete(oldest);
+      }
+      groundedRef.current = next;
+      setGrounded(next);
+    }
+  }, []);
+
   const select = useCallback((
     id: string | null, move = true, dir: -1 | 0 | 1 = 0,
     origin?: { x: number; y: number; w: number; h: number },
@@ -6965,12 +6988,17 @@ export default function MapPage() {
        chosen relation up, unchosen predictions down. Deep-link
        opens are not a choice and train nothing. QUERY sampled
        opens never train either: choice trains, sampling does
-       not — weights/visits/updates stay byte-identical, only
-       learn.last moves so the next prediction has a context. */
+       not — weights/updates stay byte-identical. But exposure
+       is not preference (wave 122): a sampled/deep-linked
+       arrival showed the entry and grounds below, so it counts
+       as visited — otherwise the epsilon slot re-offers a
+       just-met, elided city as its exploration pick. */
     const transferFrom = selectedRef.current ?? learn.current.last;
     if (deepLinkOpen.current || sampled) {
       learn.current.prev = learn.current.last;
       learn.current.last = id;
+      learn.current.visits.set(id, (learn.current.visits.get(id) ?? 0) + 1);
+      setLearnState({ ...learn.current });
     } else {
       learnStep(learn.current, transferFrom, id, performance.now());
       /* prev set AFTER learnStep: its internal predictTargets(from)
@@ -6992,20 +7020,7 @@ export default function MapPage() {
        (DOM class on the server-rendered entry, print restores). */
     const revisit = groundedRef.current.has(id);
     setPanelElided(revisit);
-    if (id !== ELIDE_NEVER) {
-      /* Sliding window: delete+add refreshes a revisit to the
-         newest slot; evict oldest (insertion order) past cap. */
-      const next = new Set(groundedRef.current);
-      next.delete(id);
-      next.add(id);
-      while (next.size > RECALL_POOL) {
-        const oldest = next.values().next().value;
-        if (oldest === undefined) break;
-        next.delete(oldest);
-      }
-      groundedRef.current = next;
-      setGrounded(next);
-    }
+    groundEntry(id);
     setSelected(id);
     selectedRef.current = id;
     /* REPLIES DIE OUT: the opened city answers, and the answer
@@ -7056,7 +7071,7 @@ export default function MapPage() {
         } catch { /* graceful fallback: current arrival */ }
       });
     }
-  }, [burst, flyTo, kick, panelHeadRect, setPrefixBoth, spawnGhost, setInsert, clearTakeBack]);
+  }, [burst, flyTo, kick, panelHeadRect, setPrefixBoth, spawnGhost, setInsert, clearTakeBack, groundEntry]);
 
   /* ---------- QUERY THE PLANET (swarm wave 11) ---------- */
   const queryAim = useCallback((x: number, y: number, touch: boolean) => {
@@ -7195,11 +7210,12 @@ export default function MapPage() {
     learnStep(learn.current, pinned, id, performance.now());
     learn.current.prev = pinned;
     setLearnState({ ...learn.current });
+    groundEntry(id); /* shown side-by-side = met (wave 122) */
     burst(id);
     lastInteract.current = performance.now();
     kick();
     return true;
-  }, [burst, kick, setPrefixBoth, clearTakeBack]);
+  }, [burst, kick, setPrefixBoth, clearTakeBack, groundEntry]);
   const takeBackPrune = useCallback((viaKeyboard: boolean) => {
     const lp = lastPruneRef.current;
     if (!lp || selectedRef.current !== lp.from || pinnedRef.current ||

@@ -657,8 +657,8 @@ pre.ascii .a6{color:#eef8ff;font-weight:700}
    print block remaps --line/--line2 to greys). */
 .idx-entry.seam-0{border-bottom:1px dashed var(--line2);margin-bottom:18px}
 .idx-entry.seam-1{border-bottom-color:color-mix(in srgb,var(--line) 45%,transparent)}
-.idx-entry.seam-strong{border-bottom:3px double var(--line2)}
-.idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,.55)}
+.idx-entry.seam-strong{border-bottom:3px double color-mix(in srgb,var(--line2) calc(55% + 45%*var(--seam-t,1)),transparent)}
+.idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,calc(.55*(.55 + .45*var(--seam-t,1))))}
 .idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:flex-end;gap:8px;
   pointer-events:none;user-select:none}

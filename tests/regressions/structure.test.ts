@@ -4305,7 +4305,9 @@ describe("query the planet, sampled opens never train", () => {
       map.includes("rawDist > R * QUERY_DISCARD_R && qDist >= R * 0.97") &&
       map.includes("learn.current.prev = learn.current.last;") && /* #190 supersede: sampled sets prev+last, trains nothing */
       !sampledPath.includes("learnStep") &&
-      !sampledPath.includes("visits") &&
+      /* wave 122 supersede (#273): sampled/deep-linked arrivals
+         count as visited (exposure), still train nothing */
+      sampledPath.includes("learn.current.visits.set(id,") &&
       map.includes("prunedRef.current = new Set();\n      setPruned(new Set());\n      pruneAnim.current = null;\n      select(pick, true, 0, undefined, true);") &&
       map.includes("select(pick, true, 0, undefined, true);") &&
       map.includes("prune-clear inheritance: the sampled commit reopens the") &&
@@ -7439,8 +7441,10 @@ describe("NON-SEQUITUR SEAMS join-order borders (#182)", () => {
       exp.includes('seam >= SEAM_STRONG_MIN ? " seam-strong" : " seam-1"') &&
       css.includes(".idx-entry.seam-0{border-bottom:1px dashed var(--line2);margin-bottom:18px}") &&
       css.includes(".idx-entry.seam-1{border-bottom-color:color-mix(in srgb,var(--line) 45%,transparent)}") &&
-      css.includes(".idx-entry.seam-strong{border-bottom:3px double var(--line2)}") &&
-      css.includes(".idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,.55)}");
+      /* wave 122 supersede (#272): strong seams grade alpha by
+         --seam-t, t=1 reproduces the flat ink exactly */
+      css.includes(".idx-entry.seam-strong{border-bottom:3px double color-mix(in srgb,var(--line2) calc(55% + 45%*var(--seam-t,1)),transparent)}") &&
+      css.includes(".idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,calc(.55*(.55 + .45*var(--seam-t,1))))}");
     if (!ok)
       violation(
         "seam wiring drifted (class derivation or border/gap rules)",
@@ -11643,7 +11647,9 @@ describe("MASS IS INK PRINTED (#248, wave 110, 2026-12-27)", () => {
       !map.includes("const CITY_MASS") && !map.includes("const inkW") &&
       (map.split('"--ink-w": inkW(sel.id)').length - 1) === 2 &&
       map.includes('"--ink-w": inkW(compareId)') &&
-      exp.includes('style={{ "--ink-w": inkW(n.id) } as CSSProperties}') &&
+      /* wave 122 supersede (#272): article style also carries
+         the strong-only --seam-t spread beside --ink-w */
+      exp.includes('style={{ "--ink-w": inkW(n.id),') &&
       css.includes(".map-panel h2{font-size:35px;font-weight:var(--ink-w,800);") &&
       css.includes(".idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:var(--ink-w,800);") &&
       !css.includes(".map-panel h2{font-size:35px;font-weight:800") &&
@@ -12753,6 +12759,120 @@ describe("ARRIVAL ECHO GRADES ITS EVIDENCE (#271, wave 121, 2026-12-27)", () => 
         `arrival echo grading drifted (census=${JSON.stringify(census)})`,
         "keep per-neighbour echoCss graded by evidenceT(SHARED_OF): ink 45+55t, shadow .12+.16t, weight 400+300t, @media screen (#271)",
         "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("SEAMS GRADE + SHADOW/TREES FIT THEIR TOWN (#272, wave 122, 2026-12-27)", () => {
+  /* The three strong seams span shared 5/6/8 and printed one
+     ink while anchors (w108) and echo (w121) grade the same
+     number; alpha now grades .55+.45t (45% = seam-1's own
+     constant), t=1 exact. Shadow stayed 236 wide after w114
+     made town width honest (contact 4.67x) and plaza trees
+     stood outside the cluster in 12/14 entries; both take
+     clusterW, papers/districts byte-identical. Failures: slope
+     flattened, --seam-t emitted for weak seams, ink-mix formula
+     (inverts ordering), rx restored 118, diameter/radius swap,
+     throw deleted, tree scale dropped. */
+  it("seam alpha + shadow/tree tables recomputed; wiring pinned", async () => {
+    const { NODES, PRINTED_SLOT, SEAM_SHARED, SEAM_STRONG_MIN,
+      evidenceT, printedSkyline } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const strong = [...SEAM_SHARED.entries()]
+      .filter(([, v]) => v >= SEAM_STRONG_MIN)
+      .sort((a, b) => a[1] - b[1]);
+    const alphas = strong.map(([, v]) =>
+      +(0.36 * (0.55 + 0.45 * evidenceT(v))).toFixed(3));
+    const widths = NODES.map((n) => PRINTED_SLOT * printedSkyline(n).length);
+    const rx = widths.map((w) => +(w / 2).toFixed(1));
+    const ratio = widths.map((w) => +(236 / w).toFixed(2));
+    const ok =
+      strong.map(([k, v]) => `${k}:${v}`).join(",") ===
+        "skillopt:5,genplay:6,grokset:8" &&
+      alphas.join(",") === "0.263,0.295,0.36" &&
+      Math.max(...widths) === 236 && Math.min(...widths) > 50 &&
+      Math.min(...widths) < 51 &&
+      rx.filter((r) => r === 118).length === 2 &&
+      Math.max(...ratio) === 4.67 &&
+      exp.includes('"--seam-t": evidenceT(seam)') &&
+      exp.includes("seam !== undefined && seam >= SEAM_STRONG_MIN") &&
+      css.includes("calc(55% + 45%*var(--seam-t,1))") &&
+      css.includes("calc(.55*(.55 + .45*var(--seam-t,1)))") &&
+      !/seam-strong\{[^}]*var\(--ink\)/.test(css) &&
+      exp.includes("const clusterW = node ? PRINTED_SLOT * towers.length : 236;") &&
+      exp.includes("rx={clusterW / 2}") && exp.includes("cx={130}") &&
+      !exp.includes("rx={118}") &&
+      exp.includes("const tx = 124 + (tx0 - 124) * (clusterW / 236);") &&
+      exp.includes('<line className="sky-ground" x1={0}');
+    if (!ok)
+      violation(
+        `seam/shadow grading drifted (strong=${strong} alphas=${alphas} rx=${rx} ratio=${ratio})`,
+        "grade strong-seam alpha by evidenceT via --seam-t (strong-only, t=1 exact); shadow rx=clusterW/2 and trees scaled about 124 by clusterW/236, papers/districts 236 exact (#272)",
+        "app/experimental/Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("EXPOSURE IS NOT PREFERENCE (#273, wave 122, 2026-12-27)", () => {
+  /* Sampled/deep-linked arrivals grounded but never counted as
+     visited, so the epsilon slot (least-visited) could re-offer
+     a just-met elided city as exploration; compare's second
+     entry trained+visited but never grounded, re-introducing
+     itself at full ceremony. Exposure now bookkeeps on every
+     arrival that showed the entry; weights still train only on
+     committed picks. Failures: visits line dropped, compare
+     grounding dropped, sampled branch trains, contact grounds,
+     revisit read after grounding. */
+  it("epsilon census recomputed; arrival bookkeeping pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const census: Record<string, number> = {};
+    for (const n of NODES) {
+      if (n.id === "contact") continue;
+      const mine = ENTRY_TOKENS.get(n.id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === n.id ? [b] : b === n.id ? [a] : []));
+      const pool = ordered
+        .filter((m) => m.id !== n.id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }))
+        .sort((a, b) => b.prior - a.prior);
+      for (const c of pool.slice(2))
+        census[c.id] = (census[c.id] ?? 0) + 1;
+    }
+    const sampledPath = map.slice(
+      map.indexOf("if (deepLinkOpen.current || sampled)"),
+      map.indexOf("} else {", map.indexOf("if (deepLinkOpen.current || sampled)")));
+    const ok =
+      Object.values(census).reduce((a, b) => a + b, 0) === 30 &&
+      census["ucsc-research"] === 6 && census["trustd"] === 5 &&
+      census["grokset"] === 4 && census["algoverse"] === 1 &&
+      sampledPath.includes("learn.current.visits.set(id,") &&
+      !sampledPath.includes("learnStep") &&
+      (map.match(/groundEntry\(id\);/g) || []).length === 2 &&
+      map.includes("const groundEntry = useCallback((id: string) => {") &&
+      map.includes("if (id !== ELIDE_NEVER) {") &&
+      map.indexOf("const revisit = groundedRef.current.has(id);") <
+        map.indexOf("groundEntry(id);") &&
+      map.includes("groundEntry(id); /* shown side-by-side = met (wave 122) */");
+    if (!ok)
+      violation(
+        `exposure bookkeeping drifted (census=${JSON.stringify(census)})`,
+        "sampled/deep-linked arrivals count visits without training; groundEntry called from select + completeCompare, ELIDE_NEVER fenced, revisit read before grounding (#273)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
