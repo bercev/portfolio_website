@@ -3798,7 +3798,7 @@ describe("top-k chips replace prev/next, rank only", () => {
       map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
       !map.includes("prevNode") && !map.includes("nextNode") &&
       !map.includes('className="pnav"') && !css.includes(".pnav") &&
-      chipJsx.includes("`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`") &&
+      chipJsx.includes("`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.") /* #254 supersedes: SR-only restore suffix may follow while an undo is live */ &&
       chipJsx.includes("pchip-bar rank${i}") &&
       !chipJsx.includes("%") && !/logit|p\(next\)|T\s*=/.test(chipJsx) &&
       css.includes(".map-panel .pchip-bar.rank0 i{width:100%}") &&
@@ -3972,7 +3972,7 @@ describe("prune the chips, negative reward, fenced gesture", () => {
       map.includes("const eta = correctStep(learn);") &&
       map.includes("function pruneStep(learn: LearnState, from: string, to: string, now: number)") &&
       map.includes("const delta = -correctStep(learn) * (1 - p);") &&
-      map.includes("learn.weights.set(key, clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2));") &&
+      map.includes("learn.weights.set(key, clamp((prev ?? 0) + delta, -0.9, 1.2));") /* #254 supersedes: prev captured before set for exact take-back */ &&
       map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
       map.includes("function chipShares(id: string, targets: string[], learn: LearnState): number[]") &&
       map.includes("flexGrow: chipShare[i] ?? 1,") &&
@@ -11857,6 +11857,98 @@ describe("CONE SHARPENS (#253, wave 112, 2026-12-27)", () => {
       violation(
         `cones stopped sharpening or sharpening destroys fluid (d1/2@1=${rows[2].dh.toFixed(4)} L2@1=${rows[2].l2.toFixed(4)})`,
         "keep expo=2.3(1+0.22fld) + L2 renorm in cones() with fld=mag at both call sites in Ferrofluid.ts, never pay (#253)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("TAKE IT BACK (#254, wave 113, 2026-12-27)", () => {
+  /* Prune was the only learned signal with no repair: mis-swipe
+     wrote -correctStep*(1-p) (~-0.37 first prune at p=1/3) that
+     only decayed. One-level exact restore (prev weight incl.
+     absent + prevUpdates) via chip hold / u key; any intervening
+     training kills it. Failures: prevUpdates dropped (eta ladder
+     rewound), clear-on-select dropped (stale undo), hold literal
+     drift, half-undo (exclusion kept), u stealing pinned naming,
+     click not suppressed after hold, iOS callout over the hold. */
+  it("eta/delta table + exact restore + fences/clear sites pinned", () => {
+    const map = mapSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const eta = [0, 1, 2, 3, 9].map((u) => (u < 3 ? 0.55 - u * 0.1 : 0.22));
+    const clears = (map.match(/clearTakeBack\(\);/g) ?? []).length;
+    const ok =
+      eta.every((v, i) => Math.abs(v - [0.55, 0.45, 0.35, 0.22, 0.22][i]) < 1e-9) &&
+      Math.abs(-eta[0] * (1 - 1 / 3) - -0.3667) < 1e-3 &&
+      map.includes("const prev = learn.weights.get(key);") &&
+      map.includes("const prevUpdates = learn.updates;") &&
+      map.indexOf("const prev = learn.weights.get(key);") <
+        map.indexOf("learn.weights.set(key, clamp((prev ?? 0) + delta") &&
+      map.includes("return { key, prev, prevUpdates };") &&
+      map.includes("if (hit < 0) return null;") &&
+      map.includes("if (lp.prev === undefined) learn.current.weights.delete(lp.key);") &&
+      map.includes("else learn.current.weights.set(lp.key, lp.prev);") &&
+      map.includes("learn.current.updates = lp.prevUpdates;") &&
+      map.includes("next.delete(lp.key);") &&
+      clears >= 3 &&
+      map.includes("window.clearTimeout(takeBackTimer.current);") &&
+      map.includes("}, PIN_HOLD_MS);") &&
+      !map.includes("}, 400);") &&
+      map.includes("if (Math.hypot(dx, dy) >= PIN_MOVE_PX)") &&
+      map.includes("suppressChipClick.current = true;") &&
+      /\/\^\[u\]\$\/i\.test\(e\.key\) && !e\.repeat && selectedRef\.current &&\s+!pinnedRef\.current && !compareRef\.current/.test(map) &&
+      map.includes('query.current.phase === "idle" &&') &&
+      map.includes("!prefixRef.current && !insertionRef.current &&") &&
+      map.includes("lastPruneRef.current?.from === selectedRef.current") &&
+      map.includes("Press U or hold to restore ${byId[lastPrune.to].title}.") &&
+      map.includes("`${restored} restored`") &&
+      css.includes("-webkit-touch-callout:none");
+    if (!ok)
+      violation(
+        "prune lost its exact take-back (restore/clear/hold/u fence/callout broken)",
+        "keep pruneStep capturing prev/prevUpdates, takeBackPrune exact restore incl. prev-undefined delete + exclusion removal, clearTakeBack at select/pinEntry/completeCompare, hold PIN_HOLD_MS cancel PIN_MOVE_PX with click suppressed, u fenced !pinned/!compare/!menu/query-idle/!insertion, SR suffix + restored live text, -webkit-touch-callout:none on .pchip (#254)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("LEAN WITHOUT THICKENING (#255, wave 113, 2026-12-27)", () => {
+  /* Lean warp q=p+uShift-(gMag-p)*mag*0.22 has Jacobian
+     det=(1+a)(1+a-0.44*k*mag*md^2): pattern densification
+     manufactured +49% mean-square spike energy at mag 1 (+90%
+     query-certain) atop spikeAmp's declared deposit, undoing
+     #253 in screen space. Cone sum / sqrt(det); u=2 annulus
+     (det<1) repaid. Failures: renorm dropped, naive 1/(1+la)
+     (annulus taxed), 0.44->0.22, uMagK->2.6 (query width lost). */
+  it("det/RMS/annulus table recomputed; renorm on cone sum only", () => {
+    const fluid = fluidSrc();
+    const det = (S: number, k: number, md: number) => {
+      const mag = S * Math.exp(-k * md * md);
+      const a = 0.22 * mag;
+      return (1 + a) * (1 + a - 0.44 * k * mag * md * md);
+    };
+    const centre: [number, number][] = [
+      [0.4, 1.184], [1, 1.488], [1.15, 1.570], [1.5525, 1.800], [1.725, 1.903],
+    ];
+    const annulus: [number, number, number][] = [
+      [1, 2.6, 0.938], [1.5525, 2.6, 0.901], [1.725, 3.9, 0.889],
+    ];
+    const ok =
+      det(0, 2.6, 0) === 1 && det(0, 3.9, 1) === 1 &&
+      centre.every(([S, d]) => Math.abs(det(S, 2.6, 0) - d) < 1e-3) &&
+      Math.abs(1 / Math.sqrt(det(1, 2.6, 0)) - 0.820) < 1e-3 &&
+      Math.abs(1 / Math.sqrt(det(1.725, 3.9, 0)) - 0.725) < 1e-3 &&
+      annulus.every(([S, k, d]) =>
+        Math.abs(det(S, k, Math.sqrt(2 / k)) - d) < 2e-3) &&
+      fluid.includes("float la = 0.22 * mag;") &&
+      fluid.includes("float leanRen = inversesqrt((1.0 + la) *") &&
+      fluid.includes("(1.0 + la - 0.44 * uMagK * mag * md * md));") &&
+      fluid.includes("(c1 * 0.9 + c2 * 0.22) * leanRen * spikeAmp * zone * attach") &&
+      !fluid.includes("1.0 / (1.0 + la)") &&
+      !fluid.includes("pay * leanRen") && !fluid.includes("pole * 0.09 * leanRen");
+    if (!ok)
+      violation(
+        "lean warp thickens again (Jacobian renorm dropped/naive/query-width lost)",
+        "keep leanRen=inversesqrt((1+la)(1+la-0.44*uMagK*mag*md*md)), la=0.22*mag, multiplying the cone sum only in Ferrofluid.ts height() (#255)",
         "app/experimental/Ferrofluid.ts",
       );
   });

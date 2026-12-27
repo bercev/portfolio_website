@@ -166,6 +166,19 @@ float height(vec2 p, float t, out float tip){
   /* lean: sample the pattern shifted toward the magnet so spikes
      tilt into the field */
   vec2 q = p + uShift - (gMag - p) * mag * 0.22;
+  /* LEAN WITHOUT THICKENING (wave 113): the lean warp's Jacobian
+     det J = (1+a)(1+a-0.44*k*mag*md^2), a = 0.22*mag, densifies
+     the pattern at the magnet centre ((1.22)^2 = +49% mean-square
+     spike energy at mag 1, +90% query-certain) on top of
+     spikeAmp's declared linear deposit — w112 conserved cone L2
+     in pattern space, the warp re-inflated it in screen space.
+     Dividing the cone sum by sqrt(det J) conserves local
+     mean-square height; the u~2 rarefaction annulus (det<1) is
+     repaid, not flattened. mag=0 => det=1 exactly, rest identical.
+     Pay has no lean, so no renorm — its deposit stays w110-linear. */
+  float la = 0.22 * mag;
+  float leanRen = inversesqrt((1.0 + la) *
+    (1.0 + la - 0.44 * uMagK * mag * md * md));
   q = mat2(0.921, 0.39, -0.39, 0.921) * q;
   q += 0.09 * vec2(sin(q.y * 3.4 + t * 0.4) + 0.5 * sin(q.y * 7.1 - t * 0.6),
                    cos(q.x * 3.1 - t * 0.33) + 0.5 * cos(q.x * 6.3 + t * 0.5));
@@ -245,7 +258,7 @@ float height(vec2 p, float t, out float tip){
   float spikeAmp = baseAmp + spikeField * zone0 / zone;
   /* rim spikes stay attached to the body, crown not confetti */
   float attach = exp(-max(0.0, r - 1.03) * 6.0);
-  float h = dome + pole * 0.09 + men * 0.045 + (c1 * 0.9 + c2 * 0.22) * spikeAmp * zone * attach - 0.10;
+  float h = dome + pole * 0.09 + men * 0.045 + (c1 * 0.9 + c2 * 0.22) * leanRen * spikeAmp * zone * attach - 0.10;
   tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);
   return h;
 }

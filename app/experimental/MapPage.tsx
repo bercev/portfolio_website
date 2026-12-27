@@ -1068,15 +1068,23 @@ function pruneStep(learn: LearnState, from: string, to: string, now: number) {
   decayWeights(learn, now);
   const pool = relationCandidates(from, learn);
   const hit = pool.findIndex((c) => c.id === to);
-  if (hit < 0) return;
+  if (hit < 0) return null;
   const scores = pool.map((c) => scoreOf(from, c.id, c.prior, learn));
   const peak = Math.max(...scores);
   const exps = scores.map((v) => Math.exp(v - peak));
   const p = exps[hit] / exps.reduce((a, b) => a + b, 0);
   const delta = -correctStep(learn) * (1 - p);
   const key = `${from}>${to}`;
-  learn.weights.set(key, clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2));
+  /* TAKE IT BACK (wave 113): capture the exact pre-prune weight
+     (possibly absent) and eta-ladder position so the one repair
+     can restore both — exact only with zero intervening training,
+     which the clear sites in select/pinEntry/completeCompare
+     guarantee (learnStep's only call sites). */
+  const prev = learn.weights.get(key);
+  const prevUpdates = learn.updates;
+  learn.weights.set(key, clamp((prev ?? 0) + delta, -0.9, 1.2));
   learn.updates += 1;
+  return { key, prev, prevUpdates };
 }
 /* Softmax share of each surviving chip over the surviving set —
    the renormalized distribution the widths draw. Same scores
@@ -2970,6 +2978,28 @@ export default function MapPage() {
   const chipFlying = useRef(false);
   const pruneTimer = useRef(0);
   const pruneAnim = useRef<{ key: string; from: number; start: number } | null>(null);
+  /* TAKE IT BACK (wave 113): prune was the only learned signal
+     with no repair turn — a mis-swipe wrote -0.37 weight that
+     only decayed (240s half-life) while every sibling verb
+     repairs. One level: hold a surviving chip (PIN_HOLD_MS) or
+     press u to restore the exact pre-prune weight + eta ladder
+     and re-admit the chip. Any intervening training/selection
+     kills it (select/pinEntry/completeCompare clear), so the
+     restore is exact, never a rewind over newer writes. No new
+     chrome: SR label suffix + restored live text only. */
+  const [lastPrune, setLastPrune] = useState<{
+    from: string; to: string; key: string;
+    prev: number | undefined; prevUpdates: number;
+  } | null>(null);
+  const lastPruneRef = useRef(lastPrune);
+  const [restored, setRestored] = useState<string | null>(null);
+  const takeBackTimer = useRef(0);
+  const clearTakeBack = useCallback(() => {
+    window.clearTimeout(takeBackTimer.current);
+    lastPruneRef.current = null;
+    setLastPrune(null);
+    setRestored(null);
+  }, []);
   /* wave 93: actual shown fan alpha per pid>tid, written in draw,
      read by commitPrune so the wither starts from what was shown */
   const fanAlphaRef = useRef(new Map<string, number>());
@@ -6843,6 +6873,7 @@ export default function MapPage() {
   ) => {
     setPanelDir(dir);
     setRepair(null);
+    clearTakeBack(); /* any selection/training kills the undo (w113) */
     setPrefixBoth(""); /* completion consumes the prefix */
     setInsert(null); /* any selection resolves/lapses insertion */
     lastInteract.current = performance.now();
@@ -7010,7 +7041,7 @@ export default function MapPage() {
         } catch { /* graceful fallback: current arrival */ }
       });
     }
-  }, [burst, flyTo, kick, panelHeadRect, setPrefixBoth, spawnGhost, setInsert]);
+  }, [burst, flyTo, kick, panelHeadRect, setPrefixBoth, spawnGhost, setInsert, clearTakeBack]);
 
   /* ---------- QUERY THE PLANET (swarm wave 11) ---------- */
   const queryAim = useCallback((x: number, y: number, touch: boolean) => {
@@ -7125,6 +7156,7 @@ export default function MapPage() {
     }, PIN_LIFE_MS);
   }, [clearPin]);
   const pinEntry = useCallback((id: string) => {
+    clearTakeBack();
     pinnedRef.current = id;
     compareRef.current = null;
     setPinnedId(id);
@@ -7133,12 +7165,13 @@ export default function MapPage() {
     armPinExpiry(id);
     if (selectedRef.current !== id) select(id);
     else kick();
-  }, [armPinExpiry, kick, select, setPrefixBoth]);
+  }, [armPinExpiry, kick, select, setPrefixBoth, clearTakeBack]);
   const completeCompare = useCallback((id: string) => {
     const pinned = pinnedRef.current;
     /* compare requires a second DISTINCT tap — the pinned city
        itself unpins (pill click), it never compares to itself */
     if (!pinned || id === pinned) return false;
+    clearTakeBack();
     window.clearTimeout(pinTimer.current);
     compareRef.current = id;
     setCompareId(id);
@@ -7151,7 +7184,36 @@ export default function MapPage() {
     lastInteract.current = performance.now();
     kick();
     return true;
-  }, [burst, kick, setPrefixBoth]);
+  }, [burst, kick, setPrefixBoth, clearTakeBack]);
+  const takeBackPrune = useCallback((viaKeyboard: boolean) => {
+    const lp = lastPruneRef.current;
+    if (!lp || selectedRef.current !== lp.from || pinnedRef.current ||
+        compareRef.current || chipFlying.current ||
+        (quoteRef.current.panel && quoteRef.current.source === lp.from &&
+         quoteRef.current.hits.size >= 2)) return false;
+    if (lp.prev === undefined) learn.current.weights.delete(lp.key);
+    else learn.current.weights.set(lp.key, lp.prev);
+    learn.current.updates = lp.prevUpdates;
+    const next = new Set(prunedRef.current);
+    next.delete(lp.key);
+    prunedRef.current = next;
+    setPruned(next);
+    pruneAnim.current = null;
+    setLearnState({ ...learn.current });
+    lastPruneRef.current = null;
+    setLastPrune(null);
+    setRestored(byId[lp.to].title);
+    lastInteract.current = performance.now();
+    kick();
+    if (viaKeyboard) {
+      const title = byId[lp.to].title;
+      requestAnimationFrame(() =>
+        panelRef.current
+          ?.querySelector<HTMLElement>(`.pchip[title="${title}"]`)
+          ?.focus({ preventScroll: true }));
+    }
+    return true;
+  }, [kick]);
   const cancelHold = useCallback(() => {
     if (!holdRef.current) return;
     window.clearTimeout(holdRef.current.timer);
@@ -7460,6 +7522,20 @@ export default function MapPage() {
         e.preventDefault();
         advanceRepair(selectedRef.current);
       }
+      /* TAKE IT BACK (wave 113): u restores the pruned chip.
+         Fences keep u literal where it names (pinned naming,
+         hero prefix — both require the states fenced out here)
+         and dead while pin/compare/menu/QUERY/insertion own
+         the turn. */
+      else if (/^[u]$/i.test(e.key) && !e.repeat && selectedRef.current &&
+               !pinnedRef.current && !compareRef.current &&
+               !menuOpenRef.current && query.current.phase === "idle" &&
+               !prefixRef.current && !insertionRef.current &&
+               !t.isContentEditable &&
+               lastPruneRef.current?.from === selectedRef.current) {
+        e.preventDefault();
+        takeBackPrune(true);
+      }
       /* NAME THE SECOND TURN (wave 111): while pinned, typing
          names the answering entry with the hero's prefix
          machinery — all 13 second turns reachable in <=3
@@ -7725,7 +7801,7 @@ export default function MapPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage,
     armQuery, cancelQuery, crankTo, draw, geom, kick, project, queryAim,
-    setInsert, setPrefixBoth, advanceRepair, armPinExpiry, completeCompare]);
+    setInsert, setPrefixBoth, advanceRepair, armPinExpiry, completeCompare, takeBackPrune]);
   useEffect(() => {
     const onKeyUp = (e: KeyboardEvent) => {
       /* ERASE keyboard release lives globally: focus can move
@@ -8731,8 +8807,14 @@ export default function MapPage() {
       const key = `${from}>${to}`;
       const rankAlpha = fanAlphaRef.current.get(key) ??
         fanAlphas(from, targets, learn.current)[targets.indexOf(to)] ?? 0.16;
-      pruneStep(learn.current, from, to, performance.now());
+      const undone = pruneStep(learn.current, from, to, performance.now());
       setLearnState({ ...learn.current });
+      if (undone) {
+        const lp = { from, to, ...undone };
+        lastPruneRef.current = lp;
+        setLastPrune(lp);
+        setRestored(null);
+      }
       const next = new Set(prunedRef.current);
       next.add(key);
       prunedRef.current = next;
@@ -8765,11 +8847,29 @@ export default function MapPage() {
       axis: "pending", lastX: e.clientX, lastT: e.timeStamp, vx: 0,
     };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+    /* TAKE IT BACK hold (wave 113): stationary hold on a
+       surviving chip restores the pruned one — PIN_HOLD_MS /
+       PIN_MOVE_PX are the pin gesture's own constants, and
+       movement cancels at 8px, before the 12px axis lock, so
+       swipe-prune and sheet scroll/dismiss always win first. */
+    window.clearTimeout(takeBackTimer.current);
+    if (lastPruneRef.current?.from === selectedRef.current &&
+        !quoteAnswering()) {
+      takeBackTimer.current = window.setTimeout(() => {
+        if (takeBackPrune(false)) {
+          suppressChipClick.current = true;
+          chipGesture.current = null;
+          setChipDrag(null);
+        }
+      }, PIN_HOLD_MS);
+    }
   };
   const onChipMove = (e: React.PointerEvent) => {
     const g = chipGesture.current;
     if (!g || g.pointerId !== e.pointerId) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (Math.hypot(dx, dy) >= PIN_MOVE_PX)
+      window.clearTimeout(takeBackTimer.current);
     if (g.axis === "pending" &&
         Math.max(Math.abs(dx), Math.abs(dy)) >= PRUNE_AXIS_PX) {
       /* axis lock inside the first 12px: vertical-first belongs
@@ -8785,6 +8885,7 @@ export default function MapPage() {
     setChipDrag({ id: g.id, dx, phase: "drag" });
   };
   const onChipUp = (e: React.PointerEvent) => {
+    window.clearTimeout(takeBackTimer.current);
     const g = chipGesture.current;
     if (!g || g.pointerId !== e.pointerId) return;
     chipGesture.current = null;
@@ -8798,6 +8899,7 @@ export default function MapPage() {
       setChipDrag(null); /* springs back unpruned (incl. last chip) */
   };
   const onChipCancel = (e: React.PointerEvent) => {
+    window.clearTimeout(takeBackTimer.current);
     const g = chipGesture.current;
     if (!g || g.pointerId !== e.pointerId) return;
     chipGesture.current = null;
@@ -9211,6 +9313,7 @@ export default function MapPage() {
         {sel && (
           <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
             <span className="repair-live">{repairLive}</span>
+            <span className="repair-live">{restored ? `${restored} restored` : ""}</span>
             <AnnealFringe anneal={anneal} />
             <div className="bend-fringe" aria-hidden="true" />
             <div className="sheet-grab" aria-hidden="true"><i /></div>
@@ -9411,7 +9514,7 @@ export default function MapPage() {
                         ? `Compare ${sel.title} with ${n.title} instead of ${byId[compareId].title}`
                         : pinnedId
                           ? `Compare ${byId[pinnedId].title} with ${n.title}`
-                          : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
+                          : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.${lastPrune && lastPrune.from === sel.id ? ` Press U or hold to restore ${byId[lastPrune.to].title}.` : ""}`}
                     style={{
                       flexGrow: chipShare[i] ?? 1,
                       ...(chipDrag?.id === tid ? {
