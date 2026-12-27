@@ -20,11 +20,11 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CopyLinkButton } from "./islands";
 import {
-  AUTHORED_PRESENT, AVENUES, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
+  AUTHORED_PRESENT, AVENUES, CITY_MASS, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
   LINKS, LINKEDIN_HREF, NODES,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
-  clockYearOf, contentHOf, contentItemsOf, nowLive, presentOf, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
+  clockYearOf, contentHOf, contentItemsOf, inkW, nowLive, presentOf, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
@@ -234,23 +234,8 @@ const sheetVy = (
   const s0 = win[0];
   return (y - s0.y) / Math.max(16, now - s0.t);
 };
-const CITY_MASS: Record<string, number> = (() => {
-  const raw = NODES.map((n) =>
-    (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
-    0.25 * (n.authors ? n.authors.split(",").length : 0));
-  const max = Math.max(...raw);
-  return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
-})();
-/* MASS IS INK (swarm wave 87): CITY_MASS bends flicks, tunes
-   pluck pitch, dwells the courier and lags skylines, but every
-   pill title printed uniform 700 — binary tier was the whole
-   hierarchy. Ink weight = 400 + 400*mass: 400/800 are the
-   loaded Bricolage endpoints (layout.tsx), mass normalised to
-   max 1, so @GrokSet lands exactly on the blackest loaded
-   weight, Say hello lightest at 525, Orchestrade anchored at
-   today's 700. Ghost carries the same var so the morph does
-   not re-ink mid-flight. */
-const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);
+/* CITY_MASS + inkW live in data.ts (wave 110): pill, ghost,
+   panel/compare h2 and Index h3 share one mass definition. */
 
 /* THE COURIER SAMPLES (swarm wave 69): seeded route over the
    CITY_MASS potential with tabu fatigue — sampler + audit in
@@ -9167,8 +9152,8 @@ export default function MapPage() {
               <div className="pcmp"
                 aria-label={`${sel.title} and ${byId[compareId].title}`}>
                 <div className="pcmp-head">
-                  <span><h2>{sel.title}</h2></span>
-                  <span><h2>{byId[compareId].title}</h2></span>
+                  <span><h2 style={{ "--ink-w": inkW(sel.id) } as React.CSSProperties}>{sel.title}</h2></span>
+                  <span><h2 style={{ "--ink-w": inkW(compareId) } as React.CSSProperties}>{byId[compareId].title}</h2></span>
                 </div>
                 {compareRows(sel, byId[compareId]).map((r, i) => (
                   <div key={i} className={`pcmp-row ${r.same ? "same" : "diff"}`}>
@@ -9222,7 +9207,7 @@ export default function MapPage() {
                 </span>
               ) : null}
             </div>
-            <h2>{sel.title}{repairStage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</h2>
+            <h2 style={{ "--ink-w": inkW(sel.id) } as React.CSSProperties}>{sel.title}{repairStage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</h2>
             {sel.authors && (
               <p className="pauthors" dangerouslySetInnerHTML={{ __html: sel.authors }} />
             )}

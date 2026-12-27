@@ -321,6 +321,26 @@ export const NODES: MapNode[] = [
   },
 ];
 
+/* MASS IS INK, PRINTED (swarm waves 87 + 110): one mass
+   definition for the whole page. CITY_MASS bends flicks, tunes
+   pluck pitch, dwells the courier and lags skylines; ink weight
+   = 400 + 400*mass: 400/800 are the loaded Bricolage endpoints
+   (layout.tsx), mass normalised to max 1, so @GrokSet lands
+   exactly on the blackest loaded weight, Say hello lightest at
+   525, Orchestrade anchored at 700. Pill, ghost, panel h2,
+   compare h2s and Index h3 all print the same --ink-w, so the
+   pill->ghost->panel morph never re-inks mid-flight or on
+   landing (wave 87 gave pill/ghost the var; panel/Index stayed
+   flat 800, a mean +181 jump on arrival). */
+export const CITY_MASS: Record<string, number> = (() => {
+  const raw = NODES.map((n) =>
+    (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+    0.25 * (n.authors ? n.authors.split(",").length : 0));
+  const max = Math.max(...raw);
+  return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
+})();
+export const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);
+
 /* THE PRESENT EXPIRES (swarm wave 94, 2026-12-26): the authored
    present 2026.99 was the whole calendar — from 2027-01-01 the NOW
    badge would claim a role that ended Dec 2026, and naively bumping
@@ -1055,8 +1075,8 @@ export const avenueLen = (ov: number) =>
    destination mass (heavy cities hold him: 0.8 + 2.2·mass
    against fixed travel 6.4 clock units); warmth per leg is
    exp(−legsSinceVisit / tau), the legible shadow of the tabu
-   heat. Mass is passed in — CITY_MASS lives in MapPage with
-   gravity; one mass definition, never a second copy here. */
+   heat. Mass is passed in — CITY_MASS is defined once above
+   (wave 110 moved it here from MapPage); never a second copy. */
 export const COURIER_TEMP = 0.5;
 export const COURIER_TABU = 0.85;
 export const COURIER_HEAT_TAU_LEGS = 6;

@@ -192,10 +192,9 @@ float height(vec2 p, float t, out float tip){
     pole = max(pole, uPoles[i].z * exp(-u));
     men  = max(men,  uPoles[i].z * u * exp(1.0 - u));
   }
-  float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)
-                 + 0.5 * mag;
-  float zone = 0.5 + 0.95 * smoothstep(0.15, 1.05, r)
-             + 0.85 * smoothstep(0.85, 1.12, r) + mag * 1.1;
+  float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);
+  float zone0 = 0.5 + 0.95 * smoothstep(0.15, 1.05, r)
+              + 0.85 * smoothstep(0.85, 1.12, r);
   /* EXCHANGE PAYS THE FLUID (wave 104): the kinetic energy a
      human/model exchange loses to restitution (e = 0.55) is paid
      into the body where the packets met — spikes rise and the
@@ -207,8 +206,16 @@ float height(vec2 p, float t, out float tip){
      so both terms are +0.0 and the frame is identical. */
   float pd = length(p - gPay.xy);
   float pay = gPay.z * exp(-pd * pd * 4.2);
-  spikeAmp += 0.42 * pay;
-  zone += 0.55 * pay;
+  /* ONE FIELD, ONE COUNT (wave 110): mag/pay used to enter both
+     spikeAmp and zone, so height ~ spikeAmp*zone counted each
+     field twice (quadratic/cross excess). Folding the field
+     term by zone0/zone makes spikeAmp*zone = baseAmp*zone +
+     spikeField*zone0 exactly — each field counted once, linear
+     in mag and pay. At rest spikeField = 0 and zone = zone0,
+     so spikeAmp = baseAmp and the frame is identical. */
+  float spikeField = 0.5 * mag + 0.42 * pay;
+  float zone = zone0 + mag * 1.1 + pay * 0.55;
+  float spikeAmp = baseAmp + spikeField * zone0 / zone;
   /* rim spikes stay attached to the body, crown not confetti */
   float attach = exp(-max(0.0, r - 1.03) * 6.0);
   float h = dome + pole * 0.09 + men * 0.045 + (c1 * 0.9 + c2 * 0.22) * spikeAmp * zone * attach - 0.10;

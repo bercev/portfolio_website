@@ -306,7 +306,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pk-when{white-space:nowrap}
 .map-panel .pk b{color:var(--ink)}
 .map-panel .pk .seg{white-space:nowrap}
-.map-panel h2{font-size:35px;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
+.map-panel h2{font-size:35px;font-weight:var(--ink-w,800);line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
 .map-panel .pauthors{font-size:var(--text-ui);color:var(--muted);margin-top:12px;line-height:1.6}
 .map-panel .pauthors b{color:var(--ink)}
 .map-panel .pb{margin-top:var(--space-3);font-size:var(--text-body);line-height:1.62;color:var(--body);list-style:none}
@@ -761,7 +761,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   -webkit-mask-image:linear-gradient(to bottom,transparent 6px,#000 34px,#000 calc(100% - 34px),rgba(0,0,0,.45) calc(100% - 6px));
   mask-image:linear-gradient(to bottom,transparent 6px,#000 34px,#000 calc(100% - 34px),rgba(0,0,0,.45) calc(100% - 6px))}
 @media (max-width:920px){.idx-strand,.idx-strand-dot{display:none}}
-.idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
+.idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:var(--ink-w,800);letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
 .now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
   color:var(--loud-hi);background:rgba(29,107,198,.22);
   border:1px solid rgba(107,167,255,.5);border-radius:999px;padding:4px 11px;font-weight:700}

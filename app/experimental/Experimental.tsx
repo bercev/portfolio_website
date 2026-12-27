@@ -18,7 +18,7 @@ import {
   LANE_OF, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS,
-  evidenceT, printedSkyline, tagClass, tagRegister, type MapNode,
+  evidenceT, inkW, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip, flattened into the Index's
@@ -203,6 +203,7 @@ function Entry({ n }: { n: MapNode }) {
     : seam >= SEAM_STRONG_MIN ? " seam-strong" : " seam-1";
   return (
     <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}${seamClass}`} id={`idx-${n.id}`}
+      style={{ "--ink-w": inkW(n.id) } as CSSProperties}
       aria-labelledby={`idx-title-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />

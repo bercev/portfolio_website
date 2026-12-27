@@ -2543,7 +2543,7 @@ describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
       fluid.includes("return sqrt(h);") &&
       fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #222 cone scale viscosity; #231 ord reaches c1 */ &&
       fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
-      fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #211 base suppressed by city pole, magnet untaxed; #222 base is viscosity */ &&
+      fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") /* #249 supersedes: baseAmp + folded spikeField, magnet counted once */ &&
       fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") /* #240 supersedes: query entropy width, 2.6 at rest */ &&
       fluid.includes("vec2 q = p + uShift - (gMag - p) * mag * 0.22;") /* #243 supersedes: lean anchor is warped gMag */;
     if (!ok)
@@ -4843,7 +4843,7 @@ describe("GRAVITY CAPTURE, cities bend the flick", () => {
       map.includes("const GRAV_ESCAPE_VEL = 0.013;") &&
       map.includes("const GRAV_Z_MIN = 0.15;") &&
       map.includes("const GRAV_MAX_FRAMES = 150;") &&
-      map.includes("(n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +") &&
+      read("app/experimental/data.ts").includes("(n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +") /* #248 supersedes: CITY_MASS defined in data.ts */ &&
       map.includes("torque -= GRAV_G * CITY_MASS[n.id] * pr.x * g;") &&
       map.includes("decay = 0.88 + GRAV_THIN * well;") &&
       map.includes('grav.current.mode === "capture" ||') &&
@@ -8478,7 +8478,7 @@ describe("MASS IS INK (#201)", () => {
       Math.min(...Object.values(table)) >= 400 &&
       Math.max(...Object.values(table)) === 800 &&
       monotonic &&
-      map.includes("const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);") &&
+      read("app/experimental/data.ts").includes("export const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);") /* #248 supersedes: definition moved to data.ts so server Index prints it */ &&
       map.includes('style={{ "--ink-w": inkW(n.id) } as React.CSSProperties}') &&
       map.includes("inkW: inkW(id)") &&
       map.includes('"--ink-w": ghost.inkW') &&
@@ -8488,7 +8488,7 @@ describe("MASS IS INK (#201)", () => {
     if (!ok)
       violation(
         `mass ink drifted (table=${JSON.stringify(table)} monotonic=${monotonic})`,
-        "keep inkW = 400 + 400*CITY_MASS in MapPage.tsx (grokset 800, skillopt 788, orchestrade 700, skills 650, contact 525, monotonic in mass, within loaded 400-800), pill + ghost --ink-w var, gn-title/pg-title font-weight var(--ink-w,700), tier sizes unchanged",
+        "keep inkW = 400 + 400*CITY_MASS in data.ts (#248 moved it from MapPage.tsx) (grokset 800, skillopt 788, orchestrade 700, skills 650, contact 525, monotonic in mass, within loaded 400-800), pill + ghost --ink-w var, gn-title/pg-title font-weight var(--ink-w,700), tier sizes unchanged",
         "app/experimental/MapPage.tsx + experimental.css",
       );
   });
@@ -9127,8 +9127,8 @@ describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
       fluid.includes("uniform vec4 uPoles[14];") &&
       fluid.includes("pole = max(pole, uPoles[i].z * exp(-u));") /* #245 supersedes: u factored out for the meniscus ring */ &&
       !fluid.includes("pole += uPoles[i].z") &&
-      fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #222 supersedes: base 0.42 is the uVisc=1 endpoint */ &&
-      fluid.includes("+ 0.5 * mag;") &&
+      fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") /* #249 supersedes: baseAmp, field folded */ &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
       fluid.includes("float h = dome + pole * 0.09 +") &&
       fluid.includes("gl!.uniform4fv(uPoles, f.poles);") &&
       fluid.includes('uPoles = U("uPoles[0]");') &&
@@ -9834,8 +9834,8 @@ describe("VISCOSITY IS THE CALENDAR (#222, wave 97, 2026-12-26)", () => {
       fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
       (fluid.match(/mix\(4\.3, 5\.2, uVisc\)/g) ?? []).length === 2 &&
       fluid.includes(
-        "float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") &&
-      fluid.includes("+ 0.5 * mag;") &&
+        "float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") /* #249 supersedes */ &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
       !fluid.includes("mix(5.2, 4.3, uVisc)") &&
       !fluid.includes("mix(0.42, 0.30, uVisc)");
     if (!ok)
@@ -10821,8 +10821,8 @@ describe("EXCHANGE PAYS THE FLUID (#235, wave 104, 2026-12-26)", () => {
       /* shader: splash terms present, lean/order untouched */
       fluid.includes("uniform vec3 uPay;") &&
       fluid.includes("float pay = gPay.z * exp(-pd * pd * 4.2);") /* #243 supersedes: pay anchor warped gPay */ &&
-      fluid.includes("spikeAmp += 0.42 * pay;") &&
-      fluid.includes("zone += 0.55 * pay;") &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") /* #249 supersedes: pay folded once */ &&
+      fluid.includes("float zone = zone0 + mag * 1.1 + pay * 0.55;") /* #249 supersedes */ &&
       !/pay[^;]*ord|ord[^;]*pay/.test(fluid) &&
       fluid.includes("gl!.uniform3f(uPay, f.pay[0], f.pay[1], f.pay[2]);");
     if (!ok)
@@ -11589,6 +11589,92 @@ describe("FLUID TURNS WITH THE WORLD (#247, wave 109, 2026-12-26)", () => {
         `fluid counter-rotates again (Ez=${ez.toFixed(4)} rmsOld=${rms(-0.55).toFixed(3)} rmsNew=${rms(2 / 3).toFixed(3)})`,
         "keep shiftX HOME-anchored decreasing in yaw and shiftY increasing in pitch, coefficient 2/3 = E[z] over the disc, in MapPage.tsx fluid render call; feature velocity is -d(shift)/d(angle) (#247)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("MASS IS INK PRINTED (#248, wave 110, 2026-12-27)", () => {
+  /* Pill/ghost carried mass ink (w87) but panel h2 + Index h3
+     printed flat 800: morph re-inked at landing mean +181,
+     13/14 entries, contact +275. One definition in data.ts
+     (server Index cannot import client MapPage); every title
+     surface prints --ink-w. Failures: flat 800 restored,
+     compressed second ramp, duplicate CITY_MASS, compare h2
+     or Index article var dropped, fallback drift. */
+  it("14-weight table exact; one definition; all headings print it", async () => {
+    const map = mapSrc();
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const { NODES, CITY_MASS, inkW } = await import("../../app/experimental/data");
+    const expectW: Record<string, number> = {
+      grokset: 800, skillopt: 788, orchestrade: 700, skills: 650,
+      education: 600, genplay: 600, "ucsc-research": 600, algoverse: 600,
+      trustd: 575, vitae: 575, tutor: 550, retention: 550, discord: 550,
+      contact: 525,
+    };
+    const tableOk = NODES.length === 14 && NODES.every((n) => inkW(n.id) === expectW[n.id]);
+    const meanJump = NODES.reduce((a, n) => a + (800 - inkW(n.id)), 0) / NODES.length;
+    const defs = (data + map + exp).split("const CITY_MASS").length - 1;
+    const ok =
+      tableOk && Math.abs(meanJump - 181.2) < 0.1 &&
+      CITY_MASS.grokset === 1 && defs === 1 &&
+      data.includes("export const CITY_MASS") &&
+      !map.includes("const CITY_MASS") && !map.includes("const inkW") &&
+      (map.split('"--ink-w": inkW(sel.id)').length - 1) === 2 &&
+      map.includes('"--ink-w": inkW(compareId)') &&
+      exp.includes('style={{ "--ink-w": inkW(n.id) } as CSSProperties}') &&
+      css.includes(".map-panel h2{font-size:35px;font-weight:var(--ink-w,800);") &&
+      css.includes(".idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:var(--ink-w,800);") &&
+      !css.includes(".map-panel h2{font-size:35px;font-weight:800") &&
+      !css.includes("font-weight:800;letter-spacing:-.015em;line-height:1.1");
+    if (!ok)
+      violation(
+        `headings re-ink again (tableOk=${tableOk} meanJump=${meanJump.toFixed(1)} defs=${defs})`,
+        "keep CITY_MASS/inkW defined once in data.ts, --ink-w on panel h2 + both compare h2s + Index article, .map-panel h2/.idx-entry h3 font-weight var(--ink-w,800) (#248)",
+        "app/experimental/data.ts + MapPage.tsx + Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("ONE FIELD, ONE COUNT (#249, wave 110, 2026-12-27)", () => {
+  /* mag/pay entered both spikeAmp and zone, so height ~
+     spikeAmp*zone carried quadratic excess 0.55m^2+0.737mp+
+     0.231p^2: query entropy deposited +20.8% more at certainty
+     than uniform (w106 claimed conserved), exchange pay rose
+     per joule (w104), dwell +35% read x1.533. Folding the
+     field by zone0/zone: spikeAmp*zone = baseAmp*zone +
+     spikeField*zone0 exactly, linear in each field, rest exact.
+     Failures: /zone dropped, zone0->zone numerator, coefficient
+     bump to compensate, zone0 absorbing a field. */
+  it("linearity/identity recomputed; folded form pinned", () => {
+    const fluid = fluidSrc();
+    const a = 0.42, Z = 0.8193;
+    const prod = (m: number, p: number) => {
+      const zone = Z + 1.1 * m + 0.55 * p;
+      const amp = a + (0.5 * m + 0.42 * p) * Z / zone;
+      return amp * zone;
+    };
+    const d = (m: number, p: number) => prod(m, p) - a * Z;
+    const ok =
+      Math.abs(d(0, 0)) < 1e-12 &&
+      Math.abs(d(0.5, 0) - 0.4358) < 0.001 &&
+      Math.abs(d(1, 0) - 0.8717) < 0.001 &&
+      Math.abs(d(1.35, 0) / d(1, 0) - 1.35) < 1e-9 &&
+      /* no cross term: joint = sum of singles */
+      Math.abs(d(1, 1) - d(1, 0) - d(0, 1)) < 1e-9 &&
+      Math.abs(d(0, 1) - 0.5751) < 0.001 &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
+      fluid.includes("float zone = zone0 + mag * 1.1 + pay * 0.55;") &&
+      fluid.includes("float spikeAmp = baseAmp + spikeField * zone0 / zone;") &&
+      fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") &&
+      !fluid.includes("spikeAmp += 0.42 * pay") &&
+      !fluid.includes("+ 0.5 * mag;");
+    if (!ok)
+      violation(
+        `fields counted twice again (d1=${d(1, 0).toFixed(4)} dwell=${(d(1.35, 0) / d(1, 0)).toFixed(3)} cross=${(d(1, 1) - d(1, 0) - d(0, 1)).toFixed(4)})`,
+        "keep spikeField folded by zone0/zone in Ferrofluid.ts height() so spikeAmp*zone is linear in mag and pay, rest exact, no compensating coefficient (#249)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
