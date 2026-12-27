@@ -10354,3 +10354,103 @@ describe("TWO HANDS, ONE FIELD (#228, wave 100, 2026-12-26)", () => {
       );
   });
 });
+
+describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => {
+  /* The magnet moved only the fluid: spikes grow and lean
+     toward it (Ferrofluid.ts mag = uMagStr*exp(-md^2*2.6))
+     while the cities standing in that fluid stayed bolted —
+     their only displacement spin lag, which knows nothing
+     about the field. The lag spring target now also carries
+     the field GRADIENT pull g(d) = d*exp(-2.6d^2) (d =
+     city-to-magnet screen distance / R, shader's own 2.6),
+     normalised by g's max 0.2660 at d = 1/sqrt(5.2) = 0.4385,
+     scaled by the existing lag cap min(9, R*LAG_CAP_R),
+     ferro strength (NOT dwell-boosted fStr — dwell is spike
+     tremble, not bulk force) and diveK (never slide under
+     the open panel), gated under 0.01px to exact 0 so the
+     rest snap / byte-identical idle survive. Centred city
+     feels nothing (gradient zero at d=0, held; neighbours
+     lean in). Focus magnet + two-hands centroid feed the
+     same ferro state. Failures: exp-only (centred city
+     pulled max — wrong physics), fStr substituted, diveK
+     dropped, gate dropped (rest snap dies), direction
+     flipped (skyline flees the hand). */
+  it("gradient table recomputed; form/strength/diveK/gate/cap pins", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const g = (d: number) => d * Math.exp(-2.6 * d * d);
+    const shaderK = /exp\(-md \* md \* ([\d.]+)\)/.exec(fluid)?.[1];
+    const pullK = /Math\.exp\(-([\d.]+) \* d \* d\)/.exec(map)?.[1];
+    const m = map.match(
+      /const MAG_GRAD_MAX[\s\S]*?const magnetPull[\s\S]*?\n\};/);
+    let peak = { x: 0, y: 1 }, press = { x: 0, y: 0 },
+      far = { x: 0, y: 0 }, centred = { x: 1, y: 1 },
+      gated = { x: 1, y: 1 }, dived = { x: 1, y: 1 },
+      rest = { x: 1, y: 1 }, left = { x: 0, y: 0 };
+    if (m) {
+      const js = m[0].replace(/: number/g, "");
+      const mp = new Function(
+        "const LAG_CAP_R = 0.017;\n" + js +
+        "; return magnetPull;")() as (dx: number, dy: number,
+          R: number, s: number, dk: number) =>
+          { x: number; y: number };
+      peak = mp(0.4385 * 340, 0, 340, 1, 1);
+      press = mp(0.4385 * 340, 0, 340, 1.15, 1);
+      far = mp(340, 0, 340, 1, 1);
+      centred = mp(0, 0, 340, 1, 1);
+      gated = mp(0.4385 * 340, 0, 340, 0.001, 1);
+      dived = mp(0.4385 * 340, 0, 340, 1, 0);
+      rest = mp(0.4385 * 340, 0, 340, 0, 1);
+      left = mp(-0.4385 * 340, 0, 340, 1, 1);
+    }
+    const ok =
+      // gradient table, normalised by the 0.2660 max
+      [0, 0.2, 0.4385, 0.62, 1]
+        .map((d) => (g(d) / 0.2660).toFixed(3)).join() ===
+        "0.000,0.678,1.000,0.858,0.279" &&
+      // max location/value: d = 1/sqrt(5.2), g = 0.2660
+      +(1 / Math.sqrt(5.2)).toFixed(4) === 0.4385 &&
+      +g(1 / Math.sqrt(5.2)).toFixed(4) === 0.2660 &&
+      // 2.6 tied to the shader's magnet constant
+      shaderK === "2.6" && pullK === shaderK &&
+      // helper extracted and evaluated: cap-scale peak pull,
+      // press 1.15, d=1 falloff, centred/gated/dived/rest
+      // exact 0, direction toward the magnet
+      m !== null &&
+      Math.abs(peak.x - 5.78) < 0.01 && peak.y === 0 &&
+      Math.abs(press.x - 6.647) < 0.01 &&
+      Math.abs(far.x - 1.614) < 0.01 &&
+      centred.x === 0 && centred.y === 0 &&
+      gated.x === 0 && gated.y === 0 &&
+      dived.x === 0 && dived.y === 0 &&
+      rest.x === 0 && rest.y === 0 &&
+      left.x < 0 && Math.abs(left.x + peak.x) < 1e-9 &&
+      // gradient form (d*exp, not exp alone), cap reuse,
+      // strength x diveK, 0.01px gate, toward-magnet return
+      map.includes("const MAG_GRAD_MAX = 0.2660;") &&
+      map.includes(
+        "const g = d * Math.exp(-2.6 * d * d) / MAG_GRAD_MAX;") &&
+      map.includes(
+        "const pull = Math.min(9, R * LAG_CAP_R) * strength * diveK * g;") &&
+      map.includes("const LAG_CAP_R = 0.017;") &&
+      map.includes("if (pull < 0.01) return { x: 0, y: 0 };") &&
+      map.includes(
+        "return { x: dx / dist * pull, y: dy / dist * pull };") &&
+      // call site: magnet minus city projection, ferro
+      // strength (not dwell fStr), diveK, added to lag target
+      map.includes(
+        "const mp = magnetPull(ferro.current.x - (cx + p.x * R),") &&
+      map.includes("ferro.current.y - (cy - p.y * R), R,") &&
+      map.includes("ferro.current.strength, diveK);") &&
+      !map.includes("magnetPull(ferro.current.x - (cx + p.x * R),\n" +
+        "            ferro.current.y - (cy - p.y * R), R,\n" +
+        "            fStr") &&
+      map.includes("t.x += mp.x; t.y += mp.y;");
+    if (!ok)
+      violation(
+        `skyline field-lean drifted (peak=${peak.x} press=${press.x} far=${far.x} shaderK=${shaderK} pullK=${pullK})`,
+        "keep magnetPull gradient g(d)=d*exp(-2.6d^2)/0.2660 with 2.6 tied to Ferrofluid.ts exp(-md*md*2.6), scale min(9, R*LAG_CAP_R) x ferro.current.strength (not dwell fStr) x diveK, pull<0.01 gated to exact 0, direction city->magnet added to the lag spring target (#229)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

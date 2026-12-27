@@ -328,6 +328,42 @@ const lagTarget = (vy: number, vp: number, R: number, mass: number) => {
   if (m > cap) { x *= cap / m; y *= cap / m; }
   return { x, y };
 };
+/* THE SKYLINE LEANS INTO THE FIELD (swarm wave 101): the magnet
+   moved only the fluid — spikes grow and lean toward it
+   (Ferrofluid.ts mag = uMagStr*exp(-md^2*2.6)) while the cities
+   standing in that fluid stayed bolted, their only displacement
+   spin lag, which knows nothing about the field. Hover beside a
+   city and the spikes tilt toward your hand while the skyline
+   sits rigid: inclusions that don't feel the magnet. The pull
+   is the field GRADIENT, not the field — magnitude
+   g(d) = d*exp(-2.6d^2) in disc units (d = city-to-magnet
+   screen distance / R, the shader's own 2.6), direction
+   city->magnet, normalised by g's max 0.2660 at
+   d = 1/sqrt(5.2) = 0.4385. Scale is the existing lag cap
+   min(9, R*LAG_CAP_R) (5.78px at R=340, strength 1; 6.65px at
+   press 1.15), times ferro strength — NOT the dwell-boosted
+   fStr: dwell is spike tremble, not bulk force — times diveK,
+   so the skyline never slides under the open panel (selected
+   plaza spikes stay). Pull under 0.01px gates to exact 0, so
+   the rest snap and byte-identical idle survive. A centred
+   city feels nothing (gradient zero at d=0 — it is held, its
+   neighbours lean in); focus magnet (wave 99) and two-hands
+   centroid (wave 100) feed the same ferro state, so one term
+   serves pointer, keyboard and two hands. Towers/streets/trees
+   inherit via the lag draw (top leans 1+LAG_LEAN further);
+   plaza disc, pill and hit target stay rigid — lag precedent.
+   Query armed/flash zero the ferro target, so strength and
+   pull decay together; reduced motion zeroes the lag block. */
+const MAG_GRAD_MAX = 0.2660;
+const magnetPull = (dx: number, dy: number, R: number,
+  strength: number, diveK: number) => {
+  const dist = Math.hypot(dx, dy);
+  const d = dist / R;
+  const g = d * Math.exp(-2.6 * d * d) / MAG_GRAD_MAX;
+  const pull = Math.min(9, R * LAG_CAP_R) * strength * diveK * g;
+  if (pull < 0.01) return { x: 0, y: 0 };
+  return { x: dx / dist * pull, y: dy / dist * pull };
+};
 /* THE SKYLINES KEEP WALL TIME (wave 92): lagStep was the last
    per-rAF-tick spring — skyline lean settled 4x faster at
    240Hz than at the approved 60Hz, its duration describing
@@ -6272,7 +6308,7 @@ export default function MapPage() {
          toward its velocity target; snap to exact 0 at rest so
          the idle hero is byte-identical and the loop can stop */
       {
-        const { R } = geom();
+        const { cx, cy, R } = geom();
         const diveK = clamp((1.16 - rot.current.zoom) / 0.16, 0, 1);
         for (const n of NODES) {
           const cur = cityLag.current[n.id] ??
@@ -6284,6 +6320,15 @@ export default function MapPage() {
           }
           const t = lagTarget(vel.current.yaw * diveK,
             vel.current.pitch * diveK, R, CITY_MASS[n.id]);
+          /* skyline leans into the field (wave 101): gradient
+             pull toward the magnet joins the spring target;
+             strength, not dwell fStr; diveK fades it under
+             the panel; exact 0 at rest via the 0.01px gate */
+          const p = project(NODE_VEC[n.id]);
+          const mp = magnetPull(ferro.current.x - (cx + p.x * R),
+            ferro.current.y - (cy - p.y * R), R,
+            ferro.current.strength, diveK);
+          t.x += mp.x; t.y += mp.y;
           if (!t.x && !t.y && !cur.x && !cur.y && !cur.vx && !cur.vy)
             continue;
           const nxt = lagStepK(cur, t, CITY_MASS[n.id], k);
