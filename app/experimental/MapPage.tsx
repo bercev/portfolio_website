@@ -9515,7 +9515,14 @@ export default function MapPage() {
                         : pinnedId
                           ? `Compare ${byId[pinnedId].title} with ${n.title}`
                           : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.${lastPrune && lastPrune.from === sel.id ? ` Press U or hold to restore ${byId[lastPrune.to].title}.` : ""}`}
+                    /* FOOTER KEEPS ITS MASS (wave 115): the chip is a
+                       morph origin (click spawns the ghost from this
+                       rect) but printed flat 600 while pill/ghost/h2
+                       print inkW — 21/40 rest slots re-inked mid-
+                       flight, @GrokSet +200. Title takes the same
+                       --ink-w; action buttons stay flat (not titles). */
                     style={{
+                      "--ink-w": inkW(tid),
                       flexGrow: chipShare[i] ?? 1,
                       ...(chipDrag?.id === tid ? {
                         transform: `translateX(${chipDrag.dx}px)`,
@@ -9524,7 +9531,7 @@ export default function MapPage() {
                           ? "transform .19s ease-in, opacity .19s ease-in"
                           : "none",
                       } : null),
-                    }}
+                    } as React.CSSProperties}
                     onPointerDown={onChipDown(tid)}
                     onPointerMove={onChipMove}
                     onPointerUp={onChipUp}

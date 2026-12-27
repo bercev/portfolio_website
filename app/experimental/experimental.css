@@ -443,7 +443,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   letter-spacing:0;color:var(--muted);cursor:pointer;padding:8px 9px;
   border:1px solid var(--line);border-radius:14px;background:none;transition:.2s}
 .map-panel .pchip:hover{color:var(--ink);border-color:var(--ink)}
-.map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--ink-w,600)}
 .map-panel .pchip-bar{display:block;height:3px;border-radius:999px;
   background:rgba(203,234,251,.14);overflow:hidden}
 .map-panel .pchip-bar i{display:block;height:100%;border-radius:999px;background:var(--loud-hi)}

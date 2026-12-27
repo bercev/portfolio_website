@@ -2898,7 +2898,8 @@ describe("ferrofluid body is dark liquid, not bright bowties (shader)", () => {
       fluid.includes("col += vec3(0.80, 0.90, 1.0) * spec;") &&
       fluid.includes("col += vec3(0.20, 0.38, 0.80) * fres * 0.5;") &&
       fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);") &&
-      fluid.includes("tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);") &&
+      /* tip pin superseded in place by #259 (wave 115): taxed form */
+      fluid.includes("tip = max(tip1, tip2 * 0.7) * min(1.6, clamp(zone, 0.0, 1.6)") &&
       !map.includes("poolR") &&
       noDotBody(map);
     if (!ok)
@@ -3042,7 +3043,8 @@ describe("phone sheet chips fit their thirds", () => {
       css.includes(".map-panel .pchip{flex:1 1 auto;min-width:0;min-height:44px") &&
       css.includes("touch-action:pan-y") &&
       css.includes(".map-panel .pchips:has(>.pchip:nth-child(3)) .pchip{max-width:45%}") &&
-      css.includes(".map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}");
+      /* title pin superseded in place by #258 (wave 115): + mass ink */
+      css.includes(".map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--ink-w,600)}");
     if (!ok)
       violation(
         "phone sheet chips overflowing the footer or losing the 44px floor",
@@ -12044,6 +12046,122 @@ describe("ORDER CONSERVES ENERGY (#257, wave 114, 2026-12-27)", () => {
       violation(
         "dwell ordering destroys cone energy again (renOrd dropped/drifted)",
         "keep renOrd=inversesqrt(1-0.18305ord+0.054915ord^2) multiplying cone beside ren in Ferrofluid.ts cones(), coefficients tied to amp 0.75 + 0.45(1-0.6ord) (#257)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("FOOTER KEEPS ITS MASS (#258, wave 115, 2026-12-27)", () => {
+  /* Pill/ghost/panel h2/compare h2s/Index h3 print inkW since
+     w87/w110, but footer chips — a morph origin, click spawns
+     the ghost from the chip rect — printed flat 600: 21/40 rest
+     slots re-inked mid-flight, @GrokSet +200. Chip title now
+     takes --ink-w: inkW(tid); action buttons stay flat (not
+     titles); no font-weight in the chip transition (a weight
+     tween re-inks in public). Failures: inkW(sel.id) source-mass
+     chips, var dropped, 700 cap smuggled, transition tween. */
+  it("inkW/slot census recomputed; chip var + css pins", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS, inkW } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const predict = (id: string): string[] => {
+      let pool: { id: string; prior: number }[];
+      if (id === "contact") {
+        pool = [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      } else {
+        const mine = ENTRY_TOKENS.get(id)!;
+        const linked = new Set(LINKS.flatMap(([a, b]) =>
+          a === id ? [b] : b === id ? [a] : []));
+        pool = ORDERED
+          .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+          .map((m) => {
+            let shared = 0;
+            for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+            return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+          })
+          .filter((c) => c.shared >= 1)
+          .sort((a, b) => b.shared - a.shared ||
+            Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+            a.idx - b.idx)
+          .slice(0, 5)
+          .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+      }
+      const scored = [...pool].sort((a, b) => b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      return [...scored.slice(0, 2).map((c) => c.id), scored[2].id];
+    };
+    const slots = NODES.flatMap((n) => predict(n.id));
+    const changed = slots.filter((id) => inkW(id) !== 600);
+    const meanAbs = slots.reduce((a, id) => a + Math.abs(inkW(id) - 600), 0) / slots.length;
+    const transAt = css.indexOf("transition:color .2s,box-shadow .2s,transform");
+    const ok =
+      inkW("grokset") === 800 && inkW("skillopt") === 788 &&
+      inkW("orchestrade") === 700 && inkW("contact") === 525 &&
+      NODES.filter((n) => inkW(n.id) === 600).length === 4 &&
+      slots.length === 40 && changed.length === 21 &&
+      Math.abs(meanAbs - 64.4) < 0.1 &&
+      slots.filter((id) => id === "grokset").length === 6 &&
+      map.includes('"--ink-w": inkW(tid)') &&
+      !map.includes('"--ink-w": inkW(sel.id),') &&
+      (map.match(/"--ink-w"/g) ?? []).length === 6 &&
+      css.includes(".map-panel .pchip-title{max-width:100%;overflow:hidden;" +
+        "text-overflow:ellipsis;white-space:nowrap;font-weight:var(--ink-w,600)}") &&
+      !css.includes("min(var(--ink-w)") &&
+      transAt >= 0 && !css.slice(transAt, transAt + 220).includes("font-weight");
+    if (!ok)
+      violation(
+        `footer chips lost their mass (slots=${slots.length} changed=${changed.length} meanAbs=${meanAbs.toFixed(1)})`,
+        "keep \"--ink-w\": inkW(tid) on the chip style in MapPage.tsx and font-weight:var(--ink-w,600) on .pchip-title in experimental.css, no cap, no font-weight in the chip transition, action buttons flat (#258)",
+        "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
+
+describe("TIP PAYS THE SAME TAXES (#259, wave 115, 2026-12-27)", () => {
+  /* tip read raw cone x clamp(zone): plaza spikes taxed to 0.38
+     height glinted at 1.000 (2.63x glint-per-height), detached
+     crown (attach 0.198 at r1.3) kept max 1.6, past fluid
+     glinted like present, w112 ren raised tipMean +16..29%
+     while leanRen taxed height back. Factor attach*leanRen*
+     spikeAmp/(0.42+0.05sin(t/2)) is exactly 1 on present ocean
+     r<=1.03 (rest byte-identical there); outer min(1.6) keeps
+     the ceiling — only taxes, never brightens. Failures: attach
+     or leanRen dropped, denominator retuned away from baseAmp,
+     cap dropped, spikeAmp->baseAmp (magnet credit lost). */
+  it("factor table recomputed; shader pins + identity constants", () => {
+    const fluid = fluidSrc();
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const zone0 = (r: number) =>
+      0.5 + 0.95 * sstep(0.15, 1.05, r) + 0.85 * sstep(0.85, 1.12, r);
+    const attach = (r: number) => Math.exp(-Math.max(0, r - 1.03) * 6);
+    const factor = (r: number, spikeAmp: number, leanRen = 1, zone = zone0(r)) =>
+      Math.min(1.6, Math.min(1.6, Math.max(0, zone)) *
+        attach(r) * leanRen * spikeAmp / 0.42);
+    const magZone = zone0(0.5) + 1.1;
+    const magSpike = 0.42 + 0.5 * zone0(0.5) / magZone;
+    const magUncapped = Math.min(1.6, magZone) * (1 / 1.22) * magSpike / 0.42;
+    const ok =
+      Math.abs(factor(0.5, 0.42) - 0.819) < 0.002 &&
+      Math.abs(factor(0.5, 0.42 * 0.38) / factor(0.5, 0.42) - 0.38) < 1e-9 &&
+      Math.abs(factor(1.2, 0.42) - 0.577) < 0.002 &&
+      Math.abs(attach(1.3) - 0.198) < 0.002 &&
+      Math.abs(factor(0.5, 0.30) - 0.585) < 0.002 &&
+      magUncapped > 1.9 && factor(0.5, magSpike, 1 / 1.22, magZone) === 1.6 &&
+      fluid.includes("tip = max(tip1, tip2 * 0.7) * min(1.6, clamp(zone, 0.0, 1.6)") &&
+      fluid.includes("* attach * leanRen * spikeAmp / (0.42 + 0.05 * sin(t * 0.5)));") &&
+      fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") &&
+      fluid.includes("float attach = exp(-max(0.0, r - 1.03) * 6.0);") &&
+      !fluid.includes("tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);") &&
+      !fluid.includes("* baseAmp / (0.42");
+    if (!ok)
+      violation(
+        "tip glint escaped its taxes (plaza/crown/past glint untaxed again)",
+        "keep tip = max(tip1, tip2*0.7) * min(1.6, clamp(zone,0,1.6) * attach * leanRen * spikeAmp / (0.42+0.05*sin(t*0.5))) in Ferrofluid.ts height(), denominator tied to baseAmp's mix(0.30,0.42,uVisc)+0.05sin (#259)",
         "app/experimental/Ferrofluid.ts",
       );
   });

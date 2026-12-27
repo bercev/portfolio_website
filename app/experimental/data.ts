@@ -328,7 +328,8 @@ export const NODES: MapNode[] = [
    (layout.tsx), mass normalised to max 1, so @GrokSet lands
    exactly on the blackest loaded weight, Say hello lightest at
    525, Orchestrade anchored at 700. Pill, ghost, panel h2,
-   compare h2s and Index h3 all print the same --ink-w, so the
+   compare h2s, Index h3 and footer chips (wave 115) all print
+   the same --ink-w, so the
    pill->ghost->panel morph never re-inks mid-flight or on
    landing (wave 87 gave pill/ghost the var; panel/Index stayed
    flat 800, a mean +181 jump on arrival). */

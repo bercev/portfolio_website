@@ -276,7 +276,22 @@ float height(vec2 p, float t, out float tip){
   /* rim spikes stay attached to the body, crown not confetti */
   float attach = exp(-max(0.0, r - 1.03) * 6.0);
   float h = dome + pole * 0.09 + men * 0.045 + (c1 * 0.9 + c2 * 0.22) * leanRen * spikeAmp * zone * attach - 0.10;
-  tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);
+  /* TIP PAYS THE SAME TAXES (wave 115): tip read raw cone value
+     x clamp(zone) — plaza spikes taxed to 0.38 height glinted at
+     1.000 (2.63x glint-per-height), detached crown (attach 0.198
+     at r1.3) kept max 1.6, past fluid (baseAmp 0.30) glinted like
+     present, and w112 ren raised tipMean +16..29% while leanRen
+     taxed height back. Factor = attach * leanRen * spikeAmp /
+     (0.42+0.05sin(t/2)): exactly 1 on present-day ocean r<=1.03
+     (spikeAmp = 0.42+0.05sin there, attach=leanRen=1), so rest
+     ocean is byte-identical; plazas/crown/past taxed exactly as
+     their height is. spikeAmp (not baseAmp) so magnet/pay credit
+     follows the w110 one-field-one-count scalar. Outer min(1.6)
+     keeps today's glint ceiling — only taxes, never brightens.
+     Declared rest exception, scoped: plaza glint x0.38 (@GrokSet)
+     / x0.61 (lightest), crown x attach, visc=0 x0.68-0.75. */
+  tip = max(tip1, tip2 * 0.7) * min(1.6, clamp(zone, 0.0, 1.6)
+    * attach * leanRen * spikeAmp / (0.42 + 0.05 * sin(t * 0.5)));
   return h;
 }
 
