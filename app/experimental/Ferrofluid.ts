@@ -136,9 +136,26 @@ float hash1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
    exactly 1.0 and rest is byte-identical. Declared residual: L1
    falls 9.5-15% — film drawn up into the needle. fld = mag at both
    octaves, never pay (a splash is not a hand, wave 104). */
+/* ORDER CONSERVES ENERGY (swarm wave 114): dwell ordering
+   (wave 102) narrows amp spread 0.45 -> 0.18, and E[amp^2] =
+   0.75^2 + A^2/2 falls 0.66375 -> 0.57870 — a silent sink
+   destroying 12.8% of local cone mean-square at full dwell,
+   masked only because dwell also raises fStr +35%. Jitter
+   narrowing leaks nothing (per-cone plane integrals are
+   translation-invariant; the 3x3 truncation is exact, seeds
+   two cells out sit >1.21 cells away > 0.72 cone radius).
+   renOrd restores E[amp^2] exactly: E(ord)/E(0) =
+   1 - 0.18305ord + 0.054915ord^2 (0.1215/0.66375,
+   0.03645/0.66375), written so ord=0 gives exactly 1.0 and
+   rest is byte-identical; both octaves, each conserved
+   independently. Declared residuals: L1 mean height +9%
+   (variance collapse fills valleys), p99 peak still -10% vs
+   disordered (order is uniformity, not height), tip-glint
+   area 0.15% vs 0.67% (a calm lattice glints less). */
 float cones(vec2 p, float s, float t, float ord, float fld, out float tip){
   float expo = 2.3 * (1.0 + 0.22 * fld);
   float ren = sqrt(1.0 + 0.33409 * fld + 0.027709 * fld * fld);
+  float renOrd = inversesqrt(1.0 - 0.18305 * ord + 0.054915 * ord * ord);
   vec2 g = p * s;
   vec2 id = floor(g);
   float h = 0.0;
@@ -150,7 +167,7 @@ float cones(vec2 p, float s, float t, float ord, float fld, out float tip){
     float d = length(g - seed);
     float ph = hash1(c) * 6.2831;
     float amp = 0.75 + 0.45 * (1.0 - 0.6 * ord) * sin(t * 0.7 + ph);
-    float cone = pow(max(0.0, 1.0 - d / 0.72), expo) * amp * ren;
+    float cone = pow(max(0.0, 1.0 - d / 0.72), expo) * amp * ren * renOrd;
     h += cone * cone;
     tip = max(tip, smoothstep(0.5, 0.95, cone));
   }

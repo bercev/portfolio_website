@@ -7885,7 +7885,10 @@ describe("PRINTED CITY index skyline from real content (#189)", () => {
     const wiring =
       exp.includes("node?: MapNode") &&
       exp.includes("const heights = printedSkyline(node);") &&
-      exp.includes("const slot = Math.min(34, 236 / heights.length);") &&
+      /* slot pin superseded wave 114 (#256 SAME SCALE): one
+         PRINTED_SLOT for every city, width renormalisation gone */
+      exp.includes("const slot = PRINTED_SLOT;") &&
+      !exp.includes("236 / heights.length") &&
       exp.includes("const hs = node ? 1 : capH / tallest.h;") &&
       exp.includes("node={n} />") &&
       map.includes("contentHOf, contentItemsOf,") &&
@@ -7895,7 +7898,7 @@ describe("PRINTED CITY index skyline from real content (#189)", () => {
     if (!(ok && wiring))
       violation(
         `printed city drifted (counts=${JSON.stringify(counts)} maxH=${Math.max(...allH).toFixed(1)} wiring=${wiring})`,
-        "keep one tower per content item via printedSkyline in data.ts (papers 14, retention 4, contact 3, skills 8), absolute heights 14-40 never renormalised (node hs=1), slot min(34,236/count), node prop on entry Skyline, CONTENT_* single-defined in data.ts with MapPage importing contentHOf/contentItemsOf",
+        "keep one tower per content item via printedSkyline in data.ts (papers 14, retention 4, contact 3, skills 8), absolute heights 14-40 never renormalised (node hs=1), one PRINTED_SLOT for every city (#256, supersedes slot min(34,236/count)), node prop on entry Skyline, CONTENT_* single-defined in data.ts with MapPage importing contentHOf/contentItemsOf",
         "app/experimental/data.ts + Experimental.tsx + MapPage.tsx",
       );
   });
@@ -11949,6 +11952,98 @@ describe("LEAN WITHOUT THICKENING (#255, wave 113, 2026-12-27)", () => {
       violation(
         "lean warp thickens again (Jacobian renorm dropped/naive/query-width lost)",
         "keep leanRen=inversesqrt((1+la)(1+la-0.44*uMagK*mag*md*md)), la=0.22*mag, multiplying the cone sum only in Ferrofluid.ts height() (#255)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("SAME SCALE EVERY CITY (#256, wave 114, 2026-12-27)", () => {
+  /* Heights absolute since wave 81, width still renormalised:
+     slot min(34,236/n) made sparse towers 31 wide vs papers'
+     13.86 (2.24x), education (6 items) inked 4672 > @GrokSet
+     (14) 4348, all 6-item entries within +-7% of papers. One
+     PRINTED_SLOT derived from the largest entry; papers
+     byte-identical. Failures: per-entry slot restored, slot
+     derived from wrong max, max hardcoded (future entry breaks
+     common scale silently), centring dropped, heights
+     renormalised, district seeded path disturbed. */
+  it("slot/ink table recomputed from NODES; one slot pinned", async () => {
+    const { NODES, PRINTED_MAX_ITEMS, PRINTED_SLOT, printedSkyline } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const ink = (id: string) => {
+      const n = NODES.find((x) => x.id === id)!;
+      return (PRINTED_SLOT - 3) *
+        printedSkyline(n).reduce((a, b) => a + b, 0);
+    };
+    const cluster = (n: number) => PRINTED_SLOT * n;
+    const ok =
+      PRINTED_MAX_ITEMS === 14 &&
+      Math.abs(PRINTED_SLOT - 236 / 14) < 1e-9 &&
+      Math.abs(PRINTED_SLOT - Math.min(34, 236 / 14)) < 1e-9 &&
+      Math.abs(cluster(14) - 236) < 1e-9 &&
+      Math.abs(cluster(6) - 101.1) < 0.1 &&
+      Math.abs(cluster(5) - 84.3) < 0.1 &&
+      Math.abs(cluster(4) - 67.4) < 0.1 &&
+      Math.abs(cluster(3) - 50.6) < 0.1 &&
+      ink("education") < ink("grokset") &&
+      Math.abs(ink("grokset") - 4348) < 2 &&
+      Math.abs(ink("education") - 2088) < 2 &&
+      Math.abs(ink("contact") / ink("grokset") - 0.228) < 0.002 &&
+      data.includes("Math.max(...NODES.map((n) => contentItemsOf(n).length))") &&
+      data.includes("export const PRINTED_SLOT = 236 / PRINTED_MAX_ITEMS;") &&
+      exp.includes("PRINTED_SLOT,") &&
+      exp.includes("const slot = PRINTED_SLOT;") &&
+      exp.includes("const startX = (248 - slot * heights.length) / 2;") &&
+      !exp.includes("236 / heights.length") &&
+      !exp.includes("Math.min(34,") &&
+      exp.includes("while (x < 226)") &&
+      exp.includes("const hs = node ? 1 : capH / tallest.h;");
+    if (!ok)
+      violation(
+        `Index cities left the common scale (max=${PRINTED_MAX_ITEMS} slot=${PRINTED_SLOT} eduInk=${ink("education").toFixed(0)} grokInk=${ink("grokset").toFixed(0)})`,
+        "keep PRINTED_SLOT = 236 / PRINTED_MAX_ITEMS derived from Math.max over NODES in data.ts and const slot = PRINTED_SLOT in Experimental.tsx Skyline, startX centring intact, no per-entry 236/count or 34 cap (#256)",
+        "app/experimental/data.ts + Experimental.tsx",
+      );
+  });
+});
+
+describe("ORDER CONSERVES ENERGY (#257, wave 114, 2026-12-27)", () => {
+  /* Dwell ordering narrows amp spread 0.45->0.18: E[amp^2]
+     0.66375->0.57870, -12.8% cone mean-square at full dwell,
+     masked by fStr +35%. Jitter narrowing is translation-
+     invariant, leaks nothing. renOrd restores E exactly, ord=0
+     identity. Failures: renOrd dropped, coefficient halved,
+     spread retuned without coefficients, renOrd squared. */
+  it("E[amp^2]/renOrd table recomputed; source constants pinned", () => {
+    const fluid = fluidSrc();
+    const E = (ord: number) => {
+      const A = 0.45 * (1 - 0.6 * ord);
+      return 0.75 * 0.75 + (A * A) / 2;
+    };
+    const renOrd = (ord: number) =>
+      1 / Math.sqrt(1 - 0.18305 * ord + 0.054915 * ord * ord);
+    const rows: [number, number, number][] = [
+      [0, 0.66375, 1], [0.25, 0.63565, 1.02186], [0.5, 0.61211, 1.04133],
+      [0.75, 0.59313, 1.05786], [1, 0.57870, 1.07097],
+    ];
+    const ok =
+      rows.every(([ord, e, r]) =>
+        Math.abs(E(ord) - e) < 1e-4 && Math.abs(renOrd(ord) - r) < 1e-4 &&
+        Math.abs(E(ord) * renOrd(ord) * renOrd(ord) - E(0)) < 1e-4) &&
+      Math.abs(E(1) / E(0) - 0.8719) < 1e-3 &&
+      renOrd(0) === 1 &&
+      fluid.includes(
+        "float renOrd = inversesqrt(1.0 - 0.18305 * ord + 0.054915 * ord * ord);") &&
+      fluid.includes("* amp * ren * renOrd;") &&
+      fluid.includes("0.58 * (1.0 - 0.75 * ord)") &&
+      fluid.includes("0.45 * (1.0 - 0.6 * ord)") &&
+      fluid.includes("float amp = 0.75 +");
+    if (!ok)
+      violation(
+        "dwell ordering destroys cone energy again (renOrd dropped/drifted)",
+        "keep renOrd=inversesqrt(1-0.18305ord+0.054915ord^2) multiplying cone beside ren in Ferrofluid.ts cones(), coefficients tied to amp 0.75 + 0.45(1-0.6ord) (#257)",
         "app/experimental/Ferrofluid.ts",
       );
   });

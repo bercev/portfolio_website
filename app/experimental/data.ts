@@ -454,6 +454,20 @@ export const printedSkyline = (n: MapNode): number[] =>
   contentItemsOf(n).map((len) =>
     14 + 26 * (contentHOf(len) - CONTENT_H_MIN) /
       (CONTENT_H_MAX - CONTENT_H_MIN));
+/* SAME SCALE EVERY CITY (swarm wave 114): heights went absolute
+   in wave 81 but the Index slot still renormalised width —
+   min(34, 236/n) made a sparse entry's tower 31 wide against a
+   paper's 13.86 (2.24x fatter), so education (6 items) inked
+   more than @GrokSet (14) and every 6-item entry inked within
+   +-7% of the papers: height told the truth, width renormalised
+   it away. One slot for every city, derived from the largest
+   entry so a future longer entry rescales all cities together
+   and the scale stays common by construction. Papers evaluate
+   to today's slot exactly (236/14) — byte-identical; sparse
+   entries become the small towns their content says they are. */
+export const PRINTED_MAX_ITEMS =
+  Math.max(...NODES.map((n) => contentItemsOf(n).length));
+export const PRINTED_SLOT = 236 / PRINTED_MAX_ITEMS;
 
 /* RESULT ROW (swarm wave 85; ungated wave 86): meta[1]
    sometimes carries a measured result ("~70% fewer merge

@@ -18,7 +18,8 @@ import {
   LANE_OF, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS,
-  evidenceT, inkW, printedSkyline, tagClass, tagRegister, type MapNode,
+  PRINTED_SLOT, evidenceT, inkW, printedSkyline, tagClass, tagRegister,
+  type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip, flattened into the Index's
@@ -42,7 +43,10 @@ function Skyline({ seed: seedIn, className = "", ground = false, node }:
   const towers: { x: number; w: number; h: number; tone: number }[] = [];
   if (node) {
     const heights = printedSkyline(node);
-    const slot = Math.min(34, 236 / heights.length);
+    /* SAME SCALE EVERY CITY (wave 114): one slot for all entries
+       (PRINTED_SLOT in data.ts) — width no longer renormalises
+       what absolute heights say. */
+    const slot = PRINTED_SLOT;
     const startX = (248 - slot * heights.length) / 2;
     heights.forEach((h, i) => {
       towers.push({ x: startX + i * slot + 1.5, w: slot - 3, h,
