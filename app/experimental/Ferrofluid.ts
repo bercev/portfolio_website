@@ -173,12 +173,24 @@ float height(vec2 p, float t, out float tip){
      with the silhouette under its fixed city — declared, not
      compensated. Suppression taxes the base term only: the
      magnet term is added after, untaxed, so the pointer field
-     stays honestly stronger than the pole field. */
+     stays honestly stronger than the pole field.
+     MENISCUS (wave 108): the cradle's contact line had no
+     surface tension — lift fell off as a plain Gaussian, so
+     fluid met plaza with no raised rim. men = u*exp(1-u),
+     u = k*d^2, is a ring peaking at d = sigma (the cradle's
+     own width, u = 1): total lift there is 0.09/e + 0.045
+     = 0.078 of amp, still below the centre's 0.090, so the
+     rim rises without cratering the plaza (0.09 would).
+     max, not sum, like pole: rings never stack. No new
+     uniform; pole tax below unchanged. */
   float pole = 0.0;
+  float men = 0.0;
   for (int i = 0; i < 14; i++){
     if (uPoles[i].z < 0.001) continue;
     vec2 pd = p - uPoles[i].xy;
-    pole = max(pole, uPoles[i].z * exp(-dot(pd, pd) * uPoles[i].w));
+    float u = dot(pd, pd) * uPoles[i].w;
+    pole = max(pole, uPoles[i].z * exp(-u));
+    men  = max(men,  uPoles[i].z * u * exp(1.0 - u));
   }
   float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)
                  + 0.5 * mag;
@@ -199,7 +211,7 @@ float height(vec2 p, float t, out float tip){
   zone += 0.55 * pay;
   /* rim spikes stay attached to the body, crown not confetti */
   float attach = exp(-max(0.0, r - 1.03) * 6.0);
-  float h = dome + pole * 0.09 + (c1 * 0.9 + c2 * 0.22) * spikeAmp * zone * attach - 0.10;
+  float h = dome + pole * 0.09 + men * 0.045 + (c1 * 0.9 + c2 * 0.22) * spikeAmp * zone * attach - 0.10;
   tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);
   return h;
 }

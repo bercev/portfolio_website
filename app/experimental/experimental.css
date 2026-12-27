@@ -777,11 +777,40 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 /* SEE ALSO (wave 88): departure grammar cloned — same mono
    line under the departure line. Refs nowrap, wrap only
    between refs; <=560 titles hide (idx-only, one line at
-   390); print always full titles. */
+   390); print always full titles.
+   EVIDENCE IS INK (wave 108): the anchor's --ev-t (shared
+   count normalised over the arc gate, data.ts evidenceT)
+   ramps ink muted->ink and weight 400->700, so a shared-8
+   neighbour prints darker/heavier than a shared-3 — the
+   count in the ink, never a numeral. Hover saturates to
+   full ink (the shared-8 end of the ramp) + underline. */
 .idx-seealso{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--dim);margin-top:6px}
-.idx-seealso a{color:var(--muted);transition:color .2s;white-space:nowrap}
-.idx-seealso a:hover{color:var(--ink)}
+.idx-seealso a{color:color-mix(in srgb,var(--ink) calc(var(--ev-t)*100%),var(--muted));
+  font-weight:calc(400 + 300*var(--ev-t));transition:color .2s;white-space:nowrap}
+.idx-seealso a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){.idx-seealso a{transition:none}}
+/* Plate: the see-also/departure lines were the last dim-ice
+   text on the azure plate (label + separators at --dim,
+   anchors at --muted) — lift to the plate's .96 ice, the
+   anchor alpha carrying --ev-a (.88 at the gate, 1 at
+   shared-8) so the ramp survives on the loud ground. */
+.idx-entry.plate .idx-seealso,.idx-entry.plate .idx-departure{color:rgba(238,248,255,.96)}
+.idx-entry.plate .idx-seealso a{color:rgba(238,248,255,var(--ev-a))}
+.idx-entry.plate .idx-seealso a:hover{color:rgba(238,248,255,.96)}
+.idx-entry.plate .idx-departure a{color:rgba(238,248,255,.96)}
+/* Print: the blanket a{color:var(--accent)!important} would
+   flatten the ramp to one azure — re-assert the mix (print
+   tokens make it a grey ramp, weight already carries over);
+   the plate prints white, so its .96-ice label goes dim. */
+@media print{
+  .idx-seealso a{color:color-mix(in srgb,var(--ink) calc(var(--ev-t)*100%),var(--muted)) !important}
+  .idx-entry.plate .idx-seealso,.idx-entry.plate .idx-departure{color:var(--dim)}
+}
+/* Forced colors: links take LinkText (weight ramp remains);
+   plate selector included so it outranks the plate rule. */
+@media (forced-colors:active){
+  .idx-seealso a,.idx-entry.plate .idx-seealso a{color:LinkText}
+}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
 /* pretty wrap on reading prose: greedy left single-word last

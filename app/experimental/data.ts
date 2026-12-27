@@ -662,6 +662,21 @@ export const SEE_ALSO: Map<string, string[]> = (() => {
     .map((x) => x.id)]));
 })();
 
+/* EVIDENCE IS INK (wave 108): SEE_ALSO keeps only neighbour
+   order — the shared counts that ordered it were discarded, so
+   a shared-8 neighbour printed in the same ink as a shared-3.
+   SHARED_OF restores the count per directed pair (16 entries
+   from the 8 arcs); evidenceT normalises it onto [0,1] across
+   the arc gate (ARC_MIN_SHARED..max) for the Index see-also
+   ink/weight ramp. No numerals printed — the ink carries it. */
+export const EVIDENCE_MAX_SHARED =
+  Math.max(...EVIDENCE_ARCS.map((a) => a.shared));
+export const SHARED_OF = new Map(EVIDENCE_ARCS.flatMap(
+  ({ a, b, shared }) =>
+    [[`${a}|${b}`, shared], [`${b}|${a}`, shared]] as const));
+export const evidenceT = (shared: number) =>
+  (shared - ARC_MIN_SHARED) / (EVIDENCE_MAX_SHARED - ARC_MIN_SHARED);
+
 /* LATENCY IS COPRESENCE (wave 91): in @GrokSet's mediated
    multi-party conversations a turn between parties never in
    the room together arrives later. Co-presence already dims

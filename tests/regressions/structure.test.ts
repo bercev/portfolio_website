@@ -9125,7 +9125,7 @@ describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
         contact: { amp: 0.622, spike: 0.614, lift: 0.056, invR2: 48, r1e: 0.144 },
       }) &&
       fluid.includes("uniform vec4 uPoles[14];") &&
-      fluid.includes("pole = max(pole, uPoles[i].z * exp(-dot(pd, pd) * uPoles[i].w));") &&
+      fluid.includes("pole = max(pole, uPoles[i].z * exp(-u));") /* #245 supersedes: u factored out for the meniscus ring */ &&
       !fluid.includes("pole += uPoles[i].z") &&
       fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #222 supersedes: base 0.42 is the uVisc=1 endpoint */ &&
       fluid.includes("+ 0.5 * mag;") &&
@@ -11381,6 +11381,124 @@ describe("THE MAGNET IS WHERE THE HAND IS — anchors warp with the surface (#24
       violation(
         `magnet warp drifted (offset0.8=${offsetPx(0.8, 0.08).toFixed(1)}px)`,
         "keep warp() extracted verbatim in Ferrofluid.ts with gMag=warp(uMag,t), gPay=vec3(warp(uPay.xy,t),uPay.z), px=warp(px,t) before the height taps; md/lean/pd/pay read gMag/gPay only, no unwarped uMag/uPay anchor in height(), atan origin guard kept (#243)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("EVIDENCE IS INK — see-also ink grades the shared count (#244, wave 108, 2026-12-26)", () => {
+  /* SEE_ALSO discarded the shared counts that ordered it, so a
+     shared-8 neighbour printed in the same ink as a shared-3
+     while the globe graded the same quantity three ways. Worse,
+     the plate entry's see-also line had no plate override:
+     label --dim 2.03:1 and refs --muted 2.62:1 on the #2160b0
+     top stop, the worst small text on the page (departure line
+     latent same bug). Now --ev-t ramps ink muted->ink and
+     weight 400->700 (weight survives forced-colors), plate
+     anchors ride --ev-a .88->1 ice, label/departure .96.
+     Failures: ramp inverted, alpha floor lowered under AA,
+     plate override dropped, weight channel dropped, count
+     printed as a numeral. */
+  it("arc census + contrast recomputed; ramp/plate/print pins", async () => {
+    const { EVIDENCE_ARCS, EVIDENCE_MAX_SHARED, SHARED_OF, SEE_ALSO, evidenceT } =
+      await import("../../app/experimental/data");
+    const tsx = expSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const dist: Record<number, number> = {};
+    for (const v of SHARED_OF.values()) dist[v] = (dist[v] ?? 0) + 1;
+    const lum = (rgb: number[]) => {
+      const f = (c: number) => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+    };
+    const ratio = (a: number[], b: number[]) => {
+      const [hi, lo] = [Math.max(lum(a), lum(b)), Math.min(lum(a), lum(b))];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const plate = [0x21, 0x60, 0xb0], ice = [238, 248, 255];
+    const midnight = [0x10, 0x15, 0x2b], muted = [0x9a, 0xa7, 0xcf], ink = ice;
+    const onPlate = (alpha: number) =>
+      ratio(ice.map((c, i) => c * alpha + plate[i] * (1 - alpha)), plate);
+    const ramp = (shared: number) =>
+      ratio(ink.map((c, i) => c * evidenceT(shared) + muted[i] * (1 - evidenceT(shared))), midnight);
+    const ok =
+      EVIDENCE_ARCS.length === 8 && EVIDENCE_MAX_SHARED === 8 &&
+      SHARED_OF.size === 16 &&
+      JSON.stringify(dist) === JSON.stringify({ 3: 4, 4: 4, 5: 2, 6: 2, 8: 4 }) &&
+      EVIDENCE_ARCS.every((a) =>
+        SHARED_OF.get(`${a.a}|${a.b}`) === a.shared &&
+        SHARED_OF.get(`${a.b}|${a.a}`) === a.shared) &&
+      [...SEE_ALSO.entries()].every(([id, refs]) =>
+        refs.every((r) => SHARED_OF.has(`${id}|${r}`))) &&
+      evidenceT(3) === 0 && evidenceT(8) === 1 &&
+      [3, 4, 5, 6, 8].every((s, i, arr) =>
+        i === 0 || evidenceT(s) > evidenceT(arr[i - 1])) &&
+      /* the bug was real, the fix clears AA with margin */
+      ratio([0x84, 0x92, 0xbd], plate) < 2.1 &&
+      ratio(muted, plate) < 2.7 &&
+      onPlate(0.88) >= 4.8 && onPlate(0.904) >= 5.0 &&
+      onPlate(0.96) >= 5.4 && onPlate(1) >= 5.7 &&
+      ramp(3) >= 7.5 && ramp(8) >= 16.7 &&
+      [4, 5, 6, 8].every((s, i, arr) => ramp(s) > ramp(i === 0 ? 3 : arr[i - 1])) &&
+      /* wiring: custom props only, no numeral, both channels */
+      tsx.includes("const t = evidenceT(SHARED_OF.get(`${n.id}|${m.id}`)!);") &&
+      tsx.includes('"--ev-t": t, "--ev-a": 0.88 + 0.12 * t') &&
+      css.includes("color:color-mix(in srgb,var(--ink) calc(var(--ev-t)*100%),var(--muted))") &&
+      css.includes("font-weight:calc(400 + 300*var(--ev-t))") &&
+      css.includes(".idx-entry.plate .idx-seealso,.idx-entry.plate .idx-departure{color:rgba(238,248,255,.96)}") &&
+      css.includes(".idx-entry.plate .idx-seealso a{color:rgba(238,248,255,var(--ev-a))}") &&
+      css.includes(".idx-entry.plate .idx-departure a{color:rgba(238,248,255,.96)}") &&
+      css.includes(".idx-seealso a{color:color-mix(in srgb,var(--ink) calc(var(--ev-t)*100%),var(--muted)) !important}") &&
+      css.includes(".idx-seealso a,.idx-entry.plate .idx-seealso a{color:LinkText}");
+    if (!ok)
+      violation(
+        `evidence ink drifted (arcs=${EVIDENCE_ARCS.length} sharedOf=${SHARED_OF.size} plateFloor=${onPlate(0.88).toFixed(2)} ramp3=${ramp(3).toFixed(2)})`,
+        "keep SHARED_OF/evidenceT derived from EVIDENCE_ARCS in data.ts, --ev-t/--ev-a (0.88+0.12t) on the see-also anchor in Experimental.tsx, color-mix ink ramp + weight 400+300t, plate label/departure .96 ice and anchor var(--ev-a), print !important mix, forced-colors LinkText (#244)",
+        "app/experimental/data.ts + Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("MENISCUS — the fluid climbs each plaza (#245, wave 108, 2026-12-26)", () => {
+  /* Pole cradles suppressed spikes and lifted the dome, but
+     the contact line had no surface tension: lift fell off as
+     a plain Gaussian, plaza laid on glass. men = u*exp(1-u),
+     u = k*d^2, rings at d = sigma (the cradle's own width,
+     no new parameter): crest lift 0.09/e + 0.045 = 0.078 of
+     amp at u=1, below the centre's 0.090 — a raised rim that
+     never craters (coefficient 0.09 would total 0.123).
+     max not sum, like pole. Failures: coefficient up to a
+     crater wall, ring peak moved to centre, rings stacking,
+     meniscus taxing spikes instead of lifting the surface. */
+  it("profile/sigma recomputed; ring form pinned, crater excluded", () => {
+    const fluid = fluidSrc();
+    const lift = (u: number, c = 0.045) => 0.09 * Math.exp(-u) + c * u * Math.exp(1 - u);
+    const sigma = (m: number) => 1 / Math.sqrt(58 - 32 * m);
+    const ok =
+      Math.abs(lift(0) - 0.09) < 1e-9 &&
+      Math.abs(lift(0.25) - 0.0939) < 0.0005 &&
+      Math.abs(lift(1) - 0.0781) < 0.0005 && lift(1) < lift(0) &&
+      Math.abs(lift(2) - 0.0453) < 0.0005 &&
+      Math.abs(lift(4) - 0.0106) < 0.0005 &&
+      /* the mutation bound: 0.09 craters, 0.045 does not */
+      lift(1, 0.09) > lift(0) &&
+      Math.abs(sigma(0.3125) - 0.144) < 0.001 &&
+      Math.abs(sigma(0.6) - 0.161) < 0.001 &&
+      Math.abs(sigma(1) - 0.196) < 0.001 &&
+      fluid.includes("float men = 0.0;") &&
+      fluid.includes("float u = dot(pd, pd) * uPoles[i].w;") &&
+      fluid.includes("pole = max(pole, uPoles[i].z * exp(-u));") &&
+      fluid.includes("men  = max(men,  uPoles[i].z * u * exp(1.0 - u));") &&
+      fluid.includes("float h = dome + pole * 0.09 + men * 0.045 +") &&
+      !fluid.includes("men +=") &&
+      !fluid.includes("uniform float uMen") &&
+      fluid.includes("(1.0 - 0.62 * pole)");
+    if (!ok)
+      violation(
+        `meniscus drifted (crest=${lift(1).toFixed(4)} centre=${lift(0).toFixed(4)})`,
+        "keep men = max over poles of amp*u*exp(1.0-u) with u = dot(pd,pd)*uPoles[i].w in Ferrofluid.ts height(), added to h as men * 0.045 beside pole * 0.09, max not sum, no new uniform, pole tax (1.0 - 0.62 * pole) unchanged (#245)",
         "app/experimental/Ferrofluid.ts",
       );
   });

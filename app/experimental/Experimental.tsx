@@ -4,6 +4,7 @@
    captions, the azure @GrokSet plate — which doubles as the
    accessible / no-JS / print path through everything on the globe.
    Content comes from ./data, shared with the map nodes. */
+import type { CSSProperties } from "react";
 import MapPage from "./MapPage";
 import { BibButton, DepartureLine, NowChip } from "./islands";
 // Direct file imports, not the barrel: across the server/client boundary
@@ -16,7 +17,8 @@ import {
   LANE_DOMAIN, LANE_EXCLUDED, LANE_MAX_AT, LANE_MAX_CONCURRENT,
   LANE_OF, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SKILL_REFS, printedSkyline, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS,
+  evidenceT, printedSkyline, tagClass, tagRegister, type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip, flattened into the Index's
@@ -285,16 +287,21 @@ function Entry({ n }: { n: MapNode }) {
             text is a bare title, indistinguishable in a links
             list from the same title as lane/skill-ref/
             departure — aria-label carries the relation the
-            printed line already states, visible text untouched. */}
+            printed line already states, visible text untouched.
+            EVIDENCE IS INK (wave 108): --ev-t/--ev-a carry the
+            arc's shared count into the anchor's ink and weight
+            (CSS ramp) — still no numerals, order plus ink. */}
         {SEE_ALSO.has(n.id) && (
           <div className="idx-seealso">
             see also{" "}
             {SEE_ALSO.get(n.id)!.map((id, i) => {
               const m = NODES.find((x) => x.id === id)!;
+              const t = evidenceT(SHARED_OF.get(`${n.id}|${m.id}`)!);
               return (
                 <span key={id}>
                   {i > 0 && " · "}
                   <a href={`#idx-${m.id}`}
+                    style={{ "--ev-t": t, "--ev-a": 0.88 + 0.12 * t } as CSSProperties}
                     aria-label={`See also ${m.title}`}>{m.title}</a>
                 </span>
               );
