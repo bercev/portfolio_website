@@ -31,6 +31,9 @@ export interface FerroFrame {
   visc: number;
   /** 0..1 dwell order: sustained magnet stillness (wave 102) */
   order: number;
+  /** exchange splash (wave 104): [x, y disc coords y-up, strength];
+      strength exact 0 at rest / between payments */
+  pay: [number, number, number];
   /** city poles: 14 x vec4 (x, y disc coords y-up, amp, invR2) */
   poles: Float32Array;
 }
@@ -58,6 +61,7 @@ uniform float uDim;
 uniform vec4 uPoles[14];
 uniform float uVisc;  // calendar viscosity 0..1 (wave 97)
 uniform float uOrder; // dwell order 0..1 (wave 102)
+uniform vec3 uPay;    // exchange splash xy disc coords, z strength (wave 104)
 
 vec2 hash2(vec2 p){
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -140,6 +144,19 @@ float height(vec2 p, float t, out float tip){
                  + 0.5 * mag;
   float zone = 0.5 + 0.95 * smoothstep(0.15, 1.05, r)
              + 0.85 * smoothstep(0.85, 1.12, r) + mag * 1.1;
+  /* EXCHANGE PAYS THE FLUID (wave 104): the kinetic energy a
+     human/model exchange loses to restitution (e = 0.55) is paid
+     into the body where the packets met — spikes rise and the
+     zone swells, tighter than the magnet (4.2 vs 2.6, sigma
+     ~0.35 R). A splash is not a hand: pay touches neither q
+     (lean) nor ord (lattice order) — only a hand tilts and
+     orders the spikes. Added after the pole tax, untaxed like
+     the magnet term. uPay.z = 0 at rest and between payments,
+     so both terms are +0.0 and the frame is identical. */
+  float pd = length(p - uPay.xy);
+  float pay = uPay.z * exp(-pd * pd * 4.2);
+  spikeAmp += 0.42 * pay;
+  zone += 0.55 * pay;
   /* rim spikes stay attached to the body, crown not confetti */
   float attach = exp(-max(0.0, r - 1.03) * 6.0);
   float h = dome + pole * 0.09 + (c1 * 0.9 + c2 * 0.22) * spikeAmp * zone * attach - 0.10;
@@ -246,7 +263,8 @@ export function createFerrofluid(
     uDim: WebGLUniformLocation | null = null,
     uPoles: WebGLUniformLocation | null = null,
     uVisc: WebGLUniformLocation | null = null,
-    uOrder: WebGLUniformLocation | null = null;
+    uOrder: WebGLUniformLocation | null = null,
+    uPay: WebGLUniformLocation | null = null;
 
   const init = (): boolean => {
     const compile = (type: number, src: string) => {
@@ -278,7 +296,7 @@ export function createFerrofluid(
     uCen = U("uCen"); uR = U("uR"); uTime = U("uTime"); uMag = U("uMag");
     uMagStr = U("uMagStr"); uStretch = U("uStretch"); uShift = U("uShift");
     uDim = U("uDim"); uPoles = U("uPoles[0]"); uVisc = U("uVisc");
-    uOrder = U("uOrder");
+    uOrder = U("uOrder"); uPay = U("uPay");
     return true;
   };
   if (!init()) return null;
@@ -322,6 +340,7 @@ export function createFerrofluid(
       gl!.uniform1f(uDim, f.dim);
       gl!.uniform1f(uVisc, f.visc);
       gl!.uniform1f(uOrder, f.order);
+      gl!.uniform3f(uPay, f.pay[0], f.pay[1], f.pay[2]);
       gl!.uniform4fv(uPoles, f.poles);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       gl!.disable(gl!.SCISSOR_TEST);

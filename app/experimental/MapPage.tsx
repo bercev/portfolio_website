@@ -1412,6 +1412,18 @@ const TURN_RESTITUTION = 0.55;
 const TURN_SEP = 0.16;
 const TURN_HUMAN_HOME = 0.0032;
 const TURN_MODEL_HOME = 0.00224;
+/* EXCHANGE PAYS THE FLUID (wave 104): reduced mass and the
+   restitution loss of a home-speed exchange, both derived from
+   the constants above — no new magic numbers. Home velocities
+   are +TURN_HUMAN_HOME / -TURN_MODEL_HOME, so home relative
+   speed is their sum; dKE_home = 0.5*mu*(1-e^2)*rel^2 is the
+   splash amplitude's unit (first exchange pays ~1). */
+const TURN_MU = TURN_HUMAN_MASS * TURN_MODEL_MASS /
+  (TURN_HUMAN_MASS + TURN_MODEL_MASS);
+const TURN_KE_HOME = 0.5 * TURN_MU *
+  (1 - TURN_RESTITUTION * TURN_RESTITUTION) *
+  (TURN_HUMAN_HOME + TURN_MODEL_HOME) *
+  (TURN_HUMAN_HOME + TURN_MODEL_HOME);
 /* BACKCHANNEL (swarm wave 9, 2026-12-22): ocean double-tap
    thresholds + boost math. Floors are clamps, not a drip —
    no term pulls velocity toward home. */
@@ -1446,7 +1458,12 @@ function backchannelBoost(h: TurnBody, m: TurnBody) {
   turnFloor(m, TURN_MODEL_HOME, TURN_MODEL_FLOOR);
 }
 interface TurnBody { ang: number; vel: number }
-function turnStep(h: TurnBody, m: TurnBody, drive: number, k = 1): boolean {
+/* Returns the exchange's restitution loss dKE (wave 104), 0 when
+   no collision. Pre-floor is the honesty point: rel is captured
+   before the velocity rewrite and turnFloor re-injects energy
+   as a clamp afterwards — only what restitution destroyed is
+   paid to the fluid, never floor-injected energy. */
+function turnStep(h: TurnBody, m: TurnBody, drive: number, k = 1): number {
   h.vel = clamp(h.vel + drive, -0.006, 0.006);
   m.vel = clamp(m.vel, -0.005, 0.005);
   turnFloor(h, TURN_HUMAN_HOME, TURN_HUMAN_FLOOR);
@@ -1456,10 +1473,11 @@ function turnStep(h: TurnBody, m: TurnBody, drive: number, k = 1): boolean {
   let d = (h.ang - m.ang) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
-  if (Math.abs(d) >= TURN_SEP) return false;
+  if (Math.abs(d) >= TURN_SEP) return 0;
   const rel = h.vel - m.vel;
-  if (d * rel >= 0) return false; /* separating, not colliding */
+  if (d * rel >= 0) return 0; /* separating, not colliding */
   const e = TURN_RESTITUTION;
+  const loss = 0.5 * TURN_MU * (1 - e * e) * rel * rel;
   const hv = (TURN_HUMAN_MASS * h.vel + TURN_MODEL_MASS * m.vel +
     TURN_MODEL_MASS * e * (m.vel - h.vel)) / (TURN_HUMAN_MASS + TURN_MODEL_MASS);
   const mv = (TURN_HUMAN_MASS * h.vel + TURN_MODEL_MASS * m.vel +
@@ -1471,7 +1489,16 @@ function turnStep(h: TurnBody, m: TurnBody, drive: number, k = 1): boolean {
   const push = (TURN_SEP - Math.abs(d)) / 2 * (d < 0 ? -1 : 1);
   h.ang += push;
   m.ang -= push;
-  return true;
+  return loss;
+}
+/* Splash decay (wave 104): viscous tau 850ms, hard-gated to
+   exact 0 below 0.004 so rest/between-payment frames carry
+   uPay.z = 0 and are byte-identical. */
+function payStrength(
+  pay: { amp: number; at: number } | null, now: number): number {
+  if (!pay) return 0;
+  const str = pay.amp * Math.exp(-(now - pay.at) / 850);
+  return str < 0.004 ? 0 : str;
 }
 
 /* QUERY THE PLANET (swarm wave 11, 2026-12-22): hold still on
@@ -3018,6 +3045,10 @@ export default function MapPage() {
     human: { ang: 0.6, vel: TURN_HUMAN_HOME } as TurnBody,
     model: { ang: 2.2, vel: -TURN_MODEL_HOME } as TurnBody,
   });
+  /* EXCHANGE PAYS THE FLUID (wave 104): last exchange's splash
+     in disc coords; null until the first collision, and never
+     set under reduced motion (orbit never steps). */
+  const payRef = useRef<{ x: number; y: number; amp: number; at: number } | null>(null);
   const dwell = useRef({ x: -9999, y: -9999, since: 0 });
   /* backchannel gesture state + ripple field (wave 9) */
   const back = useRef({
@@ -3368,6 +3399,10 @@ export default function MapPage() {
     });
     if (fluidRef.current) {
       const stretchK = reduced.current ? 0 : 1;
+      /* exchange splash (wave 104): decayed strength, exact 0
+         at rest / between payments / reduced motion */
+      const pay = payRef.current;
+      const payStr = reduced.current ? 0 : payStrength(pay, now);
       fluidRef.current.render({
         w, h, cx, cy, R,
         time: reduced.current ? 7.3 : now / 1000,
@@ -3389,6 +3424,7 @@ export default function MapPage() {
            order without stillness); reduced/focus gates are
            dwellF's own, keyboard dwell does not order, declared */
         order: dwellF,
+        pay: [pay?.x ?? 0, pay?.y ?? 0, payStr],
         poles: poleBuf.current,
       });
     }
@@ -6257,11 +6293,11 @@ export default function MapPage() {
            front-facing city — no timer anywhere */
         const drive = clamp(vel.current.yaw, -0.022, 0.022) * 0.004;
         const sub = Math.ceil(k / 2), h = k / sub;
-        let collided = false;
+        let loss = 0;
         for (let i = 0; i < sub; i++)
-          if (turnStep(orbit.current.human, orbit.current.model, drive * h, h))
-            collided = true;
-        if (collided) {
+          loss = Math.max(loss,
+            turnStep(orbit.current.human, orbit.current.model, drive * h, h));
+        if (loss > 0) {
           const { w, cx, cy, R } = geom();
           const t = orbit.current.human.ang;
           const rx = R * (w < 760 ? 1.07 : 1.24), ry = R * (w < 760 ? 0.3 : 0.36);
@@ -6276,8 +6312,27 @@ export default function MapPage() {
             if (dd < bestD) { bestD = dd; best = n.id; }
           }
           if (best) burstRef.current(best);
+          /* EXCHANGE PAYS THE FLUID (wave 104): the lost dKE
+             lands in the body at the collision point. Ring
+             sits at 1.07-1.24 R, so clamp to the 0.92 R rim —
+             splash on the nearest edge, not in empty sky.
+             Frontness scales amp: a back-side exchange spills
+             faintly around the limb (0.30 floor), never
+             through the body. As the human dampens toward the
+             floors the payments shrink with it (~9% of home);
+             energy leaves only into the fluid. */
+          let dx = (px - cx) / R, dy = -(py - cy) / R;
+          const dr = Math.hypot(dx, dy);
+          if (dr > 0.92) { dx *= 0.92 / dr; dy *= 0.92 / dr; }
+          const frontness = 0.30 + 0.70 * clamp(Math.sin(t), 0, 1);
+          payRef.current = { x: dx, y: dy,
+            amp: clamp(loss / TURN_KE_HOME, 0, 1.25) * frontness,
+            at: nowMs };
         }
       }
+      /* splash decay outlives the orbit gate: panel/focus may
+         freeze the packets, never a payment mid-decay */
+      if (payStrength(payRef.current, nowMs) >= 0.004) busy = true;
       /* QUERY candidate fuse / armed fan / flash must never
          idle-stop mid-gesture */
       if (query.current.phase !== "idle") busy = true;
