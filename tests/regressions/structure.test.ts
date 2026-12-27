@@ -1980,10 +1980,12 @@ describe("panel and menu keep keyboard focus", () => {
       /getElementById\("map-menu-btn"\)\?\.focus/.test(src) &&
       /* Second surface (2026-12-20): with the panel open, arrows
          rotated the globe behind the card and the entry body had
-         no keyboard scroll. Left/Right walk ORDERED like the
-         footer prev/next, Up/Down scroll .panel-scroll. */
-      /if \(selectedRef\.current\) \{\s*const i = ORDERED\.findIndex/.test(src) &&
-      /select\(ORDERED\[\(i \+ dir \+ ORDERED\.length\) % ORDERED\.length\]\.id, true, dir\)/.test(src) &&
+         no keyboard scroll. Left/Right walk the entry order,
+         Up/Down scroll .panel-scroll. Wave 121 supersede: the
+         walk reads THREAD_ORDER (idx order displaced 11/14, 9/13
+         steps backward) and pin/compare/menu fence it. */
+      /if \(selectedRef\.current\) \{\s*if \(pinnedRef\.current \|\| compareRef\.current \|\| menuOpenRef\.current\) return;\s*const i = THREAD_ORDER\.indexOf\(selectedRef\.current\);/.test(src) &&
+      /select\(THREAD_ORDER\[\(i \+ dir \+ THREAD_ORDER\.length\) % THREAD_ORDER\.length\], true, dir\)/.test(src) &&
       /querySelector<HTMLElement>\("\.panel-scroll"\)\s*\?\.scrollBy/.test(src) &&
       /* Third surface (2026-12-20): +/-/0 zoom/home keys were
          global while arrows were .mapsec-scoped — "-" in the
@@ -6440,7 +6442,10 @@ describe("JOIN ORDER, Index prints as one thread (wave 66)", () => {
     const exp = read("app/experimental/Experimental.tsx");
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
-      exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
+      /* wave 121 supersede: one THREAD_ORDER source, finale
+         derived in data.ts, inline literal deleted */
+      exp.includes("{THREAD_ORDER.map((id) => (") &&
+      !exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
       exp.includes('className="idx-thread-list"') &&
       /* 2026-12-26 deslop (#206): depth dots + printed idx
          deleted; wave 93 deleted the empty idx-num spacer too */
@@ -9692,7 +9697,8 @@ describe("THE NON-VISUAL INDEX HAS THE SAME STRUCTURE + TAB READS THE THREAD (#2
       exp.includes("const lane = LANE_OF.get(id)!;") &&
       exp.includes("LANE_OF, LANES,") &&
       !exp.includes("LANES.map((ids, lane)") &&
-      exp.includes("[...JOIN_ORDER, \"skills\", \"contact\"]") &&
+      /* wave 121 supersede: entries print THREAD_ORDER (#270) */
+      exp.includes("{THREAD_ORDER.map((id) => (") &&
       exp.includes('aria-labelledby={`idx-title-${n.id}`}') &&
       exp.includes('<h3 id={`idx-title-${n.id}`}>');
     if (!ok)
@@ -10643,14 +10649,15 @@ describe("ARRIVAL ECHOES ITS EVIDENCE (#232, wave 102, 2026-12-26)", () => {
         "ucsc-research"].every((id) => degrees[id] === 2) &&
       ["tutor", "genplay", "vitae"].every((id) => degrees[id] === 1) &&
       islands.join(",") === "trustd,retention,discord,skills,contact" &&
-      // generated from SEE_ALSO, screen-only, both surfaces
-      tsx.includes("const echoCss = `@media screen{${[...SEE_ALSO].map(([id, ns]) =>") &&
+      // generated from SEE_ALSO, screen-only, both surfaces;
+      // wave 121 supersede: per-neighbour graded rules (#271)
+      tsx.includes("const echoCss = `@media screen{${[...SEE_ALSO].flatMap(([id, ns]) =>") &&
       tsx.includes(
-        "`.idx-wrap:has(#idx-${id}:target) :is(${ns.map((n) => `#idx-${n}`).join(\",\")}) .idx-strand-dot{background:var(--ink);box-shadow:0 0 0 4px rgba(107,167,255,.28)}`") &&
+        "return `.idx-wrap:has(#idx-${id}:target) #idx-${n} .idx-strand-dot{background:${ink};box-shadow:0 0 0 4px rgba(107,167,255,${(0.12 + 0.16 * t).toFixed(3)})}` +") &&
       tsx.includes(
-        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id=\"${n}\"]`).join(\",\")}) path{stroke:var(--ink)}`") &&
+        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes a[data-id=\"${n}\"] path{stroke:${ink}}` +") &&
       tsx.includes(
-        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id=\"${n}\"]`).join(\",\")}) text{fill:var(--ink);font-weight:700}`") &&
+        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes a[data-id=\"${n}\"] text{fill:${ink};font-weight:${400 + 300 * t}}`;") &&
       tsx.includes("<style>{echoCss}</style>") &&
       // no hardcoded entry id in the echo generation
       !/echoCss[\s\S]{0,900}#idx-(algoverse|orchestrade|grokset)/.test(tsx);
@@ -12649,6 +12656,103 @@ describe("SPLASH PAYS THE SAME EVERYWHERE (#269, wave 120, 2026-12-27)", () => {
         "splash deposit depends on where it landed (weight normalization drifted)",
         "keep pay *= 0.5555/((0.55*baseAmp+0.42*zone0)*attach) after pay, attach defined once before it (#269)",
         "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("ARROWS READ THE THREAD (#270, wave 121, 2026-12-27)", () => {
+  /* Three orders coexisted: Index/lanes JOIN_ORDER+finale, panel
+     walk + chip slide idx order (11/14 displaced, mean |d| 4.43,
+     9/13 steps backward in span-start, ArrowRight agreed with
+     thread-next 2/14, chip sign flipped 96/182), pill Tab raw
+     array order (Tab-next agreed 1/14). THREAD_ORDER is the one
+     reading order; finale derived from LANE_EXCLUDED. Panel
+     arrows also lacked the pin/compare/menu fence every other
+     verb carries — walking destroyed pin+compare silently.
+     Failures: idx-sorted THREAD_ORDER, walk/chip/pill re-pointed
+     back, finale hand-listed, fence deleted. */
+  it("order recomputed; consumers + fence pinned", async () => {
+    const { JOIN_ORDER, LANE_EXCLUDED, NODES, THREAD_ORDER } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const finale = NODES.filter((n) => LANE_EXCLUDED.has(n.id))
+      .sort((a, b) => a.idx.localeCompare(b.idx)).map((n) => n.id);
+    const idxOrder = [...NODES]
+      .sort((a, b) => a.idx.localeCompare(b.idx)).map((n) => n.id);
+    const displaced = THREAD_ORDER
+      .filter((id, i) => idxOrder[i] !== id).length;
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    const real = THREAD_ORDER.filter((id) => !LANE_EXCLUDED.has(id));
+    const backward = real.slice(1)
+      .filter((id, i) => byId[id].span[0] < byId[real[i]].span[0]).length;
+    const ok =
+      THREAD_ORDER.length === 14 &&
+      new Set(THREAD_ORDER).size === 14 &&
+      THREAD_ORDER.slice(0, JOIN_ORDER.length).join(",") ===
+        JOIN_ORDER.join(",") &&
+      THREAD_ORDER.slice(JOIN_ORDER.length).join(",") ===
+        finale.join(",") &&
+      THREAD_ORDER[0] === "discord" &&
+      THREAD_ORDER[13] === "contact" &&
+      displaced === 11 && backward === 0 &&
+      // finale derived, never hand-listed beside THREAD_ORDER
+      data.includes("export const THREAD_ORDER: string[] = [...JOIN_ORDER,") &&
+      !/THREAD_ORDER[^;]*"skills"/.test(data) &&
+      // four consumers read the thread
+      map.includes("const i = THREAD_ORDER.indexOf(selectedRef.current);") &&
+      map.includes("select(THREAD_ORDER[(i + dir + THREAD_ORDER.length) % THREAD_ORDER.length], true, dir);") &&
+      map.includes("const selIdx = sel ? THREAD_ORDER.indexOf(sel.id) : -1;") &&
+      map.includes("select(tid, true, THREAD_ORDER.indexOf(tid) >= selIdx ? 1 : -1);") &&
+      map.includes("{THREAD_ORDER.map((id) => byId[id]).map((n) => (") &&
+      exp.includes("{THREAD_ORDER.map((id) => (") &&
+      !exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
+      // pin/compare/menu fence on the panel arrow branch
+      map.includes("if (pinnedRef.current || compareRef.current || menuOpenRef.current) return;");
+    if (!ok)
+      violation(
+        `thread order drifted (displaced=${displaced} backward=${backward} order=${THREAD_ORDER})`,
+        "keep THREAD_ORDER = JOIN_ORDER ++ idx-sorted LANE_EXCLUDED in data.ts; walk/selIdx/chip/pill/Index read it; panel arrows fenced by pin/compare/menu (#270)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("ARRIVAL ECHO GRADES ITS EVIDENCE (#271, wave 121, 2026-12-27)", () => {
+  /* w102 echo lit every see-also neighbour at full ink: 16
+     directed echoes, t census {0:4,.2:4,.4:2,.6:2,1:4} — 12/16
+     printed strength they did not earn while the arrived
+     entry's own see-also anchors graded the same numbers.
+     Per-neighbour rules grade ink 45+55t, shadow .12+.16t,
+     weight 400+300t; t=1 reproduces the old echo exactly.
+     Failures: t flattened to 1, shadow slope dropped, :is()
+     grouping restored, weight flat 700, screen fence dropped. */
+  it("echo t census recomputed; graded generation pinned", async () => {
+    const { SEE_ALSO, SHARED_OF, evidenceT } =
+      await import("../../app/experimental/data");
+    const tsx = read("app/experimental/Experimental.tsx");
+    const census: Record<string, number> = {};
+    for (const [id, ns] of SEE_ALSO)
+      for (const n of ns) {
+        const t = evidenceT(SHARED_OF.get(`${id}|${n}`)!);
+        census[t] = (census[t] ?? 0) + 1;
+      }
+    const ok =
+      census[0] === 4 && census[0.2] === 4 && census[0.4] === 2 &&
+      census[0.6] === 2 && census[1] === 4 &&
+      tsx.includes("[...SEE_ALSO].flatMap(([id, ns]) =>") &&
+      tsx.includes("const t = evidenceT(SHARED_OF.get(`${id}|${n}`)!);") &&
+      tsx.includes("color-mix(in srgb,var(--ink) ${45 + 55 * t}%,var(--muted))") &&
+      tsx.includes("rgba(107,167,255,${(0.12 + 0.16 * t).toFixed(3)})") &&
+      tsx.includes("font-weight:${400 + 300 * t}") &&
+      tsx.includes("const echoCss = `@media screen{") &&
+      !tsx.includes(":is(${ns.map((n) => `#idx-${n}`)");
+    if (!ok)
+      violation(
+        `arrival echo grading drifted (census=${JSON.stringify(census)})`,
+        "keep per-neighbour echoCss graded by evidenceT(SHARED_OF): ink 45+55t, shadow .12+.16t, weight 400+300t, @media screen (#271)",
+        "app/experimental/Experimental.tsx",
       );
   });
 });

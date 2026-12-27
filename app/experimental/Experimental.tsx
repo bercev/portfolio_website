@@ -17,7 +17,7 @@ import {
   LANE_DOMAIN, LANE_EXCLUDED, LANE_MAX_AT, LANE_MAX_CONCURRENT,
   LANE_OF, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS,
+  RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
   PRINTED_SLOT, evidenceT, inkW, printedSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
@@ -744,11 +744,22 @@ function IndexSection() {
      no-JS :target works (better without JS, like the tick).
      Phone <=920 hides strand dots, so it gets the lanes echo
      plus the existing tick — declared, no invented surface. */
-  const echoCss = `@media screen{${[...SEE_ALSO].map(([id, ns]) =>
-    `.idx-wrap:has(#idx-${id}:target) :is(${ns.map((n) => `#idx-${n}`).join(",")}) .idx-strand-dot{background:var(--ink);box-shadow:0 0 0 4px rgba(107,167,255,.28)}` +
-    `.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id="${n}"]`).join(",")}) path{stroke:var(--ink)}` +
-    `.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id="${n}"]`).join(",")}) text{fill:var(--ink);font-weight:700}`,
-  ).join("")}}`;
+  /* ARRIVAL ECHO GRADES ITS EVIDENCE (swarm wave 121): every
+     neighbour echoed at full ink regardless of shared count —
+     12 of 16 directed echoes printed strength they did not earn
+     (algoverse echoed shared 8/4/3 identically) while its own
+     see-also anchors graded the same numbers. Per-neighbour
+     rules now grade by evidenceT: t=1 reproduces the old echo
+     exactly (ink 100%, shadow .28, weight 700), t=0 prints 45%
+     ink, shadow .12, weight 400 — ring + lift still carry it. */
+  const echoCss = `@media screen{${[...SEE_ALSO].flatMap(([id, ns]) =>
+    ns.map((n) => {
+      const t = evidenceT(SHARED_OF.get(`${id}|${n}`)!);
+      const ink = `color-mix(in srgb,var(--ink) ${45 + 55 * t}%,var(--muted))`;
+      return `.idx-wrap:has(#idx-${id}:target) #idx-${n} .idx-strand-dot{background:${ink};box-shadow:0 0 0 4px rgba(107,167,255,${(0.12 + 0.16 * t).toFixed(3)})}` +
+        `.idx-wrap:has(#idx-${id}:target) .idx-lanes a[data-id="${n}"] path{stroke:${ink}}` +
+        `.idx-wrap:has(#idx-${id}:target) .idx-lanes a[data-id="${n}"] text{fill:${ink};font-weight:${400 + 300 * t}}`;
+    })).join("")}}`;
   return (
     <section id="index" aria-label="Index of papers, roles, and projects">
       <style>{echoCss}</style>
@@ -848,7 +859,7 @@ function IndexSection() {
             the current role lands as the latest turn. Toolbox +
             Say hello pin as finale (non-events, no join claim). */}
         <div className="idx-thread-list">
-          {[...JOIN_ORDER, "skills", "contact"].map((id) => (
+          {THREAD_ORDER.map((id) => (
             <Entry key={id} n={NODES.find((n) => n.id === id)!} />
           ))}
         </div>

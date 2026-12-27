@@ -824,6 +824,17 @@ export const JOIN_ORDER: string[] = NODES
   .filter((n) => !LANE_EXCLUDED.has(n.id))
   .sort((a, b) => a.span[0] - b.span[0] || a.idx.localeCompare(b.idx))
   .map((n) => n.id);
+/* ARROWS READ THE THREAD (swarm wave 121): three orders coexisted
+   for one record — the Index/lanes read JOIN_ORDER + finale, the
+   panel arrow-walk + chip slide read idx order (11/14 displaced,
+   9/13 steps backward in span-start, chip sign a coin flip), and
+   hero pill Tab read raw array order. THREAD_ORDER is the one
+   reading order: Index print, panel walk, chip slide, pill Tab.
+   Finale derived from LANE_EXCLUDED, idx-sorted, never listed —
+   non-events pin last, no join claim. */
+export const THREAD_ORDER: string[] = [...JOIN_ORDER,
+  ...NODES.filter((n) => LANE_EXCLUDED.has(n.id))
+    .sort((a, b) => a.idx.localeCompare(b.idx)).map((n) => n.id)];
 export const JOIN_DEPTH = new Map<string, number>(JOIN_ORDER.map((id) => {
   const n = NODES.find((m) => m.id === id)!;
   const real = NODES.filter((m) => !LANE_EXCLUDED.has(m.id));

@@ -21,7 +21,7 @@ import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass
 import { BibButton, CopyLinkButton } from "./islands";
 import {
   AUTHORED_PRESENT, AVENUES, CITY_MASS, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
-  LINKS, LINKEDIN_HREF, NODES,
+  LINKS, LINKEDIN_HREF, NODES, THREAD_ORDER,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
   clockYearOf, contentHOf, contentItemsOf, inkW, nowLive, presentOf, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
@@ -58,8 +58,11 @@ const gatherSkip = (el: Element) =>
   GATHER_SKIP.some((c) => el.classList.contains(c));
 const gatherSpan = () =>
   Math.min(320, Math.max(220, window.innerWidth * 0.55));
-/* Index order is the printed numbering, not layout order —
-   arrow-key walks and prediction relations follow it. */
+/* Idx order survives only where it is invisible: prediction
+   tie-breaks/priors and order-free canvas iteration. Every
+   reader-facing sequence (Index, arrow walk, chip slide, pill
+   Tab) reads THREAD_ORDER (wave 121) — re-pointing tie-breaks
+   would re-rank chips at rest, so they stay. */
 const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
 const zoneOf = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
 
@@ -7788,10 +7791,15 @@ export default function MapPage() {
            had no keyboard scroll at all. Focus stays where it is
            (close button), so repeated walks keep working. */
         if (selectedRef.current) {
-          const i = ORDERED.findIndex((n) => n.id === selectedRef.current);
+          /* Pin/compare/menu own the turn: arrows here used to walk
+             to a third entry and select() silently destroyed the
+             pin+compare, or walk the panel behind the open menu.
+             Every other verb is fenced the same way (wave 121). */
+          if (pinnedRef.current || compareRef.current || menuOpenRef.current) return;
+          const i = THREAD_ORDER.indexOf(selectedRef.current);
           if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const dir = e.key === "ArrowRight" ? 1 : -1;
-            select(ORDERED[(i + dir + ORDERED.length) % ORDERED.length].id, true, dir);
+            select(THREAD_ORDER[(i + dir + THREAD_ORDER.length) % THREAD_ORDER.length], true, dir);
           } else {
             panelRef.current?.querySelector<HTMLElement>(".panel-scroll")
               ?.scrollBy({ top: e.key === "ArrowDown" ? 140 : -140, behavior: reduced.current ? "auto" : "smooth" });
@@ -9018,7 +9026,7 @@ export default function MapPage() {
   }, [hover, selected]);
 
   const sel = selected ? byId[selected] : exitId ? byId[exitId] : null;
-  const selIdx = sel ? ORDERED.indexOf(sel) : -1;
+  const selIdx = sel ? THREAD_ORDER.indexOf(sel.id) : -1;
   /* FOOTING STACK: hover/focus speaks first, the open city
      holds footing after; nobody addressed = registered. */
   const footNode = hover ? byId[hover] : sel;
@@ -9221,7 +9229,7 @@ export default function MapPage() {
         <canvas ref={fluidCanvasRef} className="fluid-canvas" aria-hidden="true" />
         <canvas ref={canvasRef} className="globe-canvas" aria-hidden="true" />
 
-        {NODES.map((n) => (
+        {THREAD_ORDER.map((id) => byId[id]).map((n) => (
           <button
             key={n.id}
             ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
@@ -9652,7 +9660,7 @@ export default function MapPage() {
                           { x: r.left, y: r.top, w: r.width, h: r.height },
                           panelHeadRect());
                       }
-                      select(tid, true, ORDERED.indexOf(n) >= selIdx ? 1 : -1);
+                      select(tid, true, THREAD_ORDER.indexOf(tid) >= selIdx ? 1 : -1);
                     }}
                   >
                     <span className="pchip-title">{n.title}</span>
