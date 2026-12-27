@@ -2085,7 +2085,7 @@ describe("wheel zoom releases the page scroll at its limits", () => {
     const ok =
       /e\.deltaMode === 1 \? 33 : e\.deltaMode === 2 \? r\.height : 1/.test(src) &&
       /!e\.ctrlKey &&\s*\(\(dy > 0 && crank\.current\.year >= presentRef\.current - 0\.001\) \|\|\s*\(dy < 0 && crank\.current\.year <= POP_T0 \+ 0\.001\)\)\) return;/ /* #215: release at live present */.test(src) &&
-      /Math\.exp\(-dy \* 0\.01\)/.test(src); /* #33 pin superseded by #157 crank form */
+      /Math\.exp\(clamp\(-dy \* 0\.01,\s*-Math\.log\(ZOOM_STEP\), Math\.log\(ZOOM_STEP\)\)\)/.test(src); /* #33 pin superseded by #157 crank form, #238 notch cap */
     if (!ok)
       violation(
         "wheel over the globe traps the page scroll at the zoom floor (or Firefox line-mode deltaY zooms ~30x too slowly)",
@@ -7245,7 +7245,11 @@ describe("TWO-FINGER CRANK, touch gets the calendar (#179)", () => {
     const ok =
       src.includes("const CRANK_LATCH_PX = 12;") &&
       two.includes("const cx = (a.x + b.x) / 2;") &&
-      !two.includes("(a.y + b.y)") && !/cy0|lastCy/.test(two) &&
+      /* #238: centroid-y exists once, as the pinch zoom anchor;
+         crank still reads centroid-x only */
+      (two.match(/\(a\.y \+ b\.y\) \/ 2/g) ?? []).length === 1 &&
+      two.includes("zoomAnchor((cx - pinchRect.left - g.cx) / g.R,") &&
+      !/cy0|lastCy/.test(two) &&
       two.includes("Math.max(dd, dcx) >= CRANK_LATCH_PX") &&
       two.includes('pm.mode = dd >= dcx ? "pinch" : "crank";') &&
       (two.match(/rot\.current\.zoom =/g) ?? []).length === 1 &&
@@ -10263,7 +10267,7 @@ describe("INTERRUPTION KEEPS ITS PROSODY (#227, wave 100, 2026-12-26)", () => {
       map.split("flightRef.current = null;").length - 1 === 4 &&
       near("query.current.timer = window.setTimeout(armQuery", 400)
         .includes("flightRef.current = null;") &&
-      near("rot.current.zoom = clamp(rot.current.zoom * Math.exp", 200)
+      near("rot.current.zoom = clamp(z0 * Math.exp(clamp(-dy * 0.01,", 200) /* #238 capped form */
         .includes("flightRef.current = null;") &&
       near("setDragging(true);", 200)
         .includes("flightRef.current = null;");
@@ -10897,3 +10901,125 @@ describe("EIGHT-POINT GRID + FOUR-SIZE UI TYPE (#237, reel 25, 2026-12-26)", () 
       );
   });
 });
+
+describe("ZOOM KEEPS ITS POINT + NOTCH CAP (#238, wave 105, 2026-12-26)", () => {
+  /* Ctrl-wheel/pinch zoomed about disc centre wherever the
+     hand pointed: a city at 0.8R drifted 64.8px per x1.25
+     dive (R=324) and exited the disc by zoom 1.5; one mouse
+     notch (dy=100, Firefox 99, page ~800) spent e^1 of log —
+     136% of the whole 0.72-1.5 range — slamming 1 -> 1.5 in
+     one tick, while keyboard +/- steps x1.25 and plain-wheel
+     crank already spends one key step per notch. Now both
+     zoom verbs cap at ZOOM_STEP=1.25 (notch == key press)
+     and zoomAnchor exact-solves yaw/pitch so the surface
+     point under cursor / pinch centroid stays under it:
+     drift 0.00px inner disc, limb fade w=min(1,pz/0.5)
+     leaves 28.9px at (0.95,0), zoom-out anchors only the
+     inner disc (fade (0.85-r)/0.2: (0.8,0) k=0.8 w=0.25
+     drift 38.9 of 51.8, (0.9,0) w=0 recentres fully).
+     k comes from the CLAMPED zoom at both call sites or
+     zoom at its bound phantom-spins. Failures: cap dropped
+     (notch slams again), dyaw sign flipped (point flees 2x),
+     k unclamped, zoom-out/limb fade dropped, pinch raw
+     ratio restored, axis 0/0 NaN poisoning yaw. */
+  it("notch + anchor drift tables recomputed; cap/anchor wiring pinned", () => {
+    const map = mapSrc();
+    const clamp = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    const ZOOM_STEP = 1.25;
+    const capK = (dy: number) => Math.exp(clamp(dy * 0.01,
+      -Math.log(ZOOM_STEP), Math.log(ZOOM_STEP)));
+    const anchor = (px: number, py: number, k: number, pitch: number) => {
+      const r2 = px * px + py * py;
+      if (k === 1 || r2 >= 1) return { dyaw: 0, dpitch: 0 };
+      const pz = Math.sqrt(1 - r2), r = Math.sqrt(r2);
+      const w = Math.min(1, pz / 0.5) *
+        (k >= 1 ? 1 : clamp((0.85 - r) / 0.2, 0, 1));
+      if (!w) return { dyaw: 0, dpitch: 0 };
+      const tx = px * (k - w * (k - 1)), ty = py * (k - w * (k - 1));
+      let qx = tx / k, qy = ty / k;
+      const qr = Math.hypot(qx, qy);
+      if (qr > 0.98) { qx *= 0.98 / qr; qy *= 0.98 / qr; }
+      const y = py * Math.cos(pitch) + pz * Math.sin(pitch);
+      const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);
+      const Rr = Math.hypot(px, z1), phi = Math.atan2(px, z1);
+      const a = Math.asin(clamp(qx / Rr, -1, 1));
+      const dyaw = Rr < 1e-9 ? 0 :
+        Math.abs(a - phi) < Math.abs(Math.PI - a - phi)
+          ? a - phi : Math.PI - a - phi;
+      const z1n = -px * Math.sin(dyaw) + z1 * Math.cos(dyaw);
+      const Rr2 = Math.hypot(y, z1n), psi = Math.atan2(z1n, y);
+      const b = Math.acos(clamp(qy / Rr2, -1, 1));
+      const dpitch = Rr2 < 1e-9 ? 0 :
+        Math.abs(b - psi - pitch) < Math.abs(-b - psi - pitch)
+          ? b - psi - pitch : -b - psi - pitch;
+      return { dyaw, dpitch };
+    };
+    /* drift of the pointed surface point, px at R=324,
+       pitch 0.26 (HOME), project() yaw-then-pitch */
+    const pitch = 0.26, R = 324;
+    const drift = (px: number, py: number, k: number) => {
+      const pz = Math.sqrt(1 - px * px - py * py);
+      const v = { x: px,
+        y: py * Math.cos(pitch) + pz * Math.sin(pitch),
+        z: -py * Math.sin(pitch) + pz * Math.cos(pitch) };
+      const { dyaw, dpitch } = anchor(px, py, k, pitch);
+      const x1 = v.x * Math.cos(dyaw) + v.z * Math.sin(dyaw);
+      const z1 = -v.x * Math.sin(dyaw) + v.z * Math.cos(dyaw);
+      const y2 = v.y * Math.cos(pitch + dpitch) -
+        z1 * Math.sin(pitch + dpitch);
+      return Math.hypot(x1 * k - px, y2 * k - py) * R;
+    };
+    const cot = Math.cos(pitch) / Math.sin(pitch);
+    const axis = anchor(0, cot / Math.sqrt(1 + cot * cot), 1.25, pitch);
+    const count = (sub: string) => map.split(sub).length - 1;
+    const ok =
+      /* notch table: 99/100/800 capped at the key step,
+         trackpad ticks under it untouched */
+      capK(99) === 1.25 && capK(100) === 1.25 && capK(800) === 1.25 &&
+      +capK(10).toFixed(3) === 1.105 && +capK(-100).toFixed(3) === 0.8 &&
+      /* anchor table: inner disc pinned exactly */
+      drift(0, 0, 1.25) <= 0.01 && drift(0.4, 0, 1.25) <= 0.01 &&
+      drift(0.8, 0, 1.25) <= 0.01 && drift(0.6, 0.6, 1.25) <= 0.01 &&
+      drift(0, 0.8, 1.25) <= 0.01 && drift(-0.7, 0.5, 1.05) <= 0.01 &&
+      drift(0.4, 0, 0.8) <= 0.01 &&
+      /* declared fades: limb partial, zoom-out partial then none */
+      +drift(0.95, 0, 1.25).toFixed(1) === 28.9 &&
+      +drift(0.8, 0, 0.8).toFixed(1) === 38.9 &&
+      +drift(0.9, 0, 0.8).toFixed(1) === 58.3 &&
+      /* fences: at-bound k, outside disc, rotation axis */
+      anchor(0.5, 0.5, 1, pitch).dyaw === 0 &&
+      anchor(1.1, 0, 1.25, pitch).dpitch === 0 &&
+      Number.isFinite(axis.dyaw) && Number.isFinite(axis.dpitch) &&
+      /* helper form + fades + axis guards */
+      map.includes("const ZOOM_STEP = 1.25;") &&
+      map.includes("const zoomAnchor = (px: number, py: number, k: number, pitch: number) => {") &&
+      map.includes("if (k === 1 || r2 >= 1) return { dyaw: 0, dpitch: 0 };") &&
+      map.includes("const w = Math.min(1, pz / 0.5) *") &&
+      map.includes("(k >= 1 ? 1 : clamp((0.85 - r) / 0.2, 0, 1));") &&
+      map.includes("const tx = px * (k - w * (k - 1)), ty = py * (k - w * (k - 1));") &&
+      map.includes("if (qr > 0.98) { qx *= 0.98 / qr; qy *= 0.98 / qr; }") &&
+      map.includes("const dyaw = Rr < 1e-9 ? 0 :") &&
+      map.includes("const dpitch = Rr2 < 1e-9 ? 0 :") &&
+      map.includes("return { dyaw, dpitch };") &&
+      /* both call sites: capped verb, k from clamped zoom,
+         pitch clamp on apply; uncapped forms gone */
+      map.includes("-Math.log(ZOOM_STEP), Math.log(ZOOM_STEP))), 0.72, 1.5);") &&
+      map.includes("1 / ZOOM_STEP, ZOOM_STEP), 0.72, 1.5);") &&
+      count("rot.current.zoom / z0, rot.current.pitch);") === 2 &&
+      count("clamp(rot.current.pitch + anch.dpitch, -1.15, 1.15)") === 2 &&
+      count("rot.current.yaw += anch.dyaw;") === 2 &&
+      !map.includes("Math.exp(-dy * 0.01)") &&
+      !map.includes("rot.current.zoom * (d / lastPinch.current)") &&
+      /* keyboard zoom centre-anchored, unchanged */
+      map.includes("rot.current.zoom * 1.25, 520") &&
+      map.includes("rot.current.zoom / 1.25, 520");
+    if (!ok)
+      violation(
+        `zoom anchor/notch cap drifted (notch=${capK(100)} limb=${drift(0.8, 0, 1.25)} fade=${drift(0.95, 0, 1.25)} out=${drift(0.8, 0, 0.8)})`,
+        "keep ZOOM_STEP=1.25 capping ctrl-wheel exp and pinch ratio, zoomAnchor exact solve with limb + zoom-out fades, k from clamped zoom at both call sites, pitch clamp on apply, keyboard zoom untouched (#238)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+

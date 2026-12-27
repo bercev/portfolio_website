@@ -152,6 +152,59 @@ const grabDenoms = (px: number, py: number, pitch: number) => {
   const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);
   return { yaw: Math.max(z1, 0.5), pitch: Math.max(pz, 0.5) };
 };
+/* ZOOM KEEPS ITS POINT + CTRL-WHEEL NOTCH CAP (swarm wave
+   105): ctrl-wheel/pinch zoomed about disc centre wherever
+   the hand pointed — a city at 0.8R drifted 64.8px per
+   x1.25 dive and exited the disc entirely by zoom 1.5 —
+   and one mouse notch (dy=100) spent e^1 of log, 136% of
+   the whole 0.72-1.5 range, slamming 1 -> 1.5 in one tick
+   while keyboard +/- steps x1.25 and plain-wheel crank
+   already spends exactly one key step per notch. ZOOM_STEP
+   caps both zoom verbs at the keyboard step (notch == key
+   press); zoomAnchor rotates the surface point under the
+   cursor / pinch centroid back under it. Exact solve, not
+   linearised (linear leaves 23.4px residual at (0.8,0)
+   k=1.25; this leaves 0.00): px,py anchor in R units (py
+   up), k the ACTUAL ratio after the zoom clamp, so zoom
+   already at its bound rotates nothing. Fade w: limb
+   points have no stable surface (pz -> 0), and zoom-OUT
+   anchors only the inner disc — retreat recentres toward
+   the overview, dive keeps its point (unfaded, (0.8,0)
+   k=0.8 demands 28.6deg yaw + 35.9deg pitch to pin a point
+   the shrinking disc can no longer hold). Cursor outside
+   the disc (the 1.0-1.15R wheel gate band) centre-zooms
+   as before; keyboard/flyTo have no pointer point and are
+   untouched. Rr/Rr2 guards: on the rotation axis the
+   solve is 0/0 — a NaN here would poison yaw permanently. */
+const ZOOM_STEP = 1.25;
+const zoomAnchor = (px: number, py: number, k: number, pitch: number) => {
+  const r2 = px * px + py * py;
+  if (k === 1 || r2 >= 1) return { dyaw: 0, dpitch: 0 };
+  const pz = Math.sqrt(1 - r2), r = Math.sqrt(r2);
+  const w = Math.min(1, pz / 0.5) *
+    (k >= 1 ? 1 : clamp((0.85 - r) / 0.2, 0, 1));
+  if (!w) return { dyaw: 0, dpitch: 0 };
+  /* desired screen offset (old-R units) lerps no-anchor
+     k*p -> kept p by the fade */
+  const tx = px * (k - w * (k - 1)), ty = py * (k - w * (k - 1));
+  let qx = tx / k, qy = ty / k; /* target projected coords */
+  const qr = Math.hypot(qx, qy);
+  if (qr > 0.98) { qx *= 0.98 / qr; qy *= 0.98 / qr; }
+  const y = py * Math.cos(pitch) + pz * Math.sin(pitch);
+  const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);
+  const Rr = Math.hypot(px, z1), phi = Math.atan2(px, z1);
+  const a = Math.asin(clamp(qx / Rr, -1, 1));
+  const dyaw = Rr < 1e-9 ? 0 :
+    Math.abs(a - phi) < Math.abs(Math.PI - a - phi)
+      ? a - phi : Math.PI - a - phi; /* branch near 0 */
+  const z1n = -px * Math.sin(dyaw) + z1 * Math.cos(dyaw);
+  const Rr2 = Math.hypot(y, z1n), psi = Math.atan2(z1n, y);
+  const b = Math.acos(clamp(qy / Rr2, -1, 1));
+  const dpitch = Rr2 < 1e-9 ? 0 :
+    Math.abs(b - psi - pitch) < Math.abs(-b - psi - pitch)
+      ? b - psi - pitch : -b - psi - pitch;
+  return { dyaw, dpitch };
+};
 const releaseVel = (
   samples: { t: number; x: number; y: number }[],
   now: number, x: number, y: number, R: number,
@@ -7478,7 +7531,17 @@ export default function MapPage() {
       if (e.ctrlKey) {
         cancelAnimationFrame(anim.current);
         flightRef.current = null;
-        rot.current.zoom = clamp(rot.current.zoom * Math.exp(-dy * 0.01), 0.72, 1.5);
+        /* ZOOM KEEPS ITS POINT (wave 105): notch capped at the
+           keyboard step, anchor k from the CLAMPED zoom (geom
+           R already includes z0); flight-cancel unchanged */
+        const z0 = rot.current.zoom;
+        rot.current.zoom = clamp(z0 * Math.exp(clamp(-dy * 0.01,
+          -Math.log(ZOOM_STEP), Math.log(ZOOM_STEP))), 0.72, 1.5);
+        const anch = zoomAnchor((e.clientX - r.left - cx) / R,
+          (cy - (e.clientY - r.top)) / R,
+          rot.current.zoom / z0, rot.current.pitch);
+        rot.current.yaw += anch.dyaw;
+        rot.current.pitch = clamp(rot.current.pitch + anch.dpitch, -1.15, 1.15);
       } else {
         const from = crank.current.year;
         crankTo(clamp(from + dy * CRANK_RATE, POP_T0, presentRef.current));
@@ -7975,9 +8038,24 @@ export default function MapPage() {
           if (Math.max(dd, dcx) >= CRANK_LATCH_PX)
             pm.mode = dd >= dcx ? "pinch" : "crank";
         }
-        if (pm.mode === "pinch")
-          rot.current.zoom = clamp(rot.current.zoom * (d / lastPinch.current), 0.72, 1.5);
-        else if (pm.mode === "crank" &&
+        if (pm.mode === "pinch") {
+          /* ZOOM KEEPS ITS POINT (wave 105): per-event ratio
+             capped at the keyboard step (lastPinch still takes
+             raw d below — capped travel dropped, never banked),
+             anchor at the finger centroid, k from clamped zoom */
+          const z0 = rot.current.zoom;
+          rot.current.zoom = clamp(z0 * clamp(d / lastPinch.current,
+            1 / ZOOM_STEP, ZOOM_STEP), 0.72, 1.5);
+          const pinchRect = viewRef.current?.getBoundingClientRect();
+          if (pinchRect) {
+            const g = geom();
+            const anch = zoomAnchor((cx - pinchRect.left - g.cx) / g.R,
+              (g.cy - ((a.y + b.y) / 2 - pinchRect.top)) / g.R,
+              rot.current.zoom / z0, rot.current.pitch);
+            rot.current.yaw += anch.dyaw;
+            rot.current.pitch = clamp(rot.current.pitch + anch.dpitch, -1.15, 1.15);
+          }
+        } else if (pm.mode === "crank" &&
                  !selectedRef.current && !menuOpenRef.current)
           crankTo(crank.current.year + (cx - pm.lastCx) * CRANK_TOUCH_RATE);
         pm.lastCx = cx;
