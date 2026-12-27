@@ -316,8 +316,26 @@ float height(vec2 p, float t, out float tip){
      the narrow Gaussian); pay exempt — its volume is paid
      exchange energy (w104), the magnet's is borrowed.
      uMagStr=0 at rest/reduced-motion => -0.0, byte-identical.
-     One exp per height() call, no new taps/uniform. */
-  h -= 0.169 * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);
+     One exp per height() call, no new taps/uniform.
+     BORROW OVER-BORROWS (wave 123): the flat coefficient ignored
+     three taxes on the actual deposit — Gaussian spill past the
+     limb into attach-taxed crown, leanRen<1 near centre, cone
+     L1 sharpening Lc=1-.088f+.006f^2 — so deposit/borrow was
+     .899 centre hover, .722 rim press, .823 query-certain,
+     .653 at r0=1.1: the film was drawn down 11-53% more than
+     the spikes received (w119's "+-12% over k 1.3-5.2" was
+     wrong on range too; reachable k is 1.733-3.9). bF fits the
+     taxed deposit over 132 reachable (S,r0,k,ord) points, max
+     err 2.68% rms 1.13%; length(gMag) clamped (sentinel -9999),
+     (1+0.04*uOrder) repays the dwell L1 uplift. Rest -0.0. */
+  float bq = min(length(gMag), 1.1); bq *= bq;
+  float bL = log(uMagK / 2.6);
+  float bF = (0.986 - 0.108 * uMagStr + 0.023 * uMagStr * uMagStr)
+    * (1.0 + 0.006 * bq - 0.219 * bq * bq
+       + bL * (0.707 * bq - 0.463 * bq * bq))
+    * (1.0 - 0.044 * bL - 0.070 * bL * bL)
+    * (1.0 + 0.04 * uOrder);
+  h -= 0.169 * bF * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);
   /* TIP PAYS THE SAME TAXES (wave 115): tip read raw cone value
      x clamp(zone) — plaza spikes taxed to 0.38 height glinted at
      1.000 (2.63x glint-per-height), detached crown (attach 0.198

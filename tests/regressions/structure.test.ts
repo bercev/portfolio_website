@@ -3825,14 +3825,14 @@ describe("planet learns session-only, clamped, epsilon third", () => {
   it("learnStep gradient + clamp + decay + epsilon, no storage", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
-      map.includes("function learnStep(learn: LearnState, from: string | null, to: string, now: number)") &&
+      map.includes("function learnStep(learn: LearnState, from: string | null, to: string,") /* wave 123 supersede (#275): pruned arg */ &&
       map.includes("const delta = c.id === to ? eta * (1 - p)") &&
       map.includes("predicted.includes(c.id) ? -eta * p : 0") &&
       map.includes("clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2)") &&
       map.includes("Math.pow(0.5, (now - learn.decayedAt) / 240000)") &&
       map.includes("/* epsilon slot: least-visited remaining real relation */") &&
       map.includes("const transferFrom = selectedRef.current ?? learn.current.last;") && /* #190 supersede */
-      map.includes("learnStep(learn.current, transferFrom, id, performance.now());") &&
+      map.includes("learnStep(learn.current, transferFrom, id, performance.now(), prunedRef.current);") /* wave 123 supersede (#275): pruned set passed */ &&
       !map.includes("localStorage") && !map.includes("sessionStorage");
     if (!ok)
       violation(
@@ -12544,20 +12544,23 @@ describe("MAGNET BORROWS ITS FILM (#267, wave 119, 2026-12-27)", () => {
        spike factor (0.9+0.22)*E[cone] folded in lens census:
        dV = 0.205, rest spike vol 0.271 (pinned census). */
     const borrow = (k: number) => 0.169 * Math.PI / k;
+    /* wave 123 supersede (#274): flat line gained the bF tax fit;
+       k=1.3/5.2 assertions were unreachable (k in 1.733-3.9) and
+       are replaced by the reachable endpoints. */
     const ok =
       Math.abs(borrow(2.6) - 0.205) / 0.205 < 0.03 &&
-      Math.abs(borrow(1.3) - 0.419) / 0.419 < 0.10 &&
-      Math.abs(borrow(5.2) - 0.091) / 0.091 < 0.13 &&
+      Math.abs(borrow(1.733) - 0.306) / 0.306 < 0.03 &&
+      Math.abs(borrow(3.9) - 0.136) / 0.136 < 0.03 &&
       Math.abs(0.205 / 0.271 - 0.76) < 0.02 &&
       Math.abs(0.169 * 0.25 - 0.042) < 0.001 &&
       fluid.includes(
-        "h -= 0.169 * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);") &&
+        "h -= 0.169 * bF * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);") &&
       !fluid.includes("0.169 * mag") &&
-      !fluid.includes("uMagStr * uMagStr");
+      !fluid.includes("0.169 * bF * uMagStr * uMagStr"); /* wave 123 supersede (#274): bF R(S) legitimately carries uMagStr^2; borrow itself stays linear */
     if (!ok)
       violation(
         "magnet creates spike volume from nowhere (borrow drifted)",
-        "keep h -= 0.169*uMagStr*0.25*exp(-md*md*uMagK*0.25), integral pi/k, pay exempt (#267)",
+        "keep h -= 0.169*bF*uMagStr*0.25*exp(-md*md*uMagK*0.25), integral pi/k, pay exempt (#267, bF #274)",
         "app/experimental/Ferrofluid.ts",
       );
   });
@@ -12872,6 +12875,164 @@ describe("EXPOSURE IS NOT PREFERENCE (#273, wave 122, 2026-12-27)", () => {
       violation(
         `exposure bookkeeping drifted (census=${JSON.stringify(census)})`,
         "sampled/deep-linked arrivals count visits without training; groundEntry called from select + completeCompare, ELIDE_NEVER fenced, revisit read before grounding (#273)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BORROW OVER-BORROWS (#274, wave 123, 2026-12-27)", () => {
+  /* w119 borrow was position-independent but the deposit is
+     taxed by limb spill (attach), leanRen and cone L1 sharpening
+     Lc=1-.088f+.006f^2: deposit/borrow .899 centre hover, .722
+     rim press, .823 query-certain, .653 r0=1.1 — film drawn
+     down 11-53% more than spikes received. bF fits the taxed
+     deposit (max 2.68% over 132 reachable points), clamp guards
+     the -9999 sentinel, rest -0.0. Failures: bF->1, clamp
+     dropped, bL*bq interaction dropped, R sign flip, mag-keyed,
+     uOrder factor dropped. */
+  it("taxed deposit vs borrow recomputed; bF pins", () => {
+    const fluid = fluidSrc();
+    const ss = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const dep = (S: number, r0: number, k: number) => {
+      const N = 200, lo = -2.2, dx = 4.4 / N;
+      let tot = 0;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = lo + (i + 0.5) * dx, y = lo + (j + 0.5) * dx;
+        const r = Math.hypot(x, y), md2 = (x - r0) ** 2 + y * y;
+        const mag = S * Math.exp(-md2 * k), la = 0.22 * mag;
+        const lean = 1 / Math.sqrt((1 + la) *
+          (1 + la - 0.44 * k * mag * md2));
+        const zone0 = 0.5 + 0.95 * ss(0.15, 1.05, r) +
+          0.85 * ss(0.85, 1.12, r);
+        const attach = Math.exp(-Math.max(0, r - 1.03) * 6);
+        const lc = 1 - 0.088 * mag + 0.006 * mag * mag;
+        tot += 0.1826 * lc * lean * attach *
+          (1.1 * 0.42 + 0.5 * zone0) * mag;
+      }
+      return tot * dx * dx;
+    };
+    const ratio = (S: number, r0: number, k: number) =>
+      dep(S, r0, k) / (0.169 * S * Math.PI / k);
+    const bF = (S: number, r0: number, k: number) => {
+      const bq = Math.min(r0, 1.1) ** 2, bL = Math.log(k / 2.6);
+      return (0.986 - 0.108 * S + 0.023 * S * S) *
+        (1 + 0.006 * bq - 0.219 * bq * bq +
+          bL * (0.707 * bq - 0.463 * bq * bq)) *
+        (1 - 0.044 * bL - 0.070 * bL * bL);
+    };
+    const cases: [number, number, number, number][] = [
+      [1, 0, 2.6, 0.899], [0.463, 1, 2.6, 0.722],
+      [1.725, 0, 3.9, 0.823], [0.318, 1.1, 2.6, 0.653]];
+    const ok =
+      cases.every(([S, r0, k, pin]) =>
+        Math.abs(ratio(S, r0, k) - pin) < 0.01 &&
+        Math.abs(bF(S, r0, k) / pin - 1) < 0.03) &&
+      fluid.includes("float bq = min(length(gMag), 1.1); bq *= bq;") &&
+      fluid.includes("float bL = log(uMagK / 2.6);") &&
+      fluid.includes("0.986 - 0.108 * uMagStr + 0.023 * uMagStr * uMagStr") &&
+      fluid.includes("bL * (0.707 * bq - 0.463 * bq * bq)") &&
+      fluid.includes("(1.0 + 0.04 * uOrder);") &&
+      fluid.includes(
+        "h -= 0.169 * bF * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);") &&
+      !fluid.includes("0.169 * mag") &&
+      !fluid.includes("h -= 0.169 * uMagStr");
+    if (!ok)
+      violation(
+        "borrow over-borrows again (bF tax fit drifted)",
+        "keep bF fit (clamped bq, bL interaction, uOrder factor) on the borrow line; deposit/borrow .899/.722/.823/.653 (#274)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("GRADE THE SHOWN HAND (#275, wave 123, 2026-12-27)", () => {
+  /* learnStep incremented visits[to] before predictTargets, so
+     picking the epsilon chip evicted itself from the recomputed
+     slot (9/12 epsilon picks at rest, 9/182 directed picks) and
+     penalised a fourth, never-shown city -eta*p (mean -0.094 at
+     eta 0.55). Pruned chips likewise re-penalised on the next
+     pick. predicted now snapshots before decay/visits and
+     filters pruned keys; p still reads decayed scores.
+     Failures: snapshot below visits, filter dropped, call site
+     drops prunedRef, census drift. */
+  it("swap census recomputed; snapshot order + filter pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string, visits: Map<string, number>) => {
+      const scored = poolOf(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const eps = scored.slice(2).sort((a, b) =>
+        (visits.get(a.id) ?? 0) - (visits.get(b.id) ?? 0) ||
+        b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), eps.id];
+    };
+    let picks = 0, swaps = 0, epsSources = 0, epsSwaps = 0;
+    const deltas: number[] = [];
+    for (const n of NODES) {
+      const shown = predict(n.id, new Map());
+      if (shown.length === 3) epsSources += 1;
+      for (const to of ordered.map((m) => m.id)) {
+        if (to === n.id) continue;
+        picks += 1;
+        const after = predict(n.id, new Map([[to, 1]]));
+        const phantom = after.filter((id) => !shown.includes(id));
+        if (phantom.length) {
+          swaps += 1;
+          if (shown[2] === to) epsSwaps += 1;
+          const pool = poolOf(n.id);
+          const peak = Math.max(...pool.map((c) => c.prior));
+          const tot = pool.reduce(
+            (a, c) => a + Math.exp(c.prior - peak), 0);
+          for (const id of phantom) {
+            const c = pool.find((m) => m.id === id)!;
+            deltas.push(0.55 * Math.exp(c.prior - peak) / tot);
+          }
+        }
+      }
+    }
+    const mean = deltas.reduce((a, b) => a + b, 0) / deltas.length;
+    const step = map.slice(map.indexOf("function learnStep("),
+      map.indexOf("/* PRUNE THE CHIPS"));
+    const ok =
+      picks === 182 && swaps === 9 && epsSources === 12 &&
+      epsSwaps === 9 && Math.abs(mean - 0.094) < 0.002 &&
+      step.indexOf("const predicted = from && from !== to") >= 0 &&
+      step.indexOf("const predicted = from && from !== to") <
+        step.indexOf("decayWeights(learn, now);") &&
+      step.includes(".filter((id) => !pruned?.has(`${from}>${id}`))") &&
+      !step.includes("const predicted = predictTargets(from, learn);") &&
+      (map.match(/, prunedRef\.current\);/g) || []).length === 2;
+    if (!ok)
+      violation(
+        `grading penalises an unshown city (picks=${picks} swaps=${swaps} eps=${epsSwaps}/${epsSources} mean=${mean})`,
+        "snapshot predicted before decay/visits, filter pruned keys, pass prunedRef.current at both learnStep call sites (#275)",
         "app/experimental/MapPage.tsx",
       );
   });

@@ -1030,12 +1030,27 @@ function decayWeights(learn: LearnState, now: number) {
 /* One gradient step, exaggerated early so the first corrections
    visibly reorder the next prediction, then settling. Weights
    decay toward the prior (half-life ~4 min) and stay clamped. */
-function learnStep(learn: LearnState, from: string | null, to: string, now: number) {
+function learnStep(learn: LearnState, from: string | null, to: string,
+    now: number, pruned?: ReadonlySet<string>) {
+  /* GRADE THE SHOWN HAND (wave 123): predicted is snapshotted
+     before decay/visits mutate the state predictTargets reads —
+     picking the epsilon chip used to increment its own visit
+     count first, evict itself from the recomputed slot (9 of 12
+     epsilon picks at rest) and penalise a fourth city that was
+     never shown (-eta*p, mean -0.094 at eta 0.55, about one
+     shared token of prior). Pruned chips are excluded for the
+     same reason: pruneStep already took their negative update;
+     grading them again on the next pick counts one judgement
+     twice. Softmax p still reads decayed scores — only set
+     membership is the shown hand. */
+  const predicted = from && from !== to
+    ? predictTargets(from, learn)
+        .filter((id) => !pruned?.has(`${from}>${id}`))
+    : [];
   decayWeights(learn, now);
   learn.visits.set(to, (learn.visits.get(to) ?? 0) + 1);
   learn.last = to;
   if (!from || from === to) return;
-  const predicted = predictTargets(from, learn);
   const pool = relationCandidates(from, learn);
   if (!pool.some((c) => c.id === to)) pool.push({ id: to, prior: 0.1 });
   const scores = pool.map((c) => scoreOf(from, c.id, c.prior, learn));
@@ -7000,7 +7015,7 @@ export default function MapPage() {
       learn.current.visits.set(id, (learn.current.visits.get(id) ?? 0) + 1);
       setLearnState({ ...learn.current });
     } else {
-      learnStep(learn.current, transferFrom, id, performance.now());
+      learnStep(learn.current, transferFrom, id, performance.now(), prunedRef.current);
       /* prev set AFTER learnStep: its internal predictTargets(from)
          must see prev-of-from, the distribution actually shown */
       learn.current.prev = transferFrom;
@@ -7207,7 +7222,7 @@ export default function MapPage() {
     setCompareId(id);
     setPrefixBoth(""); /* the name is answered (wave 111) */
     /* a committed second pick trains the scorer like any pick */
-    learnStep(learn.current, pinned, id, performance.now());
+    learnStep(learn.current, pinned, id, performance.now(), prunedRef.current);
     learn.current.prev = pinned;
     setLearnState({ ...learn.current });
     groundEntry(id); /* shown side-by-side = met (wave 122) */
