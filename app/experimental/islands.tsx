@@ -80,7 +80,9 @@ export function NowChip({ end }: { end: number }) {
    so the superlative goes quiet instead of lying, and no
    replacement copy is invented. No-JS/print keep the authored
    line beside its dated kicker — record, not a live claim,
-   the NowChip stance. */
+   the NowChip stance. The anchor's aria-label names both
+   ends of the handover (wave 101): bare next-title repeats
+   across lane/see-also/skill-ref relations in a links list. */
 export function DepartureLine({ id }: { id: string }) {
   const [present, setPresent] = useState(AUTHORED_PRESENT);
   useEffect(() => {
@@ -90,6 +92,7 @@ export function DepartureLine({ id }: { id: string }) {
   if (!departures.has(id)) return null;
   const nextId = departures.get(id);
   const next = nextId ? NODES.find((m) => m.id === nextId) : null;
+  const source = NODES.find((m) => m.id === id)!;
   const terminals =
     [...departures.values()].filter((v) => v === null).length;
   if (!next && terminals !== 1) return null;
@@ -97,7 +100,8 @@ export function DepartureLine({ id }: { id: string }) {
     <div className="idx-departure">
       {next ? (
         <>next to join →{" "}
-          <a href={`#idx-${next.id}`}>
+          <a href={`#idx-${next.id}`}
+            aria-label={`Next to join after ${source.title}: ${next.title}`}>
             {next.title}
           </a>
         </>

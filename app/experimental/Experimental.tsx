@@ -280,7 +280,12 @@ function Entry({ n }: { n: MapNode }) {
             then idx, no count numerals. Islands (trustd/
             retention/discord) get no line. Phone shows idx-only
             refs (CSS hides titles <=560; idx is the citation,
-            title lives at the target); print keeps full titles. */}
+            title lives at the target); print keeps full titles.
+            EVERY CROSS-LINK SAYS WHY (wave 101): the anchor
+            text is a bare title, indistinguishable in a links
+            list from the same title as lane/skill-ref/
+            departure — aria-label carries the relation the
+            printed line already states, visible text untouched. */}
         {SEE_ALSO.has(n.id) && (
           <div className="idx-seealso">
             see also{" "}
@@ -289,7 +294,8 @@ function Entry({ n }: { n: MapNode }) {
               return (
                 <span key={id}>
                   {i > 0 && " · "}
-                  <a href={`#idx-${m.id}`}>{m.title}</a>
+                  <a href={`#idx-${m.id}`}
+                    aria-label={`See also ${m.title}`}>{m.title}</a>
                 </span>
               );
             })}
@@ -319,7 +325,9 @@ function Entry({ n }: { n: MapNode }) {
                           skill's tag actually worked, titles as
                           #idx- anchors (SEE ALSO grammar, no label
                           copy, no numbering). 5 skills cite nothing
-                          and render no line — absence, not a claim. */}
+                          and render no line — absence, not a claim.
+                          aria-label names the skill (wave 101):
+                          bare titles repeat across relations. */}
                       {SKILL_REFS.has(i) && (
                         <span className="sk-refs">
                           {SKILL_REFS.get(i)!.map((id, k) => {
@@ -327,7 +335,8 @@ function Entry({ n }: { n: MapNode }) {
                             return (
                               <span key={id}>
                                 {k > 0 && " · "}
-                                <a href={`#idx-${m.id}`}>{m.title}</a>
+                                <a href={`#idx-${m.id}`}
+                                  aria-label={`${m.title}, where ${i} was used`}>{m.title}</a>
                               </span>
                             );
                           })}

@@ -8618,7 +8618,8 @@ describe("SEE ALSO (#203)", () => {
       longest <= 66 && longest * 7.48 <= 602 &&
       tsx.includes("{SEE_ALSO.has(n.id) && (") &&
       tsx.includes('className="idx-seealso"') &&
-      tsx.includes("href={`#idx-${m.id}`}>{m.title}</a>") &&
+      /* #230 supersedes: anchor carries the See also aria-label */
+      tsx.includes("aria-label={`See also ${m.title}`}>{m.title}</a>") &&
       !stripComments(tsx).includes('className="cnum"') &&
       !tsx.includes("idx-seealso-title") &&
       !/see also[^<]*\{[^}]*shared/.test(tsx) &&
@@ -8916,7 +8917,8 @@ describe("TOOLBOX REVERSE INDEX + CLAUSE COUNTER DELETED (#208, wave 90, 2026-12
       longest === 54 &&
       tsx.includes('className="sk-refs"') &&
       tsx.includes("SKILL_REFS.has(i)") &&
-      tsx.includes("href={`#idx-${m.id}`}>{m.title}</a>") &&
+      /* #230 supersedes: anchor carries the where-used aria-label */
+      tsx.includes("aria-label={`${m.title}, where ${i} was used`}>{m.title}</a>") &&
       !/sk-refs[\s\S]{0,400}\{m\.idx\}/.test(tsx) &&
       css.includes(".idx-skillcol li{display:flex;align-items:baseline;flex-wrap:wrap;") &&
       css.includes(".sk-refs a{color:var(--muted);white-space:nowrap}") &&
@@ -10451,6 +10453,68 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
         `skyline field-lean drifted (peak=${peak.x} press=${press.x} far=${far.x} shaderK=${shaderK} pullK=${pullK})`,
         "keep magnetPull gradient g(d)=d*exp(-2.6d^2)/0.2660 with 2.6 tied to Ferrofluid.ts exp(-md*md*2.6), scale min(9, R*LAG_CAP_R) x ferro.current.strength (not dwell fStr) x diveK, pull<0.01 gated to exact 0, direction city->magnet added to the lag spring target (#229)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("EVERY CROSS-LINK SAYS WHY (#230, wave 101, 2026-12-26)", () => {
+  /* The Index prints 54 internal anchors whose visible text
+     is a bare entry title (lanes 12 + finale 2 + see-also 16
+     + skill-refs 18 + departures 6, recomputed below). Only
+     the lane anchors carried a rich aria-label; the other 40
+     — see-also, skill-refs, departure — were indistinguishable
+     in a screen-reader links list: "Orchestrade" 8 times as
+     anchor text with three relations hiding behind one name,
+     the relation printed OUTSIDE the anchor. Wave 96 fixed
+     traversal order; purpose was still visual-only. Each
+     family now carries an aria-label naming its relation in
+     words already printed beside it; visible text, print and
+     no-JS byte-identical. Failures: a family label dropped,
+     see-also labelled with the bare title (relation lost),
+     a title hardcoded into a template (rots with the data). */
+  it("census recomputed; three relation templates pinned", async () => {
+    const tsx = read("app/experimental/Experimental.tsx");
+    const islands = read("app/experimental/islands.tsx");
+    const { NODES, LANE_EXCLUDED, SEE_ALSO, SKILL_REFS, DEPARTURES } =
+      await import("../../app/experimental/data");
+    const seeAlso = [...SEE_ALSO.values()].flat();
+    const skillRefs = [...SKILL_REFS.values()].flat();
+    const departures = [...DEPARTURES.values()]
+      .filter((v) => v !== null);
+    const lanes = NODES.length - LANE_EXCLUDED.size;
+    const bare = lanes + LANE_EXCLUDED.size + seeAlso.length +
+      skillRefs.length + departures.length;
+    const orchestrade = 1 +
+      seeAlso.filter((id) => id === "orchestrade").length +
+      skillRefs.filter((id) => id === "orchestrade").length +
+      departures.filter((id) => id === "orchestrade").length;
+    const ok =
+      // census: 54 bare-title anchors, 40 newly labelled
+      lanes === 12 && LANE_EXCLUDED.size === 2 &&
+      seeAlso.length === 16 && SEE_ALSO.size === 9 &&
+      skillRefs.length === 18 && SKILL_REFS.size === 12 &&
+      departures.length === 6 && DEPARTURES.size === 7 &&
+      bare === 54 &&
+      seeAlso.length + skillRefs.length + departures.length === 40 &&
+      // the worst offender: one title, eight anchors
+      orchestrade === 8 &&
+      // three relation templates, derived titles only
+      tsx.includes("aria-label={`See also ${m.title}`}>{m.title}</a>") &&
+      tsx.includes(
+        "aria-label={`${m.title}, where ${i} was used`}>{m.title}</a>") &&
+      islands.includes(
+        "aria-label={`Next to join after ${source.title}: ${next.title}`}>") &&
+      islands.includes(
+        "const source = NODES.find((m) => m.id === id)!;") &&
+      // no bare-title label, no hardcoded title in any template
+      !tsx.includes("aria-label={m.title}") &&
+      !/aria-label=\{`[^`]*Orchestrade/.test(tsx) &&
+      !/aria-label=\{`[^`]*Orchestrade/.test(islands);
+    if (!ok)
+      violation(
+        `cross-link purpose drifted (bare=${bare} seeAlso=${seeAlso.length}/${SEE_ALSO.size} skillRefs=${skillRefs.length}/${SKILL_REFS.size} departures=${departures.length}/${DEPARTURES.size} orchestrade=${orchestrade})`,
+        "keep aria-labels on all 40 cross-links: see-also `See also ${m.title}`, skill-ref `${m.title}, where ${i} was used`, departure `Next to join after ${source.title}: ${next.title}` with source from NODES.find on the id prop; visible text untouched (#230)",
+        "app/experimental/Experimental.tsx + islands.tsx",
       );
   });
 });
