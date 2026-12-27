@@ -10847,12 +10847,17 @@ describe("EXCHANGE PAYS THE FLUID (#235, wave 104, 2026-12-26)", () => {
       fluid.includes("float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));") /* #262 supersedes: diffusion */ /* #243 supersedes: pay anchor warped gPay */ &&
       fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") /* #249 supersedes: pay folded once */ &&
       fluid.includes("float zone = zone0 + mag * 1.1 + pay * 0.55;") /* #249 supersedes */ &&
-      !/pay[^;]*ord|ord[^;]*pay/.test(fluid) &&
+      /* #276 supersedes: pay divisor now reads ord/leanRen to
+         repay their deposit tax (compensation, not coupling) —
+         fence narrowed to pay never entering the lean warp or
+         the ord definition itself */
+      !fluid.includes("float ord = uOrder * exp(-md * md * 2.6) + pay") &&
+      !/vec2 q =[^;]*pay/.test(fluid) &&
       fluid.includes("gl!.uniform4f(uPay, f.pay[0], f.pay[1], f.pay[2], f.pay[3]);") /* #262 supersedes */;
     if (!ok)
       violation(
         `exchange payment drifted (home=${home} floorRatio=${floor / home} flickRatio=${flick / home})`,
-        "keep turnStep returning pre-floor loss 0.5*TURN_MU*(1-e*e)*rel*rel, rim clamp 0.92 + frontness 0.30+0.70*sin + cap 1.25, decay exp(-age/850) gated exact 0 below 0.004, shader pay in spikeAmp/zone only never lean/ord, uPay.z=0 at rest (#235)",
+        "keep turnStep returning pre-floor loss 0.5*TURN_MU*(1-e*e)*rel*rel, rim clamp 0.92 + frontness 0.30+0.70*sin + cap 1.25, decay exp(-age/850) gated exact 0 below 0.004, shader pay in spikeAmp/zone, divisor tax-compensation only (#276), never lean warp/ord definition, uPay.z=0 at rest (#235)",
         "app/experimental/MapPage.tsx + Ferrofluid.ts",
       );
   });
@@ -12654,8 +12659,13 @@ describe("SPLASH PAYS THE SAME EVERYWHERE (#269, wave 120, 2026-12-27)", () => {
       Math.abs(integ(0.6, 0, true) - 0.4155) < 0.004 &&
       Math.abs(0.5555 / w(0) - 1.260) < 0.01 &&
       Math.abs(0.5555 / w(1) - 0.532) < 0.01 &&
+      /* superseded in place (wave 124, #276): exact-line pin now
+         the three-line form with leanRen/Lc/ord cross-taxes;
+         weight/integral recompute above unchanged (mag=ord=0) */
       fluid.includes(
-        "pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach);") &&
+        "pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach\n" +
+        "    * leanRen * (1.0 - 0.088 * mag + 0.006 * mag * mag)\n" +
+        "    * (1.0 + 0.093 * ord));") &&
       fluid.split("float attach = exp(-max(0.0, r - 1.03) * 6.0);")
         .length === 2 &&
       fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
@@ -13033,6 +13043,125 @@ describe("GRADE THE SHOWN HAND (#275, wave 123, 2026-12-27)", () => {
       violation(
         `grading penalises an unshown city (picks=${picks} swaps=${swaps} eps=${epsSwaps}/${epsSources} mean=${mean})`,
         "snapshot predicted before decay/visits, filter pruned keys, pass prunedRef.current at both learnStep call sites (#275)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("SPLASH PAYS UNDER THE HAND (#276, wave 124, 2026-12-27)", () => {
+  /* w120 divided out the deposit weight but assumed cones and
+     leanRen = 1: a coincident hand taxes paid integral via
+     leanRen (w113), cone L1 Lc=1-.088mag+.006mag^2 (w112),
+     repaid partly by dwell order (1+.093ord) (w114) — sink
+     6-13.7% reachable, worst query-certain coincident mobile.
+     Divisor now carries the three local factors; mag=ord=0
+     each exactly 1.0, handless splash bit-identical.
+     Failures: leanRen/Lc/ord factor dropped, ord sign flip,
+     local mag/ord swapped for uMagStr/uOrder scalars. */
+  it("cross-tax factor recomputed; coefficients extracted + pinned", () => {
+    const fluid = fluidSrc();
+    const factor = (rs: number, hr: number, S: number, k: number,
+      ordAmp: number, pa = 0,
+      div?: (lean: number, lc: number, ord: number) => number) => {
+      const N = 240, lo = -1.8, dx = 3.6 / N;
+      let num = 0, den = 0;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = lo + (i + 0.5) * dx, y = lo + (j + 0.5) * dx;
+        const pd2 = (x - rs) ** 2 + y * y, md2 = (x - hr) ** 2 + y * y;
+        const pay = Math.exp(-pd2 * 4.2 / (1 + pa)) / (1 + pa);
+        const mag = S * Math.exp(-md2 * k), la = 0.22 * mag;
+        const lean = 1 / Math.sqrt((1 + la) *
+          (1 + la - 0.44 * k * mag * md2));
+        const lc = 1 - 0.088 * mag + 0.006 * mag * mag;
+        const ord = ordAmp * Math.exp(-md2 * 2.6);
+        let cross = lean * lc * (1 + 0.093 * ord);
+        if (div) cross /= div(lean, lc, ord);
+        num += pay * cross; den += pay;
+      }
+      return num / den;
+    };
+    /* coefficients parsed from the shader, not assumed: post-fix
+       cancellation is pointwise for any divisor, so the string
+       pins are load-bearing */
+    const m = fluid.match(
+      /\* leanRen \* \(1\.0 - ([\d.]+) \* mag \+ ([\d.]+) \* mag \* mag\)\s*\* \(1\.0 \+ ([\d.]+) \* ord\)\);/);
+    const coeffsOk = !!m && m[1] === "0.088" && m[2] === "0.006" &&
+      m[3] === "0.093";
+    const full = (lean: number, lc: number, ord: number) =>
+      lean * lc * (1 + 0.093 * ord);
+    let floor = 9;
+    for (let i = 0; i <= 200; i++) {
+      const md2 = (i / 100) ** 2;
+      const mag = 1.725 * Math.exp(-md2 * 3.9), la = 0.22 * mag;
+      const lean = 1 / Math.sqrt((1 + la) *
+        (1 + la - 0.44 * 3.9 * mag * md2));
+      floor = Math.min(floor, lean * (1 - 0.088 * mag + 0.006 * mag * mag));
+    }
+    const ok = coeffsOk &&
+      Math.abs(factor(0.30, 0.30, 1.7177, 3.9, 0) - 0.863) < 0.01 &&
+      Math.abs(factor(0.30, 0.30, 1.1451, 2.6, 0) - 0.868) < 0.01 &&
+      Math.abs(factor(0.36, 0.36, 1.467, 2.6, 1) - 0.884) < 0.01 &&
+      Math.abs(factor(0.60, 0.60, 1.25 - 0.60 / 1.18, 2.6, 0) - 0.909) < 0.01 &&
+      Math.abs(factor(0.92, 0.92, 1.25 - 0.92 / 1.18, 2.6, 0) - 0.939) < 0.01 &&
+      Math.abs(factor(0.36, 0.36, 1.467, 2.6, 1, 2) - 0.962) < 0.01 &&
+      Math.abs(factor(0.30, 0.30, 1.7177, 3.9, 0, 0, full) - 1) < 0.02 &&
+      Math.abs(factor(0.36, 0.36, 1.467, 2.6, 1, 0, full) - 1) < 0.02 &&
+      floor > 0.62 && floor < 0.64 &&
+      fluid.split("* leanRen * (1.0 - 0.088 * mag").length === 2 &&
+      fluid.includes("* (1.0 + 0.093 * ord));") &&
+      !fluid.includes(
+        "pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach);") &&
+      !fluid.includes("0.088 * uMagStr") &&
+      !fluid.includes("0.093 * uOrder") &&
+      fluid.indexOf("float mag =") < fluid.indexOf("float leanRen =") &&
+      fluid.indexOf("float leanRen =") < fluid.indexOf("float ord =") &&
+      fluid.indexOf("float ord =") < fluid.indexOf("pay *= 0.5555") &&
+      fluid.indexOf("pay *= 0.5555") <
+        fluid.indexOf("float spikeField =");
+    if (!ok)
+      violation(
+        `splash shrinks under the hand (floor=${floor})`,
+        "keep pay divisor * leanRen * (1.0-0.088mag+0.006mag^2) * (1.0+0.093ord), local mag/ord not scalars (#276)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("WARMTH ARRIVES WITH HIM (#277, wave 124, 2026-12-27)", () => {
+  /* Leg warmth snapshot counts the destination as arrived:
+     warmth[to] exactly 1.0 on 64/64 legs while travel is mean
+     75.6% of each leg — brightest ring always a plaza not yet
+     reached, true pre-arrival warmth mean 0.233, 42/64 below
+     the 0.3 draw threshold, origin never brightest. Warmth
+     loop blends previous leg snapshot by travel ease te;
+     arrival/dwell/RM identical. #168 alpha-cap/route pins
+     stand; only snapshot-reading superseded, named here.
+     Failures: blend factor te->1, pleg index identity. */
+  it("pre-arrival warmth census recomputed; blend pinned", async () => {
+    const { CITY_MASS, courierRoute } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const legs = courierRoute(CITY_MASS);
+    const prev = legs.map((l, i) =>
+      legs[(i + legs.length - 1) % legs.length].warmth[l.to]);
+    const prevMean = prev.reduce((a, b) => a + b, 0) / legs.length;
+    const below = prev.filter((v) => v < 0.3).length;
+    const travelMean = legs.reduce((a, l) => a + l.travelFrac, 0) /
+      legs.length;
+    const ok =
+      legs.length === 64 &&
+      legs.every((l) => l.warmth[l.to] === 1) &&
+      Math.abs(prevMean - 0.233) < 0.01 && below === 42 &&
+      Math.abs(travelMean - 0.756) < 0.01 &&
+      map.includes("const pleg = COURIER_ROUTE[") &&
+      map.includes("(legIdx + COURIER_ROUTE.length - 1) % COURIER_ROUTE.length];") &&
+      map.includes("const warm = (pleg.warmth[n.id] ?? 0) +") &&
+      map.includes("((cleg.warmth[n.id] ?? 0) - (pleg.warmth[n.id] ?? 0)) * te;") &&
+      !map.includes("const warm = cleg.warmth[n.id] ?? 0;");
+    if (!ok)
+      violation(
+        `warmth precedes the courier (prevMean=${prevMean} below=${below})`,
+        "blend pleg.warmth into cleg.warmth by travel ease te in the warmth loop (#277)",
         "app/experimental/MapPage.tsx",
       );
   });

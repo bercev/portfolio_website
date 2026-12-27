@@ -5272,9 +5272,26 @@ export default function MapPage() {
       if (!reduced.current) {
         /* warmth: plazas he visited recently cool visibly —
            the tabu heat's legible shadow, alpha capped under
-           any selection read */
+           any selection read. WARMTH ARRIVES WITH HIM (wave
+           124): the leg snapshot counts the destination as
+           arrived (warmth exactly 1.0 on 64/64 legs), so for
+           the ~76% of each leg spent travelling the brightest
+           ring was a plaza he had not reached — true
+           pre-arrival warmth mean 0.233, 42/64 legs below the
+           0.3 draw threshold, origin (where he stands) never
+           brightest; anticipation already has its honest
+           channel in the dwell candidate ghosts below. Blend
+           the previous leg's snapshot into this leg's by the
+           travel ease te: departure origin 1.0 / destination
+           true warmth, arrival and dwell byte-identical to
+           the snapshot, cooling finally continuous motion
+           instead of a step at leg boundaries. RM gated out
+           above, panel freeze holds te, no new state. */
+        const pleg = COURIER_ROUTE[
+          (legIdx + COURIER_ROUTE.length - 1) % COURIER_ROUTE.length];
         for (const n of ORDERED) {
-          const warm = cleg.warmth[n.id] ?? 0;
+          const warm = (pleg.warmth[n.id] ?? 0) +
+            ((cleg.warmth[n.id] ?? 0) - (pleg.warmth[n.id] ?? 0)) * te;
           if (warm < 0.3) continue;
           const pp = project(NODE_VEC[n.id]);
           if (pp.z <= 0.1) continue;

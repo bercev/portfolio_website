@@ -285,8 +285,29 @@ float height(vec2 p, float t, out float tip){
      (0.5555 preserves today's centre age-0 total), breathing/
      pole/calendar taxes cancelled. Peak rescale 1.26 centre
      -> 0.53 rim: the crown stops amplifying paid energy.
-     pay=0 at rest => 0 * finite = 0, byte-identical. */
-  pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach);
+     pay=0 at rest => 0 * finite = 0, byte-identical.
+     SPLASH PAYS UNDER THE HAND (wave 124): w120 divided out
+     everything except cones*leanRen, assuming both = 1 — but
+     a coincident hand taxes the deposit three ways: leanRen<1
+     (w113), cone L1 sharpening Lc=1-.088mag+.006mag^2 (w112),
+     partly repaid by dwell order (1+.093ord) (w114). Paid
+     integral shrank 6-13.7% under hover/press/query (worst
+     query-certain coincident, mobile ring rs=.30), exactly
+     when a hand is on the fluid. Dividing by the three local
+     factors restores delta-h = cones*0.5555*pay_raw/(Lc*ordF)
+     in mean, integral 0.4155 under any hand; peak multiplier
+     vs w120 up to 1.59 at splash centre (integral restored,
+     peak concentrates — the needle), cross-factor bounded
+     [0.628, 1.047], never singular. mag=ord=0 => each factor
+     exactly 1.0, handless splash bit-identical; sentinel
+     gMag underflows mag/ord to 0, no clamp needed. Borrow
+     (w123) untouched: deposits linearly separable (w110),
+     its (1+.04uOrder) is this local ord factor averaged
+     over the magnet footprint. Residuals: Lc fit <=0.7%,
+     ord linear under-corrects <=1.4% at ord=.35. */
+  pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach
+    * leanRen * (1.0 - 0.088 * mag + 0.006 * mag * mag)
+    * (1.0 + 0.093 * ord));
   /* ONE FIELD, ONE COUNT (wave 110): mag/pay used to enter both
      spikeAmp and zone, so height ~ spikeAmp*zone counted each
      field twice (quadratic/cross excess). Folding the field
