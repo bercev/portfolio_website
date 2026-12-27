@@ -122,7 +122,23 @@ float hash1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 
 /* Rosensweig cones on a jittered lattice, smooth-summed so valleys
    stay liquid instead of faceting along cell borders. */
-float cones(vec2 p, float s, float t, float ord, out float tip){
+/* CONE SHARPENS (swarm wave 112): the cone profile exponent was
+   field-independent, so half-max radius stayed 0.1873 cell at every
+   field — max dwell made fat cones, not Taylor needles. Exponent
+   rides the lean coupling 0.22 (one field->pattern constant):
+   expo = 2.3(1+0.22*fld), d1/2 0.1873 -> 0.1576 at mag 1 ->
+   0.1449 press+dwell (1.5525) -> 0.1413 query certain (1.725).
+   Sharpening alone would silently destroy cone volume (-22% at
+   mag 1, -34% query — the w110/w111 creation/destruction class in
+   reverse), so renorm conserves int cone^2, the conserved quantity
+   of the sqrt(sum cone^2) architecture: ren = sqrt((5.6+1.012fld)
+   (6.6+1.012fld)/36.96) written as 1+a*fld+b*fld^2 so fld=0 gives
+   exactly 1.0 and rest is byte-identical. Declared residual: L1
+   falls 9.5-15% — film drawn up into the needle. fld = mag at both
+   octaves, never pay (a splash is not a hand, wave 104). */
+float cones(vec2 p, float s, float t, float ord, float fld, out float tip){
+  float expo = 2.3 * (1.0 + 0.22 * fld);
+  float ren = sqrt(1.0 + 0.33409 * fld + 0.027709 * fld * fld);
   vec2 g = p * s;
   vec2 id = floor(g);
   float h = 0.0;
@@ -134,7 +150,7 @@ float cones(vec2 p, float s, float t, float ord, out float tip){
     float d = length(g - seed);
     float ph = hash1(c) * 6.2831;
     float amp = 0.75 + 0.45 * (1.0 - 0.6 * ord) * sin(t * 0.7 + ph);
-    float cone = pow(max(0.0, 1.0 - d / 0.72), 2.3) * amp;
+    float cone = pow(max(0.0, 1.0 - d / 0.72), expo) * amp * ren;
     h += cone * cone;
     tip = max(tip, smoothstep(0.5, 0.95, cone));
   }
@@ -174,8 +190,8 @@ float height(vec2 p, float t, out float tip){
      lattice melts through the same ramp — no new state.
      uOrder=0 at rest reproduces today's shader exactly. */
   float ord = uOrder * exp(-md * md * 2.6);
-  float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);
-  float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);
+  float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, mag, tip1);
+  float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, mag, tip2);
   /* CITY POLES (wave 92): each front city holds a smooth cradle
      in the fluid — spikes part under the plaza, width/height
      from CITY_MASS. max, not sum: cradles never stack into a

@@ -2535,14 +2535,15 @@ describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
      magnet-grown amplitude, rim zone stronger than centre. */
   it("cone radius/exponent, jitter, magnet amplitude pinned", () => {
     const fluid = fluidSrc();
-    const cone = fluid.match(/pow\(max\(0\.0, 1\.0 - d \/ ([\d.]+)\), ([\d.]+)\)/);
+    const cone = fluid.match(/pow\(max\(0\.0, 1\.0 - d \/ ([\d.]+)\), expo\)/);
     const ok =
-      !!cone && parseFloat(cone[1]) === 0.72 && parseFloat(cone[2]) === 2.3 &&
+      !!cone && parseFloat(cone[1]) === 0.72 &&
+      fluid.includes("float expo = 2.3 * (1.0 + 0.22 * fld);") /* #253 supersedes: exponent sharpens with field, 2.3 at rest */ &&
       fluid.includes("vec2 seed = c + 0.5 + 0.58 * (1.0 - 0.75 * ord) * (hash2(c) - 0.5);") /* #231 supersedes: jitter orders under dwell, 0.58 at ord=0 */ &&
       fluid.includes("h += cone * cone;") &&
       fluid.includes("return sqrt(h);") &&
-      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #222 cone scale viscosity; #231 ord reaches c1 */ &&
-      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, mag, tip1);") /* #222 cone scale viscosity; #231 ord reaches c1 */ &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, mag, tip2);") /* #231 ord reaches c2 */ &&
       fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") /* #249 supersedes: baseAmp + folded spikeField, magnet counted once */ &&
       fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") /* #240 supersedes: query entropy width, 2.6 at rest */ &&
       fluid.includes("vec2 q = p + uShift - (gMag - p) * mag * 0.22;") /* #243 supersedes: lean anchor is warped gMag */;
@@ -8778,7 +8779,7 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
       exists("app/experimental/Ferrofluid.ts") &&
       fluid.includes('canvas.getContext("webgl2"') &&
       fluid.includes("if (!gl) return null;") &&
-      fluid.includes("float cones(vec2 p, float s, float t, float ord, out float tip){") /* #231 supersedes: ord parameter */ &&
+      fluid.includes("float cones(vec2 p, float s, float t, float ord, float fld, out float tip){") /* #253 supersedes: fld parameter */ &&
       fluid.includes("uniform vec2 uMag;") &&
       fluid.includes("const dpr = Math.min(1.5, window.devicePixelRatio || 1);") &&
       fluid.includes("gl!.enable(gl!.SCISSOR_TEST);") &&
@@ -9830,8 +9831,8 @@ describe("VISCOSITY IS THE CALENDAR (#222, wave 97, 2026-12-26)", () => {
       fluid.includes("uVisc: WebGLUniformLocation | null = null,") /* #231 supersedes: uOrder declaration follows */ &&
       fluid.includes('uVisc = U("uVisc");') &&
       fluid.includes("gl!.uniform1f(uVisc, f.visc);") &&
-      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #231 supersedes in place */ &&
-      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, mag, tip1);") /* #231 supersedes in place */ &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, mag, tip2);") /* #231 ord reaches c2 */ &&
       (fluid.match(/mix\(4\.3, 5\.2, uVisc\)/g) ?? []).length === 2 &&
       fluid.includes(
         "float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") /* #249 supersedes */ &&
@@ -10589,9 +10590,9 @@ describe("DWELL ORDERS THE LATTICE (#231, wave 102, 2026-12-26)", () => {
         "vec2 seed = c + 0.5 + 0.58 * (1.0 - 0.75 * ord) * (hash2(c) - 0.5);") &&
       fluid.includes(
         "float amp = 0.75 + 0.45 * (1.0 - 0.6 * ord) * sin(t * 0.7 + ph);") &&
-      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, mag, tip1);") &&
       fluid.includes(
-        "float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") &&
+        "float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, mag, tip2);") &&
       !fluid.includes("(1.0 - 1.0 * ord)");
     if (!ok)
       violation(
@@ -11777,6 +11778,85 @@ describe("INCOMPRESSIBLE DRAG STRETCH (#251, wave 111, 2026-12-27)", () => {
       violation(
         `drag creates fluid again (area@0.308=${(table[2].a * table[2].b).toFixed(4)} a=${table[2].a.toFixed(4)} b=${table[2].b.toFixed(4)})`,
         "keep warp() in Ferrofluid.ts factoring aw=1-0.35sl, pw=1+0.18sl, n=inversesqrt(aw*pw), p = sd*along*aw*n + perp*pw*n inside the sl>0.001 gate so det J = 1 and rest is byte-identical (#251)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("BRAID WIDTH IS JOIN DEPTH (#252, wave 112, 2026-12-27)", () => {
+  /* The braid was one constant path (amp 7, width 10.5px) on all
+     14 entries: discord (depth 0, first voice) braided as wide as
+     vitae (depth 7), finale wore the loudest width with no join
+     claim, depth printed nowhere in the Index. amp(d)=1.6+5.4d/7,
+     max = old constant (only narrows), finale null = parallel.
+     Failures: constant amp, slope flip, finale ?? MAX, /8
+     normaliser, MIN widened until strands merge. */
+  it("amp table recomputes from spans; finale parallel; calm max", async () => {
+    const { NODES, JOIN_DEPTH, LANE_EXCLUDED, braidAmpOf, BRAID_AMP_MIN, BRAID_AMP_MAX, JOIN_DEPTH_MAX } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const real = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+    const depthOf = (id: string) => {
+      const n = NODES.find((m) => m.id === id)!;
+      return real.filter((m) => m.id !== id && m.span[0] < n.span[0] && n.span[0] < m.span[1]).length;
+    };
+    const width: Record<number, number> = { 0: 2.40, 1: 3.56, 2: 4.71, 5: 8.19, 6: 9.34, 7: 10.50 };
+    const ok =
+      JOIN_DEPTH_MAX === 7 && BRAID_AMP_MAX === 7 && BRAID_AMP_MIN === 1.6 &&
+      [...JOIN_DEPTH].every(([id, d]) =>
+        d === depthOf(id) &&
+        Math.abs(1.5 * (braidAmpOf(id) ?? -1) - width[d]) < 0.01) &&
+      braidAmpOf("skills") === null && braidAmpOf("contact") === null &&
+      braidAmpOf("vitae") === 7 && braidAmpOf("discord") === 1.6 &&
+      ![...JOIN_DEPTH.values()].some((d) => d === 3 || d === 4) &&
+      2 * 0.75 * BRAID_AMP_MIN > 1.2 + 1.5 - 0.31 &&
+      exp.includes("braidAmpOf(id)") &&
+      exp.includes('"M10.2 0 L10.2 100"') && exp.includes('"M7.8 0 L7.8 100"') &&
+      !exp.includes("C16 8 16 17") && !exp.includes("C2 8 2 17");
+    if (!ok)
+      violation(
+        "braid width no longer prints join depth (constant/finale-claiming/wider-than-rest)",
+        "keep braidAmpOf in data.ts (1.6 + 5.4*d/JOIN_DEPTH_MAX, finale null) and Strand templating amp with parallel finale paths in Experimental.tsx (#252)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("CONE SHARPENS (#253, wave 112, 2026-12-27)", () => {
+  /* Cone exponent was field-independent: half-max radius pinned
+     0.1873 cell, dwell made fat cones not needles. expo =
+     2.3(1+0.22fld) sharpens (d1/2 0.1576 mag1, 0.1449 dwell,
+     0.1413 query) and renorm conserves int cone^2 (sharpening
+     alone destroys 22-34% volume, w110/w111 class reversed).
+     fld = mag both octaves, never pay; rest exact. Failures:
+     0.22->0, ren dropped, fld=pay, ren coefficient drift. */
+  it("sharpening table + L2 conservation recomputed; fld pinned to mag", () => {
+    const fluid = fluidSrc();
+    const rows = [0, 0.4, 1, 1.5525, 1.725].map((m) => {
+      const expo = 2.3 * (1 + 0.22 * m);
+      const ren = Math.sqrt(1 + 0.33409 * m + 0.027709 * m * m);
+      return {
+        m, expo, ren,
+        dh: 0.72 * (1 - Math.pow(0.5, 1 / expo)),
+        l2: ren * ren * (5.6 * 6.6) / ((2 * expo + 1) * (2 * expo + 2)),
+      };
+    });
+    const ok =
+      rows.every((r) => Math.abs(r.l2 - 1) < 2e-4) &&
+      rows[0].expo === 2.3 && rows[0].ren === 1 &&
+      Math.abs(rows[0].dh - 0.1873) < 1e-3 &&
+      Math.abs(rows[2].dh - 0.1576) < 1e-3 && Math.abs(rows[2].ren - 1.167) < 1e-3 &&
+      Math.abs(rows[3].dh - 0.1449) < 1e-3 && Math.abs(rows[3].ren - 1.259) < 1e-3 &&
+      Math.abs(rows[4].dh - 0.1413) < 1e-3 && Math.abs(rows[4].ren - 1.288) < 1e-3 &&
+      fluid.includes("float expo = 2.3 * (1.0 + 0.22 * fld);") &&
+      fluid.includes("float ren = sqrt(1.0 + 0.33409 * fld + 0.027709 * fld * fld);") &&
+      fluid.includes("pow(max(0.0, 1.0 - d / 0.72), expo) * amp * ren") &&
+      fluid.includes("ord, mag, tip1") && fluid.includes("ord, mag, tip2") &&
+      !fluid.includes("pow(max(0.0, 1.0 - d / 0.72), 2.3)");
+    if (!ok)
+      violation(
+        `cones stopped sharpening or sharpening destroys fluid (d1/2@1=${rows[2].dh.toFixed(4)} L2@1=${rows[2].l2.toFixed(4)})`,
+        "keep expo=2.3(1+0.22fld) + L2 renorm in cones() with fld=mag at both call sites in Ferrofluid.ts, never pay (#253)",
         "app/experimental/Ferrofluid.ts",
       );
   });

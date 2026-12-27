@@ -816,6 +816,30 @@ export const JOIN_DEPTH = new Map<string, number>(JOIN_ORDER.map((id) => {
     m.id !== id && m.span[0] < n.span[0] && n.span[0] < m.span[1]).length];
 }));
 
+/* BRAID WIDTH IS JOIN DEPTH (swarm wave 112): the Index braid was
+   one constant path (control amp 7, drawn width 10.5px) on all 14
+   entries, so discord — first voice, depth 0, nobody else speaking
+   — braided exactly as wide as vitae joining seven concurrent
+   threads, and the finale (no join claim at all) wore the loudest
+   width on the page. Depth printed nowhere in the Index since the
+   deslop deleted its dots. amp(d) = 1.6 + 5.4*d/maxDepth (maxDepth
+   derived = 7): drawn widths 2.40/3.56/4.71/8.19/9.34/10.50px for
+   depths 0/1/2/5/6/7 — max is today's width, so the slice only
+   narrows (calm fence); min keeps strands distinct (2.40px
+   separation vs 2.7px combined stroke). Bimodal strata read as
+   narrow early thread, wide crowded 2026, no numeral. Finale
+   returns null: no depth claim, no braid claim — parallel strands
+   in Experimental.tsx. Strong seams join equal/adjacent depths;
+   big depth jumps sit on seam-0 dissolves (wave 104). */
+export const BRAID_AMP_MIN = 1.6;
+export const BRAID_AMP_MAX = 7;
+export const JOIN_DEPTH_MAX = Math.max(...JOIN_DEPTH.values());
+export const braidAmpOf = (id: string): number | null => {
+  const d = JOIN_DEPTH.get(id);
+  return d === undefined ? null
+    : BRAID_AMP_MIN + (BRAID_AMP_MAX - BRAID_AMP_MIN) * d / JOIN_DEPTH_MAX;
+};
+
 /* TOOLBOX REVERSE INDEX (swarm wave 90): 17 skills cited nowhere
    they were used — the Toolbox listed tools, no surface said
    where each one actually worked. SKILL_REFS derives it: exact

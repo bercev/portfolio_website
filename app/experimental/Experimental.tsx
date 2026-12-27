@@ -13,7 +13,7 @@ import { BibButton, DepartureLine, NowChip } from "./islands";
 import { CalmButton } from "./CalmButton";
 import {
   CONCURRENT, EMAIL, EMAIL_HREF, GITHUB_HREF,
-  JOIN_ORDER,
+  JOIN_ORDER, braidAmpOf,
   LANE_DOMAIN, LANE_EXCLUDED, LANE_MAX_AT, LANE_MAX_CONCURRENT,
   LANE_OF, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
@@ -169,13 +169,28 @@ function Skyline({ seed: seedIn, className = "", ground = false, node }:
    language, so no legend and no copy. */
 function Strand({ id }: { id: string }) {
   const linked = LINKS.some(([a, b]) => a === id || b === id);
+  /* BRAID WIDTH IS JOIN DEPTH (wave 112): control amplitude from
+     braidAmpOf — vitae (depth 7, amp 7) reproduces the old constant
+     path byte-identically; finale (null) runs uncrossed parallel
+     strands at discord's separation, sides continuing orchestrade's
+     exit geometry (human right). Zero CSS change: phone/print/
+     forced-colors fences inherited. */
+  const amp = braidAmpOf(id);
+  const fmt = (x: number) => String(Math.round(x * 100) / 100);
+  const braid = (sign: 1 | -1) => amp === null ? "" :
+    `M9 0 C${fmt(9 + sign * amp)} 8 ${fmt(9 + sign * amp)} 17 9 25 ` +
+    `C${fmt(9 - sign * amp)} 33 ${fmt(9 - sign * amp)} 42 9 50 ` +
+    `C${fmt(9 + sign * amp)} 58 ${fmt(9 + sign * amp)} 67 9 75 ` +
+    `C${fmt(9 - sign * amp)} 83 ${fmt(9 - sign * amp)} 92 9 100`;
+  const dH = amp === null ? "M10.2 0 L10.2 100" : braid(1);
+  const dM = amp === null ? "M7.8 0 L7.8 100" : braid(-1);
   return (
     <svg className="idx-strand" aria-hidden="true" viewBox="0 0 18 100"
       preserveAspectRatio="none">
       <path className="strand-h" fill="none" vectorEffect="non-scaling-stroke"
-        d="M9 0 C16 8 16 17 9 25 C2 33 2 42 9 50 C16 58 16 67 9 75 C2 83 2 92 9 100" />
+        d={dH} />
       <path className="strand-m" fill="none" vectorEffect="non-scaling-stroke"
-        d="M9 0 C2 8 2 17 9 25 C16 33 16 42 9 50 C2 58 2 67 9 75 C16 83 16 92 9 100" />
+        d={dM} />
       {linked && <circle className="strand-link" cx="9" cy="50" r="4.6"
         vectorEffect="non-scaling-stroke" />}
     </svg>
