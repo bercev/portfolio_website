@@ -701,8 +701,29 @@ function LanesPlate() {
 }
 
 function IndexSection() {
+  /* ARRIVAL ECHOES ITS EVIDENCE (wave 102): arrival marked only
+     the arrived entry (:target tick + beacon) while its SEE_ALSO
+     neighbours — often screens away in JOIN_ORDER — stayed
+     indistinguishable from the honest islands. The graph was
+     printed as text and forgotten by page state. Generated
+     :has() CSS (the lanes dimCss idiom) from SEE_ALSO lights
+     each neighbour's strand dot and its lanes-plate bracket
+     while an entry is :target: 9 rules, islands/finale emit
+     nothing (absence, not a claim), SEE_ALSO is symmetric by
+     construction so the echo never runs one-way. No DOM, no JS,
+     no animation — no :target is byte-identical rest, @media
+     screen keeps print from echoing even from a hashed URL,
+     no-JS :target works (better without JS, like the tick).
+     Phone <=920 hides strand dots, so it gets the lanes echo
+     plus the existing tick — declared, no invented surface. */
+  const echoCss = `@media screen{${[...SEE_ALSO].map(([id, ns]) =>
+    `.idx-wrap:has(#idx-${id}:target) :is(${ns.map((n) => `#idx-${n}`).join(",")}) .idx-strand-dot{background:var(--ink);box-shadow:0 0 0 4px rgba(107,167,255,.28)}` +
+    `.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id="${n}"]`).join(",")}) path{stroke:var(--ink)}` +
+    `.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id="${n}"]`).join(",")}) text{fill:var(--ink);font-weight:700}`,
+  ).join("")}}`;
   return (
     <section id="index" aria-label="Index of papers, roles, and projects">
+      <style>{echoCss}</style>
       <div className="idx-wrap">
         <div className="idx-cover">
           <div className="idx-cover-main">

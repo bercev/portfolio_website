@@ -9816,7 +9816,7 @@ describe("VISCOSITY IS THE CALENDAR (#222, wave 97, 2026-12-26)", () => {
       !viscLine.includes("reduced") &&
       fluid.includes("visc: number;") &&
       fluid.includes("uniform float uVisc;") &&
-      fluid.includes("uVisc: WebGLUniformLocation | null = null;") &&
+      fluid.includes("uVisc: WebGLUniformLocation | null = null,") /* #231 supersedes: uOrder declaration follows */ &&
       fluid.includes('uVisc = U("uVisc");') &&
       fluid.includes("gl!.uniform1f(uVisc, f.visc);") &&
       fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #231 supersedes in place */ &&
@@ -10582,6 +10582,54 @@ describe("DWELL ORDERS THE LATTICE (#231, wave 102, 2026-12-26)", () => {
         "dwell lattice ordering drifted (locality/residual/octaves/wiring)",
         "keep order: dwellF (not fStr/strength), uOrder declared/located/set, ord = uOrder * exp(-md * md * 2.6), jitter 0.58*(1.0-0.75*ord) residual 0.145, amp 0.75+0.45*(1.0-0.6*ord) sin, ord into both cones calls (#231)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("ARRIVAL ECHOES ITS EVIDENCE (#232, wave 102, 2026-12-26)", () => {
+  /* Arrival marked only the arrived entry (:target tick);
+     its SEE_ALSO neighbours stayed indistinguishable from the
+     honest islands screens away in JOIN_ORDER. Generated
+     :has() CSS from SEE_ALSO lights neighbours' strand dots
+     and lanes brackets under @media screen: 9 rules, islands
+     emit nothing, symmetric by construction. Failures: lanes
+     half dropped (cover contents stop echoing), rules emitted
+     for islands (absence becomes a claim), screen wrapper
+     dropped (print echoes from a hashed URL), hardcoded id
+     (rots with the data), asymmetric arc echoing one-way. */
+  it("census + symmetry recomputed; generated-rule templates pinned", async () => {
+    const tsx = read("app/experimental/Experimental.tsx");
+    const { NODES, SEE_ALSO } = await import("../../app/experimental/data");
+    const degrees = Object.fromEntries(
+      [...SEE_ALSO].map(([id, ns]) => [id, ns.length]));
+    const islands = NODES.map((n) => n.id)
+      .filter((id) => !SEE_ALSO.has(id));
+    const directed = [...SEE_ALSO.values()].flat().length;
+    const symmetric = [...SEE_ALSO].every(([id, ns]) =>
+      ns.every((n) => SEE_ALSO.get(n)?.includes(id)));
+    const ok =
+      SEE_ALSO.size === 9 && directed === 16 && symmetric &&
+      degrees.algoverse === 3 &&
+      ["skillopt", "grokset", "education", "orchestrade",
+        "ucsc-research"].every((id) => degrees[id] === 2) &&
+      ["tutor", "genplay", "vitae"].every((id) => degrees[id] === 1) &&
+      islands.join(",") === "trustd,retention,discord,skills,contact" &&
+      // generated from SEE_ALSO, screen-only, both surfaces
+      tsx.includes("const echoCss = `@media screen{${[...SEE_ALSO].map(([id, ns]) =>") &&
+      tsx.includes(
+        "`.idx-wrap:has(#idx-${id}:target) :is(${ns.map((n) => `#idx-${n}`).join(\",\")}) .idx-strand-dot{background:var(--ink);box-shadow:0 0 0 4px rgba(107,167,255,.28)}`") &&
+      tsx.includes(
+        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id=\"${n}\"]`).join(\",\")}) path{stroke:var(--ink)}`") &&
+      tsx.includes(
+        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id=\"${n}\"]`).join(\",\")}) text{fill:var(--ink);font-weight:700}`") &&
+      tsx.includes("<style>{echoCss}</style>") &&
+      // no hardcoded entry id in the echo generation
+      !/echoCss[\s\S]{0,900}#idx-(algoverse|orchestrade|grokset)/.test(tsx);
+    if (!ok)
+      violation(
+        `arrival echo drifted (keys=${SEE_ALSO.size} directed=${directed} symmetric=${symmetric} islands=${islands})`,
+        "keep echoCss generated from SEE_ALSO under @media screen: strand-dot + lanes path/text rules per entry with neighbours, islands emit nothing, no hardcoded id (#232)",
+        "app/experimental/Experimental.tsx",
       );
   });
 });
