@@ -1125,8 +1125,10 @@ function fanAlphas(id: string, targets: string[], learn: LearnState): number[] {
    entries actually have — differing rows azure, shared rows ice,
    missing-on-either rows omitted, nothing invented. The 6s life
    is the window to pick the second entry; once split, the bead
-   stays until bead tap / Esc / panel close. Keyboard: focus a
-   pill (or with a panel open), P pins, focus + Enter compares.
+   stays until bead tap / Esc / panel close. Keyboard: P pins;
+   type the second entry's name (<=3 chars, unique) + Enter
+   compares (NAME THE SECOND TURN, wave 111), each keystroke
+   re-arms the 6s; chips remain the <=3 predicted answers.
    Reduced motion: instant bead/split, same thresholds. */
 const PIN_HOLD_MS = 500;
 const PIN_MOVE_PX = 8;
@@ -2995,6 +2997,9 @@ export default function MapPage() {
      bead under a stationary press. Refs mirror for handlers. */
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string | null>(null);
+  /* bead countdown epoch: re-arming the 6s (typing, wave 111)
+     restarts the bead's pin-life animation to match the timer */
+  const [pinEpoch, setPinEpoch] = useState(0);
   const [pinHoldId, setPinHoldId] = useState<string | null>(null);
   const pinnedRef = useRef<string | null>(null);
   const compareRef = useRef<string | null>(null);
@@ -3357,11 +3362,15 @@ export default function MapPage() {
       .filter((id): id is string => !!id);
     /* CONDITION ON A PREFIX: while typing, the candidate set is
        the keep-set — matches stay full, everything else recedes
-       (pills, cities, arcs together); hover cannot steal it */
+       (pills, cities, arcs together); hover cannot steal it.
+       Naming the second compare turn (wave 111), the pinned
+       first turn stays in the keep-set too: it is held, not a
+       bystander, even when the prefix no longer matches it. */
     const prefixIds = prefixRef.current
       ? prefixMatches(prefixRef.current) : null;
     const focusKeep = prefixIds
-      ? new Set(prefixIds)
+      ? new Set(pinnedRef.current && !compareRef.current
+          ? [...prefixIds, pinnedRef.current] : prefixIds)
       : focusIds.length
         ? new Set(focusIds.flatMap((id) => [id, ...LINKS.flatMap(([a, b]) =>
             a === id ? [b] : b === id ? [a] : [])]))
@@ -6866,12 +6875,14 @@ export default function MapPage() {
       chipGesture.current = null;
       pruneAnim.current = null;
       prunedRef.current = new Set();
-      /* no pin persistence across panel close (wave 7 fence) */
+      /* no pin persistence across panel close (wave 7 fence);
+         a half-named second turn dies with the pin (wave 111) */
       window.clearTimeout(pinTimer.current);
       pinnedRef.current = null;
       compareRef.current = null;
       setPinnedId(null);
       setCompareId(null);
+      setPrefixBoth("");
       window.setTimeout(() => {
         if (!selectedRef.current) setPruned(new Set());
       }, 650);
@@ -7102,10 +7113,12 @@ export default function MapPage() {
     compareRef.current = null;
     setPinnedId(null);
     setCompareId(null);
+    setPrefixBoth(""); /* a half-named second turn dies (wave 111) */
     kick();
-  }, [kick]);
+  }, [kick, setPrefixBoth]);
   const armPinExpiry = useCallback((id: string) => {
     window.clearTimeout(pinTimer.current);
+    setPinEpoch((n) => n + 1); /* bead countdown restarts too */
     /* 6s to pick the second entry, then the bead self-expires */
     pinTimer.current = window.setTimeout(() => {
       if (pinnedRef.current === id && !compareRef.current) clearPin();
@@ -7116,10 +7129,11 @@ export default function MapPage() {
     compareRef.current = null;
     setPinnedId(id);
     setCompareId(null);
+    setPrefixBoth(""); /* a fresh pin starts unnamed (wave 111) */
     armPinExpiry(id);
     if (selectedRef.current !== id) select(id);
     else kick();
-  }, [armPinExpiry, kick, select]);
+  }, [armPinExpiry, kick, select, setPrefixBoth]);
   const completeCompare = useCallback((id: string) => {
     const pinned = pinnedRef.current;
     /* compare requires a second DISTINCT tap — the pinned city
@@ -7128,6 +7142,7 @@ export default function MapPage() {
     window.clearTimeout(pinTimer.current);
     compareRef.current = id;
     setCompareId(id);
+    setPrefixBoth(""); /* the name is answered (wave 111) */
     /* a committed second pick trains the scorer like any pick */
     learnStep(learn.current, pinned, id, performance.now());
     learn.current.prev = pinned;
@@ -7136,7 +7151,7 @@ export default function MapPage() {
     lastInteract.current = performance.now();
     kick();
     return true;
-  }, [burst, kick]);
+  }, [burst, kick, setPrefixBoth]);
   const cancelHold = useCallback(() => {
     if (!holdRef.current) return;
     window.clearTimeout(holdRef.current.timer);
@@ -7445,6 +7460,75 @@ export default function MapPage() {
         e.preventDefault();
         advanceRepair(selectedRef.current);
       }
+      /* NAME THE SECOND TURN (wave 111): while pinned, typing
+         names the answering entry with the hero's prefix
+         machinery — all 13 second turns reachable in <=3
+         chars, not just the <=3 predicted chips inside the
+         panel Tab trap. Each keystroke, accepted or refused,
+         re-arms the 6s: naming is engagement, the bead lives
+         while you speak. p with an empty prefix keeps its
+         unpin verb (no title starts with p); once naming, p/b
+         are literal (SkillOptimizer/Toolbox need them) and q
+         refuses (no title contains q; QUERY is fenced off
+         while pinned anyway). Enter/Backspace/space are only
+         claimed mid-name, so a focused chip/close button
+         keeps its native activation at rest. */
+      else if (pinnedRef.current && !compareRef.current &&
+               !menuOpenRef.current && query.current.phase === "idle" &&
+               !t.isContentEditable &&
+               (e.key === "Backspace" || e.key === "Enter"
+                 ? !!prefixRef.current
+                 : prefixRef.current
+                   ? e.key.length === 1
+                   : /^[a-z@]$/i.test(e.key) && !/^[p]$/i.test(e.key))) {
+        const cur = prefixRef.current;
+        const pinned = pinnedRef.current;
+        if (e.key === "Backspace") {
+          e.preventDefault();
+          setPrefixBoth(cur.slice(0, -1));
+          armPinExpiry(pinned);
+          lastInteract.current = performance.now();
+          kick();
+        } else if (e.key === "Enter") {
+          e.preventDefault(); /* focused chip/close must not also fire */
+          const ids = prefixMatches(cur)
+            .filter((id) => id !== pinned);
+          if (!ids.length) {
+            /* a restored hero prefix can name only the pinned
+               entry — refuse like any dead keystroke */
+            prefixRefuse.current = {
+              ids: new Set(prefixMatches(cur)),
+              start: performance.now(),
+            };
+            armPinExpiry(pinned);
+            kick();
+          } else {
+            const front = ids.reduce((a, b) =>
+              project(NODE_VEC[b]).z > project(NODE_VEC[a]).z ? b : a);
+            setPrefixBoth("");
+            completeCompare(front);
+          }
+        } else {
+          const cand = cur + e.key.toLowerCase();
+          e.preventDefault(); /* space never scrolls/activates */
+          if (prefixNorm(cand) &&
+              prefixMatches(cand).some((id) => id !== pinned)) {
+            setPrefixBoth(cand);
+          } else if (cur) {
+            /* refused: only the pinned entry (or nothing) would
+               survive — shake the candidates, never unpin */
+            prefixRefuse.current = {
+              ids: new Set(prefixMatches(cur)),
+              start: performance.now(),
+            };
+          }
+          /* empty prefix + no name starts here (b/q/x/@): no
+             candidates to shake, but the keystroke still speaks */
+          armPinExpiry(pinned);
+          lastInteract.current = performance.now();
+          kick();
+        }
+      }
       /* CONDITION ON A PREFIX (wave 63): typing narrows the
          candidate set in place. Fences first — form targets
          returned above; panel/menu/pin/compare/QUERY/insertion
@@ -7641,7 +7725,7 @@ export default function MapPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage,
     armQuery, cancelQuery, crankTo, draw, geom, kick, project, queryAim,
-    setInsert, setPrefixBoth, advanceRepair]);
+    setInsert, setPrefixBoth, advanceRepair, armPinExpiry, completeCompare]);
   useEffect(() => {
     const onKeyUp = (e: KeyboardEvent) => {
       /* ERASE keyboard release lives globally: focus can move
@@ -9061,7 +9145,7 @@ export default function MapPage() {
             <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && repair.stage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</span>
             {nowLive(n, present) && <span className="gn-now">NOW</span>}
             {(pinHoldId === n.id || pinnedId === n.id) && (
-              <span className="pin-bead" aria-hidden="true" />
+              <span key={pinEpoch} className="pin-bead" aria-hidden="true" />
             )}
           </button>
         ))}

@@ -4249,7 +4249,7 @@ describe("fluid canvas under 2D canvas, drag stretch only (was dither tide)", ()
     const render = map.slice(map.indexOf('className={`map-view'));
     const ok =
       fluid.includes("uniform vec2 uStretch;") &&
-      fluid.includes("p = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);") /* #243 supersedes: stretch lives in warp() */ &&
+      fluid.includes("p = sd * along * aw * n + perp * pw * n;") /* #251 supersedes: incompressible warp, coefficients retained */ &&
       map.includes("stretchX: clamp(vel.current.yaw * 14, -0.5, 0.5) * stretchK,") &&
       map.includes("stretchY: clamp(-vel.current.pitch * 14, -0.5, 0.5) * stretchK,") &&
       map.includes("const stretchK = reduced.current ? 0 : 1;") &&
@@ -11375,7 +11375,7 @@ describe("THE MAGNET IS WHERE THE HAND IS — anchors warp with the surface (#24
       /* origin guard: warp(0,0) defined, rest frame identical */
       fluid.includes("(p.x == 0.0 && p.y == 0.0) ? 0.0 : atan(p.y, p.x)") &&
       /* wobble/stretch constants unchanged by the extraction */
-      fluid.includes("p = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);") &&
+      fluid.includes("float aw = 1.0 - sl * 0.35;") && fluid.includes("float pw = 1.0 + sl * 0.18;") /* #251 supersedes: authored coefficients factored, Jacobian normalized */ &&
       fluid.includes("float wob = 0.045 * sin(ang * 3.0 + t * 0.35)");
     if (!ok)
       violation(
@@ -11674,6 +11674,109 @@ describe("ONE FIELD, ONE COUNT (#249, wave 110, 2026-12-27)", () => {
       violation(
         `fields counted twice again (d1=${d(1, 0).toFixed(4)} dwell=${(d(1.35, 0) / d(1, 0)).toFixed(3)} cross=${(d(1, 1) - d(1, 0) - d(0, 1)).toFixed(4)})`,
         "keep spikeField folded by zone0/zone in Ferrofluid.ts height() so spikeAmp*zone is linear in mag and pay, rest exact, no compensating coefficient (#249)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("NAME THE SECOND TURN (#250, wave 111, 2026-12-27)", () => {
+  /* Pinning opens the panel and its Tab trap confines keyboard
+     focus to panel controls, so the only compare targets were
+     the footer chips = predictTargets top-2+epsilon: keyboard
+     reached <=3 of 13 second turns (2 for contact) vs pointer
+     13, arrows destroyed the pin via select(), prefix typing
+     was fenced off, and the 6s expiry was silent with no
+     keystroke re-arming it. While pinned, typing now names the
+     answering entry with the hero prefix machinery, Enter
+     completes to the front-most non-pinned match, every
+     keystroke re-arms. Failures: self-compare reachable,
+     re-arm dropped, stale prefix after expiry, typing into a
+     settled compare, bead countdown not restarted. */
+  it("13/13 name-reachable recomputed; fence/exclusion/re-arm pinned", async () => {
+    const map = mapSrc();
+    const { NODES, prefixMatches, prefixNorm } =
+      await import("../../app/experimental/data");
+    let pairs = 0, reachable = 0;
+    for (const pinned of NODES) for (const target of NODES) {
+      if (pinned.id === target.id) continue;
+      pairs++;
+      const t = prefixNorm(target.title);
+      for (let L = 1; L <= 3 && L <= t.length; L++) {
+        const ids = prefixMatches(t.slice(0, L))
+          .filter((id) => id !== pinned.id);
+        if (ids.length === 1 && ids[0] === target.id) { reachable++; break; }
+      }
+    }
+    const branch = map.slice(
+      map.indexOf("else if (pinnedRef.current && !compareRef.current"),
+      map.indexOf("else if ((prefixRef.current"),
+    );
+    const ok =
+      pairs === 182 && reachable === 182 &&
+      branch.length > 0 &&
+      branch.includes("!menuOpenRef.current") &&
+      branch.includes('query.current.phase === "idle"') &&
+      branch.includes(".filter((id) => id !== pinned)") &&
+      branch.includes(".some((id) => id !== pinned)") &&
+      branch.includes("completeCompare(front)") &&
+      branch.includes("setPrefixBoth(cand)") &&
+      !branch.includes("select(") &&
+      /* accept + refuse + Enter-refuse + Backspace re-arm:
+         Backspace, Enter-refuse, shared accept/refuse = 3 */
+      branch.split("armPinExpiry(pinned);").length - 1 === 3 &&
+      /* empty-prefix p keeps the unpin verb */
+      branch.includes("!/^[p]$/i.test(e.key)") &&
+      /* pinned first turn stays in the prefix keep-set */
+      map.includes("[...prefixIds, pinnedRef.current]") &&
+      /* bead countdown restarts with the timer */
+      map.includes("setPinEpoch((n) => n + 1)") &&
+      map.includes("key={pinEpoch}") &&
+      /* prefix cleared on every pin exit (10 clear sites) */
+      map.split('setPrefixBoth("")').length - 1 === 10;
+    if (!ok)
+      violation(
+        `second turn unnameable again (reachable=${reachable}/${pairs} branch=${branch.length} rearm=${branch.split("armPinExpiry(pinned);").length - 1})`,
+        "keep the pinned naming branch before CONDITION ON A PREFIX in MapPage.tsx: fence pinned && !compare && !menu && query idle, Enter filters id !== pinned and completeCompare(front) never select(), every keystroke armPinExpiry(pinned), empty-prefix p unpins, prefix cleared on pin exits, bead keyed by pinEpoch (#250)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("INCOMPRESSIBLE DRAG STRETCH (#251, wave 111, 2026-12-27)", () => {
+  /* warp() factors (1-0.35sl)/(1+0.18sl) have det J =
+     1-0.17sl-0.063sl^2 < 1, so screen area 1/detJ grew with
+     every drag (+2.6% brisk sl=0.14, +6.2% max yaw flick
+     sl=0.308, +8.9% diagonal sl=0.416) and height unscaled
+     meant volume grew identically — the world inflated under
+     the hand and deflated as inertia decayed. Scaling both
+     factors by inversesqrt(aw*pw) makes area/volume exactly
+     conserved, authored coefficients + anisotropy ratio kept,
+     rest byte-identical. Failures: n dropped from one term,
+     inversesqrt(aw) overcorrection, symmetric coefficients. */
+  it("area exactly 1 recomputed; normalized warp pinned", () => {
+    const fluid = fluidSrc();
+    const axes = (sl: number) => {
+      const aw = 1 - 0.35 * sl, pw = 1 + 0.18 * sl;
+      const n = 1 / Math.sqrt(aw * pw);
+      return { a: 1 / (aw * n), b: 1 / (pw * n) };
+    };
+    const table = [0.05, 0.14, 0.308, 0.416].map(axes);
+    const ok =
+      table.every(({ a, b }) => Math.abs(a * b - 1) < 1e-12) &&
+      Math.abs(table[2].a - 1.0876) < 0.001 &&
+      Math.abs(table[2].b - 0.9194) < 0.001 &&
+      /* anisotropy ratio is the authored one, unchanged */
+      Math.abs(table[2].a / table[2].b - (1 + 0.18 * 0.308) / (1 - 0.35 * 0.308)) < 1e-12 &&
+      fluid.includes("float aw = 1.0 - sl * 0.35;") &&
+      fluid.includes("float pw = 1.0 + sl * 0.18;") &&
+      fluid.includes("float n = inversesqrt(aw * pw);") &&
+      fluid.includes("p = sd * along * aw * n + perp * pw * n;") &&
+      !fluid.includes("p = sd * along * (1.0 - sl * 0.35)") &&
+      fluid.includes("if (sl > 0.001){");
+    if (!ok)
+      violation(
+        `drag creates fluid again (area@0.308=${(table[2].a * table[2].b).toFixed(4)} a=${table[2].a.toFixed(4)} b=${table[2].b.toFixed(4)})`,
+        "keep warp() in Ferrofluid.ts factoring aw=1-0.35sl, pw=1+0.18sl, n=inversesqrt(aw*pw), p = sd*along*aw*n + perp*pw*n inside the sl>0.001 gate so det J = 1 and rest is byte-identical (#251)",
         "app/experimental/Ferrofluid.ts",
       );
   });

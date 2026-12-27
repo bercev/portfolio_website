@@ -92,7 +92,18 @@ vec2 warp(vec2 p, float t){
     vec2 sd = uStretch / sl;
     float along = dot(p, sd);
     vec2 perp = p - sd * along;
-    p = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);
+    /* incompressible (wave 111): the authored factors alone have
+       det J = (1-0.35sl)(1+0.18sl) < 1, so every drag created fluid
+       (+2.6% brisk, +6.2% max yaw flick, +8.9% diagonal) and the
+       world deflated as inertia decayed — a balloon, not a liquid.
+       Scaling both factors by 1/sqrt(det J) makes area and volume
+       exactly conserved while the authored coefficients and the
+       anisotropy ratio a/b are untouched; rest (sl<=0.001) and the
+       wobble below are unchanged. */
+    float aw = 1.0 - sl * 0.35;
+    float pw = 1.0 + sl * 0.18;
+    float n = inversesqrt(aw * pw);
+    p = sd * along * aw * n + perp * pw * n;
   }
   /* atan(0, 0) is undefined; the pay anchor rests at the origin */
   float ang = (p.x == 0.0 && p.y == 0.0) ? 0.0 : atan(p.y, p.x);
