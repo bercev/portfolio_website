@@ -2358,7 +2358,7 @@ describe("fluid silhouette carries the world shape (was coastline ink)", () => {
       fluid.includes("float wob = 0.045 * sin(ang * 3.0 + t * 0.35)") &&
       fluid.includes("+ 0.035 * sin(ang * 5.0 - t * 0.27)") &&
       fluid.includes("+ 0.02 * sin(ang * 8.0 + t * 0.5);") &&
-      fluid.includes("px *= 1.0 - wob * smoothstep(0.4, 1.0, length(px));") &&
+      fluid.includes("p *= 1.0 - wob * smoothstep(0.4, 1.0, length(p));") /* #243 supersedes: warp() extracted, anchors warp with surface */ &&
       fluid.includes("float attach = exp(-max(0.0, r - 1.03) * 6.0);") &&
       fluid.includes("float cov = smoothstep(-0.02, 0.03, h);") &&
       fluid.includes("if (cov <= 0.001){ o = vec4(0.0); return; }") &&
@@ -2545,7 +2545,7 @@ describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
       fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
       fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #211 base suppressed by city pole, magnet untaxed; #222 base is viscosity */ &&
       fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") /* #240 supersedes: query entropy width, 2.6 at rest */ &&
-      fluid.includes("vec2 q = p + uShift - (uMag - p) * mag * 0.22;");
+      fluid.includes("vec2 q = p + uShift - (gMag - p) * mag * 0.22;") /* #243 supersedes: lean anchor is warped gMag */;
     if (!ok)
       violation(
         "shader cones back to faceted shards or magnet stopped growing/leaning spikes",
@@ -4249,7 +4249,7 @@ describe("fluid canvas under 2D canvas, drag stretch only (was dither tide)", ()
     const render = map.slice(map.indexOf('className={`map-view'));
     const ok =
       fluid.includes("uniform vec2 uStretch;") &&
-      fluid.includes("px = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);") &&
+      fluid.includes("p = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);") /* #243 supersedes: stretch lives in warp() */ &&
       map.includes("stretchX: clamp(vel.current.yaw * 14, -0.5, 0.5) * stretchK,") &&
       map.includes("stretchY: clamp(-vel.current.pitch * 14, -0.5, 0.5) * stretchK,") &&
       map.includes("const stretchK = reduced.current ? 0 : 1;") &&
@@ -6248,7 +6248,7 @@ describe("CONDITION ON A PREFIX, typing narrows the candidate set", () => {
       src.includes("!selectedRef.current && !pinnedRef.current") &&
       src.includes("!compareRef.current && !menuOpenRef.current") &&
       src.includes("!insertionRef.current") &&
-      src.includes("!/^[qbp]$/i.test(e.key)") &&
+      src.includes("prefixRef.current\n                ? !/^[q]$/i.test(e.key)\n                : !/^[qbp]$/i.test(e.key)") /* #242 supersedes: q is the QUERY verb even mid-prefix (no title contains q), b/p literal */ &&
       src.includes("!prefixRef.current") &&
       src.includes('e.key === "Backspace"') &&
       src.includes('e.key === "Enter"') &&
@@ -6265,7 +6265,7 @@ describe("CONDITION ON A PREFIX, typing narrows the candidate set", () => {
     if (!pins)
       violation(
         `prefix conditioning drifted (pins=${pins})`,
-        "keep form/modifier/panel/menu/pin/compare/QUERY/insertion fences, q/b/p literal while prefix non-empty, far-side limb bead at PREFIX_BEAD_Z with dataset readout deleted at rest, 2px refused shake, gn-fill/prefix-hit CSS, and no <input> in MapPage.tsx",
+        "keep form/modifier/panel/menu/pin/compare/QUERY/insertion fences, b/p literal while prefix non-empty and q always the QUERY verb (#242), far-side limb bead at PREFIX_BEAD_Z with dataset readout deleted at rest, 2px refused shake, gn-fill/prefix-hit CSS, and no <input> in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -10820,7 +10820,7 @@ describe("EXCHANGE PAYS THE FLUID (#235, wave 104, 2026-12-26)", () => {
       map.includes("pay: [pay?.x ?? 0, pay?.y ?? 0, payStr],") &&
       /* shader: splash terms present, lean/order untouched */
       fluid.includes("uniform vec3 uPay;") &&
-      fluid.includes("float pay = uPay.z * exp(-pd * pd * 4.2);") &&
+      fluid.includes("float pay = gPay.z * exp(-pd * pd * 4.2);") /* #243 supersedes: pay anchor warped gPay */ &&
       fluid.includes("spikeAmp += 0.42 * pay;") &&
       fluid.includes("zone += 0.55 * pay;") &&
       !/pay[^;]*ord|ord[^;]*pay/.test(fluid) &&
@@ -11232,6 +11232,156 @@ describe("QUERY ENTROPY — uncertainty is a broad low field, certainty tall nar
         "query entropy field drifted (h/k/ratio, conservation, or fences)",
         "keep queryField ratio=1.5^(1-2h) k=2.6*ratio target s0*ratio (integral s0*pi/2.6), uMagK mag width with ord literal 2.6, flash h=0 + loser x(1-prog) fade, focus/dwell/stale fenced, rest k=2.6 snap (#240)",
         "app/experimental/MapPage.tsx + Ferrofluid.ts",
+      );
+  });
+});
+
+describe("PREFIX IS THE PRIOR — typed evidence conditions QUERY (#242, wave 107, 2026-12-26)", () => {
+  /* Arming QUERY discarded the typed prefix: pool was front
+     hemisphere only and setPrefixBoth("") erased the strongest
+     evidence given, so a unique typed match on the far side had
+     p=0 exactly and an in-pool singleton 1.5R from the aim lost
+     0.019 vs 0.624 to a non-match. Keyboard q mid-prefix was a
+     literal that always refused (no title contains q). Now the
+     prefix latches as the prior at arm: ids join the pool, each
+     prior base gains QUERY_K_DIST (one radius of aim, outside
+     the [-0.9,1.2] clamp), far-side entries land on the limb
+     bead, q arms QUERY, cancel hands the prefix back. Empty
+     prefix is byte-identical. Failures: bonus sign/scale drift,
+     pool union dropped (far match p=0 again), q literal again,
+     bonus inside the clamp, restore dropped. */
+  it("prior table recomputed; latch/union/bonus/q/restore pinned", async () => {
+    const { NODES, prefixMatches, prefixNorm } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const kDist = parseFloat(
+      map.match(/const QUERY_K_DIST = ([\d.]+), QUERY_TEMP = ([\d.]+);/)?.[1] ?? "NaN");
+    const temp = parseFloat(
+      map.match(/const QUERY_K_DIST = ([\d.]+), QUERY_TEMP = ([\d.]+);/)?.[2] ?? "NaN");
+    const dist = (bases: number[], ds: number[]) => {
+      const logits = bases.map((b, i) => (b - kDist * ds[i]) / temp);
+      const peak = Math.max(...logits);
+      const exps = logits.map((l) => Math.exp(l - peak));
+      const total = exps.reduce((a, b) => a + b, 0);
+      return exps.map((e) => e / total);
+    };
+    const ent = (ps: number[]) =>
+      -ps.reduce((a, p) => a + (p > 0 ? p * Math.log(p) : 0), 0) /
+      Math.log(Math.max(2, ps.length));
+    const r4 = (v: number) => +v.toFixed(4);
+    const none = dist(Array(7).fill(0), Array(7).fill(0.5));
+    const single = dist([kDist, 0, 0, 0, 0, 0, 0], Array(7).fill(0.5));
+    const pair = dist([kDist, kDist, 0, 0, 0, 0, 0], Array(7).fill(0.5));
+    const farPrior = dist([kDist, 0], [1.5, 0.2]);
+    const farNone = dist([0, 0], [1.5, 0.2]);
+    const latchAt = map.indexOf("q.prior = prefixRef.current");
+    const clearAt = map.indexOf('setPrefixBoth("");', latchAt);
+    const ok =
+      kDist === 2.3 && temp === 0.85 &&
+      /* pool-7 at d=0.5: uniform / singleton / pair + entropy */
+      none.every((p) => r4(p) === 0.1429) && r4(ent(none)) === 1 &&
+      r4(single[0]) === 0.7138 && r4(single[1]) === 0.0477 &&
+      r4(ent(single)) === 0.5711 &&
+      r4(pair[0]) === 0.4284 && r4(pair[2]) === 0.0286 &&
+      r4(ent(pair)) === 0.6346 &&
+      /* aim can still override: far match vs near non-match */
+      r4(farPrior[0]) === 0.3075 && r4(farPrior[1]) === 0.6925 &&
+      r4(farNone[0]) === 0.0288 &&
+      /* equal-aim odds are e^(K/T) = x15.0, one radius of aim */
+      Math.abs(Math.exp(kDist / temp) - 14.9675) < 0.001 &&
+      /* q can never extend a prefix: no title contains it */
+      NODES.every((n) => !/q/i.test(n.title)) &&
+      NODES.every((n) => {
+        const t = prefixNorm(n.title);
+        return [1, 2, 3].every(
+          (k) => prefixMatches(t.slice(0, k) + "q").length === 0);
+      }) &&
+      /* latch precedes the clear; union dedupes into the pool */
+      latchAt > 0 && clearAt > latchAt &&
+      map.includes("ids: prefixMatches(prefixRef.current) }") &&
+      map.includes("if (!pool.includes(id)) pool.push(id);") &&
+      /* one helper, bonus outside the clamp, limb endpoint */
+      map.split("q.pool, q.prior, learn.current, cx, cy, R, project)")
+        .length - 1 === 2 &&
+      map.includes("(priorIds?.has(id) ? QUERY_K_DIST : 0)") &&
+      map.includes("const base = queryBase(learn, id) +") &&
+      map.includes("cx + ux * R * 0.995, y: cy + uy * R * 0.995") &&
+      map.includes("if (pr.z > 0.05)") &&
+      /* q arms, b/p literal; cancel restores, completion nulls */
+      map.includes("? !/^[q]$/i.test(e.key)") &&
+      map.includes(": !/^[qbp]$/i.test(e.key)") &&
+      map.includes("if (query.current.prior && !selectedRef.current &&") &&
+      map.includes("setPrefixBoth(query.current.prior.prefix);") &&
+      map.split("prior: null").length - 1 === 3 &&
+      map.split("query.current.prior = null;").length - 1 === 2;
+    if (!ok)
+      violation(
+        `prefix prior drifted (kDist=${kDist} single=${single[0]?.toFixed(4)} pair=${pair[0]?.toFixed(4)} far=${farPrior[0]?.toFixed(4)})`,
+        "keep the prefix latched as prior at arm (before setPrefixBoth(\"\")), pool = front hemisphere union prior ids, prior base += QUERY_K_DIST outside the clamp via queryPoolEntries at both draw and commit, far-side limb bead 0.995, q always the QUERY verb with b/p literal, cancel restores the prefix (#242)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE MAGNET IS WHERE THE HAND IS — anchors warp with the surface (#243, wave 107, 2026-12-26)", () => {
+  /* main() warped the sample point (drag stretch + angular
+     wobble) but height() measured magnet/pay anchors unwarped,
+     so the field peak sat where warp(screen)=uMag — displaced
+     from the hand by the inverse warp: wobble alone ~20px at
+     r=0.8/R=340, drag stretch sl=0.5 ~58px. That contradicted
+     the centred-city magnet (gradient-zero at the city), the
+     wave-106 entropy swell centre, the pay splash rim point
+     and dwell ord locality, all of which assume centre=hand.
+     Now warp() is extracted verbatim and gMag/gPay ride it;
+     poles stay unwarped (breathing cradle). Rest identical:
+     uMagStr=0/uPay.z=0 multiply every anchor term to +0.0, and
+     the atan origin guard keeps warp(0,0)=(0,0) defined.
+     Failures: anchor left unwarped, lean reverted, pay left
+     behind, guard dropped (NaN at rest on some drivers). */
+  it("warp offset recomputed; warped anchors pinned, unwarped absent", () => {
+    const fluid = fluidSrc();
+    /* pre-fix peak displacement: solve rs*(1-wob*ss(.4,1,rs))=r */
+    const ss = (x: number) => {
+      const t = Math.min(1, Math.max(0, (x - 0.4) / 0.6));
+      return t * t * (3 - 2 * t);
+    };
+    const offsetPx = (r: number, wob: number) => {
+      let lo = 0, hi = 2;
+      for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        if (mid * (1 - wob * ss(mid)) < r) lo = mid; else hi = mid;
+      }
+      return (lo - r) * 340;
+    };
+    const ok =
+      /* the flaw was real: double-digit px off-hand near rim */
+      offsetPx(0.6, 0.08) > 4 && offsetPx(0.8, 0.08) > 15 &&
+      offsetPx(0.92, 0.1) > 30 &&
+      /* warp extracted verbatim, anchors + sample ride it */
+      fluid.includes("vec2 warp(vec2 p, float t){") &&
+      fluid.includes("vec2 gMag;") && fluid.includes("vec3 gPay;") &&
+      fluid.includes("gMag = warp(uMag, t);") &&
+      fluid.includes("gPay = vec3(warp(uPay.xy, t), uPay.z);") &&
+      fluid.includes("px = warp(px, t);") &&
+      fluid.includes("float md = length(p - gMag);") &&
+      fluid.includes("vec2 q = p + uShift - (gMag - p) * mag * 0.22;") &&
+      fluid.includes("float pd = length(p - gPay.xy);") &&
+      fluid.includes("float pay = gPay.z * exp(-pd * pd * 4.2);") &&
+      /* no unwarped anchor survives in height() */
+      !fluid.includes("length(p - uMag)") &&
+      !fluid.includes("(uMag - p)") &&
+      !fluid.includes("length(p - uPay.xy)") &&
+      !fluid.includes("float pay = uPay.z") &&
+      /* origin guard: warp(0,0) defined, rest frame identical */
+      fluid.includes("(p.x == 0.0 && p.y == 0.0) ? 0.0 : atan(p.y, p.x)") &&
+      /* wobble/stretch constants unchanged by the extraction */
+      fluid.includes("p = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);") &&
+      fluid.includes("float wob = 0.045 * sin(ang * 3.0 + t * 0.35)");
+    if (!ok)
+      violation(
+        `magnet warp drifted (offset0.8=${offsetPx(0.8, 0.08).toFixed(1)}px)`,
+        "keep warp() extracted verbatim in Ferrofluid.ts with gMag=warp(uMag,t), gPay=vec3(warp(uPay.xy,t),uPay.z), px=warp(px,t) before the height taps; md/lean/pd/pay read gMag/gPay only, no unwarped uMag/uPay anchor in height(), atan origin guard kept (#243)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });

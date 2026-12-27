@@ -67,6 +67,42 @@ uniform float uVisc;  // calendar viscosity 0..1 (wave 97)
 uniform float uOrder; // dwell order 0..1 (wave 102)
 uniform vec3 uPay;    // exchange splash xy disc coords, z strength (wave 104)
 
+/* THE MAGNET IS WHERE THE HAND IS (wave 107): main() warps the
+   sample point (drag stretch + angular wobble) before height(),
+   but height() measured the magnet/pay anchors unwarped — so the
+   field peak sat where warp(screen) = uMag, displaced from the
+   hand by the wobble/stretch offset (tens of px near the rim),
+   contradicting the centred-city magnet, the entropy swell, the
+   pay splash point and dwell locality. The anchors now ride the
+   same warp as the surface: gMag/gPay are warp(uMag)/warp(uPay.xy)
+   set once in main() before the height taps. Poles deliberately
+   stay unwarped (declared breathing cradle, wave 92). At rest
+   uMagStr = 0 and uPay.z = 0 make every anchor term +0.0, so the
+   frame is identical; the sentinel magnet (-9999) warps finite
+   (stretch is clamped, wobble saturates) and its Gaussian
+   underflows to 0. */
+vec2 gMag;
+vec3 gPay;
+
+/* drag stretch (anisotropic, along velocity) + organic silhouette
+   wobble: the outline breathes instead of sitting on a circle */
+vec2 warp(vec2 p, float t){
+  float sl = length(uStretch);
+  if (sl > 0.001){
+    vec2 sd = uStretch / sl;
+    float along = dot(p, sd);
+    vec2 perp = p - sd * along;
+    p = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);
+  }
+  /* atan(0, 0) is undefined; the pay anchor rests at the origin */
+  float ang = (p.x == 0.0 && p.y == 0.0) ? 0.0 : atan(p.y, p.x);
+  float wob = 0.045 * sin(ang * 3.0 + t * 0.35)
+            + 0.035 * sin(ang * 5.0 - t * 0.27)
+            + 0.02 * sin(ang * 8.0 + t * 0.5);
+  p *= 1.0 - wob * smoothstep(0.4, 1.0, length(p));
+  return p;
+}
+
 vec2 hash2(vec2 p){
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
   return fract(sin(p) * 43758.5453);
@@ -98,11 +134,11 @@ float height(vec2 p, float t, out float tip){
   float r = length(p);
   float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9
                        : -(r - 1.0) * 1.7;
-  float md = length(p - uMag);
+  float md = length(p - gMag);
   float mag = uMagStr * exp(-md * md * uMagK);
   /* lean: sample the pattern shifted toward the magnet so spikes
      tilt into the field */
-  vec2 q = p + uShift - (uMag - p) * mag * 0.22;
+  vec2 q = p + uShift - (gMag - p) * mag * 0.22;
   q = mat2(0.921, 0.39, -0.39, 0.921) * q;
   q += 0.09 * vec2(sin(q.y * 3.4 + t * 0.4) + 0.5 * sin(q.y * 7.1 - t * 0.6),
                    cos(q.x * 3.1 - t * 0.33) + 0.5 * cos(q.x * 6.3 + t * 0.5));
@@ -157,8 +193,8 @@ float height(vec2 p, float t, out float tip){
      orders the spikes. Added after the pole tax, untaxed like
      the magnet term. uPay.z = 0 at rest and between payments,
      so both terms are +0.0 and the frame is identical. */
-  float pd = length(p - uPay.xy);
-  float pay = uPay.z * exp(-pd * pd * 4.2);
+  float pd = length(p - gPay.xy);
+  float pay = gPay.z * exp(-pd * pd * 4.2);
   spikeAmp += 0.42 * pay;
   zone += 0.55 * pay;
   /* rim spikes stay attached to the body, crown not confetti */
@@ -171,22 +207,11 @@ float height(vec2 p, float t, out float tip){
 void main(){
   vec2 px = (gl_FragCoord.xy - uCen) / uR;
   px.y = -px.y;
-  /* drag stretch: anisotropic warp along velocity */
-  float sl = length(uStretch);
-  if (sl > 0.001){
-    vec2 sd = uStretch / sl;
-    float along = dot(px, sd);
-    vec2 perp = px - sd * along;
-    px = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);
-  }
   float t = uTime;
-  /* organic silhouette: low-frequency angular wobble, the outline
-     breathes instead of sitting on a circle */
-  float ang = atan(px.y, px.x);
-  float wob = 0.045 * sin(ang * 3.0 + t * 0.35)
-            + 0.035 * sin(ang * 5.0 - t * 0.27)
-            + 0.02 * sin(ang * 8.0 + t * 0.5);
-  px *= 1.0 - wob * smoothstep(0.4, 1.0, length(px));
+  /* anchors warp with the surface (wave 107, see gMag above) */
+  gMag = warp(uMag, t);
+  gPay = vec3(warp(uPay.xy, t), uPay.z);
+  px = warp(px, t);
 
   float tip, tx, ty;
   float h = height(px, t, tip);

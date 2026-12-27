@@ -1597,8 +1597,10 @@ function payStrength(
    No input box, no copy, no chrome; empty prefix = zero DOM
    change. Fences: form targets, modifiers, panel/menu/pin/
    compare/QUERY/insertion active, hero off-screen; while the
-   prefix is non-empty q/b/p/+/- are literal chars, while empty
-   they keep their verbs. Matcher + audit in data.ts. */
+   prefix is non-empty b/p/+/- are literal chars, while empty
+   they keep their verbs; q is always the QUERY verb (wave 107:
+   no title contains q, the prefix becomes the prior).
+   Matcher + audit in data.ts. */
 const PREFIX_REFUSE_MS = 240, PREFIX_REFUSE_PX = 2;
 const PREFIX_BEAD_Z = 0.37; /* pill readable above, bead below */
 const prefixTitle = (title: string, prefix: string) => {
@@ -1621,6 +1623,42 @@ function queryBase(learn: LearnState, id: string): number {
     .reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);
 }
 interface QueryEntry { id: string; x: number; y: number; base: number }
+/* PREFIX IS THE PRIOR (swarm wave 107): arming QUERY used to
+   discard the typed prefix, so a unique typed match on the far
+   side had p=0 exactly and an in-pool singleton far from the aim
+   lost to a non-match next to it. The prefix is now latched as
+   the prior at arm: its ids join the pool (front hemisphere
+   union prior, deduped) and each prior id's base logit gains
+   QUERY_K_DIST — exactly one full-disc distance term, outside
+   queryBase's [-0.9,1.2] clamp, so a typed match at the limb
+   ties a non-match at the aim and aim still breaks ties among
+   matches. Far-side entries (z<=0.05, reachable only via the
+   prior union) take the limb-bead position at their true
+   bearing (wave 63 bead geometry) instead of a through-planet
+   projection. One helper builds entries for draw and commit,
+   so fan, fluid and sample read the same distribution (wave
+   106 invariant). Empty prefix: prior null, bonus 0, entries
+   byte-identical to before. Cancel restores the prefix;
+   sampled opens still never train. */
+function queryPoolEntries(
+  pool: string[],
+  prior: { prefix: string; ids: string[] } | null,
+  learn: LearnState, cx: number, cy: number, R: number,
+  project: (v: Vec) => Vec,
+): QueryEntry[] {
+  const priorIds = prior ? new Set(prior.ids) : null;
+  return pool.map((id) => {
+    const pr = project(NODE_VEC[id]);
+    const base = queryBase(learn, id) +
+      (priorIds?.has(id) ? QUERY_K_DIST : 0);
+    if (pr.z > 0.05)
+      return { id, x: cx + pr.x * R, y: cy - pr.y * R, base };
+    const ul = Math.hypot(pr.x, pr.y);
+    const ux = ul > 1e-4 ? pr.x / ul : 0;
+    const uy = ul > 1e-4 ? -pr.y / ul : -1;
+    return { id, x: cx + ux * R * 0.995, y: cy + uy * R * 0.995, base };
+  });
+}
 /* THROW HOT (swarm wave 75): temp is the spin temperature latched
    at QUERY candidate creation — catch the planet mid-throw and the
    distribution samples hotter, T = QUERY_TEMP*(1+temp), up to 1.70
@@ -2924,6 +2962,7 @@ export default function MapPage() {
     downX: 0, downY: 0, downAt: 0, timer: 0,
     qx: 0, qy: 0, rawX: 0, rawY: 0, temp: 0,
     pool: [] as string[], flashId: null as string | null, flashAt: 0,
+    prior: null as { prefix: string; ids: string[] } | null,
   });
   /* A committed chip unmounts (its entry is now open); focus lands
      on the new first chip so keyboard walks keep their place. */
@@ -3406,11 +3445,8 @@ export default function MapPage() {
     let queryFlashProg = 0;
     if (queryLive) {
       const q = query.current;
-      const entries: QueryEntry[] = q.pool.map((id) => {
-        const pr = project(NODE_VEC[id]);
-        return { id, x: cx + pr.x * R, y: cy - pr.y * R,
-          base: queryBase(learn.current, id) };
-      });
+      const entries: QueryEntry[] = queryPoolEntries(
+        q.pool, q.prior, learn.current, cx, cy, R, project);
       const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
       queryEntries = entries; queryDist = dist;
       const field = queryField(dist.map((d) => d.p),
@@ -6981,13 +7017,20 @@ export default function MapPage() {
   }, [geom]);
   const cancelQuery = useCallback(() => {
     window.clearTimeout(query.current.timer);
+    /* PREFIX IS THE PRIOR (wave 107): a discarded query hands
+       the typed prefix back — unless a panel/menu now owns the
+       screen, where restoring would condition behind it */
+    if (query.current.prior && !selectedRef.current &&
+        !menuOpenRef.current)
+      setPrefixBoth(query.current.prior.prefix);
+    query.current.prior = null;
     query.current.phase = "idle";
     query.current.pointerId = null;
     query.current.key = false;
     query.current.pool = [];
     query.current.flashId = null;
     kick();
-  }, [kick]);
+  }, [kick, setPrefixBoth]);
   const armQuery = useCallback(() => {
     const q = query.current;
     if (q.phase !== "candidate" || selectedRef.current ||
@@ -6995,10 +7038,20 @@ export default function MapPage() {
       cancelQuery();
       return;
     }
-    /* pool frozen at arm: front hemisphere only */
+    /* PREFIX IS THE PRIOR (wave 107): latch the typed prefix
+       before QUERY owns the distribution, so its matches join
+       the pool and carry the prior logit (queryPoolEntries) */
+    q.prior = prefixRef.current
+      ? { prefix: prefixRef.current,
+          ids: prefixMatches(prefixRef.current) }
+      : null;
+    /* pool frozen at arm: front hemisphere union prior ids */
     const pool = ORDERED
       .filter((n) => project(NODE_VEC[n.id]).z > 0.05)
       .map((n) => n.id);
+    if (q.prior)
+      for (const id of q.prior.ids)
+        if (!pool.includes(id)) pool.push(id);
     if (pool.length < 2) { cancelQuery(); return; }
     q.pool = pool;
     q.phase = "armed";
@@ -7018,11 +7071,8 @@ export default function MapPage() {
     if (q.phase !== "armed") return;
     if (selectedRef.current || menuOpenRef.current) { cancelQuery(); return; }
     const { cx, cy, R } = geom();
-    const entries: QueryEntry[] = q.pool.map((id) => {
-      const pr = project(NODE_VEC[id]);
-      return { id, x: cx + pr.x * R, y: cy - pr.y * R,
-        base: queryBase(learn.current, id) };
-    });
+    const entries: QueryEntry[] = queryPoolEntries(
+      q.pool, q.prior, learn.current, cx, cy, R, project);
     const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
     let r = Math.random();
     let pick = dist[dist.length - 1].id;
@@ -7039,6 +7089,7 @@ export default function MapPage() {
       query.current.phase = "idle";
       query.current.pool = [];
       query.current.flashId = null;
+      query.current.prior = null; /* completion consumes the prior */
       /* prune-clear inheritance: the sampled commit reopens the
          field — exclusion clears, negative weights persist */
       prunedRef.current = new Set();
@@ -7380,7 +7431,8 @@ export default function MapPage() {
          returned above; panel/menu/pin/compare/QUERY/insertion
          and an off-screen hero never condition. While the
          prefix is non-empty every printable char is literal
-         (q/b/p/+/- included: refused shake, never a verb);
+         (b/p/+/- included: refused shake, never a verb; q
+         excepted since wave 107 — QUERY verb, prefix is prior);
          while empty q/b/p keep their verbs and a letter with
          no match (x) does nothing at all. */
       else if ((prefixRef.current || /^[a-z@ ]$/i.test(e.key)) &&
@@ -7393,8 +7445,14 @@ export default function MapPage() {
                  window.innerHeight * 0.35 &&
                (e.key === "Backspace" || e.key === "Enter" ||
                 e.key.length === 1) &&
-               (prefixRef.current ||
-                !/^[qbp]$/i.test(e.key))) {
+               /* PREFIX IS THE PRIOR (wave 107): q is never a
+                  literal char — no title contains q at any
+                  position, so it always refused; it falls
+                  through to the Q-hold verb and the typed
+                  prefix becomes the prior. b/p stay literal. */
+               (prefixRef.current
+                ? !/^[q]$/i.test(e.key)
+                : !/^[qbp]$/i.test(e.key))) {
         const cur = prefixRef.current;
         if (e.key === "Backspace") {
           if (cur) {
@@ -7465,6 +7523,7 @@ export default function MapPage() {
           downX: cx, downY: cy, downAt: e.timeStamp, timer: 0,
           qx: cx, qy: cy, rawX: cx, rawY: cy,
           temp: spinTemp.current, pool: [], flashId: null, flashAt: 0,
+          prior: null,
         };
         query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
         kick();
@@ -7955,6 +8014,7 @@ export default function MapPage() {
             downX: x, downY: y, downAt: e.timeStamp, timer: 0,
             qx: aim.x, qy: aim.y, rawX: x, rawY: y,
             temp: spinTemp.current, pool: [], flashId: null, flashAt: 0,
+            prior: null,
           };
           query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
         }
