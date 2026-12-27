@@ -447,9 +447,12 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .pchip-bar{display:block;height:3px;border-radius:999px;
   background:rgba(203,234,251,.14);overflow:hidden}
 .map-panel .pchip-bar i{display:block;height:100%;border-radius:999px;background:var(--loud-hi)}
-.map-panel .pchip-bar.rank0 i{width:100%}
-.map-panel .pchip-bar.rank1 i{width:55%;opacity:.65}
-.map-panel .pchip-bar.rank2 i{width:30%;opacity:.4}
+/* BAR PRINTS ITS MARGIN (wave 118): rank widths 100/55/30 +
+   opacity invented a confident ranking — mean |bar-share/peak|
+   .220 over 40 rest slots, 7/7 exact ties printed unequal,
+   rank-2 ink .12 vs true rel never below .527. Width is now
+   share/peak (the w93 fan law), opacity flat; ties equal. */
+.map-panel .pchip-bar i{width:calc(var(--bar-w,1)*100%)}
 /* PIN, THEN COMPARE (swarm wave 7): the bead is the only new
    object and it lives inside the existing pill — solid ice,
    azure rim, fills over the 500ms stationary hold, then spends

@@ -7929,9 +7929,22 @@ export default function MapPage() {
         }
         gen = ac.createGain();
         gen.connect(ac.destination);
-        const stagger = echo
-          ? (ECHO_STEP_MS * Math.max(0, echoPartners(id).length - 1)) / 1000
-          : 0;
+        /* ANSWER SOUNDS BEFORE IT ARRIVES (wave 118): the echo
+           voice sounded at pulse departure (k*160ms) while the
+           plaza ring blooms on arrival (k*160+480) — by then the
+           1.2s exp decay left 5.5-8% of peak, the ring blooming
+           into near-silence, panned (w116) from a city the eye
+           saw nothing reach. Onset now lands with the ring;
+           stagger/ringing windows carry the travel too, else a
+           pluck in the tail prunes a still-ringing answer and
+           the last 480ms is unmutable. Reduced motion keeps
+           immediate sound (static brighten ends local<300).
+           Declared residual: pan sampled at fire, planet turns
+           during the 480ms. Rest/non-echo byte-identical. */
+        const echoN = echo ? echoPartners(id).length : 0;
+        const stagger = echoN && !reduced.current
+          ? (ECHO_TRAVEL_MS + ECHO_STEP_MS * (echoN - 1)) / 1000
+          : echoN ? (ECHO_STEP_MS * (echoN - 1)) / 1000 : 0;
         live.push({ gain: gen, until: t + 1.2 + stagger, id });
         pluckBuses.current = live;
         const cv = canvasRef.current;
@@ -7997,7 +8010,8 @@ export default function MapPage() {
          intervals; only firePluck passes echo, never the crank */
       if (echo) echoPartners(id).forEach((partner, k) => {
         voice(echoHz(f1, partner.shared),
-          t + (k * ECHO_STEP_MS) / 1000,
+          t + ((reduced.current ? 0 : ECHO_TRAVEL_MS) +
+            k * ECHO_STEP_MS) / 1000,
           0.16 * (partner.shared / 8) * Math.pow(0.7, k), 1,
           panOf(partner.id));
       });
@@ -8036,6 +8050,7 @@ export default function MapPage() {
       ringingRef.current = {
         id: pk.id,
         until: performance.now() + 1200 +
+          (partners.length && !reduced.current ? ECHO_TRAVEL_MS : 0) +
           ECHO_STEP_MS * Math.max(0, partners.length - 1),
       };
       pluckTone(pk.id, pk.stretch, true, true);
@@ -9598,7 +9613,9 @@ export default function MapPage() {
                     }}
                   >
                     <span className="pchip-title">{n.title}</span>
-                    <span className={`pchip-bar rank${i}`} aria-hidden="true"><i /></span>
+                    <span className="pchip-bar" aria-hidden="true"
+                      style={{ "--bar-w": (chipShare[i] ?? 1) /
+                        Math.max(...chipShare, 1e-9) } as React.CSSProperties}><i /></span>
                   </button>
                 );
               })}

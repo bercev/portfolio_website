@@ -3801,15 +3801,14 @@ describe("top-k chips replace prev/next, rank only", () => {
       !map.includes("prevNode") && !map.includes("nextNode") &&
       !map.includes('className="pnav"') && !css.includes(".pnav") &&
       chipJsx.includes("`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.") /* #254 supersedes: SR-only restore suffix may follow while an undo is live */ &&
-      chipJsx.includes("pchip-bar rank${i}") &&
+      chipJsx.includes('className="pchip-bar"') /* #265 supersedes rank bar: width is share/peak */ &&
       !chipJsx.includes("%") && !/logit|p\(next\)|T\s*=/.test(chipJsx) &&
-      css.includes(".map-panel .pchip-bar.rank0 i{width:100%}") &&
-      css.includes(".map-panel .pchip-bar.rank1 i{width:55%;opacity:.65}") &&
-      css.includes(".map-panel .pchip-bar.rank2 i{width:30%;opacity:.4}");
+      css.includes(".map-panel .pchip-bar i{width:calc(var(--bar-w,1)*100%)}") /* #265 supersedes 100/55/30 rank widths */ &&
+      !css.includes(".pchip-bar.rank");
     if (!ok)
       violation(
         "panel footer prev/next restored, chips detached from predictTargets, or a numeric readout in the chips",
-        "keep TOP-K chips = predictTargets(sel.id, learnState) with title + rank bar (100/55/30) only, no prev/next footer, no %/logit/T readout in MapPage.tsx + experimental.css",
+        "keep TOP-K chips = predictTargets(sel.id, learnState) with title + margin bar (share/peak, #265) only, no prev/next footer, no %/logit/T readout in MapPage.tsx + experimental.css",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7480,7 +7479,7 @@ describe("PALM MUTE ocean damp (#183)", () => {
         "app/experimental/MapPage.tsx",
       );
   });
-  it("ring window exact: 1200 + 160*(partners-1), degree <= 3", async () => {
+  it("ring window exact: 1200 + travel + 160*(partners-1), degree <= 3 (#264 supersedes)", async () => {
     const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
     const map = read("app/experimental/MapPage.tsx");
     const degree = new Map<string, number>();
@@ -7491,13 +7490,14 @@ describe("PALM MUTE ocean damp (#183)", () => {
     const maxDegree = Math.max(...degree.values());
     const ok =
       maxDegree <= 3 &&
-      1200 + 160 * Math.max(0, maxDegree - 1) <= 1520 &&
+      1200 + 480 + 160 * Math.max(0, maxDegree - 1) <= 2000 &&
       map.includes("until: performance.now() + 1200 +") &&
+      map.includes("(partners.length && !reduced.current ? ECHO_TRAVEL_MS : 0) +") &&
       map.includes("ECHO_STEP_MS * Math.max(0, partners.length - 1),");
     if (!ok)
       violation(
         `palm mute ring window drifted (maxDegree=${maxDegree})`,
-        "ringingRef.until = now + 1200 + ECHO_STEP_MS*max(0,partners-1) in firePluck, echo degree <= 3",
+        "ringingRef.until = now + 1200 + travel (non-RM partners) + ECHO_STEP_MS*max(0,partners-1) in firePluck (#264), echo degree <= 3",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -12349,6 +12349,105 @@ describe("EACH GLYPH KEEPS ITS OWN INK (#263, wave 117, 2026-12-27)", () => {
         "portrait glyphs lost their own ink (bands re-flattened / mean ink manufactured)",
         "keep seven bands · : - = + # @ with alphas .07/.139/.34/.482/.82/azure/ice conserving old means .13/.42, print split dbe4f2/c6d2e7/a9bce0/7b90b5/4a6396/1d6bc6/10152b (#263)",
         "app/experimental/Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("ANSWER SOUNDS ON ARRIVAL (#264, wave 118, 2026-12-27)", () => {
+  /* Echo voice onset was k*160ms (pulse departure), plaza ring
+     k*160+480 (arrival): every answer sounded 480ms early, decayed
+     to 5.5-8% of peak by arrival. Onset now travel+step; bus
+     stagger + ringing window carry travel; RM immediate (static
+     brighten <300ms). Failures: travel dropped from any of the
+     three sites, RM fence dropped, step/travel swapped. */
+  it("onset=arrival table recomputed; three-site pins", () => {
+    const map = mapSrc();
+    const onset = (k: number) => 480 + k * 160;
+    const arrival = (k: number) => k * 160 + 480;
+    const decayAtArrival = Math.exp(Math.log(0.0001 / 0.16) * 0.48 / 1.2);
+    const ok =
+      [0, 1, 2].every((k) => onset(k) === arrival(k)) &&
+      onset(2) === 800 && decayAtArrival > 0.04 && decayAtArrival < 0.09 &&
+      map.includes("const ECHO_TRAVEL_MS = 480;") &&
+      map.includes("t + ((reduced.current ? 0 : ECHO_TRAVEL_MS) +") &&
+      map.includes("k * ECHO_STEP_MS) / 1000,") &&
+      map.includes("const stagger = echoN && !reduced.current") &&
+      map.includes("(ECHO_TRAVEL_MS + ECHO_STEP_MS * (echoN - 1)) / 1000") &&
+      map.includes("(partners.length && !reduced.current ? ECHO_TRAVEL_MS : 0) +") &&
+      !map.includes("t + (k * ECHO_STEP_MS) / 1000,");
+    if (!ok)
+      violation(
+        "echo answer sounds before it arrives (onset/stagger/ringing travel drifted)",
+        "keep onset = (RM?0:ECHO_TRAVEL_MS)+k*ECHO_STEP_MS, stagger and ringingRef.until carrying travel for non-RM partners (#264)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BAR PRINTS ITS MARGIN (#265, wave 118, 2026-12-27)", () => {
+  /* Footer bar printed rank (100/55/30 + opacity) while flexGrow
+     and the w93 fan draw true softmax shares: mean |bar-rel| .220
+     over 40 rest slots, 7/7 exact ties unequal, rank-2 ink .12 vs
+     true rel floor .527. Width = share/peak, opacity flat.
+     Failures: denominator dropped, chipShare[0] as peak (breaks
+     answering ties), rank opacity restored. */
+  it("rest census recomputed; --bar-w pins", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    let slots = 0, err = 0, ties = 0, floor = 1;
+    for (const n of NODES) {
+      let pool: { id: string; prior: number }[];
+      if (n.id === "contact") {
+        pool = [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      } else {
+        const mine = ENTRY_TOKENS.get(n.id)!;
+        const linked = new Set(LINKS.flatMap(([a, b]) =>
+          a === n.id ? [b] : b === n.id ? [a] : []));
+        pool = ORDERED
+          .filter((m) => m.id !== n.id && m.id !== "skills" && m.id !== "contact")
+          .map((m) => {
+            let shared = 0;
+            for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+            return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+          })
+          .filter((c) => c.shared >= 1)
+          .sort((a, b) => b.shared - a.shared ||
+            Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+            a.idx - b.idx)
+          .slice(0, 5)
+          .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+      }
+      const scored = [...pool].sort((a, b) => b.prior - a.prior);
+      const targets = scored.length <= 2 ? scored
+        : [...scored.slice(0, 2), scored[2]];
+      const exps = targets.map((c) => Math.exp(c.prior - Math.max(...targets.map((t) => t.prior))));
+      const shares = exps.map((v) => v / exps.reduce((a, b) => a + b, 0));
+      const peak = Math.max(...shares);
+      const rankBar = [1, 0.55, 0.30];
+      targets.forEach((c, i) => {
+        slots += 1;
+        const rel = shares[i] / peak;
+        err += Math.abs(rankBar[i] - rel);
+        floor = Math.min(floor, rel);
+        for (let j = 0; j < i; j += 1) if (shares[i] === shares[j]) ties += 1;
+      });
+    }
+    const ok =
+      slots === 40 && Math.abs(err / slots - 0.220) < 0.01 &&
+      ties === 7 && Math.abs(floor - 0.527) < 0.01 &&
+      map.includes('"--bar-w": (chipShare[i] ?? 1) /') &&
+      map.includes("Math.max(...chipShare, 1e-9)") &&
+      !map.includes("pchip-bar rank") &&
+      css.includes(".map-panel .pchip-bar i{width:calc(var(--bar-w,1)*100%)}") &&
+      !css.includes(".pchip-bar.rank");
+    if (!ok)
+      violation(
+        `footer bar stopped printing its margin (slots=${slots} meanErr=${(err / slots).toFixed(3)} ties=${ties} floor=${floor.toFixed(3)})`,
+        "keep --bar-w = chipShare[i]/max(chipShare), flat opacity, no rank widths (#265)",
+        "app/experimental/MapPage.tsx + experimental.css",
       );
   });
 });
