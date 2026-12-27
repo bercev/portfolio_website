@@ -799,15 +799,20 @@ function IndexSection() {
             <figure className="plate-fig">
               {/* tonal bands: one flat ink made the profile read as a
                   blob — background glyphs fade, dense glyphs carry.
-                  Five bands, not three: # and @ shared the darkest
-                  ink, so the hair/face mass flattened into one
-                  silhouette with no modelling inside it. */}
-              <pre className="ascii" aria-hidden="true">{PORTRAIT.split(/([·:]+|[-=]+|\++|#+|@+)/).map((run, i) =>
-                !run ? null : /^[·:]+$/.test(run) ? <span key={i} className="a0">{run}</span>
-                : /^[-=]+$/.test(run) ? <span key={i} className="a1">{run}</span>
-                : /^\++$/.test(run) ? <span key={i} className="a2">{run}</span>
-                : /^#+$/.test(run) ? <span key={i} className="a3">{run}</span>
-                : /^@+$/.test(run) ? <span key={i} className="a4">{run}</span>
+                  Seven bands, one per glyph (wave 117): five bands
+                  flattened 935/1675 cells — : denser than ·, =
+                  denser than -, same ink. Split alphas conserve each
+                  old band's count-weighted mean ink exactly
+                  (.1299~.13, .4199~.42): modelling gained,
+                  brightness not manufactured. */}
+              <pre className="ascii" aria-hidden="true">{PORTRAIT.split(/([·]+|[:]+|[-]+|[=]+|\++|#+|@+)/).map((run, i) =>
+                !run ? null : /^[·]+$/.test(run) ? <span key={i} className="a0">{run}</span>
+                : /^[:]+$/.test(run) ? <span key={i} className="a1">{run}</span>
+                : /^[-]+$/.test(run) ? <span key={i} className="a2">{run}</span>
+                : /^[=]+$/.test(run) ? <span key={i} className="a3">{run}</span>
+                : /^\++$/.test(run) ? <span key={i} className="a4">{run}</span>
+                : /^#+$/.test(run) ? <span key={i} className="a5">{run}</span>
+                : /^@+$/.test(run) ? <span key={i} className="a6">{run}</span>
                 : run)}</pre>
             </figure>
             {/* ONE TABLE OF TITLES (wave 76): the coverage contents

@@ -10824,14 +10824,14 @@ describe("EXCHANGE PAYS THE FLUID (#235, wave 104, 2026-12-26)", () => {
       map.includes("return str < 0.004 ? 0 : str;") &&
       map.includes("if (payStrength(payRef.current, nowMs) >= 0.004) busy = true;") &&
       map.includes("const payStr = reduced.current ? 0 : payStrength(pay, now);") &&
-      map.includes("pay: [pay?.x ?? 0, pay?.y ?? 0, payStr],") &&
+      map.includes("pay: [pay?.x ?? 0, pay?.y ?? 0, payStr, pay ? now - pay.at : 0],") /* #262 supersedes: age rides uPay.w */ &&
       /* shader: splash terms present, lean/order untouched */
-      fluid.includes("uniform vec3 uPay;") &&
-      fluid.includes("float pay = gPay.z * exp(-pd * pd * 4.2);") /* #243 supersedes: pay anchor warped gPay */ &&
+      fluid.includes("uniform vec4 uPay;") /* #262 supersedes: vec4 age */ &&
+      fluid.includes("float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));") /* #262 supersedes: diffusion */ /* #243 supersedes: pay anchor warped gPay */ &&
       fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") /* #249 supersedes: pay folded once */ &&
       fluid.includes("float zone = zone0 + mag * 1.1 + pay * 0.55;") /* #249 supersedes */ &&
       !/pay[^;]*ord|ord[^;]*pay/.test(fluid) &&
-      fluid.includes("gl!.uniform3f(uPay, f.pay[0], f.pay[1], f.pay[2]);");
+      fluid.includes("gl!.uniform4f(uPay, f.pay[0], f.pay[1], f.pay[2], f.pay[3]);") /* #262 supersedes */;
     if (!ok)
       violation(
         `exchange payment drifted (home=${home} floorRatio=${floor / home} flickRatio=${flick / home})`,
@@ -11366,14 +11366,14 @@ describe("THE MAGNET IS WHERE THE HAND IS — anchors warp with the surface (#24
       offsetPx(0.92, 0.1) > 30 &&
       /* warp extracted verbatim, anchors + sample ride it */
       fluid.includes("vec2 warp(vec2 p, float t){") &&
-      fluid.includes("vec2 gMag;") && fluid.includes("vec3 gPay;") &&
+      fluid.includes("vec2 gMag;") && fluid.includes("vec4 gPay;") /* #262 supersedes */ &&
       fluid.includes("gMag = warp(uMag, t);") &&
-      fluid.includes("gPay = vec3(warp(uPay.xy, t), uPay.z);") &&
+      fluid.includes("gPay = vec4(warp(uPay.xy, t), uPay.z, uPay.w);") /* #262 supersedes */ &&
       fluid.includes("px = warp(px, t);") &&
       fluid.includes("float md = length(p - gMag);") &&
       fluid.includes("vec2 q = p + uShift - (gMag - p) * mag * 0.22;") &&
       fluid.includes("float pd = length(p - gPay.xy);") &&
-      fluid.includes("float pay = gPay.z * exp(-pd * pd * 4.2);") &&
+      fluid.includes("float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));") /* #262 supersedes: diffusion */ &&
       /* no unwarped anchor survives in height() */
       !fluid.includes("length(p - uMag)") &&
       !fluid.includes("(uMag - p)") &&
@@ -11387,7 +11387,7 @@ describe("THE MAGNET IS WHERE THE HAND IS — anchors warp with the surface (#24
     if (!ok)
       violation(
         `magnet warp drifted (offset0.8=${offsetPx(0.8, 0.08).toFixed(1)}px)`,
-        "keep warp() extracted verbatim in Ferrofluid.ts with gMag=warp(uMag,t), gPay=vec3(warp(uPay.xy,t),uPay.z), px=warp(px,t) before the height taps; md/lean/pd/pay read gMag/gPay only, no unwarped uMag/uPay anchor in height(), atan origin guard kept (#243)",
+        "keep warp() extracted verbatim in Ferrofluid.ts with gMag=warp(uMag,t), gPay=vec4(warp(uPay.xy,t),uPay.z,uPay.w) /* #262 supersedes */, px=warp(px,t) before the height taps; md/lean/pd/pay read gMag/gPay only, no unwarped uMag/uPay anchor in height(), atan origin guard kept (#243)",
         "app/experimental/Ferrofluid.ts",
       );
   });
@@ -12272,6 +12272,83 @@ describe("STRETCH BENDS THE NORMAL (#261, wave 116, 2026-12-27)", () => {
         "drag normal escaped the stretch Jacobian (tilt wrong anisotropically)",
         "keep grad transform sd*ga*aw*nrm + (grad-sd*ga)*pw*nrm with nrm=inversesqrt(aw*pw) under sl>0.001 in Ferrofluid.ts main(), taps unwarped (#261)",
         "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("SPLASH SPREADS (#262, wave 117, 2026-12-27)", () => {
+  /* Exchange splash sigma was 0.345R at every age: integral
+     pi*str/4.2 evaporated in place. Diffusion pa=min(age/850,2):
+     sigma .345->.598R capped, peak /(1+pa), plane integral exact
+     at every age, rim spill -14..-23% declared, str=0 rest
+     byte-identical. Failures: peak divisor dropped (integral x2
+     at 850ms), cap dropped, age wired 0, tau drift shader-only. */
+  it("sigma/peak/integral table recomputed; vec4 plumbing pins", () => {
+    const fluid = fluidSrc(); const map = mapSrc();
+    const rows = [0, 425, 850, 1700, 3400].map((age) => {
+      const pa = Math.min(age / 850, 2);
+      const str = Math.exp(-age / 850);
+      return { pa, sigma: 1 / Math.sqrt(2 * 4.2 / (1 + pa)),
+        peak: str / (1 + pa), integral: Math.PI * str / 4.2 };
+    });
+    const ok =
+      rows.every((r, i) => Math.abs(r.sigma - [0.345, 0.423, 0.488, 0.598, 0.598][i]) < 0.002) &&
+      rows.every((r, i) => Math.abs(r.peak - [1, 0.404, 0.184, 0.045, 0.006][i]) < 0.002) &&
+      rows.every((r, i) => Math.abs(r.integral - [0.748, 0.454, 0.275, 0.101, 0.014][i]) < 0.002) &&
+      fluid.includes("float pa = min(gPay.w / 850.0, 2.0);") &&
+      fluid.includes("float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));") &&
+      fluid.includes("pay: [number, number, number, number];") &&
+      fluid.includes("uniform vec4 uPay;") && fluid.includes("vec4 gPay;") &&
+      fluid.includes("gPay = vec4(warp(uPay.xy, t), uPay.z, uPay.w);") &&
+      fluid.includes("gl!.uniform4f(uPay, f.pay[0], f.pay[1], f.pay[2], f.pay[3]);") &&
+      map.includes("pay: [pay?.x ?? 0, pay?.y ?? 0, payStr, pay ? now - pay.at : 0],") &&
+      map.includes("return str < 0.004 ? 0 : str;");
+    if (!ok)
+      violation(
+        "splash stopped diffusing (integral evaporates / cap or age wiring lost)",
+        "keep pa=min(gPay.w/850.0,2.0), pay=gPay.z/(1.0+pa)*exp(-pd*pd*4.2/(1.0+pa)), vec4 uPay/gPay plumbing, MapPage age pass pay?now-pay.at:0, 0.004 exact-zero gate (#262)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("EACH GLYPH KEEPS ITS OWN INK (#263, wave 117, 2026-12-27)", () => {
+  /* Five bands flattened 935/1675 portrait cells (: denser than
+     middle dot, = denser than -). Seven bands, split alphas
+     conserve each old band's count-weighted mean ink exactly;
+     print RGB means conserved likewise. Failures: alphas swapped,
+     mean broken, print split dropped, regex re-grouped. */
+  it("census + mean conservation recomputed; band pins", () => {
+    const exp = expSrc(); const css = stripComments(read("app/experimental/experimental.css"));
+    const data = read("app/experimental/data.ts");
+    const portrait = data.slice(data.indexOf("export const PORTRAIT = `") + 25);
+    const body = portrait.slice(0, portrait.indexOf("`"));
+    const census = (ch: string) => body.split(ch).length - 1;
+    const hex = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const meanHex = (a: string, b: string, na: number, nb: number, legacy: string) =>
+      hex(a).every((v, i) => Math.abs((na * v + nb * hex(b)[i]) / (na + nb) - hex(legacy)[i]) <= 2);
+    const alphas = [0.07, 0.139, 0.34, 0.482, 0.82];
+    const ok =
+      census(":") === 548 && census("·") === 83 && census("-") === 133 &&
+      census("=") === 171 && census("+") === 108 && census("#") === 103 &&
+      census("@") === 529 && census(" ") === 181 &&
+      Math.abs((83 * 0.07 + 548 * 0.139) / 631 - 0.13) < 0.002 &&
+      Math.abs((133 * 0.34 + 171 * 0.482) / 304 - 0.42) < 0.002 &&
+      alphas.every((a, i) => i === 0 || a > alphas[i - 1]) &&
+      meanHex("dbe4f2", "c6d2e7", 83, 548, "c9d4e8") &&
+      meanHex("a9bce0", "7b90b5", 133, 171, "8fa3c8") &&
+      exp.includes("([·]+|[:]+|[-]+|[=]+|\\++|#+|@+)") &&
+      !exp.includes("[·:]+") && !exp.includes("[-=]+") &&
+      css.includes("pre.ascii .a1{color:rgba(203,234,251,.139)}") &&
+      css.includes("pre.ascii .a3{color:rgba(203,234,251,.482)}") &&
+      css.includes("pre.ascii .a6{color:#eef8ff;font-weight:700}") &&
+      css.includes("pre.ascii .a0{color:#dbe4f2}") &&
+      css.includes("pre.ascii .a6{color:#10152b}");
+    if (!ok)
+      violation(
+        "portrait glyphs lost their own ink (bands re-flattened / mean ink manufactured)",
+        "keep seven bands · : - = + # @ with alphas .07/.139/.34/.482/.82/azure/ice conserving old means .13/.42, print split dbe4f2/c6d2e7/a9bce0/7b90b5/4a6396/1d6bc6/10152b (#263)",
+        "app/experimental/Experimental.tsx + experimental.css",
       );
   });
 });

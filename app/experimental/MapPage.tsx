@@ -3622,7 +3622,7 @@ export default function MapPage() {
            order without stillness); reduced/focus gates are
            dwellF's own, keyboard dwell does not order, declared */
         order: dwellF,
-        pay: [pay?.x ?? 0, pay?.y ?? 0, payStr],
+        pay: [pay?.x ?? 0, pay?.y ?? 0, payStr, pay ? now - pay.at : 0],
         poles: poleBuf.current,
       });
     }

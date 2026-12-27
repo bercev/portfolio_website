@@ -578,11 +578,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .fig-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
 .fig-head b{color:var(--accent);font-weight:500}
 pre.ascii{font-family:var(--mono);font-size:9px;line-height:1.04;letter-spacing:0;white-space:pre;color:var(--body);overflow:hidden}
-pre.ascii .a0{color:rgba(203,234,251,.24)}
-pre.ascii .a1{color:rgba(203,234,251,.5)}
-pre.ascii .a2{color:rgba(203,234,251,.72);font-weight:700}
-pre.ascii .a3{color:rgba(110,171,255,.95);font-weight:700}
-pre.ascii .a4{color:#eef8ff;font-weight:700}
+pre.ascii .a0{color:rgba(203,234,251,.07)}
+pre.ascii .a1{color:rgba(203,234,251,.139)}
+pre.ascii .a2{color:rgba(203,234,251,.34)}
+pre.ascii .a3{color:rgba(203,234,251,.482)}
+pre.ascii .a4{color:rgba(203,234,251,.82);font-weight:700}
+pre.ascii .a5{color:rgba(110,171,255,.95);font-weight:700}
+pre.ascii .a6{color:#eef8ff;font-weight:700}
 /* Balanced wrap: the cover caption ran one word past the plate
    width at desktop, stranding "64 columns." alone against the
    corner bracket (orphan family, mistake #29 second surface).
@@ -2083,10 +2085,11 @@ footer{border-top:0}
    as one dotted field with a blob in it instead of a profile on
    paper. Background falls back, face bands carry more weight so
    hair/face/shoulder model against the dot field. */
-pre.ascii .a0{color:rgba(203,234,251,.13)}
-pre.ascii .a1{color:rgba(203,234,251,.42)}
-pre.ascii .a2{color:rgba(203,234,251,.82)}
-pre.ascii .a3{color:rgba(110,171,255,.95)}
+pre.ascii .a0{color:rgba(203,234,251,.07)}
+pre.ascii .a1{color:rgba(203,234,251,.139)}
+pre.ascii .a2{color:rgba(203,234,251,.34)}
+pre.ascii .a3{color:rgba(203,234,251,.482)}
+pre.ascii .a4{color:rgba(203,234,251,.82)}
 
 /* Toolbox districts fill their columns: the seeded skylines capped
    at 248px inside ~300px columns, ending short of the header count
@@ -2561,11 +2564,13 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
     border:1px solid #999999 !important;box-shadow:none !important}
   .fig-head,.fig-head b,.plate-fig figcaption,.col-globe-fig figcaption{color:#555555}
   pre.ascii{color:#333333}
-  pre.ascii .a0{color:#c9d4e8}
-  pre.ascii .a1{color:#8fa3c8}
-  pre.ascii .a2{color:#4a6396}
-  pre.ascii .a3{color:#1d6bc6}
-  pre.ascii .a4{color:#10152b}
+  pre.ascii .a0{color:#dbe4f2}
+  pre.ascii .a1{color:#c6d2e7}
+  pre.ascii .a2{color:#a9bce0}
+  pre.ascii .a3{color:#7b90b5}
+  pre.ascii .a4{color:#4a6396}
+  pre.ascii .a5{color:#1d6bc6}
+  pre.ascii .a6{color:#10152b}
   .idx-finale a b::after,.idx-linkrows a b::after{border-bottom-color:#bbbbbb}
   .idx-entry.plate{background:#ffffff !important;background-image:none !important;
     color:#333333;border:1.5px solid #124d96;box-shadow:none}

@@ -34,9 +34,9 @@ export interface FerroFrame {
   visc: number;
   /** 0..1 dwell order: sustained magnet stillness (wave 102) */
   order: number;
-  /** exchange splash (wave 104): [x, y disc coords y-up, strength];
-      strength exact 0 at rest / between payments */
-  pay: [number, number, number];
+  /** exchange splash (wave 104): [x, y disc coords y-up, strength,
+      age ms]; strength exact 0 at rest / between payments */
+  pay: [number, number, number, number];
   /** city poles: 14 x vec4 (x, y disc coords y-up, amp, invR2) */
   poles: Float32Array;
 }
@@ -65,7 +65,7 @@ uniform float uDim;
 uniform vec4 uPoles[14];
 uniform float uVisc;  // calendar viscosity 0..1 (wave 97)
 uniform float uOrder; // dwell order 0..1 (wave 102)
-uniform vec3 uPay;    // exchange splash xy disc coords, z strength (wave 104)
+uniform vec4 uPay;    // exchange splash xy, z strength, w age ms (waves 104/117)
 
 /* THE MAGNET IS WHERE THE HAND IS (wave 107): main() warps the
    sample point (drag stretch + angular wobble) before height(),
@@ -82,7 +82,7 @@ uniform vec3 uPay;    // exchange splash xy disc coords, z strength (wave 104)
    (stretch is clamped, wobble saturates) and its Gaussian
    underflows to 0. */
 vec2 gMag;
-vec3 gPay;
+vec4 gPay;
 
 /* drag stretch (anisotropic, along velocity) + organic silhouette
    wobble: the outline breathes instead of sitting on a circle */
@@ -262,7 +262,15 @@ float height(vec2 p, float t, out float tip){
      the magnet term. uPay.z = 0 at rest and between payments,
      so both terms are +0.0 and the frame is identical. */
   float pd = length(p - gPay.xy);
-  float pay = gPay.z * exp(-pd * pd * 4.2);
+  /* SPLASH SPREADS (wave 117): sigma was 0.345R at every age, the
+     integral evaporating in place. Diffusion: width grows
+     sqrt(1+pa), peak falls 1/(1+pa), plane integral pi*str/4.2
+     exact at every age; pa capped at 2 (sigma 0.598R) so the tail
+     never becomes a whole-disc swell. Body integral (r<1.12) falls
+     14-23% vs fixed shape — spill over the limb into attach-taxed
+     crown, declared. str=0 at rest => +0.0, byte-identical. */
+  float pa = min(gPay.w / 850.0, 2.0);
+  float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));
   /* ONE FIELD, ONE COUNT (wave 110): mag/pay used to enter both
      spikeAmp and zone, so height ~ spikeAmp*zone counted each
      field twice (quadratic/cross excess). Folding the field
@@ -301,7 +309,7 @@ void main(){
   float t = uTime;
   /* anchors warp with the surface (wave 107, see gMag above) */
   gMag = warp(uMag, t);
-  gPay = vec3(warp(uPay.xy, t), uPay.z);
+  gPay = vec4(warp(uPay.xy, t), uPay.z, uPay.w);
   px = warp(px, t);
 
   float tip, tx, ty;
@@ -482,7 +490,7 @@ export function createFerrofluid(
       gl!.uniform1f(uDim, f.dim);
       gl!.uniform1f(uVisc, f.visc);
       gl!.uniform1f(uOrder, f.order);
-      gl!.uniform3f(uPay, f.pay[0], f.pay[1], f.pay[2]);
+      gl!.uniform4f(uPay, f.pay[0], f.pay[1], f.pay[2], f.pay[3]);
       gl!.uniform4fv(uPoles, f.poles);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       gl!.disable(gl!.SCISSOR_TEST);
