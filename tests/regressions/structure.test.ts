@@ -1775,7 +1775,7 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
        the ghost header target must be measured from the rendered
        height, not the old fixed y:112. */
     const anchor =
-      /\.map-panel\{position:absolute;z-index:30;bottom:22px;right:22px/.test(css) &&
+      /\.map-panel\{position:absolute;z-index:30;bottom:var\(--space-4\);right:var\(--space-4\)/.test(css) &&
       /window\.innerHeight - 22 - h \+ 30/.test(src);
     /* Second surface (2026-12-19): walking prev/next swapped
        entries of very different heights (@GrokSet sheet 688px ->
@@ -1790,7 +1790,7 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
     if (!sheet || !exit || !ghost || !resize || !anchor)
       violation(
         "panel continuity regressed — phone sheet lost its drag physics, close pops instantly, pill no longer travels into the panel, prev/next height teleports between entries, or the desktop footer moves under a repeated next-click",
-        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>88 or flick vy>.45, springSheet dismiss), exitId render through close, pendingGhost pill->measured panelHeadRect, the panelHFrom height FLIP (460ms cubic-bezier(.32,.72,0,1), reduced-motion exempt), and the bottom:22px desktop panel anchor in MapPage.tsx + experimental.css",
+        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>88 or flick vy>.45, springSheet dismiss), exitId render through close, pendingGhost pill->measured panelHeadRect, the panelHFrom height FLIP (460ms cubic-bezier(.32,.72,0,1), reduced-motion exempt), and the bottom:--space-4 (24px) desktop panel anchor in MapPage.tsx + experimental.css",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -3129,12 +3129,12 @@ describe("desktop panel cap reclaims the dead band", () => {
   it("base .panel-scroll cap is 100dvh-102 with 24px top padding", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok = css.includes(
-      ".panel-scroll{border-radius:22px;padding:24px 30px 0;max-height:calc(100dvh - 102px)",
+      ".panel-scroll{border-radius:22px;padding:var(--space-4) var(--space-5) 0;max-height:calc(100dvh - 102px)",
     );
     if (!ok)
       violation(
         "desktop panel dead band back — near-fit entry shears its tag chips again",
-        "keep base .panel-scroll padding:24px 30px 0 and max-height:calc(100dvh - 102px) in experimental.css",
+        "keep base .panel-scroll padding:var(--space-4) var(--space-5) 0 (8pt grid, reel 25) and max-height:calc(100dvh - 102px) in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -10859,6 +10859,40 @@ describe("THE BRAID BREAKS AT THE NON-SEQUITUR (#236, wave 104, 2026-12-26)", ()
       violation(
         `braid seam masks drifted (seams=${vals.length} zero=${zeros} one=${ones} strong=${strong})`,
         "keep seam-0 foot dissolve 34px->6px + sibling top fade 6px->34px, seam-1 45% foot, composition masks for seam-0 successors ending in seam-0/seam-1, no mask on seam-strong/finale (#236)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("EIGHT-POINT GRID + FOUR-SIZE UI TYPE (#237, reel 25, 2026-12-26)", () => {
+  /* Reel DhbUZHMgvhZ (@zeeuiux): don't ask "make it modern" —
+     8-point grid + type scale cut to four. Audit: spacing was
+     240/417 values off even a 4px grid, ~30 font sizes. Tokens
+     now enforce the grid/scale on UI chrome (nav/panel/Index
+     column); display type (backdrop name, titles, genres) is
+     hierarchy, exempt. Failures: token drift off-grid, a fifth
+     UI size, core surfaces back to ad-hoc px. */
+  it("tokens on-grid, exactly four UI sizes, core surfaces use them", () => {
+    const css = read("app/experimental/experimental.css");
+    const space = [...css.matchAll(/--space-\d+:(\d+)px/g)].map((m) => +m[1]);
+    const text = [...css.matchAll(/--text-[a-z]+:(\d+)px/g)].map((m) => +m[1]);
+    const ok =
+      JSON.stringify(space) === JSON.stringify([4, 8, 16, 24, 32, 40, 48, 64]) &&
+      space.every((v) => v % 4 === 0) &&
+      JSON.stringify(text) === JSON.stringify([11, 14, 16, 21]) &&
+      css.includes("font-size:var(--text-body)") &&
+      css.includes(".map-nav{position:absolute;top:var(--space-3);") &&
+      css.includes("padding:0 var(--space-2) 0 var(--space-4)") &&
+      css.includes("bottom:var(--space-4);right:var(--space-4)") &&
+      css.includes("padding:var(--space-4) var(--space-5) 0") &&
+      css.includes("margin:var(--space-4) calc(-1 * var(--space-5)) 0") &&
+      css.includes(".idx-wrap{max-width:1180px;margin:0 auto;padding:0 var(--space-5) var(--space-6)}") &&
+      css.includes("font-size:var(--text-micro)") &&
+      css.includes("font-size:var(--text-ui)");
+    if (!ok)
+      violation(
+        `8pt grid / four-size type drifted (space=${space} text=${text})`,
+        "keep --space-* = 4/8/16/24/32/40/48/64 and --text-* = 11/14/16/21 exactly, nav/panel/Index column on tokens, no fifth UI size (reel 25, #237)",
         "app/experimental/experimental.css",
       );
   });
