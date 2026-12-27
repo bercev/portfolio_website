@@ -10633,3 +10633,67 @@ describe("ARRIVAL ECHOES ITS EVIDENCE (#232, wave 102, 2026-12-26)", () => {
       );
   });
 });
+
+describe("GRAB POINT TRACKS THE FINGER (#233, wave 103, 2026-12-26)", () => {
+  /* Drag gain was dx/R, dy/R wherever the ball was grabbed,
+     but project() gives the grabbed point screen velocity
+     R*z1*dyaw, R*pz*dpitch: feature travel per 100px finger
+     was 96.6 centre, 58.0 at (0.8,0), 37.4 top limb — the
+     city slid out from under the hand. Denominators are the
+     inverse (pz, z1=-py*sin(pitch)+pz*cos(pitch)), floored
+     0.5 (gain cap 2x, no arcball reversal, top residual
+     25.2px/100px declared); releaseVel takes the same denoms
+     or limb flicks under-read. Failures: floor dropped (gain
+     ->inf at limb), pz for both axes (top yaw 62.4 not 74.8),
+     current instead of prev position (one-event lag), release
+     denoms dropped (limb flick under-reads), z1 sign flip
+     (top/bottom invert). */
+  it("feature-travel table recomputed; prev-position + release wiring pinned", () => {
+    const map = mapSrc();
+    const pitch = 0.26; /* HOME */
+    const denoms = (px: number, py: number) => {
+      const pz = Math.sqrt(Math.max(0, 1 - px * px - py * py));
+      const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);
+      return { pz, z1, yaw: Math.max(z1, 0.5), pitch: Math.max(pz, 0.5) };
+    };
+    /* feature travel per 100px finger = 100 * true / denom */
+    const travel = (px: number, py: number) => {
+      const d = denoms(px, py);
+      return [+(100 * d.z1 / d.yaw).toFixed(1), +(100 * d.pz / d.pitch).toFixed(1)];
+    };
+    const t = (px: number, py: number) => travel(px, py).join("/");
+    /* release: steady 300px/s, R=340, per-frame units */
+    const rel = (px: number, py: number) =>
+      Math.min(0.022, (300 / (340 * denoms(px, py).yaw)) * 16.7 / 1000);
+    const ok =
+      t(0, 0) === "100/100" && t(0.8, 0) === "100/100" &&
+      t(-0.8, 0) === "100/100" && t(0, 0.8) === "74.8/100" &&
+      t(0, -0.8) === "100/100" && t(0.6, 0.6) === "71.4/100" &&
+      /* outside disc: capped 2x both axes, never infinite */
+      denoms(1.2, 0).yaw === 0.5 && denoms(1.2, 0).pitch === 0.5 &&
+      /* centre release 0.0152 (exact tracking, +3.5%); limb clamp binds */
+      +rel(0, 0).toFixed(4) === 0.0152 && rel(0.8, 0) === 0.022 &&
+      /* helper form + floors */
+      map.includes("const grabDenoms = (px: number, py: number, pitch: number) => {") &&
+      map.includes("const pz = Math.sqrt(Math.max(0, 1 - px * px - py * py));") &&
+      map.includes("const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);") &&
+      map.includes("return { yaw: Math.max(z1, 0.5), pitch: Math.max(pz, 0.5) };") &&
+      /* drag reads PREVIOUS pointer position, raw-px dragMoved intact */
+      map.includes("grabDenoms((prev.x - grabRect.left - cx) / R,") &&
+      map.includes("(cy - (prev.y - grabRect.top)) / R, rot.current.pitch)") &&
+      map.includes("const dyaw = dx / (R * den.yaw), dpitch = dy / (R * den.pitch);") &&
+      !map.includes("const dyaw = dx / R, dpitch = dy / R;") &&
+      map.includes("dragMoved.current += Math.abs(dx) + Math.abs(dy);") &&
+      /* release takes the same denominators at the release point */
+      map.includes("grabDenoms((e.clientX - relRect.left - g.cx) / g.R,") &&
+      map.includes("e.clientX, e.clientY, g.R, relDen);") &&
+      map.includes("yaw: clamp(((x - s0.x) / (R * den.yaw)) * (RELEASE_FRAME_MS / dt), -0.022, 0.022),") &&
+      map.includes("pitch: clamp(((y - s0.y) / (R * den.pitch)) * (RELEASE_FRAME_MS / dt), -0.02, 0.02),");
+    if (!ok)
+      violation(
+        `grab-point tracking drifted (centre=${t(0, 0)} limb=${t(0.8, 0)} top=${t(0, 0.8)} relCentre=${rel(0, 0)} relLimb=${rel(0.8, 0)})`,
+        "keep grabDenoms pz/z1 inverse floored at 0.5, drag gain dx/(R*den.yaw) dy/(R*den.pitch) from prev pointer position, releaseVel divided by the same denoms at the release point (#233)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

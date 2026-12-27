@@ -135,17 +135,35 @@ const RELEASE_FRAME_MS = 16.7;
    k = elapsed/FRAME_MS rescales them to wall time (k=1 at 60Hz,
    byte-identical). Cap 250ms bounds tab-switch return. */
 const FRAME_MS = 1000 / 60, FRAME_DT_CAP_MS = 250;
+/* GRAB POINT TRACKS THE FINGER (swarm wave 103): drag gain was
+   dx/R, dy/R wherever the ball was grabbed, but project() gives
+   the grabbed surface point screen velocity R*z1*dyaw,
+   R*pz*dpitch — a city grabbed at (0.8,0) travelled 58px per
+   100px of finger, top limb 37.4px, sliding out from under the
+   hand. Denominators are that inverse (marginOwnerAt's own):
+   pz = sqrt(1-px^2-py^2), z1 = -py*sin(pitch)+pz*cos(pitch),
+   each floored at 0.5 so gain caps at 2x past the silhouette
+   (no arcball reversal; top-limb residual slip 25.2px/100px
+   declared). Centre yaw gain 1/0.966 = +3.5% is exact tracking.
+   Release velocity takes the same denominators or a limb flick
+   under-reads by the slip factor. */
+const grabDenoms = (px: number, py: number, pitch: number) => {
+  const pz = Math.sqrt(Math.max(0, 1 - px * px - py * py));
+  const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);
+  return { yaw: Math.max(z1, 0.5), pitch: Math.max(pz, 0.5) };
+};
 const releaseVel = (
   samples: { t: number; x: number; y: number }[],
   now: number, x: number, y: number, R: number,
+  den: { yaw: number; pitch: number },
 ) => {
   const win = samples.filter((sm) => sm.t >= now - RELEASE_WINDOW_MS);
   if (!win.length) return { yaw: 0, pitch: 0 };
   const s0 = win[0];
   const dt = Math.max(16, now - s0.t);
   return {
-    yaw: clamp(((x - s0.x) / R) * (RELEASE_FRAME_MS / dt), -0.022, 0.022),
-    pitch: clamp(((y - s0.y) / R) * (RELEASE_FRAME_MS / dt), -0.02, 0.02),
+    yaw: clamp(((x - s0.x) / (R * den.yaw)) * (RELEASE_FRAME_MS / dt), -0.022, 0.022),
+    pitch: clamp(((y - s0.y) / (R * den.pitch)) * (RELEASE_FRAME_MS / dt), -0.02, 0.02),
   };
 };
 /* HOLDING IS NOT YIELDING (swarm wave 87): the sheet's vy was
@@ -7914,10 +7932,17 @@ export default function MapPage() {
       draw();
       return;
     }
-    const { R } = geom();
+    const { cx, cy, R } = geom();
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     dragMoved.current += Math.abs(dx) + Math.abs(dy);
-    const dyaw = dx / R, dpitch = dy / R;
+    /* grab point from the PREVIOUS pointer position: the surface
+       point that was under the hand when this delta began */
+    const grabRect = viewRef.current?.getBoundingClientRect();
+    const den = grabRect
+      ? grabDenoms((prev.x - grabRect.left - cx) / R,
+          (cy - (prev.y - grabRect.top)) / R, rot.current.pitch)
+      : { yaw: 1, pitch: 1 };
+    const dyaw = dx / (R * den.yaw), dpitch = dy / (R * den.pitch);
     rot.current.yaw += dyaw;
     rot.current.pitch = clamp(rot.current.pitch + dpitch, -1.15, 1.15);
     /* LIVE ARTICULATION (swarm wave 86): the live-drag EMA was
@@ -8038,8 +8063,14 @@ export default function MapPage() {
     setDragging(false);
     lastInteract.current = performance.now();
     if (wasDrag) {
+      const g = geom();
+      const relRect = viewRef.current?.getBoundingClientRect();
+      const relDen = relRect
+        ? grabDenoms((e.clientX - relRect.left - g.cx) / g.R,
+            (g.cy - (e.clientY - relRect.top)) / g.R, rot.current.pitch)
+        : { yaw: 1, pitch: 1 };
       vel.current = releaseVel(dragSamples.current, e.timeStamp,
-        e.clientX, e.clientY, geom().R);
+        e.clientX, e.clientY, g.R, relDen);
       if (canvasRef.current)
         canvasRef.current.dataset.releaseVel = vel.current.yaw.toFixed(5);
     }
