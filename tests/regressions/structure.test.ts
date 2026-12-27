@@ -5289,7 +5289,7 @@ describe("SAY IT AGAIN, repair initiation on the open city", () => {
     const css = read("app/experimental/experimental.css");
     const { NODES } = await import("../../app/experimental/data");
     const pins =
-      src.includes("const advanceRepair = (id: string) => {") &&
+      src.includes("const advanceRepair = useCallback((id: string) => {") /* #246 supersedes: hoisted above keyboard effect */ &&
       src.includes("if (selectedRef.current === n.id) { advanceRepair(n.id); return; }") &&
       src.includes("setRepair(null);") &&
       src.includes('className="repair-src"') &&
@@ -8790,7 +8790,7 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
       map.includes('blob.addColorStop(1, "#04060f");') &&
       map.includes("time: reduced.current ? 7.3 : now / 1000,") &&
       map.includes("magStr: fStr,") &&
-      map.includes("shiftX: rot.current.yaw * 0.55,") &&
+      map.includes("shiftX: HOME.yaw * 0.55 - (2 / 3) * (rot.current.yaw - HOME.yaw),") /* #247 supersedes: yaw shift decreases, spikes turn WITH the world */ &&
       noDotBody(map);
     if (!ok)
       violation(
@@ -11500,6 +11500,95 @@ describe("MENISCUS — the fluid climbs each plaza (#245, wave 108, 2026-12-26)"
         `meniscus drifted (crest=${lift(1).toFixed(4)} centre=${lift(0).toFixed(4)})`,
         "keep men = max over poles of amp*u*exp(1.0-u) with u = dot(pd,pd)*uPoles[i].w in Ferrofluid.ts height(), added to h as men * 0.045 beside pole * 0.09, max not sum, no new uniform, pole tax (1.0 - 0.62 * pole) unchanged (#245)",
         "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+
+describe("HUH? IS A KEY (#246, wave 109, 2026-12-26)", () => {
+  /* Repair had exactly one call site — pill re-click — but
+     opening traps Tab in the panel and the phone sheet covers
+     the pill, so keyboard/phone readers could do everything
+     except repair the turn on screen; SR heard nothing at
+     stage 1 (both ? glyphs aria-hidden). ? key + phone title
+     tap funnel into advanceRepair, clipped live span speaks
+     the stages via the aside's aria-live (no nested role).
+     Failures: ? stolen by prefix, key repeat machine-guns
+     stages, pin/compare fences dropped, tap eats dismiss,
+     nested live region double-announces, rest DOM grows. */
+  it("three call sites, fences, spoken stages pinned", () => {
+    const map = mapSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const calls = map.split("advanceRepair(").length - 1;
+    /* stage machine replay: null -> 1 -> 2 -> 3 -> 0 -> 1 */
+    const step = (r: number | null) =>
+      r === null || r === 0 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 0;
+    const seq: number[] = []; let cur: number | null = null;
+    for (let i = 0; i < 5; i++) { cur = step(cur); seq.push(cur); }
+    const ok =
+      calls === 3 && seq.join(",") === "1,2,3,0,1" &&
+      map.includes('else if (e.key === "?" && !e.repeat && selectedRef.current &&') &&
+      map.includes("!pinnedRef.current && !compareRef.current && !menuOpenRef.current) {") &&
+      map.indexOf('e.key === "?"') < map.indexOf("else if ((prefixRef.current") &&
+      map.includes('title: !!t.closest(".map-panel h2"), t0: performance.now(),') &&
+      map.includes("if (s.title && Math.abs(s.dy - s.baseRaw) <= 6 && dt < BACK_TAP_MS &&") &&
+      map.includes("const advanceRepair = useCallback((id: string) => {") &&
+      map.includes('aria-keyshortcuts={selected === n.id ? "?" : undefined}') &&
+      map.includes('<span className="repair-live">{repairLive}</span>') &&
+      !map.includes('<span className="repair-live" role=') &&
+      map.includes("repairStage === 1 ? `${sel.title}?`") &&
+      map.includes("repairCur === repairEd.plain ? repairEd.from : repairEd.plain") &&
+      map.includes("repair?.id === sel.id ? sel.title : \"\"") &&
+      map.includes("repair.stage > 0 &&") &&
+      css.includes(".map-panel .repair-live{position:absolute;width:1px;height:1px;overflow:hidden;") &&
+      css.includes(".repair-q,.map-panel .repair-src,.map-panel .repair-cand{color:Highlight}");
+    if (!ok)
+      violation(
+        `repair unreachable again (calls=${calls} seq=${seq.join(",")})`,
+        "keep ? key branch before prefix with !repeat + selected/pinned/compare/menu fences, phone title tap <=6px/BACK_TAP_MS in onSheetUp, advanceRepair useCallback with exactly 3 call sites, clipped .repair-live spoken stages with NO nested role, aria-keyshortcuts on selected pill only, forced-colors Highlight (#246)",
+        "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
+
+describe("FLUID TURNS WITH THE WORLD (#247, wave 109, 2026-12-26)", () => {
+  /* Pattern is a function of q = p + uShift, so spike feature
+     velocity is -d(shift)/d(angle); project() cities move +z
+     per yaw rad, -z per pitch rad. Yaw shift INCREASED with
+     yaw: spikes counter-rotated (-0.55 vs +z, 52.7px shear per
+     0.1 rad at R340) while the header claimed the fluid turns
+     with the world. 2/3 = E[z] over the disc minimises RMS
+     slip; HOME anchor keeps rest shift (0.407, 0.117) exact.
+     Failures: sign flipped back, 0.55 kept, anchor dropped
+     (rest frame moves), pitch sign "fixed" into disagreement. */
+  it("E[z]/RMS slip recomputed; HOME-anchored shift pinned", () => {
+    const map = mapSrc();
+    /* numeric disc integrals: E[z], E[z^2], z=sqrt(1-r^2) */
+    let ez = 0, ez2 = 0; const N = 20000;
+    for (let i = 0; i < N; i++) {
+      const r = (i + 0.5) / N, z = Math.sqrt(1 - r * r);
+      ez += z * 2 * r / N; ez2 += z * z * 2 * r / N;
+    }
+    const rms = (k: number) => Math.sqrt(ez2 - 2 * k * ez + k * k);
+    const ok =
+      Math.abs(ez - 2 / 3) < 0.001 && Math.abs(ez2 - 0.5) < 0.001 &&
+      /* old yaw velocity -0.55 vs new +2/3; pitch -0.45 vs -2/3 */
+      Math.abs(rms(-0.55) - 1.239) < 0.002 &&
+      Math.abs(rms(2 / 3) - 0.236) < 0.002 &&
+      Math.abs(rms(0.45) - 0.320) < 0.002 && /* pitch slip is z-0.45: signs already agreed */
+      rms(2 / 3) < rms(0.55) && rms(2 / 3) < rms(-2 / 3) &&
+      /* rest identity: HOME shift is the pre-fix floats */
+      Math.abs(0.74 * 0.55 - 0.407) < 1e-9 &&
+      Math.abs(0.26 * 0.45 - 0.117) < 1e-9 &&
+      map.includes("shiftX: HOME.yaw * 0.55 - (2 / 3) * (rot.current.yaw - HOME.yaw),") &&
+      map.includes("shiftY: HOME.pitch * 0.45 + (2 / 3) * (rot.current.pitch - HOME.pitch),") &&
+      !map.includes("shiftX: rot.current.yaw * 0.55") &&
+      !map.includes("shiftY: rot.current.pitch * 0.45");
+    if (!ok)
+      violation(
+        `fluid counter-rotates again (Ez=${ez.toFixed(4)} rmsOld=${rms(-0.55).toFixed(3)} rmsNew=${rms(2 / 3).toFixed(3)})`,
+        "keep shiftX HOME-anchored decreasing in yaw and shiftY increasing in pitch, coefficient 2/3 = E[z] over the disc, in MapPage.tsx fluid render call; feature velocity is -d(shift)/d(angle) (#247)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

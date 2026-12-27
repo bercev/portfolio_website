@@ -3001,7 +3001,9 @@ export default function MapPage() {
      candidate understanding (the other honest phrasing offered,
      taste untouched), next activation resolves back to the full
      turn exactly. Any select() clears it. */
-  const [repair, setRepair] = useState<{ id: string; stage: 1 | 2 | 3 } | null>(null);
+  /* stage 0 = resolved marker (wave 109): the live span reads
+     the title back once; null = never repaired this opening */
+  const [repair, setRepair] = useState<{ id: string; stage: 0 | 1 | 2 | 3 } | null>(null);
   const editedRef = useRef<ReadonlySet<string>>(new Set());
   /* PIN, THEN COMPARE (swarm wave 7): pinned entry + optional
      second entry; pinHoldId is the city currently filling its
@@ -3574,8 +3576,16 @@ export default function MapPage() {
         magK: ferro.current.k,
         stretchX: clamp(vel.current.yaw * 14, -0.5, 0.5) * stretchK,
         stretchY: clamp(-vel.current.pitch * 14, -0.5, 0.5) * stretchK,
-        shiftX: rot.current.yaw * 0.55,
-        shiftY: rot.current.pitch * 0.45,
+        /* the fluid turns with the world (wave 109): pattern is a
+           function of q = p + uShift, so spike feature velocity is
+           -d(shift)/d(angle); project() cities move +z per yaw rad
+           and -z per pitch rad, so yaw shift must DECREASE with yaw
+           (it increased: spikes counter-rotated, 52.7px shear per
+           0.1 rad at R340). 2/3 = E[z] over the disc, the RMS-slip
+           minimum (yaw 1.239 -> 0.236, pitch 0.320 -> 0.236);
+           HOME-anchored so rest shift (0.407, 0.117) is exact. */
+        shiftX: HOME.yaw * 0.55 - (2 / 3) * (rot.current.yaw - HOME.yaw),
+        shiftY: HOME.pitch * 0.45 + (2 / 3) * (rot.current.pitch - HOME.pitch),
         dim: dive * 0.5,
         /* viscosity is the calendar (wave 97): authored
            denominator, never presentRef — a live present past
@@ -7397,6 +7407,20 @@ export default function MapPage() {
     }
     kick();
   }, [kick]);
+  /* HUH? IS A KEY (swarm wave 109): one funnel for pill
+     re-activation, the ? key, and the phone title tap.
+     Hoisted above the keyboard effect; stable setters only. */
+  const advanceRepair = useCallback((id: string) => {
+    /* a live EDIT proposal is dismissed by the repair, never
+       judged by it: taste and decided stay untouched */
+    setProposalId(null);
+    setRepair((r) => {
+      if (!r || r.id !== id || r.stage === 0) return { id, stage: 1 as const };
+      if (r.stage === 1) return { id, stage: 2 as const };
+      if (r.stage === 2) return { id, stage: 3 as const };
+      return { id, stage: 0 as const };
+    });
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -7425,6 +7449,16 @@ export default function MapPage() {
         else if (document.getElementById("map-menu"))
           document.getElementById("map-menu-btn")?.focus({ preventScroll: true });
         setMenuOpen(false);
+      }
+      /* HUH? IS A KEY (wave 109): ? repairs the open turn —
+         the notation the UI already prints. Fences mirror
+         pill re-click (pinned unpins, compare has no repair
+         body); before the prefix branch, which requires no
+         selection, so ? is never stolen from conditioning. */
+      else if (e.key === "?" && !e.repeat && selectedRef.current &&
+               !pinnedRef.current && !compareRef.current && !menuOpenRef.current) {
+        e.preventDefault();
+        advanceRepair(selectedRef.current);
       }
       /* CONDITION ON A PREFIX (wave 63): typing narrows the
          candidate set in place. Fences first — form targets
@@ -7622,7 +7656,7 @@ export default function MapPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage,
     armQuery, cancelQuery, crankTo, draw, geom, kick, project, queryAim,
-    setInsert, setPrefixBoth]);
+    setInsert, setPrefixBoth, advanceRepair]);
   useEffect(() => {
     const onKeyUp = (e: KeyboardEvent) => {
       /* ERASE keyboard release lives globally: focus can move
@@ -8436,6 +8470,7 @@ export default function MapPage() {
   const sheetDrag = useRef<{
     id: number; y0: number; dy: number; baseRaw: number;
     samples: { t: number; y: number }[]; h: number;
+    title: boolean; t0: number;
   } | null>(null);
   const sheetAnim = useRef(0);
   /* THE SHEET REMEMBERS WHERE YOUR HAND CAUGHT IT (swarm wave
@@ -8523,6 +8558,7 @@ export default function MapPage() {
       id: e.pointerId, y0: e.clientY, dy: baseRaw, baseRaw,
       samples: [{ t: performance.now(), y: e.clientY }],
       h: el.offsetHeight,
+      title: !!t.closest(".map-panel h2"), t0: performance.now(),
     };
     lastInteract.current = performance.now();
   };
@@ -8558,6 +8594,13 @@ export default function MapPage() {
       springSheet(from, 0, vy, () => {
         if (el) el.style.transition = "";
       });
+      /* HUH? IS A KEY (wave 109): a still, quick tap on the
+         sheet title repairs the turn — the pill is under
+         the sheet on phone. Drag-dismiss above wins. */
+      const dt = performance.now() - s.t0;
+      if (s.title && Math.abs(s.dy - s.baseRaw) <= 6 && dt < BACK_TAP_MS &&
+          !pinnedRef.current && !compareRef.current && selectedRef.current)
+        advanceRepair(selectedRef.current);
     }
   };
 
@@ -8738,17 +8781,25 @@ export default function MapPage() {
     setProposalId(null);
   };
   const repairStage = repair && sel && repair.id === sel.id ? repair.stage : 0;
-  const advanceRepair = (id: string) => {
-    /* a live EDIT proposal is dismissed by the repair, never
-       judged by it: taste and decided stay untouched */
-    setProposalId(null);
-    setRepair((r) => {
-      if (!r || r.id !== id) return { id, stage: 1 as const };
-      if (r.stage === 1) return { id, stage: 2 as const };
-      if (r.stage === 2) return { id, stage: 3 as const };
-      return null;
-    });
-  };
+  /* HUH? IS A KEY (wave 109): the repair grammar spoken.
+     cur/candidate computed exactly as the panel body below;
+     stage 0 reads the title back only after a resolve
+     (repair marker present), never on first opening. The
+     span carries no role=status: it sits inside the
+     aria-live aside, and a nested live region can announce
+     twice — the outer region announces this text mutation. */
+  const repairEd = sel?.edit;
+  const repairDecided = sel ? editDecided.get(sel.id) : undefined;
+  const repairCur = repairEd
+    ? repairDecided === "plain" || repairDecided === "dense"
+      ? repairEd[repairDecided] : repairEd.from
+    : "";
+  const repairLive = !sel ? ""
+    : repairStage === 1 ? `${sel.title}?`
+    : repairStage === 2 ? repairCur
+    : repairStage === 3
+      ? repairEd ? (repairCur === repairEd.plain ? repairEd.from : repairEd.plain) : ""
+    : repair?.id === sel.id ? sel.title : "";
   /* THE ANSWERING TURN (wave 51): a live quote from the open
      panel with >= 2 hits replaces the prediction with the
      answering cities (shared-token count = flexGrow); Index
@@ -8917,6 +8968,7 @@ export default function MapPage() {
             className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : prefixSet && !prefixSet.has(n.id) ? " dim-soft" : ""}${prefixSet?.has(n.id) ? " prefix-hit" : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}${quoteHits.has(n.id) ? " quote-hit" : ""}`}
             aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}${quoteHits.has(n.id) ? `. Shares the word ${quoteHits.get(n.id)?.token} with the quoted text` : ""}`}
             aria-pressed={selected === n.id}
+            aria-keyshortcuts={selected === n.id ? "?" : undefined}
             onClick={(e) => {
               /* drag release, not a tap (mistake #36); keyboard
                  clicks (detail 0) are never suppressed */
@@ -9021,7 +9073,7 @@ export default function MapPage() {
               }
             }}
           >
-            <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && <span className="repair-q" aria-hidden="true">?</span>}</span>
+            <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && repair.stage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</span>
             {nowLive(n, present) && <span className="gn-now">NOW</span>}
             {(pinHoldId === n.id || pinnedId === n.id) && (
               <span className="pin-bead" aria-hidden="true" />
@@ -9089,6 +9141,7 @@ export default function MapPage() {
       >
         {sel && (
           <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
+            <span className="repair-live">{repairLive}</span>
             <AnnealFringe anneal={anneal} />
             <div className="bend-fringe" aria-hidden="true" />
             <div className="sheet-grab" aria-hidden="true"><i /></div>
