@@ -346,7 +346,19 @@ const pluckHz = (id: string, stretch: number) =>
    verb). Per-generation buses; crank never ducks. */
 const BARGE_DUCK = 0.625;
 const ECHO_STEP_MS = 160;
-const ECHO_TRAVEL_MS = 480;
+/* LATENCY IS AGREEMENT (wave 120): pitch, gain, arc weight and
+   answer order all encode shared tokens, but travel was flat
+   480ms — the strongest arc (shared 8) arrived as slowly as
+   the weakest (shared 3). Travel = 720 - 60*shared: shared 4
+   keeps today's 480 exactly (anchor), 8 lands in 240, 3 in
+   540. Partners sort shared-desc, so onset gaps are
+   160 + 60*deltaShared >= 160 — answers never bunch or swap.
+   echoSpanMs is the last onset (step inside it); callers guard
+   non-empty. RM onsets stay k*160 — agreement-in-time is
+   motion, fenced like motion; pitch/gain still carry it. */
+const echoTravelMs = (shared: number) => 720 - 60 * shared;
+const echoSpanMs = (partners: { shared: number }[]) =>
+  Math.max(...partners.map((p, k) => k * ECHO_STEP_MS + echoTravelMs(p.shared)));
 const ECHO_ALPHA = 0.45;
 const ECHO_FOLD_HZ = 990;
 const echoPartners = (id: string) => EVIDENCE_ARCS
@@ -4307,8 +4319,7 @@ export default function MapPage() {
     if (pluckEcho.current) {
       const echo = pluckEcho.current;
       const age = performance.now() - echo.t0;
-      const total = ECHO_STEP_MS * Math.max(0, echo.partners.length - 1) +
-        ECHO_TRAVEL_MS + 420;
+      const total = echoSpanMs(echo.partners) + 420;
       if (age > total) pluckEcho.current = null;
       else echo.partners.forEach((partner, k) => {
         const local = age - k * ECHO_STEP_MS;
@@ -4324,7 +4335,8 @@ export default function MapPage() {
           return;
         }
         const A = NODE_VEC[echo.from], B = NODE_VEC[partner.id];
-        const head = clamp(local / ECHO_TRAVEL_MS, 0, 1);
+        const travel = echoTravelMs(partner.shared);
+        const head = clamp(local / travel, 0, 1);
         for (let d = 0; d < 5; d++) {
           const t = head - d * 0.045;
           if (t < 0 || t > 1) continue;
@@ -4337,8 +4349,8 @@ export default function MapPage() {
             `rgba(${d === 0 ? INK : LOUD},${ECHO_ALPHA * (1 - d / 5)})`;
           ctx.fill();
         }
-        if (local >= ECHO_TRAVEL_MS) {
-          const ringAge = (local - ECHO_TRAVEL_MS) / 420;
+        if (local >= travel) {
+          const ringAge = (local - travel) / 420;
           const p = project(B);
           if (ringAge < 1 && p.z > 0.05) {
             ctx.beginPath();
@@ -7941,10 +7953,10 @@ export default function MapPage() {
            immediate sound (static brighten ends local<300).
            Declared residual: pan sampled at fire, planet turns
            during the 480ms. Rest/non-echo byte-identical. */
-        const echoN = echo ? echoPartners(id).length : 0;
-        const stagger = echoN && !reduced.current
-          ? (ECHO_TRAVEL_MS + ECHO_STEP_MS * (echoN - 1)) / 1000
-          : echoN ? (ECHO_STEP_MS * (echoN - 1)) / 1000 : 0;
+        const partners = echo ? echoPartners(id) : [];
+        const stagger = partners.length && !reduced.current
+          ? echoSpanMs(partners) / 1000
+          : partners.length ? (ECHO_STEP_MS * (partners.length - 1)) / 1000 : 0;
         live.push({ gain: gen, until: t + 1.2 + stagger, id });
         pluckBuses.current = live;
         const cv = canvasRef.current;
@@ -8041,7 +8053,7 @@ export default function MapPage() {
       if (echo) echoPartners(id).forEach((partner, k) => {
         const dep = depthOf(partner.id);
         voice(echoHz(f1, partner.shared),
-          t + ((reduced.current ? 0 : ECHO_TRAVEL_MS) +
+          t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +
             k * ECHO_STEP_MS) / 1000,
           0.16 * (partner.shared / 8) * Math.pow(0.7, k) * dep.gain, 1,
           panOf(partner.id) * dep.pan, dep.cutoff);
@@ -8081,8 +8093,8 @@ export default function MapPage() {
       ringingRef.current = {
         id: pk.id,
         until: performance.now() + 1200 +
-          (partners.length && !reduced.current ? ECHO_TRAVEL_MS : 0) +
-          ECHO_STEP_MS * Math.max(0, partners.length - 1),
+          (partners.length && !reduced.current ? echoSpanMs(partners)
+            : ECHO_STEP_MS * Math.max(0, partners.length - 1)),
       };
       pluckTone(pk.id, pk.stretch, true, true);
     }

@@ -7479,7 +7479,7 @@ describe("PALM MUTE ocean damp (#183)", () => {
         "app/experimental/MapPage.tsx",
       );
   });
-  it("ring window exact: 1200 + travel + 160*(partners-1), degree <= 3 (#264 supersedes)", async () => {
+  it("ring window exact: 1200 + echoSpanMs (max 2060), degree <= 3 (#264, wave 120 supersedes)", async () => {
     const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
     const map = read("app/experimental/MapPage.tsx");
     const degree = new Map<string, number>();
@@ -7488,16 +7488,22 @@ describe("PALM MUTE ocean damp (#183)", () => {
       degree.set(arc.b, (degree.get(arc.b) ?? 0) + 1);
     }
     const maxDegree = Math.max(...degree.values());
+    /* wave 120: span = max onset, algoverse 860 (8,4,3 partners),
+       so the window max is 1200+860=2060, was 2000 */
+    const spanOf = (id: string) => Math.max(...EVIDENCE_ARCS
+      .filter((a) => a.a === id || a.b === id)
+      .map((a) => a.shared).sort((x, y) => y - x)
+      .map((sh, k) => k * 160 + 720 - 60 * sh));
+    const maxSpan = Math.max(...[...degree.keys()].map(spanOf));
     const ok =
-      maxDegree <= 3 &&
-      1200 + 480 + 160 * Math.max(0, maxDegree - 1) <= 2000 &&
+      maxDegree <= 3 && maxSpan === 860 && 1200 + maxSpan === 2060 &&
       map.includes("until: performance.now() + 1200 +") &&
-      map.includes("(partners.length && !reduced.current ? ECHO_TRAVEL_MS : 0) +") &&
-      map.includes("ECHO_STEP_MS * Math.max(0, partners.length - 1),");
+      map.includes("(partners.length && !reduced.current ? echoSpanMs(partners)") &&
+      map.includes(": ECHO_STEP_MS * Math.max(0, partners.length - 1)),");
     if (!ok)
       violation(
         `palm mute ring window drifted (maxDegree=${maxDegree})`,
-        "ringingRef.until = now + 1200 + travel (non-RM partners) + ECHO_STEP_MS*max(0,partners-1) in firePluck (#264), echo degree <= 3",
+        "ringingRef.until = now + 1200 + echoSpanMs (non-RM) / step-only (RM) in firePluck (#264, wave 120), echo degree <= 3, max window 2060",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -12362,23 +12368,27 @@ describe("ANSWER SOUNDS ON ARRIVAL (#264, wave 118, 2026-12-27)", () => {
      three sites, RM fence dropped, step/travel swapped. */
   it("onset=arrival table recomputed; three-site pins", () => {
     const map = mapSrc();
-    const onset = (k: number) => 480 + k * 160;
-    const arrival = (k: number) => k * 160 + 480;
+    /* wave 120 supersede: travel is per-shared 720-60*shared,
+       onset still equals arrival for every partner */
+    const onset = (k: number, shared: number) => 720 - 60 * shared + k * 160;
+    const arrival = onset;
     const decayAtArrival = Math.exp(Math.log(0.0001 / 0.16) * 0.48 / 1.2);
     const ok =
-      [0, 1, 2].every((k) => onset(k) === arrival(k)) &&
-      onset(2) === 800 && decayAtArrival > 0.04 && decayAtArrival < 0.09 &&
-      map.includes("const ECHO_TRAVEL_MS = 480;") &&
-      map.includes("t + ((reduced.current ? 0 : ECHO_TRAVEL_MS) +") &&
+      [3, 4, 5, 6, 8].every((sh) => [0, 1, 2].every((k) =>
+        onset(k, sh) === arrival(k, sh))) &&
+      onset(2, 3) === 860 && onset(0, 4) === 480 &&
+      decayAtArrival > 0.04 && decayAtArrival < 0.09 &&
+      map.includes("const echoTravelMs = (shared: number) => 720 - 60 * shared;") &&
+      map.includes("t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +") &&
       map.includes("k * ECHO_STEP_MS) / 1000,") &&
-      map.includes("const stagger = echoN && !reduced.current") &&
-      map.includes("(ECHO_TRAVEL_MS + ECHO_STEP_MS * (echoN - 1)) / 1000") &&
-      map.includes("(partners.length && !reduced.current ? ECHO_TRAVEL_MS : 0) +") &&
+      map.includes("const stagger = partners.length && !reduced.current") &&
+      map.includes("? echoSpanMs(partners) / 1000") &&
+      map.includes("(partners.length && !reduced.current ? echoSpanMs(partners)") &&
       !map.includes("t + (k * ECHO_STEP_MS) / 1000,");
     if (!ok)
       violation(
         "echo answer sounds before it arrives (onset/stagger/ringing travel drifted)",
-        "keep onset = (RM?0:ECHO_TRAVEL_MS)+k*ECHO_STEP_MS, stagger and ringingRef.until carrying travel for non-RM partners (#264)",
+        "keep onset = (RM?0:echoTravelMs(shared))+k*ECHO_STEP_MS, stagger and ringingRef.until carrying echoSpanMs for non-RM partners (#264, wave 120 supersede)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -12535,6 +12545,109 @@ describe("MAGNET BORROWS ITS FILM (#267, wave 119, 2026-12-27)", () => {
       violation(
         "magnet creates spike volume from nowhere (borrow drifted)",
         "keep h -= 0.169*uMagStr*0.25*exp(-md*md*uMagK*0.25), integral pi/k, pay exempt (#267)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("LATENCY IS AGREEMENT (#268, wave 120, 2026-12-27)", () => {
+  /* Pitch/gain/arc/order encode shared, travel was flat 480:
+     shared-8 arrived as slowly as shared-3. Travel 720-60*shared
+     (anchor shared4=480), gaps 160+60*deltaShared >= 160.
+     Failures: slope 0, intercept drift, sign flip, RM fence
+     dropped, constant restored at any site. */
+  it("travel/onset/span tables recomputed from arcs; pins", async () => {
+    const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const travel = (sh: number) => 720 - 60 * sh;
+    const bySource = new Map<string, number[]>();
+    for (const a of EVIDENCE_ARCS) {
+      bySource.set(a.a, [...(bySource.get(a.a) ?? []), a.shared]);
+      bySource.set(a.b, [...(bySource.get(a.b) ?? []), a.shared]);
+    }
+    let minGap = Infinity, maxSpan = 0;
+    for (const shareds of bySource.values()) {
+      const onsets = [...shareds].sort((x, y) => y - x)
+        .map((sh, k) => k * 160 + travel(sh));
+      onsets.forEach((o, k) => {
+        if (k) minGap = Math.min(minGap, o - onsets[k - 1]);
+      });
+      maxSpan = Math.max(maxSpan, ...onsets);
+    }
+    const ok =
+      EVIDENCE_ARCS.length === 8 &&
+      travel(8) === 240 && travel(6) === 360 && travel(5) === 420 &&
+      travel(4) === 480 && travel(3) === 540 &&
+      EVIDENCE_ARCS.every((a) => travel(a.shared) >= 240 &&
+        travel(a.shared) <= 540) &&
+      minGap === 220 && maxSpan === 860 && 1200 + maxSpan === 2060 &&
+      map.includes("const echoTravelMs = (shared: number) => 720 - 60 * shared;") &&
+      map.includes("Math.max(...partners.map((p, k) => k * ECHO_STEP_MS + echoTravelMs(p.shared)))") &&
+      map.includes("const total = echoSpanMs(echo.partners) + 420;") &&
+      map.includes("const travel = echoTravelMs(partner.shared);") &&
+      map.includes("const head = clamp(local / travel, 0, 1);") &&
+      map.includes("if (local >= travel) {") &&
+      map.includes("? echoSpanMs(partners) / 1000") &&
+      map.includes("t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +") &&
+      !map.includes("ECHO_TRAVEL_MS");
+    if (!ok)
+      violation(
+        `latency stopped being agreement (minGap=${minGap} maxSpan=${maxSpan})`,
+        "keep echoTravelMs=720-60*shared at draw/onset, echoSpanMs at total/stagger/ringing, RM onset k*160, no ECHO_TRAVEL_MS (#268)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("SPLASH PAYS THE SAME EVERYWHERE (#269, wave 120, 2026-12-27)", () => {
+  /* w117 conserved the pay field integral, but deposit weight
+     (0.55*baseAmp+0.42*zone0)*attach is 0.441 centre / 1.045 rim /
+     0.237 crown: +17.7% landing spread, +7.5% created spreading
+     from centre, -25.6% destroyed from rim. Field divided by
+     its weight: deposit integral 0.5555*pi/4.2=0.4155 everywhere.
+     Failures: Wref drift, attach dropped, coeff swap, line cut. */
+  it("weight table + old drift vs new constant recomputed; pins", () => {
+    const fluid = fluidSrc();
+    const ss = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const w = (r: number) => (0.55 * 0.42 + 0.42 *
+      (0.5 + 0.95 * ss(0.15, 1.05, r) + 0.85 * ss(0.85, 1.12, r))) *
+      Math.exp(-Math.max(0, r - 1.03) * 6);
+    const integ = (r0: number, pa: number, fresh: boolean) => {
+      const N = 200, lo = -2.2, dx = 4.4 / N;
+      let tot = 0;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = lo + (i + 0.5) * dx, y = lo + (j + 0.5) * dx;
+        const pay = Math.exp(-((x - r0) ** 2 + y * y) * 4.2 / (1 + pa)) /
+          (1 + pa);
+        tot += fresh ? 0.5555 * pay : w(Math.hypot(x, y)) * pay;
+      }
+      return tot * dx * dx;
+    };
+    const ok =
+      Math.abs(w(0) - 0.441) < 0.002 && Math.abs(w(0.5) - 0.575) < 0.002 &&
+      Math.abs(w(1) - 1.045) < 0.002 && Math.abs(w(1.3) - 0.237) < 0.002 &&
+      Math.abs(integ(0, 0, false) - 0.4155) < 0.004 &&
+      Math.abs(integ(0.6, 0, false) / integ(0, 0, false) - 1.177) < 0.01 &&
+      Math.abs(integ(0, 2, false) / integ(0, 0, false) - 1.075) < 0.01 &&
+      Math.abs(integ(1, 2, false) / integ(1, 0, false) - 0.744) < 0.01 &&
+      Math.abs(0.5555 * Math.PI / 4.2 - 0.4155) < 0.001 &&
+      Math.abs(integ(0, 0, true) - 0.4155) < 0.004 &&
+      Math.abs(integ(0.6, 0, true) - 0.4155) < 0.004 &&
+      Math.abs(0.5555 / w(0) - 1.260) < 0.01 &&
+      Math.abs(0.5555 / w(1) - 0.532) < 0.01 &&
+      fluid.includes(
+        "pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach);") &&
+      fluid.split("float attach = exp(-max(0.0, r - 1.03) * 6.0);")
+        .length === 2 &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
+      fluid.includes("float zone = zone0 + mag * 1.1 + pay * 0.55;");
+    if (!ok)
+      violation(
+        "splash deposit depends on where it landed (weight normalization drifted)",
+        "keep pay *= 0.5555/((0.55*baseAmp+0.42*zone0)*attach) after pay, attach defined once before it (#269)",
         "app/experimental/Ferrofluid.ts",
       );
   });

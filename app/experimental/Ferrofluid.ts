@@ -252,6 +252,8 @@ float height(vec2 p, float t, out float tip){
   float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);
   float zone0 = 0.5 + 0.95 * smoothstep(0.15, 1.05, r)
               + 0.85 * smoothstep(0.85, 1.12, r);
+  /* rim spikes stay attached to the body, crown not confetti */
+  float attach = exp(-max(0.0, r - 1.03) * 6.0);
   /* EXCHANGE PAYS THE FLUID (wave 104): the kinetic energy a
      human/model exchange loses to restitution (e = 0.55) is paid
      into the body where the packets met — spikes rise and the
@@ -271,6 +273,20 @@ float height(vec2 p, float t, out float tip){
      crown, declared. str=0 at rest => +0.0, byte-identical. */
   float pa = min(gPay.w / 850.0, 2.0);
   float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));
+  /* THE SPLASH PAYS THE SAME EVERYWHERE (wave 120): w117
+     conserved the pay field's plane integral, but the deposit
+     is weighted by (0.55*baseAmp + 0.42*zone0)*attach — 0.441
+     centre, 1.045 at the rim, 0.237 in the crown — so one
+     exchange deposited +18% more at r0=0.6 than at centre,
+     created +7.5% spreading from centre and destroyed -26%
+     spreading from the rim. Dividing the field by its deposit
+     weight makes delta-h = cones*leanRen*0.5555*pay: integral
+     0.5555*pi/4.2 = 0.4155 at every landing radius and age
+     (0.5555 preserves today's centre age-0 total), breathing/
+     pole/calendar taxes cancelled. Peak rescale 1.26 centre
+     -> 0.53 rim: the crown stops amplifying paid energy.
+     pay=0 at rest => 0 * finite = 0, byte-identical. */
+  pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach);
   /* ONE FIELD, ONE COUNT (wave 110): mag/pay used to enter both
      spikeAmp and zone, so height ~ spikeAmp*zone counted each
      field twice (quadratic/cross excess). Folding the field
@@ -281,8 +297,6 @@ float height(vec2 p, float t, out float tip){
   float spikeField = 0.5 * mag + 0.42 * pay;
   float zone = zone0 + mag * 1.1 + pay * 0.55;
   float spikeAmp = baseAmp + spikeField * zone0 / zone;
-  /* rim spikes stay attached to the body, crown not confetti */
-  float attach = exp(-max(0.0, r - 1.03) * 6.0);
   float h = dome + pole * 0.09 + men * 0.045 + (c1 * 0.9 + c2 * 0.22) * leanRen * spikeAmp * zone * attach - 0.10;
   /* MAGNET BORROWS ITS FILM (wave 119): every other deposit
      conserves (stretch area w111, cone L2 w112, lean w113,
