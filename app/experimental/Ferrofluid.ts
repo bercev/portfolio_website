@@ -29,6 +29,8 @@ export interface FerroFrame {
   dim: number;
   /** 0..1 calendar viscosity: 0 at POP_T0, 1 at authored present */
   visc: number;
+  /** 0..1 dwell order: sustained magnet stillness (wave 102) */
+  order: number;
   /** city poles: 14 x vec4 (x, y disc coords y-up, amp, invR2) */
   poles: Float32Array;
 }
@@ -55,6 +57,7 @@ uniform vec2 uShift;
 uniform float uDim;
 uniform vec4 uPoles[14];
 uniform float uVisc;  // calendar viscosity 0..1 (wave 97)
+uniform float uOrder; // dwell order 0..1 (wave 102)
 
 vec2 hash2(vec2 p){
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -64,7 +67,7 @@ float hash1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 
 /* Rosensweig cones on a jittered lattice, smooth-summed so valleys
    stay liquid instead of faceting along cell borders. */
-float cones(vec2 p, float s, float t, out float tip){
+float cones(vec2 p, float s, float t, float ord, out float tip){
   vec2 g = p * s;
   vec2 id = floor(g);
   float h = 0.0;
@@ -72,10 +75,10 @@ float cones(vec2 p, float s, float t, out float tip){
   for (int j = -1; j <= 1; j++)
   for (int i = -1; i <= 1; i++){
     vec2 c = id + vec2(float(i), float(j));
-    vec2 seed = c + 0.5 + 0.58 * (hash2(c) - 0.5);
+    vec2 seed = c + 0.5 + 0.58 * (1.0 - 0.75 * ord) * (hash2(c) - 0.5);
     float d = length(g - seed);
     float ph = hash1(c) * 6.2831;
-    float amp = 0.75 + 0.45 * sin(t * 0.7 + ph);
+    float amp = 0.75 + 0.45 * (1.0 - 0.6 * ord) * sin(t * 0.7 + ph);
     float cone = pow(max(0.0, 1.0 - d / 0.72), 2.3) * amp;
     h += cone * cone;
     tip = max(tip, smoothstep(0.5, 0.95, cone));
@@ -102,8 +105,22 @@ float height(vec2 p, float t, out float tip){
      present. mix endpoints are exact at uVisc=1 (5.2 / 0.42), so
      the rest frame is pixel-identical; the magnet term below is
      the visitor's present-tense hand and stays untaxed. */
-  float c1 = cones(q, mix(4.3, 5.2, uVisc), t, tip1);
-  float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, tip2);
+  /* DWELL ORDERS THE LATTICE (wave 102): holding the magnet
+     still only raised gain (+35% dwellF) while the spike pattern
+     stayed permanently disordered — seeds jittered 0.58 of a
+     cell, amplitudes 0.75+-0.45 forever. Real ferrofluid under a
+     sustained field settles into a regular Rosensweig lattice;
+     sustained attention converging is also the SkillOptimizer
+     result as material. ord rides the magnet's own Gaussian
+     (exp(-md^2*2.6), the lean/skyline constant): jitter
+     0.58 -> 0.145 and amp spread 0.45 -> 0.18 at full dwell,
+     never a perfect lattice (residual keeps it liquid), far
+     side stays wild. Moving the hand resets dwell and the
+     lattice melts through the same ramp — no new state.
+     uOrder=0 at rest reproduces today's shader exactly. */
+  float ord = uOrder * exp(-md * md * 2.6);
+  float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);
+  float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);
   /* CITY POLES (wave 92): each front city holds a smooth cradle
      in the fluid — spikes part under the plaza, width/height
      from CITY_MASS. max, not sum: cradles never stack into a
@@ -228,7 +245,8 @@ export function createFerrofluid(
     uShift: WebGLUniformLocation | null = null,
     uDim: WebGLUniformLocation | null = null,
     uPoles: WebGLUniformLocation | null = null,
-    uVisc: WebGLUniformLocation | null = null;
+    uVisc: WebGLUniformLocation | null = null,
+    uOrder: WebGLUniformLocation | null = null;
 
   const init = (): boolean => {
     const compile = (type: number, src: string) => {
@@ -260,6 +278,7 @@ export function createFerrofluid(
     uCen = U("uCen"); uR = U("uR"); uTime = U("uTime"); uMag = U("uMag");
     uMagStr = U("uMagStr"); uStretch = U("uStretch"); uShift = U("uShift");
     uDim = U("uDim"); uPoles = U("uPoles[0]"); uVisc = U("uVisc");
+    uOrder = U("uOrder");
     return true;
   };
   if (!init()) return null;
@@ -302,6 +321,7 @@ export function createFerrofluid(
       gl!.uniform2f(uShift, f.shiftX, f.shiftY);
       gl!.uniform1f(uDim, f.dim);
       gl!.uniform1f(uVisc, f.visc);
+      gl!.uniform1f(uOrder, f.order);
       gl!.uniform4fv(uPoles, f.poles);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
       gl!.disable(gl!.SCISSOR_TEST);

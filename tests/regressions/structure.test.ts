@@ -2538,11 +2538,11 @@ describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
     const cone = fluid.match(/pow\(max\(0\.0, 1\.0 - d \/ ([\d.]+)\), ([\d.]+)\)/);
     const ok =
       !!cone && parseFloat(cone[1]) === 0.72 && parseFloat(cone[2]) === 2.3 &&
-      fluid.includes("vec2 seed = c + 0.5 + 0.58 * (hash2(c) - 0.5);") &&
+      fluid.includes("vec2 seed = c + 0.5 + 0.58 * (1.0 - 0.75 * ord) * (hash2(c) - 0.5);") /* #231 supersedes: jitter orders under dwell, 0.58 at ord=0 */ &&
       fluid.includes("h += cone * cone;") &&
       fluid.includes("return sqrt(h);") &&
-      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, tip1);") /* #222 supersedes: cone scale is calendar viscosity, 5.2 at present */ &&
-      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, tip2);") &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #222 cone scale viscosity; #231 ord reaches c1 */ &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
       fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #211 base suppressed by city pole, magnet untaxed; #222 base is viscosity */ &&
       fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
       fluid.includes("vec2 q = p + uShift - (uMag - p) * mag * 0.22;");
@@ -8767,7 +8767,7 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
       exists("app/experimental/Ferrofluid.ts") &&
       fluid.includes('canvas.getContext("webgl2"') &&
       fluid.includes("if (!gl) return null;") &&
-      fluid.includes("float cones(vec2 p, float s, float t, out float tip){") &&
+      fluid.includes("float cones(vec2 p, float s, float t, float ord, out float tip){") /* #231 supersedes: ord parameter */ &&
       fluid.includes("uniform vec2 uMag;") &&
       fluid.includes("const dpr = Math.min(1.5, window.devicePixelRatio || 1);") &&
       fluid.includes("gl!.enable(gl!.SCISSOR_TEST);") &&
@@ -9819,8 +9819,8 @@ describe("VISCOSITY IS THE CALENDAR (#222, wave 97, 2026-12-26)", () => {
       fluid.includes("uVisc: WebGLUniformLocation | null = null;") &&
       fluid.includes('uVisc = U("uVisc");') &&
       fluid.includes("gl!.uniform1f(uVisc, f.visc);") &&
-      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, tip1);") &&
-      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, tip2);") &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #231 supersedes in place */ &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
       (fluid.match(/mix\(4\.3, 5\.2, uVisc\)/g) ?? []).length === 2 &&
       fluid.includes(
         "float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") &&
@@ -10515,6 +10515,73 @@ describe("EVERY CROSS-LINK SAYS WHY (#230, wave 101, 2026-12-26)", () => {
         `cross-link purpose drifted (bare=${bare} seeAlso=${seeAlso.length}/${SEE_ALSO.size} skillRefs=${skillRefs.length}/${SKILL_REFS.size} departures=${departures.length}/${DEPARTURES.size} orchestrade=${orchestrade})`,
         "keep aria-labels on all 40 cross-links: see-also `See also ${m.title}`, skill-ref `${m.title}, where ${i} was used`, departure `Next to join after ${source.title}: ${next.title}` with source from NODES.find on the id prop; visible text untouched (#230)",
         "app/experimental/Experimental.tsx + islands.tsx",
+      );
+  });
+});
+
+describe("DWELL ORDERS THE LATTICE (#231, wave 102, 2026-12-26)", () => {
+  /* Holding the magnet still only raised gain (+35% dwellF);
+     the spike pattern stayed permanently disordered (seed
+     jitter 0.58 cell, amp 0.75+-0.45). Real ferrofluid under a
+     sustained field settles into a regular Rosensweig lattice;
+     sustained attention converging is the SkillOptimizer result
+     as material. uOrder = dwellF, locality on the magnet's own
+     Gaussian exp(-md^2*2.6): jitter 0.58->0.145, amp spread
+     0.45->0.18 at full dwell, residual never zero (liquid, not
+     wallpaper), both octaves. Rest identical (uOrder=0).
+     Failures: global ord (whole disc orders, locality lost),
+     perfect lattice (jitter factor 1.0), uOrder=strength
+     (orders on hover, no stillness), c2 unannealed (two
+     materials), melt inverted. */
+  it("dwell/jitter/amp/locality tables recomputed; plumbing pinned", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const dwell = (holdMs: number) =>
+      clamp01((holdMs - 350) / 1400);
+    const jitter = (ord: number) => +(0.58 * (1 - 0.75 * ord)).toFixed(4);
+    const ampLo = (ord: number) => +(0.75 - 0.45 * (1 - 0.6 * ord)).toFixed(4);
+    const ampHi = (ord: number) => +(0.75 + 0.45 * (1 - 0.6 * ord)).toFixed(4);
+    const loc = (d: number) => +Math.exp(-2.6 * d * d).toFixed(4);
+    const ok =
+      // dwell ramp: 350ms grace, full at 1750ms
+      dwell(350) === 0 && dwell(700) === 0.25 && dwell(1050) === 0.5 &&
+      dwell(1400) === 0.75 && dwell(1750) === 1 &&
+      // jitter / amp tables at ord 0/.5/1, residual > 0
+      jitter(0) === 0.58 && jitter(0.5) === 0.3625 && jitter(1) === 0.145 &&
+      jitter(1) > 0 &&
+      ampLo(0) === 0.3 && ampHi(0) === 1.2 &&
+      ampLo(0.5) === 0.435 && ampHi(0.5) === 1.065 &&
+      ampLo(1) === 0.57 && ampHi(1) === 0.93 &&
+      // locality from the shader's own 2.6
+      loc(0) === 1 && loc(0.3) === 0.7914 && loc(0.62) === 0.3681 &&
+      loc(1) === 0.0743 &&
+      fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
+      // plumbing: order is dwellF itself, never gain/strength
+      map.includes("order: dwellF,") &&
+      !map.includes("order: fStr") &&
+      !map.includes("order: ferro.current.strength") &&
+      fluid.includes("order: number;") &&
+      fluid.includes("uniform float uOrder;") &&
+      fluid.includes("uOrder: WebGLUniformLocation | null = null;") &&
+      fluid.includes('uOrder = U("uOrder");') &&
+      fluid.includes("gl!.uniform1f(uOrder, f.order);") &&
+      // locality + both octaves + residual forms
+      fluid.includes("float ord = uOrder * exp(-md * md * 2.6);") &&
+      !fluid.includes("float ord = uOrder;") &&
+      fluid.includes(
+        "vec2 seed = c + 0.5 + 0.58 * (1.0 - 0.75 * ord) * (hash2(c) - 0.5);") &&
+      fluid.includes(
+        "float amp = 0.75 + 0.45 * (1.0 - 0.6 * ord) * sin(t * 0.7 + ph);") &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") &&
+      fluid.includes(
+        "float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") &&
+      !fluid.includes("(1.0 - 1.0 * ord)");
+    if (!ok)
+      violation(
+        "dwell lattice ordering drifted (locality/residual/octaves/wiring)",
+        "keep order: dwellF (not fStr/strength), uOrder declared/located/set, ord = uOrder * exp(-md * md * 2.6), jitter 0.58*(1.0-0.75*ord) residual 0.145, amp 0.75+0.45*(1.0-0.6*ord) sin, ord into both cones calls (#231)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
 });

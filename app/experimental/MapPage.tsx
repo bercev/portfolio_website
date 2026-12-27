@@ -3366,6 +3366,11 @@ export default function MapPage() {
            special case (crank keys/wheel are ungated, forcing
            visc=1 would rewind cities over present-thick fluid) */
         visc: clamp((crank.current.year - POP_T0) / (POP_T1 - POP_T0), 0, 1),
+        /* dwell orders the lattice (wave 102): uOrder is dwellF
+           itself — not fStr (gain) and not strength (hover would
+           order without stillness); reduced/focus gates are
+           dwellF's own, keyboard dwell does not order, declared */
+        order: dwellF,
         poles: poleBuf.current,
       });
     }
