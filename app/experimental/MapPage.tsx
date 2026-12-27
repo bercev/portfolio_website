@@ -7942,13 +7942,41 @@ export default function MapPage() {
           else delete cv.dataset.pluckDuck;
         }
       }
+      /* ANSWER FROM WHERE IT STANDS (wave 116): every channel of
+         the pluck was spatial except the ear — pitch (mass),
+         interval (shared tokens), timing, ducking, but all 14
+         cities sounded dead centre. Voices now pan to the city's
+         projected side, pan = 0.8 * unit-disc x from cityScreen
+         (written every draw, zoom-scaled, so the ratio is exact
+         at any zoom and the room rotates with the planet; static
+         longitude would freeze it). Cap 0.8: equal-power far-ear
+         gain 0.156, one earbud still hears every voice; L^2+R^2
+         conserved, mono fold-down only quiets (-1.05dB at the
+         HOME extreme), no makeup gain. Graph gain -> panner ->
+         bus, so palm-mute/barge-in staging is unchanged; pan is
+         computed here, inside the running branch, so a deferred
+         tone pans from where the city stands when it sounds.
+         Echo partners answer from their own side; the crank and
+         keyboard pluck ride the same call. No panner support =
+         today's exact graph. Rest frame byte-identical. */
+      const panOf = (pid: string) => {
+        const cs = cityScreen.current.get(pid);
+        if (!cs) return 0;
+        const { cx, R } = geom();
+        return clamp(0.8 * (cs.x - cx) / R, -0.8, 0.8);
+      };
       const voice = (freq: number, start: number, peak: number,
-        glide = 1) => {
+        glide = 1, pan = 0) => {
         const gain = ac.createGain();
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
-        gain.connect(gen ?? ac.destination);
+        if (typeof ac.createStereoPanner === "function") {
+          const panner = ac.createStereoPanner();
+          panner.pan.value = pan;
+          gain.connect(panner);
+          panner.connect(gen ?? ac.destination);
+        } else gain.connect(gen ?? ac.destination);
         for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
           const osc = ac.createOscillator();
           osc.type = type;
@@ -7964,16 +7992,22 @@ export default function MapPage() {
         }
       };
       const f1 = pluckHz(id, stretch);
-      voice(f1, t, 0.16 * gainScale, contour);
+      voice(f1, t, 0.16 * gainScale, contour, panOf(id));
       /* SECOND PLUCK: evidence partners answer at shared-semitone
          intervals; only firePluck passes echo, never the crank */
       if (echo) echoPartners(id).forEach((partner, k) => {
         voice(echoHz(f1, partner.shared),
           t + (k * ECHO_STEP_MS) / 1000,
-          0.16 * (partner.shared / 8) * Math.pow(0.7, k));
+          0.16 * (partner.shared / 8) * Math.pow(0.7, k), 1,
+          panOf(partner.id));
       });
       const cv = canvasRef.current;
-      if (cv) cv.dataset.pluckHz = f1.toFixed(1);
+      if (cv) {
+        cv.dataset.pluckHz = f1.toFixed(1);
+        cv.dataset.pluckPan = `${id}:${panOf(id).toFixed(2)}` +
+          (echo ? echoPartners(id).map((partner) =>
+            `,${partner.id}:${panOf(partner.id).toFixed(2)}`).join("") : "");
+      }
     } catch { /* audio unavailable: the string still snaps */ }
   };
   /* crank contour rides the 5th pluckTone param — echo/bus

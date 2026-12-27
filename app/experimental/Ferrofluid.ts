@@ -309,7 +309,26 @@ void main(){
   float e = 0.010;
   float hx = height(px + vec2(e, 0.0), t, tx);
   float hy = height(px + vec2(0.0, e), t, ty);
-  vec3 n = normalize(vec3(-(hx - h) / e * 0.16, -(hy - h) / e * 0.16, 1.0));
+  vec2 grad = vec2((hx - h) / e, (hy - h) / e);
+  /* STRETCH BENDS THE NORMAL (wave 116): taps difference in warped
+     space, but screen height is H(warp(p)), so the screen gradient
+     is J^T grad with J eigenvalues aw*n / pw*n (wave 111 warp).
+     Raw warped grad made drag tilt wrong anisotropically — x0.870
+     along / x1.149 across at sl 0.5 — aligned glints overbright
+     ~1.5x, azimuth skewed against the pull; a stretched liquid's
+     slopes flatten along it. Transform the vector, no new taps.
+     sl<=0.001 untouched: rest/reduced-motion byte-identical.
+     Wobble Jacobian still ignored (pre-existing, rest-frame). */
+  float sl = length(uStretch);
+  if (sl > 0.001){
+    vec2 sd = uStretch / sl;
+    float aw = 1.0 - sl * 0.35;
+    float pw = 1.0 + sl * 0.18;
+    float nrm = inversesqrt(aw * pw);
+    float ga = dot(grad, sd);
+    grad = sd * ga * aw * nrm + (grad - sd * ga) * pw * nrm;
+  }
+  vec3 n = normalize(vec3(-grad * 0.16, 1.0));
 
   float cov = smoothstep(-0.02, 0.03, h);
   if (cov <= 0.001){ o = vec4(0.0); return; }

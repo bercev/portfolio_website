@@ -4419,7 +4419,8 @@ describe("normal-mapped fluid relief, height-gradient normals (reel 24 #2)", () 
       fluid.includes("float e = 0.010;") &&
       fluid.includes("float hx = height(px + vec2(e, 0.0), t, tx);") &&
       fluid.includes("float hy = height(px + vec2(0.0, e), t, ty);") &&
-      fluid.includes("vec3 n = normalize(vec3(-(hx - h) / e * 0.16, -(hy - h) / e * 0.16, 1.0));") &&
+      fluid.includes("vec2 grad = vec2((hx - h) / e, (hy - h) / e);") /* wave 116 supersede: grad vector + stretch Jacobian (#261) */ &&
+      fluid.includes("vec3 n = normalize(vec3(-grad * 0.16, 1.0));") &&
       fluid.includes("float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9") &&
       fluid.includes("float dif = max(dot(n, L), 0.0);") &&
       noDotBody(mapSrc());
@@ -7460,7 +7461,7 @@ describe("PALM MUTE ocean damp (#183)", () => {
          pluckBuses, reset-to-1 deleted, mute ramps all (#187) */
       map.includes("const pluckBuses = useRef<") &&
       map.includes("gen.connect(ac.destination);") &&
-      map.includes("gain.connect(gen ?? ac.destination);") &&
+      map.includes("panner.connect(gen ?? ac.destination);") /* wave 116 supersede: gain->panner->bus, gain.connect is fallback only (#260) */ &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       !map.includes("gain.setValueAtTime(1, t)") &&
@@ -7772,7 +7773,7 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
       map.includes("pluckBuses.current = [];") &&
       map.includes("cv.dataset.pluckDuck =") &&
       map.includes("delete cv.dataset.pluckDuck;") &&
-      map.includes("gain.connect(gen ?? ac.destination);") &&
+      map.includes("panner.connect(gen ?? ac.destination);") /* wave 116 supersede: gain->panner->bus, gain.connect is fallback only (#260) */ &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);");
     if (!ok)
@@ -8157,7 +8158,7 @@ describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
       map.includes("if (edge >= presentRef.current) return;") && /* #215 */
       map.includes("if (n.open && k === 1) return;") && /* #215: open endings silent, foundings sound */
       map.includes("dataset.crankContour") &&
-      map.includes("voice(f1, t, 0.16 * gainScale, contour);") /* wave 99 supersede: crank gainScale (#225) */ &&
+      map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") /* wave 116 supersede: pan arg (#260) */ /* wave 99 supersede: crank gainScale (#225) */ &&
       map.includes("pluckTone(id, stretch, false, false, contour,\n        index * 40, 1 / Math.sqrt(count))") &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
       !map.includes("voice(echoHz(f1, partner.shared),\n          t + (k * ECHO_STEP_MS) / 1000,\n          0.16 * (partner.shared / 8) * Math.pow(0.7, k), contour)");
@@ -10075,7 +10076,7 @@ describe("THE CRANK DOESN'T QUEUE OR CLIP (#225, wave 99, 2026-12-26)", () => {
       map.includes("performance.now() - calledAt <= 250") &&
       map.includes('ac.state === "running" &&') &&
       gate < map.indexOf("const t = ac.currentTime + delayMs / 1000;") &&
-      map.indexOf("voice(f1, t, 0.16 * gainScale, contour);") <
+      map.indexOf("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") /* wave 116 supersede (#260) */ <
         map.indexOf("cv.dataset.pluckHz = f1.toFixed(1);") &&
       gate < map.indexOf("cv.dataset.pluckHz = f1.toFixed(1);") &&
       !raw.includes("created lazily inside the release gesture only") &&
@@ -10085,7 +10086,7 @@ describe("THE CRANK DOESN'T QUEUE OR CLIP (#225, wave 99, 2026-12-26)", () => {
         "hits.sort((a, b) => to > from ? a.edge - b.edge : b.edge - a.edge);") &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") &&
       map.includes("index * 40, 1 / Math.sqrt(count)") &&
-      map.includes("voice(f1, t, 0.16 * gainScale, contour);");
+      map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") /* wave 116 supersede: pan arg (#260) */;
     if (!ok)
       violation(
         `crank queue/clip drifted (edges=${edges.length} windows=${[0.12, 0.3, 0.6, 1.2].map(windowMax)})`,
@@ -12162,6 +12163,114 @@ describe("TIP PAYS THE SAME TAXES (#259, wave 115, 2026-12-27)", () => {
       violation(
         "tip glint escaped its taxes (plaza/crown/past glint untaxed again)",
         "keep tip = max(tip1, tip2*0.7) * min(1.6, clamp(zone,0,1.6) * attach * leanRen * spikeAmp / (0.42+0.05*sin(t*0.5))) in Ferrofluid.ts height(), denominator tied to baseAmp's mix(0.30,0.42,uVisc)+0.05sin (#259)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("ANSWER FROM WHERE IT STANDS (#260, wave 116, 2026-12-27)", () => {
+  /* Sound was mono dead-centre while every other pluck channel
+     is spatial: skillopt (pan -0.557) and ucsc-research (+0.613)
+     answered from the same point. pan = 0.8*projected x from
+     cityScreen/geom (rotates with planet; static lon would
+     freeze the room), cap 0.8 (far-ear 0.156, one earbud hears
+     all), equal-power L^2+R^2 conserved, mono only quiets.
+     Graph gain->panner->bus keeps mute/duck staging; echo takes
+     partner pan; feature-detect fallback = old graph. Failures:
+     cap 1.0, pan from lon, echo reusing source pan, fallback
+     dropped, panner/bus inverted. */
+  it("HOME pan table + equal-power/mono bounds recomputed; pins", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const { NODES } = await import("../../app/experimental/data");
+    const D2R = Math.PI / 180, yaw = 0.74;
+    const panOf = (id: string) => {
+      const n = NODES.find((m) => m.id === id)!;
+      const la = n.lat * D2R, lo = n.lon * D2R;
+      const x = Math.cos(la) * Math.sin(lo), z = Math.cos(la) * Math.cos(lo);
+      return 0.8 * (x * Math.cos(yaw) + z * Math.sin(yaw));
+    };
+    const L = (pan: number) => Math.cos((pan + 1) * Math.PI / 4);
+    const R = (pan: number) => Math.sin((pan + 1) * Math.PI / 4);
+    const monoDb = (pan: number) =>
+      20 * Math.log10((L(pan) + R(pan)) / Math.SQRT2);
+    const tier1 = NODES.filter((n) => n.tier === 1);
+    const ok =
+      Math.abs(panOf("skillopt") + 0.557) < 0.01 &&
+      Math.abs(panOf("grokset") - 0.059) < 0.01 &&
+      Math.abs(panOf("ucsc-research") - 0.613) < 0.01 &&
+      Math.abs(panOf("algoverse") + 0.613) < 0.01 &&
+      Math.abs(panOf("education") - 0.354) < 0.01 &&
+      Math.abs(panOf("tutor") + 0.348) < 0.01 &&
+      NODES.every((n) => Math.abs(panOf(n.id)) <= 0.8) &&
+      tier1.every((n) => n.id === "grokset" ||
+        Math.abs(panOf(n.id)) > Math.abs(panOf("grokset"))) &&
+      [0, 0.354, 0.557, 0.613, 0.8].every((pan) =>
+        Math.abs(L(pan) ** 2 + R(pan) ** 2 - 1) < 1e-9) &&
+      Math.min(L(0.8), R(-0.8)) >= 0.15 &&
+      Math.abs(monoDb(0.613) + 1.05) < 0.05 &&
+      Math.abs(monoDb(0.8) + 1.84) < 0.05 && Math.abs(monoDb(0)) < 1e-9 &&
+      map.includes("return clamp(0.8 * (cs.x - cx) / R, -0.8, 0.8);") &&
+      map.includes("const cs = cityScreen.current.get(pid);") &&
+      !map.includes("panOf = (pid: string) => {\n        const n =") &&
+      map.includes('typeof ac.createStereoPanner === "function"') &&
+      map.includes("gain.connect(panner);") &&
+      map.includes("panner.connect(gen ?? ac.destination);") &&
+      map.includes("} else gain.connect(gen ?? ac.destination);") &&
+      map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") &&
+      map.includes("panOf(partner.id));") &&
+      !map.includes("0.16 * (partner.shared / 8) * Math.pow(0.7, k), 1,\n          panOf(id));") &&
+      map.includes("cv.dataset.pluckPan =") &&
+      map.includes("pluckTone(id, stretch, false, false, contour,");
+    if (!ok)
+      violation(
+        "voices lost their place (mono centre / frozen room / staging broken)",
+        "keep panOf = clamp(0.8*(cs.x-cx)/R,-0.8,0.8) from cityScreen/geom, gain->panner->(gen ?? destination) behind createStereoPanner feature-detect with gain.connect fallback, main panOf(id), echo panOf(partner.id), dataset.pluckPan in MapPage.tsx (#260)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("STRETCH BENDS THE NORMAL (#261, wave 116, 2026-12-27)", () => {
+  /* main() finite-differences in warped space; screen gradient
+     is J^T grad, J eigenvalues aw*n / pw*n (wave 111 warp).
+     Raw warped grad: tilt x0.870 along / x1.149 across at
+     sl 0.5, aligned glints overbright ~1.5x. Transform grad
+     vector only, sl<=0.001 untouched (rest byte-identical),
+     wobble Jacobian declared residual. Failures: aw/pw swapped,
+     nrm dropped, threshold raised, taps warped instead. */
+  it("eigenvalue + facet spec table recomputed; shader pins", () => {
+    const fluid = fluidSrc();
+    const eig = (sl: number) => {
+      const aw = 1 - sl * 0.35, pw = 1 + sl * 0.18;
+      const n = 1 / Math.sqrt(aw * pw);
+      return { along: aw * n, perp: pw * n, aniso: pw / aw };
+    };
+    const specRatio = (scale: number) => {
+      const tilt = Math.atan(scale * Math.tan(23 * Math.PI / 180));
+      return Math.pow(Math.cos(tilt - 23 * Math.PI / 180), 340);
+    };
+    const count = (sub: string) => fluid.split(sub).length - 1;
+    const ok =
+      Math.abs(eig(0.1).along - 0.974) < 0.002 &&
+      Math.abs(eig(0.25).along - 0.935) < 0.002 &&
+      Math.abs(eig(0.5).along - 0.870) < 0.002 &&
+      Math.abs(eig(0.5).perp - 1.149) < 0.002 &&
+      Math.abs(eig(0.707).along - 0.817) < 0.002 &&
+      Math.abs(eig(0.707).perp - 1.224) < 0.002 &&
+      Math.abs(eig(0.5).aniso - 1.321) < 0.002 &&
+      Math.abs(eig(0.5).along * eig(0.5).perp - 1) < 1e-9 &&
+      Math.abs(specRatio(eig(0.5).along) - 0.68) < 0.02 &&
+      Math.abs(specRatio(eig(0.5).perp) - 0.63) < 0.02 &&
+      fluid.includes("vec2 grad = vec2((hx - h) / e, (hy - h) / e);") &&
+      fluid.includes("grad = sd * ga * aw * nrm + (grad - sd * ga) * pw * nrm;") &&
+      count("inversesqrt(aw * pw)") === 2 &&
+      count("if (sl > 0.001)") === 2 &&
+      fluid.includes("vec3 n = normalize(vec3(-grad * 0.16, 1.0));") &&
+      !fluid.includes("normalize(vec3(-(hx - h) / e * 0.16");
+    if (!ok)
+      violation(
+        "drag normal escaped the stretch Jacobian (tilt wrong anisotropically)",
+        "keep grad transform sd*ga*aw*nrm + (grad-sd*ga)*pw*nrm with nrm=inversesqrt(aw*pw) under sl>0.001 in Ferrofluid.ts main(), taps unwarped (#261)",
         "app/experimental/Ferrofluid.ts",
       );
   });
