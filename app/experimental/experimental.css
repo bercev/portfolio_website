@@ -706,6 +706,38 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 @media (hover:hover){.idx-entry:hover .idx-strand{opacity:1}}
 .idx-entry:focus-within .idx-strand{opacity:1}
 @media (prefers-reduced-motion:reduce){.idx-strand{transition:none}}
+/* THE BRAID BREAKS AT THE NON-SEQUITUR (wave 104): the seam border
+   already says the conversation often does not join (wave 78), but
+   the braid knotted into every border claiming continuity. Mask it
+   at the seam instead: seam-0 dissolves before the dashed rule and
+   the successor starts a fresh braid below it (the 18px topic-break
+   air is part of the gap); seam-1 thins to 45% at the foot, a
+   thread barely, no successor fade; seam-strong and the finale
+   (no seam class) keep the full braid knot to knot. Entries are
+   direct siblings in .idx-thread-list, so the + selector is exact.
+   Static mask: hover/focus opacity wake above still composes over
+   it; phone/print/forced-colors hiding below and in their blocks
+   is untouched (mask never resurrects display:none). */
+.idx-entry.seam-0 .idx-strand{
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent calc(100% - 6px));
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent calc(100% - 6px))}
+.idx-entry.seam-0 + .idx-entry .idx-strand{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 6px,#000 34px);
+  mask-image:linear-gradient(to bottom,transparent 6px,#000 34px)}
+.idx-entry.seam-1 .idx-strand{
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),rgba(0,0,0,.45) calc(100% - 6px));
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),rgba(0,0,0,.45) calc(100% - 6px))}
+/* Composition: an entry after a break that itself ends in a break
+   or fade (trustd/tutor/vitae today) needs both ends in ONE mask —
+   mask-image is a single property, so without these the sibling
+   top-fade (higher specificity) would erase its own foot fade and
+   the braid would knot into the dashed border after all. */
+.idx-entry.seam-0 + .idx-entry.seam-0 .idx-strand{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 6px,#000 34px,#000 calc(100% - 34px),transparent calc(100% - 6px));
+  mask-image:linear-gradient(to bottom,transparent 6px,#000 34px,#000 calc(100% - 34px),transparent calc(100% - 6px))}
+.idx-entry.seam-0 + .idx-entry.seam-1 .idx-strand{
+  -webkit-mask-image:linear-gradient(to bottom,transparent 6px,#000 34px,#000 calc(100% - 34px),rgba(0,0,0,.45) calc(100% - 6px));
+  mask-image:linear-gradient(to bottom,transparent 6px,#000 34px,#000 calc(100% - 34px),rgba(0,0,0,.45) calc(100% - 6px))}
 @media (max-width:920px){.idx-strand,.idx-strand-dot{display:none}}
 .idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
 .now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;

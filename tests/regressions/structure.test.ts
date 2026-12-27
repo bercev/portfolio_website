@@ -4028,9 +4028,9 @@ describe("elastic turn-taking, two bodies, no docking timer", () => {
       map.includes("const TURN_MODEL_MASS = 2.5;") &&
       map.includes("const TURN_RESTITUTION = 0.55;") &&
       map.includes("const TURN_SEP = 0.16;") &&
-      map.includes("function turnStep(h: TurnBody, m: TurnBody, drive: number, k = 1): boolean") &&
+      map.includes("function turnStep(h: TurnBody, m: TurnBody, drive: number, k = 1): number") /* #235 supersedes: returns restitution loss */ &&
       map.includes("TURN_MODEL_MASS * e * (m.vel - h.vel)) / (TURN_HUMAN_MASS + TURN_MODEL_MASS)") &&
-      map.includes("if (d * rel >= 0) return false;") &&
+      map.includes("if (d * rel >= 0) return 0;") /* #235 supersedes */ &&
       map.includes("const bodies = [orbit.current.human, orbit.current.model];") &&
       map.includes("for (let i = 0; i < 2; i++) {") &&
       !map.includes("dockCycle") &&
@@ -4049,7 +4049,7 @@ describe("elastic turn-taking, two bodies, no docking timer", () => {
     const render = map.slice(map.indexOf('className={`map-view'));
     const ok =
       map.includes("const drive = clamp(vel.current.yaw, -0.022, 0.022) * 0.004;") &&
-      map.includes("if (turnStep(orbit.current.human, orbit.current.model, drive * h, h))") &&
+      map.includes("turnStep(orbit.current.human, orbit.current.model, drive * h, h));") /* #235 supersedes: max-loss caller */ &&
       map.includes("let best: string | null = null, bestD = R * 0.55;") &&
       map.includes("if (best) burstRef.current(best);") &&
       map.includes("h.vel = clamp(h.vel + drive, -0.006, 0.006);") &&
@@ -10563,7 +10563,7 @@ describe("DWELL ORDERS THE LATTICE (#231, wave 102, 2026-12-26)", () => {
       !map.includes("order: ferro.current.strength") &&
       fluid.includes("order: number;") &&
       fluid.includes("uniform float uOrder;") &&
-      fluid.includes("uOrder: WebGLUniformLocation | null = null;") &&
+      fluid.includes("uOrder: WebGLUniformLocation | null = null,") /* #235 supersedes: uPay joins declaration */ &&
       fluid.includes('uOrder = U("uOrder");') &&
       fluid.includes("gl!.uniform1f(uOrder, f.order);") &&
       // locality + both octaves + residual forms
@@ -10748,6 +10748,118 @@ describe("THE DOOR PRINTS ITS ADDRESS (#234, wave 103, 2026-12-26)", () => {
         `door address drifted (doors=${doors.length} hosts=${hosts} suffixes=${count(tsx, "opens in new tab")} glyphs=${count(tsx, '<i aria-hidden="true">↗</i>')})`,
         "keep .idx-dest hover(hover:hover)/focus-within reveal over display:none rest, host-derived entry aria-label with mailto fence and no hardcoded host, new-tab suffix on exactly the 9 new-tab doors (6 static + entry template), 4 cover glyphs aria-hidden (#234)",
         "app/experimental/Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("EXCHANGE PAYS THE FLUID (#235, wave 104, 2026-12-26)", () => {
+  /* Every human/model exchange destroyed KE by restitution
+     (e=0.55, masses 1/2.5) and the loss vanished; turnStep
+     returned a bare boolean spent only on a city burst, while
+     the fluid knew only pointer/calendar/dwell/poles. The two
+     signature systems never touched. Now turnStep returns the
+     PRE-FLOOR restitution loss (turnFloor re-injects energy as
+     a clamp — paying that would glow forever from nothing),
+     the caller lands it on the 0.92R rim scaled by frontness,
+     and the shader raises spikes + swells the zone with no
+     lean and no lattice order (a splash is not a hand).
+     Payments self-quieten to ~9% of home at the floors, so
+     the dampening calm survives. Rest uPay.z=0 identical.
+     Failures: loss after turnFloor, e->1, lean/order terms on
+     pay, decay gate dropped, busy gate inside orbit freeze. */
+  it("loss table recomputed; pre-floor + shader fences pinned", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const mu = 1 * 2.5 / (1 + 2.5);
+    const loss = (rel: number) => 0.5 * mu * (1 - 0.55 * 0.55) * rel * rel;
+    const home = loss(0.0032 + 0.00224);
+    const floor = loss(0.0032 * 0.12 + 0.00224 * 0.55);
+    const flick = loss(0.006 + 0.005);
+    const ok =
+      Math.abs(mu - 0.7142857) < 1e-6 &&
+      Math.abs(home - 7.372e-6) < 1e-9 &&
+      +(floor / home).toFixed(3) === 0.088 &&
+      +(flick / home).toFixed(3) === 4.089 &&
+      /* derived constants, no new magic numbers */
+      map.includes("const TURN_MU = TURN_HUMAN_MASS * TURN_MODEL_MASS /") &&
+      map.includes("const TURN_KE_HOME = 0.5 * TURN_MU *") &&
+      map.includes("(TURN_HUMAN_HOME + TURN_MODEL_HOME) *") &&
+      /* loss from pre-collision rel, before velocity rewrite */
+      map.includes("const loss = 0.5 * TURN_MU * (1 - e * e) * rel * rel;") &&
+      map.indexOf("const loss = 0.5 * TURN_MU") <
+        map.indexOf("const hv = (TURN_HUMAN_MASS") &&
+      map.includes("return loss;") &&
+      map.includes("if (Math.abs(d) >= TURN_SEP) return 0;") &&
+      /* caller: max over substeps, rim clamp, frontness, cap */
+      map.includes("loss = Math.max(loss,") &&
+      map.includes("if (loss > 0) {") &&
+      map.includes("if (dr > 0.92) { dx *= 0.92 / dr; dy *= 0.92 / dr; }") &&
+      map.includes("const frontness = 0.30 + 0.70 * clamp(Math.sin(t), 0, 1);") &&
+      map.includes("amp: clamp(loss / TURN_KE_HOME, 0, 1.25) * frontness,") &&
+      /* decay tau 850 exact-zero gate; busy outside orbit gate */
+      map.includes("const str = pay.amp * Math.exp(-(now - pay.at) / 850);") &&
+      map.includes("return str < 0.004 ? 0 : str;") &&
+      map.includes("if (payStrength(payRef.current, nowMs) >= 0.004) busy = true;") &&
+      map.includes("const payStr = reduced.current ? 0 : payStrength(pay, now);") &&
+      map.includes("pay: [pay?.x ?? 0, pay?.y ?? 0, payStr],") &&
+      /* shader: splash terms present, lean/order untouched */
+      fluid.includes("uniform vec3 uPay;") &&
+      fluid.includes("float pay = uPay.z * exp(-pd * pd * 4.2);") &&
+      fluid.includes("spikeAmp += 0.42 * pay;") &&
+      fluid.includes("zone += 0.55 * pay;") &&
+      !/pay[^;]*ord|ord[^;]*pay/.test(fluid) &&
+      fluid.includes("gl!.uniform3f(uPay, f.pay[0], f.pay[1], f.pay[2]);");
+    if (!ok)
+      violation(
+        `exchange payment drifted (home=${home} floorRatio=${floor / home} flickRatio=${flick / home})`,
+        "keep turnStep returning pre-floor loss 0.5*TURN_MU*(1-e*e)*rel*rel, rim clamp 0.92 + frontness 0.30+0.70*sin + cap 1.25, decay exp(-age/850) gated exact 0 below 0.004, shader pay in spikeAmp/zone only never lean/ord, uPay.z=0 at rest (#235)",
+        "app/experimental/MapPage.tsx + Ferrofluid.ts",
+      );
+  });
+});
+
+describe("THE BRAID BREAKS AT THE NON-SEQUITUR (#236, wave 104, 2026-12-26)", () => {
+  /* SEAM_SHARED is trimodal (6 seams share 0 tokens, 2 share
+     1, 3 strong) and wave 78 typeset that in the bottom
+     border, but the strand braid knotted into every border
+     claiming one continuous conversation — two surfaces,
+     opposite claims. CSS masks now dissolve the braid at
+     seam-0 (successor starts fresh below the border), thin
+     it to 45% at seam-1, and leave seam-strong/finale full.
+     Composition rules: trustd/tutor/vitae follow a seam-0
+     AND end in one; mask-image is one property and the
+     sibling selector outranks the foot rule, so both fades
+     must live in one mask or 3 of 6 breaks re-knot.
+     Failures: sibling top-fade dropped, composition dropped,
+     mask leaking to seam-strong, fade geometry drift. */
+  it("seam census recomputed; mask + composition selectors pinned", async () => {
+    const css = read("app/experimental/experimental.css");
+    const { SEAM_SHARED, SEAM_STRONG_MIN } =
+      await import("../../app/experimental/data");
+    const vals = [...SEAM_SHARED.values()];
+    const zeros = vals.filter((v) => v === 0).length;
+    const ones = vals.filter((v) => v === 1).length;
+    const strong = vals.filter((v) => v >= SEAM_STRONG_MIN).length;
+    const ok =
+      vals.length === 11 && zeros === 6 && ones === 2 && strong === 3 &&
+      css.includes(".idx-entry.seam-0 .idx-strand{") &&
+      css.includes("mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent calc(100% - 6px))") &&
+      css.includes(".idx-entry.seam-0 + .idx-entry .idx-strand{") &&
+      css.includes("mask-image:linear-gradient(to bottom,transparent 6px,#000 34px)") &&
+      css.includes(".idx-entry.seam-1 .idx-strand{") &&
+      css.includes("rgba(0,0,0,.45) calc(100% - 6px)") &&
+      /* composition: both fades in one mask */
+      css.includes(".idx-entry.seam-0 + .idx-entry.seam-0 .idx-strand{") &&
+      css.includes(".idx-entry.seam-0 + .idx-entry.seam-1 .idx-strand{") &&
+      css.includes("transparent 6px,#000 34px,#000 calc(100% - 34px),transparent calc(100% - 6px)") &&
+      /* seam-strong / finale never masked */
+      !css.includes(".seam-strong .idx-strand{") ||
+      !/seam-strong[^{]*\{[^}]*mask-image/.test(css);
+    if (!ok)
+      violation(
+        `braid seam masks drifted (seams=${vals.length} zero=${zeros} one=${ones} strong=${strong})`,
+        "keep seam-0 foot dissolve 34px->6px + sibling top fade 6px->34px, seam-1 45% foot, composition masks for seam-0 successors ending in seam-0/seam-1, no mask on seam-strong/finale (#236)",
+        "app/experimental/experimental.css",
       );
   });
 });
