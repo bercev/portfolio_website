@@ -2544,7 +2544,7 @@ describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
       fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #222 cone scale viscosity; #231 ord reaches c1 */ &&
       fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
       fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #211 base suppressed by city pole, magnet untaxed; #222 base is viscosity */ &&
-      fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
+      fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") /* #240 supersedes: query entropy width, 2.6 at rest */ &&
       fluid.includes("vec2 q = p + uShift - (uMag - p) * mag * 0.22;");
     if (!ok)
       violation(
@@ -2982,16 +2982,20 @@ describe("panel glass tint kills the refraction streak", () => {
      surface at 1440/1024/820, competing with the prose (#68 second
      surface). Tint .68, the calm cap (#19), keeps the liquid rim
      without a readable streak. */
-  it("panel-card GlassCard tint 0.68", () => {
+  /* #241 supersession (wave 106): tint 0.68 stacked on the .70 CSS
+     face was 0.904 composite — the panel escaped his 2026-12-17
+     specced 0.56; face is now .45 (composite 0.758) and frost blur
+     22 carries readability. Pin flipped in place, named. */
+  it("panel-card GlassCard tint 0.56 (#241 supersedes 0.68 pin)", () => {
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const panel = src.slice(src.indexOf('className="panel-card"') - 200);
     const ok =
-      panel.slice(0, 260).includes("tint={0.68}") &&
-      !panel.slice(0, 260).includes("tint={0.56}");
+      panel.slice(0, 260).includes("tint={0.56}") &&
+      !panel.slice(0, 260).includes("tint={0.68}");
     if (!ok)
       violation(
-        "bright disc streaks refract through the panel prose again",
-        "keep the .panel-card GlassCard at tint={0.68} in MapPage.tsx",
+        "panel composite opacity creeping back toward the 0.904 slab",
+        "keep the .panel-card GlassCard at tint={0.56} in MapPage.tsx (#241)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -10115,7 +10119,7 @@ describe("FOCUS IS A MAGNET TOO (#226, wave 99, 2026-12-26)", () => {
     // R = 1: distance law from the pointer block x z-fade
     const strength = (d: number, z: number) =>
       +(clamp(1.25 - d / 1.18, 0, 1) * clamp(z * 2.2, 0, 1)).toFixed(4);
-    const blockStart = map.indexOf("if (focusMagRef.current) {");
+    const blockStart = map.indexOf("if (focusMagRef.current && !queryLive) {"); /* #240 supersedes: query entropy field owns ferro while armed/flash, focus block skipped */
     const block = map.slice(blockStart,
       map.indexOf("const dwellF =", blockStart));
     const ok =
@@ -10144,17 +10148,16 @@ describe("FOCUS IS A MAGNET TOO (#226, wave 99, 2026-12-26)", () => {
       block.includes("clamp(1.25 - d / (R * 1.18), 0, 1) *") &&
       block.includes("clamp(p.z * 2.2, 0, 1)") &&
       block.includes("if (reduced.current) ferro.current.target = 0;") &&
-      block.includes("f.target = selectedRef.current ||") &&
-      block.includes('query.current.phase === "armed"') &&
-      block.includes('query.current.phase === "flash" ? 0') &&
+      block.includes("f.target = selectedRef.current ? 0") /* #240: armed/flash zero moved to the queryLive skip above */ &&
       !block.includes("1.15") &&
       // dwell + stale gates
-      map.includes("const dwellF = reduced.current || focusMagRef.current ? 0") &&
+      map.includes("const dwellF = reduced.current || focusMagRef.current ||") /* #240: + queryLive gate */ &&
+      map.includes("queryLive ? 0") &&
       map.includes("const stale = !focusMagRef.current &&") &&
       // pointermove clears before its own target write
       map.indexOf("focusMagRef.current = null;") >= 0 &&
       map.indexOf("focusMagRef.current = null;") <
-        map.indexOf("f.target = reduced.current || query.current.phase");
+        map.indexOf("f.target = reduced.current ? 0"); /* #240: pointermove query-zero removed, draw overwrites armed/flash */
     if (!ok)
       violation(
         `focus magnet drifted (table=${[strength(0, 1), strength(1, 0), strength(0.5, 1), strength(1.475, 1)]})`,
@@ -10343,15 +10346,16 @@ describe("TWO HANDS, ONE FIELD (#228, wave 100, 2026-12-26)", () => {
       // single-pointer factor untouched
       map.includes("(twoHand ? 0.9 + 0.25 * clamp(sep / R, 0, 1)") &&
       map.includes(": pointers.current.size ? 1.15 : 1);") &&
-      // query/reduced fence preserved ahead of the factor
-      map.includes("f.target = reduced.current || query.current.phase") &&
-      map.includes('query.current.phase === "flash" ? 0') &&
+      // reduced fence ahead of the factor; query armed/flash
+      // overwritten by draw's entropy field (#240 supersedes
+      // the pointermove query-zero: centroid must not leak)
+      map.includes("f.target = reduced.current ? 0") &&
       // focusMag clear first, ahead of the two-hand compose
       map.indexOf("focusMagRef.current = null;") >= 0 &&
       map.indexOf("focusMagRef.current = null;") <
         map.indexOf("const twoHand =") &&
       map.indexOf("const twoHand =") <
-        map.indexOf("f.target = reduced.current || query.current.phase") &&
+        map.indexOf("f.target = reduced.current ? 0") &&
       // pointer/dwell read the (possibly centroid) nx/ny
       map.includes("pointer.current = { x: nx, y: ny, t: performance.now() };") &&
       map.includes("if (Math.hypot(nx - dwell.current.x, ny - dwell.current.y) > 16)");
@@ -10388,10 +10392,13 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
     const map = mapSrc();
     const fluid = fluidSrc();
     const g = (d: number) => d * Math.exp(-2.6 * d * d);
-    const shaderK = /exp\(-md \* md \* ([\d.]+)\)/.exec(fluid)?.[1];
-    const pullK = /Math\.exp\(-([\d.]+) \* d \* d\)/.exec(map)?.[1];
+    /* #240 supersedes: magnet width k is the query-entropy
+       width (2.6 at rest); gradient g = d*sqrt(2k)*exp(-k d^2+0.5)
+       exact-normalised (max 1 at d=1/sqrt(2k), MAG_GRAD_MAX
+       retired), ord locality in the shader stays literal 2.6 */
+    const shaderK = /float ord = uOrder \* exp\(-md \* md \* ([\d.]+)\)/.exec(fluid)?.[1];
     const m = map.match(
-      /const MAG_GRAD_MAX[\s\S]*?const magnetPull[\s\S]*?\n\};/);
+      /const magnetPull[\s\S]*?\n\};/);
     let peak = { x: 0, y: 1 }, press = { x: 0, y: 0 },
       far = { x: 0, y: 0 }, centred = { x: 1, y: 1 },
       gated = { x: 1, y: 1 }, dived = { x: 1, y: 1 },
@@ -10401,16 +10408,16 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
       const mp = new Function(
         "const LAG_CAP_R = 0.017;\n" + js +
         "; return magnetPull;")() as (dx: number, dy: number,
-          R: number, s: number, dk: number) =>
+          R: number, s: number, dk: number, k: number) =>
           { x: number; y: number };
-      peak = mp(0.4385 * 340, 0, 340, 1, 1);
-      press = mp(0.4385 * 340, 0, 340, 1.15, 1);
-      far = mp(340, 0, 340, 1, 1);
-      centred = mp(0, 0, 340, 1, 1);
-      gated = mp(0.4385 * 340, 0, 340, 0.001, 1);
-      dived = mp(0.4385 * 340, 0, 340, 1, 0);
-      rest = mp(0.4385 * 340, 0, 340, 0, 1);
-      left = mp(-0.4385 * 340, 0, 340, 1, 1);
+      peak = mp(0.4385 * 340, 0, 340, 1, 1, 2.6);
+      press = mp(0.4385 * 340, 0, 340, 1.15, 1, 2.6);
+      far = mp(340, 0, 340, 1, 1, 2.6);
+      centred = mp(0, 0, 340, 1, 1, 2.6);
+      gated = mp(0.4385 * 340, 0, 340, 0.001, 1, 2.6);
+      dived = mp(0.4385 * 340, 0, 340, 1, 0, 2.6);
+      rest = mp(0.4385 * 340, 0, 340, 0, 1, 2.6);
+      left = mp(-0.4385 * 340, 0, 340, 1, 1, 2.6);
     }
     const ok =
       // gradient table, normalised by the 0.2660 max
@@ -10421,7 +10428,7 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
       +(1 / Math.sqrt(5.2)).toFixed(4) === 0.4385 &&
       +g(1 / Math.sqrt(5.2)).toFixed(4) === 0.2660 &&
       // 2.6 tied to the shader's magnet constant
-      shaderK === "2.6" && pullK === shaderK &&
+      shaderK === "2.6" && fluid.includes("exp(-md * md * uMagK)") &&
       // helper extracted and evaluated: cap-scale peak pull,
       // press 1.15, d=1 falloff, centred/gated/dived/rest
       // exact 0, direction toward the magnet
@@ -10436,9 +10443,9 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
       left.x < 0 && Math.abs(left.x + peak.x) < 1e-9 &&
       // gradient form (d*exp, not exp alone), cap reuse,
       // strength x diveK, 0.01px gate, toward-magnet return
-      map.includes("const MAG_GRAD_MAX = 0.2660;") &&
+      !map.includes("MAG_GRAD_MAX") /* #240 retired */ &&
       map.includes(
-        "const g = d * Math.exp(-2.6 * d * d) / MAG_GRAD_MAX;") &&
+        "const g = d * Math.sqrt(2 * k) * Math.exp(-k * d * d + 0.5);") &&
       map.includes(
         "const pull = Math.min(9, R * LAG_CAP_R) * strength * diveK * g;") &&
       map.includes("const LAG_CAP_R = 0.017;") &&
@@ -10450,14 +10457,16 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
       map.includes(
         "const mp = magnetPull(ferro.current.x - (cx + p.x * R),") &&
       map.includes("ferro.current.y - (cy - p.y * R), R,") &&
-      map.includes("ferro.current.strength, diveK);") &&
+      map.includes("ferro.current.strength /") /* #240: strength/sqrt(k/2.6) */ &&
+      map.includes("Math.sqrt(ferro.current.k / 2.6)") &&
+      map.includes("diveK, ferro.current.k);") &&
       !map.includes("magnetPull(ferro.current.x - (cx + p.x * R),\n" +
         "            ferro.current.y - (cy - p.y * R), R,\n" +
         "            fStr") &&
       map.includes("t.x += mp.x; t.y += mp.y;");
     if (!ok)
       violation(
-        `skyline field-lean drifted (peak=${peak.x} press=${press.x} far=${far.x} shaderK=${shaderK} pullK=${pullK})`,
+        `skyline field-lean drifted (peak=${peak.x} press=${press.x} far=${far.x} shaderK=${shaderK})`,
         "keep magnetPull gradient g(d)=d*exp(-2.6d^2)/0.2660 with 2.6 tied to Ferrofluid.ts exp(-md*md*2.6), scale min(9, R*LAG_CAP_R) x ferro.current.strength (not dwell fStr) x diveK, pull<0.01 gated to exact 0, direction city->magnet added to the lag spring target (#229)",
         "app/experimental/MapPage.tsx",
       );
@@ -10563,7 +10572,7 @@ describe("DWELL ORDERS THE LATTICE (#231, wave 102, 2026-12-26)", () => {
       // locality from the shader's own 2.6
       loc(0) === 1 && loc(0.3) === 0.7914 && loc(0.62) === 0.3681 &&
       loc(1) === 0.0743 &&
-      fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
+      fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") /* #240: mag width is entropy; ord locality below stays literal 2.6 */ &&
       // plumbing: order is dwellF itself, never gain/strength
       map.includes("order: dwellF,") &&
       !map.includes("order: fStr") &&
@@ -11091,6 +11100,138 @@ describe("THE MARGIN APPARATUS — tags take the rail (#239, wave 105, 2026-12-2
         `margin apparatus drifted (spread=${spread.length} maxTag=${Math.max(...tagLens)} skylineW=${skylineW} railPx=${railPx})`,
         "keep the >=1101 screen-fenced rail .idx-entry:not(.plate) .idx-tags{position:absolute;right:var(--space-1);width:276px (= skyline width);top:calc(50% + 32px + var(--space-3));margin:0;padding-top:var(--space-2);border-top:1px solid var(--line)} + forced-colors static restore with margin-top:20px; plate/skills/contact stay out of the rail (#239)",
         "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("PANEL SLAB CASTS ITS SUN — honest glass, sun-vector cast (#241, wave 106, 2026-12-26)", () => {
+  /* The panel escaped every material law: tint 0.68 (calm cap) on a
+     .70 CSS face = 0.904 composite opacity vs his specced panel
+     0.56, a stale .97 face rule above it, a straight-down shadow
+     while reel-24's one sun casts everything else along
+     SUN_SHADOW (0.588,0.810) ratio 1.38, and the 0-3-0 face rule
+     beat the reduced-transparency (0-2-0) and forced-colors
+     (0-1-0) fences. Now: tint 0.56 + single .45 face = 0.758,
+     two-tap penumbra on the sun vector lengthening with --dive
+     (landing tap keeps 24px/.28), fence re-asserts at .mapsec
+     specificity. Failures: face/tint creep (composite > 0.76),
+     second face rule returns, shadow x -> 0 (straight-down
+     relapse), fence prefix dropped (specificity escape). */
+  it("composite recomputed; single face; sun ratio; fences pinned", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const src = mapSrc();
+    const faceRules = [...css.matchAll(/\.map-panel \.panel-card\[class\]\{background-color:rgba\(25,36,64,([\d.]+)\) !important\}/g)];
+    const face = faceRules.length === 1 ? parseFloat(faceRules[0][1]) : NaN;
+    const tint = /tint=\{(0\.\d+)\} blur=\{22\}[^>]*className="panel-card"/.test(src)
+      ? parseFloat(src.match(/tint=\{(0\.\d+)\} blur=\{22\}[^>]*className="panel-card"/)![1])
+      : NaN;
+    const composite = 1 - (1 - tint) * (1 - face);
+    const shadow = css.match(/\.map-panel \.panel-card\[class\]\{box-shadow:([^}]*)\}/)?.[1] ?? "";
+    const taps = [...shadow.matchAll(/calc\(([\d.]+)px \+ ([\d.]+)px\*var\(--dive,0\)\) calc\(([\d.]+)px \+ ([\d.]+)px\*var\(--dive,0\)\)/g)]
+      .map((m) => [+m[1], +m[2], +m[3], +m[4]]);
+    const ratio = (t: number[], dive: number) => (t[2] + t[3] * dive) / (t[0] + t[1] * dive);
+    const ok =
+      face === 0.45 &&
+      tint === 0.56 &&
+      Math.abs(composite - 0.758) < 0.001 &&
+      composite <= 0.76 &&
+      !css.includes("rgba(25,36,64,.97)") &&
+      !css.includes("box-shadow:0 24px 60px") &&
+      taps.length === 2 &&
+      taps.every((t) => Math.abs(ratio(t, 0) - 1.38) < 0.01 && Math.abs(ratio(t, 1) - 1.38) < 0.01) &&
+      Math.abs(taps[0][2] + taps[0][3] - 24) < 0.01 &&
+      shadow.includes("60px rgba(6,11,26,calc(.20 + .08*var(--dive,0)))") &&
+      shadow.includes("inset 1px 1px 0 rgba(203,234,251,.12)") &&
+      css.includes(".mapsec .map-panel .panel-card[class]{background-color:#182344 !important}") &&
+      css.includes(".mapsec .map-panel .panel-card[class]{background:Canvas !important;box-shadow:none !important}");
+    if (!ok)
+      violation(
+        `panel slab drifted (face=${face} tint=${tint} composite=${composite.toFixed(3)} taps=${JSON.stringify(taps)})`,
+        "keep panel tint={0.56} + single .45 face (composite 0.758 <= 0.76), two-tap sun-vector shadow ratio 1.38 lengthening with --dive (landing 24px/.28), .mapsec fence re-asserts in reduced-transparency + forced-colors (#241)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("QUERY ENTROPY — uncertainty is a broad low field, certainty tall narrow (#240, wave 106, 2026-12-26)", () => {
+  /* Armed/flash forced ferro target 0, so the fluid decayed
+     x0.945/frame under the query fan (half-life 204ms; x0.36
+     after the 300ms flash) — arcs over dead fluid in a world
+     that is entirely ferrofluid — and sqrt(p/maxP) arcs hid
+     absolute confidence (max arc identical at p_max .143 and
+     .629). Now normalised entropy h=H(p)/ln(max(2,n)) shapes
+     the magnet energy-conservingly: ratio=1.5^(1-2h),
+     k=2.6*ratio (uMagK), target s0*ratio, integral str*pi/k
+     held at s0*pi/2.6; flash collapses h=0 and loser arcs/dots
+     fade x(1-prog). Rest k=2.6 exact (snap), dwell/stale/focus
+     fenced, ord locality stays literal 2.6. Failures: exponent
+     sign flip (uncertain tall), ratio dropped from target
+     (integral not conserved), mag back to literal / ord onto
+     uMagK, flash h from p / loser fade dropped. */
+  it("entropy table recomputed; conservation + fences pinned", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const m = map.match(
+      /const QUERY_ENTROPY_F = 1\.5;[\s\S]*?function queryField[\s\S]*?\n\}/);
+    let qf: ((ps: number[], flash: boolean) =>
+      { h: number; k: number; ratio: number }) | null = null;
+    if (m) {
+      const js = m[0]
+        .replace(/: number\[\]/g, "").replace(/: boolean/g, "")
+        .replace(/:\s*\{ h: number; k: number; ratio: number \}/g, "");
+      qf = new Function(js + "; return queryField;")() as typeof qf;
+    }
+    const t = (ps: number[], flash = false) => {
+      const f = (qf as unknown as (ps: number[], flash: boolean) => { h: number; k: number; ratio: number })(ps, flash);
+      return [f.h, f.ratio, f.k].map((v) => +v.toFixed(4)).join();
+    };
+    const ok =
+      m !== null && qf !== null &&
+      // uniform / one-hot / binary tables
+      t(Array(7).fill(1 / 7)) === "1,0.6667,1.7333" &&
+      t([1, 0, 0]) === "0,1.5,3.9" &&
+      t([0.75, 0.25]) === "0.8113,0.7769,2.02" &&
+      // flash collapses h to 0 whatever p says
+      t([0.2, 0.3, 0.5], true) === "0,1.5,3.9" &&
+      // integral conserved: ratio/k = 1/2.6 at every h
+      [[1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7],
+       [0.75, 0.25], [1, 0, 0]].every((ps) => {
+        const f = (qf as unknown as (ps: number[], flash: boolean) => { h: number; k: number; ratio: number })(ps, false);
+        return Math.abs(f.ratio / f.k - 1 / 2.6) < 1e-12;
+      }) &&
+      // shader: mag width is uMagK, ord locality literal 2.6
+      fluid.includes("uniform float uMagK;") &&
+      fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") &&
+      fluid.includes("float ord = uOrder * exp(-md * md * 2.6);") &&
+      !fluid.includes("exp(-md * md * uMagK) *") &&
+      fluid.includes("magK: number;") &&
+      fluid.includes('uMagK = U("uMagK");') &&
+      fluid.includes("gl!.uniform1f(uMagK, f.magK);") &&
+      // draw owns armed/flash: same distribution as the fan
+      map.split("queryDistribution(entries, q.qx, q.qy, R, q.temp)")
+        .length - 1 === 2 &&
+      map.includes("const field = queryField(dist.map((d) => d.p),") &&
+      map.includes("f.x = q.qx; f.y = q.qy;") &&
+      map.includes(": s0 * field.ratio;") &&
+      map.includes("f.target = reduced.current || selectedRef.current ? 0") &&
+      map.includes("canvas.dataset.queryEntropy = field.h.toFixed(3);") &&
+      map.includes("magK: ferro.current.k,") &&
+      // k eases, rest snaps exact 2.6
+      map.includes("if (Math.abs(f.k - 2.6) < 0.001) f.k = 2.6;") &&
+      // fences: focus skipped, dwell + stale gated
+      map.includes("if (focusMagRef.current && !queryLive) {") &&
+      map.includes("queryLive ? 0") &&
+      map.includes('query.current.phase !== "armed" &&') &&
+      map.includes('query.current.phase !== "flash" &&') &&
+      // flash collapse: latch + loser fade, winner untouched
+      map.includes("q.flashAt = performance.now();") &&
+      map.includes("const loserK = win ? 1 : 1 - queryFlashProg;") &&
+      map.includes("clamp((now - q.flashAt) / QUERY_FLASH_MS, 0, 1) : 0;");
+    if (!ok)
+      violation(
+        "query entropy field drifted (h/k/ratio, conservation, or fences)",
+        "keep queryField ratio=1.5^(1-2h) k=2.6*ratio target s0*ratio (integral s0*pi/2.6), uMagK mag width with ord literal 2.6, flash h=0 + loser x(1-prog) fade, focus/dwell/stale fenced, rest k=2.6 snap (#240)",
+        "app/experimental/MapPage.tsx + Ferrofluid.ts",
       );
   });
 });

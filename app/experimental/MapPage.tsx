@@ -401,16 +401,18 @@ const lagTarget = (vy: number, vp: number, R: number, mass: number) => {
 };
 /* THE SKYLINE LEANS INTO THE FIELD (swarm wave 101): the magnet
    moved only the fluid — spikes grow and lean toward it
-   (Ferrofluid.ts mag = uMagStr*exp(-md^2*2.6)) while the cities
+   (Ferrofluid.ts mag = uMagStr*exp(-md^2*uMagK), k=2.6 at
+   rest) while the cities
    standing in that fluid stayed bolted, their only displacement
    spin lag, which knows nothing about the field. Hover beside a
    city and the spikes tilt toward your hand while the skyline
    sits rigid: inclusions that don't feel the magnet. The pull
    is the field GRADIENT, not the field — magnitude
-   g(d) = d*exp(-2.6d^2) in disc units (d = city-to-magnet
-   screen distance / R, the shader's own 2.6), direction
-   city->magnet, normalised by g's max 0.2660 at
-   d = 1/sqrt(5.2) = 0.4385. Scale is the existing lag cap
+   g(d) = d*sqrt(2k)*exp(-k*d^2+0.5) in disc units (d =
+   city-to-magnet screen distance / R, k the shader's own
+   uMagK; wave 106 generalises the k=2.6 form
+   d*exp(-2.6d^2)/0.2660, max 1 at d = 1/sqrt(2k) for any k),
+   direction city->magnet. Scale is the existing lag cap
    min(9, R*LAG_CAP_R) (5.78px at R=340, strength 1; 6.65px at
    press 1.15), times ferro strength — NOT the dwell-boosted
    fStr: dwell is spike tremble, not bulk force — times diveK,
@@ -423,14 +425,16 @@ const lagTarget = (vy: number, vp: number, R: number, mass: number) => {
    serves pointer, keyboard and two hands. Towers/streets/trees
    inherit via the lag draw (top leans 1+LAG_LEAN further);
    plaza disc, pill and hit target stay rigid — lag precedent.
-   Query armed/flash zero the ferro target, so strength and
-   pull decay together; reduced motion zeroes the lag block. */
-const MAG_GRAD_MAX = 0.2660;
+   Query armed/flash own the ferro field (wave 106), so the
+   pull reads the entropy width too — call site divides
+   strength by sqrt(k/2.6), conserving the gradient's energy
+   as the field narrows/widens; reduced motion zeroes the
+   lag block. */
 const magnetPull = (dx: number, dy: number, R: number,
-  strength: number, diveK: number) => {
+  strength: number, diveK: number, k: number) => {
   const dist = Math.hypot(dx, dy);
   const d = dist / R;
-  const g = d * Math.exp(-2.6 * d * d) / MAG_GRAD_MAX;
+  const g = d * Math.sqrt(2 * k) * Math.exp(-k * d * d + 0.5);
   const pull = Math.min(9, R * LAG_CAP_R) * strength * diveK * g;
   if (pull < 0.01) return { x: 0, y: 0 };
   return { x: dx / dist * pull, y: dy / dist * pull };
@@ -1633,6 +1637,29 @@ function queryDistribution(
   const exps = logits.map((l) => Math.exp(l - peak));
   const total = exps.reduce((a, b) => a + b, 0);
   return pool.map((c, i) => ({ id: c.id, p: exps[i] / total }));
+}
+/* QUERY ENTROPY + FLASH COLLAPSES (swarm wave 106): armed/flash
+   used to zero the ferro target, so the fluid decayed x0.945 a
+   frame under the fan and the sqrt(p/maxP) arcs hid absolute
+   confidence — a near-uniform fan and a certain one drew the
+   same winner arc. Now the distribution's normalised entropy
+   h = H(p)/ln(max(2,n)) shapes the magnet itself, energy-
+   conservingly: ratio = QUERY_ENTROPY_F^(1-2h), width
+   k = 2.6*ratio, target s0*ratio, so the Gaussian integral
+   str*pi/k holds at s0*pi/2.6 — certain (h=0) is a tall narrow
+   spike (ratio 1.5, k 3.9), uniform (h=1) a low wide swell
+   (ratio 2/3, k 1.733), h=0.5 is today's field exactly. Flash
+   collapses h to 0 (the sample is certain) and the loser arcs/
+   dots fade x(1-prog) across the flash instead of holding full
+   alpha to the panel. Pure: ps + flash in, {h,k,ratio} out. */
+const QUERY_ENTROPY_F = 1.5;
+function queryField(ps: number[], flash: boolean):
+    { h: number; k: number; ratio: number } {
+  const h = flash ? 0
+    : -ps.reduce((a, p) => p > 0 ? a + p * Math.log(p) : a, 0) /
+      Math.log(Math.max(2, ps.length));
+  const ratio = Math.pow(QUERY_ENTROPY_F, 1 - 2 * h);
+  return { h, k: 2.6 * ratio, ratio };
 }
 
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
@@ -2896,7 +2923,7 @@ export default function MapPage() {
     pointerId: null as number | null, key: false, touch: false,
     downX: 0, downY: 0, downAt: 0, timer: 0,
     qx: 0, qy: 0, rawX: 0, rawY: 0, temp: 0,
-    pool: [] as string[], flashId: null as string | null,
+    pool: [] as string[], flashId: null as string | null, flashAt: 0,
   });
   /* A committed chip unmounts (its entry is now open); focus lands
      on the new first chip so keyboard walks keep their place. */
@@ -3075,7 +3102,7 @@ export default function MapPage() {
   /* Ferrofluid state: strength eases toward its target with a liquid
      lag (and overshoots slightly on the way back), velocity smears the
      spikes tangentially while dragging. */
-  const ferro = useRef({ strength: 0, target: 0, vx: 0, vy: 0, x: -9999, y: -9999 });
+  const ferro = useRef({ strength: 0, target: 0, vx: 0, vy: 0, x: -9999, y: -9999, k: 2.6 });
   /* FOCUS IS A MAGNET TOO (wave 99): keyboard focus flies the
      city dead centre but the signature material stayed flat —
      ferro.x/y/target were pointer-only. focusMagRef names the
@@ -3361,6 +3388,53 @@ export default function MapPage() {
       const f = clamp((d + 24) / 36, 0, 1);
       return f * f * (3 - 2 * f);
     };
+    /* QUERY ENTROPY FIELD (wave 106): while armed/flash, draw
+       owns the ferro field at the aim point — distribution
+       computed once here (fan below reuses it), entropy sets
+       width k and target s0*ratio energy-conservingly (see
+       queryField). s0 is the pointer press law at the aim
+       point's centre distance (x1.15, the held press). k eases
+       1-0.86^frameK toward the field width; idle/candidate
+       ease back to 2.6 and snap exact under 0.001, so rest is
+       byte-identical. Selected/reduced zero the target (never
+       stack on the plaza; reduced desired k 2.6 snapped).
+       dataset.queryEntropy is the readout, armed/flash only. */
+    const queryLive = query.current.phase === "armed" ||
+      query.current.phase === "flash";
+    let queryEntries: QueryEntry[] | null = null;
+    let queryDist: { id: string; p: number }[] | null = null;
+    let queryFlashProg = 0;
+    if (queryLive) {
+      const q = query.current;
+      const entries: QueryEntry[] = q.pool.map((id) => {
+        const pr = project(NODE_VEC[id]);
+        return { id, x: cx + pr.x * R, y: cy - pr.y * R,
+          base: queryBase(learn.current, id) };
+      });
+      const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
+      queryEntries = entries; queryDist = dist;
+      const field = queryField(dist.map((d) => d.p),
+        q.phase === "flash");
+      const f = ferro.current;
+      f.x = q.qx; f.y = q.qy;
+      const s0 = clamp(1.25 -
+        Math.hypot(q.qx - cx, q.qy - cy) / (R * 1.18), 0, 1) * 1.15;
+      f.target = reduced.current || selectedRef.current ? 0
+        : s0 * field.ratio;
+      const desiredK = reduced.current ? 2.6 : field.k;
+      if (reduced.current) f.k = desiredK;
+      else f.k += (desiredK - f.k) * (1 - Math.pow(0.86, frameK));
+      canvas.dataset.queryEntropy = field.h.toFixed(3);
+      queryFlashProg = q.phase === "flash" && !reduced.current
+        ? clamp((now - q.flashAt) / QUERY_FLASH_MS, 0, 1) : 0;
+    } else {
+      const f = ferro.current;
+      if (reduced.current) f.k = 2.6;
+      else {
+        f.k += (2.6 - f.k) * (1 - Math.pow(0.86, frameK));
+        if (Math.abs(f.k - 2.6) < 0.001) f.k = 2.6;
+      }
+    }
     /* FOCUS MAGNET (wave 99): draw owns ferro.target while the
        ref is set — desired rides the focused city's projection
        in through its 700ms focus flight (recomputed per draw,
@@ -3371,9 +3445,10 @@ export default function MapPage() {
        arrives as the city rotates in; settled centre = 1.00,
        the same rise a centred cursor gives. No 1.15 press
        boost, no dwell bonus. Zero under selected (never stack
-       on the re-magnetized plaza, #224), query armed/flash,
-       or reduced motion. */
-    if (focusMagRef.current) {
+       on the re-magnetized plaza, #224) or reduced motion;
+       skipped entirely while query armed/flash — the entropy
+       field above owns ferro then (wave 106). */
+    if (focusMagRef.current && !queryLive) {
       if (reduced.current) ferro.current.target = 0;
       else {
         const p = project(NODE_VEC[focusMagRef.current]);
@@ -3386,9 +3461,7 @@ export default function MapPage() {
           f.y += (dy - f.y) * ease;
         }
         const d = Math.hypot(p.x, p.y) * R;
-        f.target = selectedRef.current ||
-            query.current.phase === "armed" ||
-            query.current.phase === "flash" ? 0
+        f.target = selectedRef.current ? 0
           : clamp(1.25 - d / (R * 1.18), 0, 1) *
             clamp(p.z * 2.2, 0, 1);
       }
@@ -3396,7 +3469,8 @@ export default function MapPage() {
     /* dwell: hold the magnet still and the spikes grow + tremble;
        gated off under the focus magnet — pointer stillness must
        not misattribute its +35% to the keyboard field */
-    const dwellF = reduced.current || focusMagRef.current ? 0
+    const dwellF = reduced.current || focusMagRef.current ||
+        queryLive ? 0
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
         (now - pointer.current.t < 2600 ? 1 : 0);
     const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.35 * dwellF);
@@ -3461,6 +3535,7 @@ export default function MapPage() {
         time: reduced.current ? 7.3 : now / 1000,
         magX: (fX - cx) / R, magY: -(fY - cy) / R,
         magStr: fStr,
+        magK: ferro.current.k,
         stretchX: clamp(vel.current.yaw * 14, -0.5, 0.5) * stretchK,
         stretchY: clamp(-vel.current.pitch * 14, -0.5, 0.5) * stretchK,
         shiftX: rot.current.yaw * 0.55,
@@ -5380,12 +5455,10 @@ export default function MapPage() {
         ctx.beginPath(); ctx.arc(q.qx, q.qy, 38, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = `rgba(${INK},0.95)`;
         ctx.beginPath(); ctx.arc(q.qx, q.qy, 3, 0, Math.PI * 2); ctx.fill();
-        const entries: QueryEntry[] = q.pool.map((id) => {
-          const pr = project(NODE_VEC[id]);
-          return { id, x: cx + pr.x * R, y: cy - pr.y * R,
-            base: queryBase(learn.current, id) };
-        });
-        const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
+        /* entries/dist from the entropy field block above —
+           one distribution per frame, fan and fluid agree */
+        const entries = queryEntries ?? [];
+        const dist = queryDist ?? [];
         const maxP = Math.max(...dist.map((d) => d.p), 0.001);
         dist.forEach((d, i) => {
           const e = entries[i];
@@ -5397,12 +5470,15 @@ export default function MapPage() {
           const cpy = my - lift + (my - cy) / R * lift * 0.4;
           ctx.beginPath(); ctx.moveTo(q.qx, q.qy);
           ctx.quadraticCurveTo(cpx, cpy, e.x, e.y - 8);
+          /* flash collapses (wave 106): losers fade x(1-prog)
+             across the flash, winner unchanged; armed prog 0 */
+          const loserK = win ? 1 : 1 - queryFlashProg;
           ctx.strokeStyle = win ? `rgba(${INK},0.98)`
-            : `rgba(${INK},${(0.14 + 0.84 * disp).toFixed(3)})`;
+            : `rgba(${INK},${((0.14 + 0.84 * disp) * loserK).toFixed(3)})`;
           ctx.lineWidth = win ? 3.6 : 1.1 + 3.0 * disp;
           ctx.stroke();
           ctx.fillStyle = win ? `rgba(${INK},1)`
-            : `rgba(${INK},${0.35 + 0.65 * disp})`;
+            : `rgba(${INK},${(0.35 + 0.65 * disp) * loserK})`;
           ctx.beginPath();
           ctx.arc(e.x, e.y - 8, win ? 6.5 : 2.6 + 4.6 * disp, 0, Math.PI * 2);
           ctx.fill();
@@ -6458,7 +6534,9 @@ export default function MapPage() {
           const p = project(NODE_VEC[n.id]);
           const mp = magnetPull(ferro.current.x - (cx + p.x * R),
             ferro.current.y - (cy - p.y * R), R,
-            ferro.current.strength, diveK);
+            ferro.current.strength /
+              Math.sqrt(ferro.current.k / 2.6),
+            diveK, ferro.current.k);
           t.x += mp.x; t.y += mp.y;
           if (!t.x && !t.y && !cur.x && !cur.y && !cur.vx && !cur.vy)
             continue;
@@ -6492,8 +6570,12 @@ export default function MapPage() {
       if (!reduced.current) {
         const f = ferro.current;
         /* focus magnet owns the target while set — the pointer
-           stale rule must not kill the field mid-tab-tour */
+           stale rule must not kill the field mid-tab-tour; the
+           query entropy field likewise while armed/flash
+           (wave 106: a long aim must not decay under the fan) */
         const stale = !focusMagRef.current &&
+          query.current.phase !== "armed" &&
+          query.current.phase !== "flash" &&
           performance.now() - pointer.current.t > 2600;
         const target = stale ? 0 : f.target;
         f.strength += (target - f.strength) *
@@ -6947,6 +7029,7 @@ export default function MapPage() {
     for (const d of dist) { r -= d.p; if (r <= 0) { pick = d.id; break; } }
     q.phase = "flash";
     q.flashId = pick;
+    q.flashAt = performance.now();
     q.pointerId = null;
     q.key = false;
     kick();
@@ -7381,7 +7464,7 @@ export default function MapPage() {
           phase: "candidate", pointerId: null, key: true, touch: false,
           downX: cx, downY: cy, downAt: e.timeStamp, timer: 0,
           qx: cx, qy: cy, rawX: cx, rawY: cy,
-          temp: spinTemp.current, pool: [], flashId: null,
+          temp: spinTemp.current, pool: [], flashId: null, flashAt: 0,
         };
         query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
         kick();
@@ -7871,7 +7954,7 @@ export default function MapPage() {
             phase: "candidate", pointerId: e.pointerId, key: false, touch,
             downX: x, downY: y, downAt: e.timeStamp, timer: 0,
             qx: aim.x, qy: aim.y, rawX: x, rawY: y,
-            temp: spinTemp.current, pool: [], flashId: null,
+            temp: spinTemp.current, pool: [], flashId: null, flashAt: 0,
           };
           query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
         }
@@ -7940,8 +8023,10 @@ export default function MapPage() {
       f.x = nx; f.y = ny;
       const { cx, cy, R } = geom();
       const dCentre = Math.hypot(nx - cx, ny - cy);
-      f.target = reduced.current || query.current.phase === "armed" ||
-          query.current.phase === "flash" ? 0
+      /* armed/flash: draw's entropy field overwrites x/y/target
+         after this write (wave 106) — the two-hands centroid
+         must not leak into the query field */
+      f.target = reduced.current ? 0
         : clamp(1.25 - dCentre / (R * 1.18), 0, 1) *
           (twoHand ? 0.9 + 0.25 * clamp(sep / R, 0, 1)
             : pointers.current.size ? 1.15 : 1);
@@ -8943,7 +9028,7 @@ export default function MapPage() {
         onPointerCancel={onSheetCancel}
       >
         {sel && (
-          <GlassCard live tint={0.68} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
+          <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
             <AnnealFringe anneal={anneal} />
             <div className="bend-fringe" aria-hidden="true" />
             <div className="sheet-grab" aria-hidden="true"><i /></div>

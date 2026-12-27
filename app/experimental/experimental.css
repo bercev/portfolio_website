@@ -244,7 +244,21 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
   opacity:0;transform:translateX(26px);pointer-events:none;
   transition:opacity .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1)}
 .map-panel.open{opacity:1;transform:none;pointer-events:auto}
-.map-panel .panel-card[class]{background-color:rgba(25,36,64,.97) !important;box-shadow:0 24px 60px rgba(6,11,26,.28)}
+/* PANEL SLAB CASTS ITS SUN (wave 106): the panel was the one surface
+   that escaped every material law — tint 0.68 at the calm cap stacked
+   on a .70 CSS face = 0.904 composite opacity (his 2026-12-17 specced
+   panel 0.56, more transparent, frost carries readability), and its
+   shadow fell straight down while reel-24's one sun casts every other
+   shadow along SUN_SHADOW (0.588,0.810), ratio 1.38. Face is the
+   single .45 rule in the calm-chrome block below (composite with
+   tint 0.56 = 0.758); the cast is a two-tap penumbra on the sun
+   vector, lengthening as --dive lands (hovering -> landed, landing
+   tap keeps today's 24px y-extent and .28 alpha), inset NW highlight
+   matching the pills. Blur radii fixed; --dive writes gated in JS. */
+.map-panel .panel-card[class]{box-shadow:
+  calc(10.5px + 6.9px*var(--dive,0)) calc(14.4px + 9.6px*var(--dive,0)) 60px rgba(6,11,26,calc(.20 + .08*var(--dive,0))),
+  calc(3.1px + 2.1px*var(--dive,0)) calc(4.3px + 2.9px*var(--dive,0)) 14px rgba(3,6,16,.22),
+  inset 1px 1px 0 rgba(203,234,251,.12)}
 /* max-height cap keeps the grown card's top below the nav
    (bottom 22 + cap 100dvh-102 -> top >= 80px, nav bottom 70) and
    absorbs the near-fit overflow the old top-anchored cap scrolled
@@ -1149,7 +1163,11 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
      midnight face + hairline rim carry the surface. */
   [data-glass-host] > canvas{display:none !important}
   [data-glass-host][class],[data-glass-host][data-glass-ready][class]{
-    background-color:#182344 !important;border:1px solid var(--line2);backdrop-filter:none !important;-webkit-backdrop-filter:none !important}.node,.map-coords{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}
+    background-color:#182344 !important;border:1px solid var(--line2);backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  /* panel face rule is 0-3-0 !important (wave 106): re-assert opaque
+     at higher specificity or the panel stays translucent for exactly
+     the users who asked for no transparency */
+  .mapsec .map-panel .panel-card[class]{background-color:#182344 !important}.node,.map-coords{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}
   .dither{opacity:.2}
 }
 
@@ -1160,6 +1178,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   [data-glass-host],[data-glass-host][data-glass-ready]{
     background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;
     box-shadow:none !important;backdrop-filter:none !important}
+  .mapsec .map-panel .panel-card[class]{background:Canvas !important;box-shadow:none !important}
   a[data-glass-host],button[data-glass-host]{border-color:ButtonText !important}.node,.map-coords,a.skip{
     background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}.node .nt,.hero-stats b{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
   .node.plate{background:Canvas;color:CanvasText}
@@ -2267,7 +2286,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   border-color:rgba(203,234,251,.07);
 }
 [data-glass-host][class]{border-color:rgba(203,234,251,.08)}
-.map-panel .panel-card[class]{background-color:rgba(25,36,64,.70) !important}
+.map-panel .panel-card[class]{background-color:rgba(25,36,64,.45) !important}
 /* Pill face legibility (2026-12-21): the calm .78/.72 face over
    the bright north limb let the 90°W graticule label and the
    city towers print through SkillOptimizer's pill, washing its

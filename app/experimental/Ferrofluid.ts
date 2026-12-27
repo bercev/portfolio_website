@@ -21,6 +21,9 @@ export interface FerroFrame {
   time: number;
   /** magnet in disc coords (x right, y up, radius 1 = limb) */
   magX: number; magY: number; magStr: number;
+  /** magnet Gaussian width k (wave 106): 2.6 at rest, query
+      entropy narrows/widens it energy-conservingly */
+  magK: number;
   /** drag stretch vector, disc units */
   stretchX: number; stretchY: number;
   /** spike-pattern travel from yaw/pitch */
@@ -55,6 +58,7 @@ uniform float uR;     // disc radius, device px
 uniform float uTime;
 uniform vec2 uMag;    // disc coords, y up
 uniform float uMagStr;
+uniform float uMagK;  // magnet Gaussian width, 2.6 at rest (wave 106)
 uniform vec2 uStretch;
 uniform vec2 uShift;
 uniform float uDim;
@@ -95,7 +99,7 @@ float height(vec2 p, float t, out float tip){
   float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9
                        : -(r - 1.0) * 1.7;
   float md = length(p - uMag);
-  float mag = uMagStr * exp(-md * md * 2.6);
+  float mag = uMagStr * exp(-md * md * uMagK);
   /* lean: sample the pattern shifted toward the magnet so spikes
      tilt into the field */
   vec2 q = p + uShift - (uMag - p) * mag * 0.22;
@@ -258,6 +262,7 @@ export function createFerrofluid(
     uTime: WebGLUniformLocation | null = null,
     uMag: WebGLUniformLocation | null = null,
     uMagStr: WebGLUniformLocation | null = null,
+    uMagK: WebGLUniformLocation | null = null,
     uStretch: WebGLUniformLocation | null = null,
     uShift: WebGLUniformLocation | null = null,
     uDim: WebGLUniformLocation | null = null,
@@ -294,7 +299,8 @@ export function createFerrofluid(
 
     const U = (n: string) => gl!.getUniformLocation(prog, n);
     uCen = U("uCen"); uR = U("uR"); uTime = U("uTime"); uMag = U("uMag");
-    uMagStr = U("uMagStr"); uStretch = U("uStretch"); uShift = U("uShift");
+    uMagStr = U("uMagStr"); uMagK = U("uMagK");
+    uStretch = U("uStretch"); uShift = U("uShift");
     uDim = U("uDim"); uPoles = U("uPoles[0]"); uVisc = U("uVisc");
     uOrder = U("uOrder"); uPay = U("uPay");
     return true;
@@ -335,6 +341,7 @@ export function createFerrofluid(
       gl!.uniform1f(uTime, f.time);
       gl!.uniform2f(uMag, f.magX, f.magY);
       gl!.uniform1f(uMagStr, f.magStr);
+      gl!.uniform1f(uMagK, f.magK);
       gl!.uniform2f(uStretch, f.stretchX, f.stretchY);
       gl!.uniform2f(uShift, f.shiftX, f.shiftY);
       gl!.uniform1f(uDim, f.dim);
