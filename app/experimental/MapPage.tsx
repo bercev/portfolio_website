@@ -2589,7 +2589,7 @@ export default function MapPage() {
     downX: number; downY: number }>(
     { id: null, charge: 0, target: 0, timer: 0, pointerId: -1,
       downX: 0, downY: 0 });
-  const cityScreen = useRef(new Map<string, { x: number; y: number }>());
+  const cityScreen = useRef(new Map<string, { x: number; y: number; z: number }>());
   const anim = useRef(0);
   /* INTERRUPTION KEEPS ITS PROSODY (wave 100): the live flight,
      so a retarget inherits its velocity instead of restarting
@@ -5679,7 +5679,7 @@ export default function MapPage() {
       if (!el) continue;
       const p = project(NODE_VEC[n.id]);
       const sx = cx + p.x * R, sy = cy - p.y * R;
-      cityScreen.current.set(n.id, { x: sx, y: sy });
+      cityScreen.current.set(n.id, { x: sx, y: sy, z: p.z });
       const ux = p.x, uy = -p.y;
       const ul = Math.hypot(ux, uy);
       /* phone: pills sit further out toward the limb and render
@@ -7979,17 +7979,38 @@ export default function MapPage() {
         return clamp(0.8 * (cs.x - cx) / R, -0.8, 0.8);
       };
       const voice = (freq: number, start: number, peak: number,
-        glide = 1, pan = 0) => {
+        glide = 1, pan = 0, cutoff = 0) => {
         const gain = ac.createGain();
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
+        /* FAR SIDE SOUNDS THROUGH THE PLANET (wave 119): the
+           ring blooms only p.z>0.05 and dots skip z<=-0.02, but
+           the echo voice ignored depth — 5 of 8 arcs answer from
+           behind the planet at full gain, panned +-0.8, from a
+           city the eye cannot see (w118's flaw on the far
+           hemisphere). Occlusion t=(0.05-z)/1.05 clamped: front
+           (z>=0.05) is today's exact graph/gain/pan; antipode
+           gain x0.32 (-9.8dB), pan x0.35 (through the body, not
+           beside it), lowpass 500Hz (3000 at the limb, so the
+           filter fades in with the occlusion, no step). Source,
+           crank and keyboard voices pass cutoff 0 — unchanged.
+           Reduced motion keeps it: depth is information, not
+           motion. Rest byte-identical (no voices at rest). */
+        let head: AudioNode = gain;
+        if (cutoff > 0 && typeof ac.createBiquadFilter === "function") {
+          const lp = ac.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = cutoff;
+          gain.connect(lp);
+          head = lp;
+        }
         if (typeof ac.createStereoPanner === "function") {
           const panner = ac.createStereoPanner();
           panner.pan.value = pan;
-          gain.connect(panner);
+          head.connect(panner);
           panner.connect(gen ?? ac.destination);
-        } else gain.connect(gen ?? ac.destination);
+        } else head.connect(gen ?? ac.destination);
         for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
           const osc = ac.createOscillator();
           osc.type = type;
@@ -8008,12 +8029,22 @@ export default function MapPage() {
       voice(f1, t, 0.16 * gainScale, contour, panOf(id));
       /* SECOND PLUCK: evidence partners answer at shared-semitone
          intervals; only firePluck passes echo, never the crank */
+      const depthOf = (pid: string) => {
+        const z = cityScreen.current.get(pid)?.z ?? 1;
+        const tOcc = clamp((0.05 - z) / 1.05, 0, 1);
+        return {
+          gain: 1 - 0.68 * tOcc,
+          pan: 1 - 0.65 * tOcc,
+          cutoff: tOcc > 0 ? 3000 - 2500 * tOcc : 0,
+        };
+      };
       if (echo) echoPartners(id).forEach((partner, k) => {
+        const dep = depthOf(partner.id);
         voice(echoHz(f1, partner.shared),
           t + ((reduced.current ? 0 : ECHO_TRAVEL_MS) +
             k * ECHO_STEP_MS) / 1000,
-          0.16 * (partner.shared / 8) * Math.pow(0.7, k), 1,
-          panOf(partner.id));
+          0.16 * (partner.shared / 8) * Math.pow(0.7, k) * dep.gain, 1,
+          panOf(partner.id) * dep.pan, dep.cutoff);
       });
       const cv = canvasRef.current;
       if (cv) {

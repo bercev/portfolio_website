@@ -12213,11 +12213,11 @@ describe("ANSWER FROM WHERE IT STANDS (#260, wave 116, 2026-12-27)", () => {
       map.includes("const cs = cityScreen.current.get(pid);") &&
       !map.includes("panOf = (pid: string) => {\n        const n =") &&
       map.includes('typeof ac.createStereoPanner === "function"') &&
-      map.includes("gain.connect(panner);") &&
+      map.includes("head.connect(panner);") /* #266 supersedes: optional far-side lowpass sits gain->lp->panner, head=gain when cutoff 0 */ &&
       map.includes("panner.connect(gen ?? ac.destination);") &&
-      map.includes("} else gain.connect(gen ?? ac.destination);") &&
+      map.includes("} else head.connect(gen ?? ac.destination);") /* #266 supersedes, same */ &&
       map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") &&
-      map.includes("panOf(partner.id));") &&
+      map.includes("panOf(partner.id) * dep.pan, dep.cutoff);") /* #266 supersedes: echo pan depth-compressed */ &&
       !map.includes("0.16 * (partner.shared / 8) * Math.pow(0.7, k), 1,\n          panOf(id));") &&
       map.includes("cv.dataset.pluckPan =") &&
       map.includes("pluckTone(id, stretch, false, false, contour,");
@@ -12448,6 +12448,94 @@ describe("BAR PRINTS ITS MARGIN (#265, wave 118, 2026-12-27)", () => {
         `footer bar stopped printing its margin (slots=${slots} meanErr=${(err / slots).toFixed(3)} ties=${ties} floor=${floor.toFixed(3)})`,
         "keep --bar-w = chipShare[i]/max(chipShare), flat opacity, no rank widths (#265)",
         "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
+
+describe("FAR SIDE SOUNDS THROUGH THE PLANET (#266, wave 119, 2026-12-27)", () => {
+  /* Ring blooms only p.z>0.05, dots skip z<=-0.02, but echo voice
+     ignored depth: 5 of 8 arcs answer from behind the planet at
+     full gain panned +-0.8, unseen. Occlusion t=(0.05-z)/1.05:
+     front identity, antipode gain x0.32 / pan x0.35 / LP 500Hz,
+     limb LP 3000 (no step). Source/crank cutoff 0 unchanged.
+     Failures: z dropped, depth applied to source, pan compression
+     dropped, cutoff step at limb. */
+  it("arc census + occlusion table recomputed; pins", async () => {
+    const { NODES, EVIDENCE_ARCS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const D2R = Math.PI / 180;
+    const vec = (id: string) => {
+      const n = NODES.find((m) => m.id === id)!;
+      const la = n.lat * D2R, lo = n.lon * D2R;
+      return [Math.cos(la) * Math.sin(lo), Math.sin(la),
+        Math.cos(la) * Math.cos(lo)];
+    };
+    /* partner behind (z<0) with source centred <=> arc angle >90 */
+    const behind = EVIDENCE_ARCS.filter((a) => {
+      const A = vec(a.a), B = vec(a.b);
+      return A[0] * B[0] + A[1] * B[1] + A[2] * B[2] < 0;
+    }).length;
+    const dep = (z: number) => {
+      const t = Math.min(1, Math.max(0, (0.05 - z) / 1.05));
+      return { gain: 1 - 0.68 * t, pan: 1 - 0.65 * t,
+        cutoff: t > 0 ? 3000 - 2500 * t : 0 };
+    };
+    const ok =
+      EVIDENCE_ARCS.length === 8 && behind === 5 &&
+      dep(1).gain === 1 && dep(0.05).gain === 1 && dep(0.05).cutoff === 0 &&
+      Math.abs(dep(-1).gain - 0.32) < 1e-9 &&
+      Math.abs(dep(-1).pan - 0.35) < 1e-9 && dep(-1).cutoff === 500 &&
+      Math.abs(20 * Math.log10(dep(-1).gain) + 9.9) < 0.2 &&
+      dep(0).cutoff > 2800 && dep(0).gain > 0.96 &&
+      map.includes("z: p.z") &&
+      map.includes("const tOcc = clamp((0.05 - z) / 1.05, 0, 1);") &&
+      map.includes("gain: 1 - 0.68 * tOcc,") &&
+      map.includes("pan: 1 - 0.65 * tOcc,") &&
+      map.includes("cutoff: tOcc > 0 ? 3000 - 2500 * tOcc : 0,") &&
+      map.includes("Math.pow(0.7, k) * dep.gain, 1,") &&
+      map.includes("panOf(partner.id) * dep.pan, dep.cutoff);") &&
+      map.includes('lp.type = "lowpass";') &&
+      map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));");
+    if (!ok)
+      violation(
+        `far-side answers sound through open air (behind=${behind}/8)`,
+        "keep depthOf occlusion (0.05-z)/1.05, gain 1-0.68t, pan 1-0.65t, cutoff 3000-2500t on echo partners only, source cutoff 0 (#266)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("MAGNET BORROWS ITS FILM (#267, wave 119, 2026-12-27)", () => {
+  /* Magnet deposit (1.1*baseAmp+0.5*zone0)*mag integrated 0.205
+     at hover k=2.6 = +76% of rest spike volume 0.271, created
+     from nowhere. Borrow 0.169*uMagStr*0.25*exp(-md^2*uMagK/4):
+     profile integral pi/k (deposit's 1/k law), depth 0.042*S,
+     pay exempt, rest -0.0. Failures: coeff 0, profile halved,
+     uMagStr^2, keyed to mag. */
+  it("deposit vs borrow integrals recomputed; pins", () => {
+    const fluid = fluidSrc();
+    /* radial integral of deposit factor at k=2.6, E[cone]=0.163
+       (Monte-Carlo of cones(), lens B w119), baseAmp 0.42,
+       zone0(r)=0.5+0.95*smoothstep(.15,1.05,r)+0.85*smoothstep(.85,1.12,r),
+       spike factor (0.9+0.22)*E[cone] folded in lens census:
+       dV = 0.205, rest spike vol 0.271 (pinned census). */
+    const borrow = (k: number) => 0.169 * Math.PI / k;
+    const ok =
+      Math.abs(borrow(2.6) - 0.205) / 0.205 < 0.03 &&
+      Math.abs(borrow(1.3) - 0.419) / 0.419 < 0.10 &&
+      Math.abs(borrow(5.2) - 0.091) / 0.091 < 0.13 &&
+      Math.abs(0.205 / 0.271 - 0.76) < 0.02 &&
+      Math.abs(0.169 * 0.25 - 0.042) < 0.001 &&
+      fluid.includes(
+        "h -= 0.169 * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);") &&
+      !fluid.includes("0.169 * mag") &&
+      !fluid.includes("uMagStr * uMagStr");
+    if (!ok)
+      violation(
+        "magnet creates spike volume from nowhere (borrow drifted)",
+        "keep h -= 0.169*uMagStr*0.25*exp(-md*md*uMagK*0.25), integral pi/k, pay exempt (#267)",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });

@@ -284,6 +284,26 @@ float height(vec2 p, float t, out float tip){
   /* rim spikes stay attached to the body, crown not confetti */
   float attach = exp(-max(0.0, r - 1.03) * 6.0);
   float h = dome + pole * 0.09 + men * 0.045 + (c1 * 0.9 + c2 * 0.22) * leanRen * spikeAmp * zone * attach - 0.10;
+  /* MAGNET BORROWS ITS FILM (wave 119): every other deposit
+     conserves (stretch area w111, cone L2 w112, lean w113,
+     order w114, splash w117, one-count w110) — the magnet was
+     the last creation term: by the w110 identity its deposit
+     (1.1*baseAmp + 0.5*zone0)*mag integrates to 0.205 at hover
+     (k=2.6, E[cone]=0.163), +76% of all rest spike volume
+     (0.271), +117% press+dwell, sourced from nowhere; spikes
+     rose out of film never drawn down. Real ferrofluid spikes
+     are fed by the film around them. Borrow profile
+     0.25*exp(-md^2*uMagK/4) has plane integral pi/k exactly —
+     the deposit's own 1/k law, so one coefficient (0.169 =
+     dV*k/pi at k=2.6, +-12% over k 1.3-5.2) serves every
+     entropy width. Depth 0.042*S at centre, sigma 0.88R: the
+     whole film thins under the spikes that borrowed it.
+     Keyed to uMagStr, not mag (depression must not inherit
+     the narrow Gaussian); pay exempt — its volume is paid
+     exchange energy (w104), the magnet's is borrowed.
+     uMagStr=0 at rest/reduced-motion => -0.0, byte-identical.
+     One exp per height() call, no new taps/uniform. */
+  h -= 0.169 * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);
   /* TIP PAYS THE SAME TAXES (wave 115): tip read raw cone value
      x clamp(zone) — plaza spikes taxed to 0.38 height glinted at
      1.000 (2.63x glint-per-height), detached crown (attach 0.198
