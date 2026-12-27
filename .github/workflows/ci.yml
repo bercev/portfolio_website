@@ -30,6 +30,22 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
 
+  regressions:
+    name: Regression checks (past mistakes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Deterministic checks for corrections that already happened twice
+      # (palette bans, pitch copy, dead links, frozen code, ...).
+      # Failure messages name the fix. Ledger: docs/regression-checks.md
+      - run: npm run check:regressions
+
   test:
     name: Unit tests
     runs-on: ubuntu-latest

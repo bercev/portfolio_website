@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "verify": "npm run lint && npm run test && npm run build && npm run test:e2e"
+    "verify": "npm run lint && npm run test && npm run build && npm run test:e2e",
+    "check:regressions": "vitest run tests/regressions"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
