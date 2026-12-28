@@ -4087,7 +4087,8 @@ describe("pin then compare, stationary hold, footer replaced", () => {
       map.includes("}, PIN_HOLD_MS);") &&
       map.includes(
         "Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= PIN_MOVE_PX") &&
-      map.includes("}, PIN_LIFE_MS);") &&
+      /* wave 125 supersede (#278): tick form, engagement deferral */
+      map.includes("pinTimer.current = window.setTimeout(tick, PIN_LIFE_MS);") &&
       map.includes("if (!pinned || id === pinned) return false;") &&
       map.includes("if (pinnedRef.current === n.id) { clearPin(); return; }") &&
       map.includes("if (pinnedRef.current && completeCompare(n.id)) return;") &&
@@ -5002,7 +5003,8 @@ describe("HAPAX, tags are a frequency register not chips", () => {
       counts.filter((c) => c === 1).length >= 35 &&
       JSON.stringify(repeated) === JSON.stringify([2, 3, 4]);
     /* every rendered tag agrees with the recount; size strictly
-       grows with count, hapax at base, x4 more than 1.5x base */
+       grows with count, hapax at base (wave 125 supersede #279:
+       area steps by HAPAX_STEP, x4/base is sqrt(1.54)=1.241) */
     const sizeByCount = new Map<number, number>();
     let agree = true;
     for (const n of NODES)
@@ -5016,7 +5018,7 @@ describe("HAPAX, tags are a frequency register not chips", () => {
       HAPAX_STEP > 0 &&
       sizes[0] === HAPAX_BASE &&
       sizes.every((s, i) => i === 0 || s > sizes[i - 1]) &&
-      sizes[3] / sizes[0] > 1.5;
+      Math.abs((sizes[3] / sizes[0]) ** 2 - (1 + HAPAX_STEP * 3)) < 1e-9;
     if (!(pins && surfaces && !chipBox && steps && corpus && agree && scale))
       violation(
         `hapax register drifted (pins=${pins}, surfaces=${surfaces}, chipBox=${chipBox}, steps=${steps}, corpus=${corpus}, agree=${agree}, scale=${scale} sizes=${sizes.join("/")})`,
@@ -13163,6 +13165,127 @@ describe("WARMTH ARRIVES WITH HIM (#277, wave 124, 2026-12-27)", () => {
         `warmth precedes the courier (prevMean=${prevMean} below=${below})`,
         "blend pleg.warmth into cleg.warmth by travel ease te in the warmth loop (#277)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE BEAD LISTENS (#278, wave 125, 2026-12-27)", () => {
+  /* Naming keystrokes and any globe pointerup re-armed the 6s
+     pin life, but parked focus/hover on the compare candidates
+     did not: bead died mid-choice, Enter silently flipped verb
+     compare -> open on the same chip node. Expiry now defers a
+     full life (bead refills) while a chip holds focus or
+     hover-capable hover; chip entry/departure re-arms. Rest
+     byte-identical, naive pin still self-expires. Failures:
+     deferral dropped, hover gate dropped, epoch not refilled. */
+  it("label census recomputed; deferral + handlers pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    const rel = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ORDERED
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) || a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const pred = (id: string) => {
+      const sc = rel(id).sort((a, b) => b.prior - a.prior);
+      if (sc.length <= 2) return sc.map((c) => c.id);
+      return [...sc.slice(0, 2).map((c) => c.id), sc[2].id];
+    };
+    let slots = 0;
+    const words = NODES.map((n) => {
+      const t = pred(n.id);
+      slots += t.length;
+      return t.reduce((a, tid) =>
+        a + `Compare ${n.title} with ${byId[tid].title}`.split(/\s+/).length, 0);
+    });
+    const mean = words.reduce((a, b) => a + b, 0) / words.length;
+    const map = mapSrc();
+    const count = (re: RegExp) => (map.match(re) ?? []).length;
+    const ok =
+      slots === 40 && Math.min(...words) === 8 &&
+      Math.max(...words) === 22 && Math.abs(mean - 14.5) < 0.05 &&
+      words.filter((w) => (w / 150) * 60 > 6).length === 4 &&
+      map.includes("const PIN_LIFE_MS = 6000;") &&
+      count(/armPinExpiry\(id\)/g) === 1 &&
+      count(/armPinExpiry\(pinned\)/g) === 3 &&
+      count(/armPinExpiry\(pinnedRef\.current\)/g) === 2 &&
+      map.includes("if (pinnedRef.current && !compareRef.current)") &&
+      map.includes('ae.closest(".pchips")') &&
+      map.includes('window.matchMedia("(hover: hover)").matches') &&
+      map.includes('document.querySelector(".pchip:hover")') &&
+      map.includes("pinTimer.current = window.setTimeout(tick, PIN_LIFE_MS);") &&
+      count(/onFocus=\{holdPin\}/g) === 1 &&
+      count(/onPointerEnter=\{holdPin\}/g) === 1 &&
+      count(/onBlur=\{holdPin\}/g) === 1 &&
+      count(/onPointerLeave=\{holdPin\}/g) === 1;
+    if (!ok)
+      violation(
+        `bead deaf to engagement (slots=${slots} mean=${mean})`,
+        "defer pin expiry while a compare chip holds focus/hover, refill bead epoch, holdPin on chip focus/enter/blur/leave (#278)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("HAPAX AREA IS LINEAR (#279, wave 125, 2026-12-27)", () => {
+  /* Linear point size made ink area quadratic: Python x4
+     printed 9.49x hapax ink (+137%) at 17.71px, over the 16.5px
+     Index prose. Area now steps by HAPAX_STEP (sqrt), excess
+     exactly 0.18*(count-1); dead .tag sup CSS deleted. Hero and
+     39 hapax instances byte-identical. #136 >1.5 ratio pin
+     superseded in place. Failures: sqrt dropped, sup returns. */
+  it("corpus + area table recomputed; sqrt pinned, sup gone", async () => {
+    const { NODES, HAPAX_BASE, HAPAX_STEP, tagRegister } =
+      await import("../../app/experimental/data");
+    const freq = new Map<string, number>();
+    for (const n of NODES)
+      for (const t of n.tags) {
+        const k = t.trim().toLowerCase();
+        freq.set(k, (freq.get(k) ?? 0) + 1);
+      }
+    const counts = [...freq.values()];
+    const sizeByCount = new Map<number, number>();
+    for (const n of NODES)
+      for (const t of n.tags) {
+        const r = tagRegister(t);
+        sizeByCount.set(r.count, r.fontSize);
+      }
+    const sizes = [1, 2, 3, 4].map((c) => sizeByCount.get(c) ?? NaN);
+    const data = read("app/experimental/data.ts");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      NODES.reduce((a, n) => a + n.tags.length, 0) === 48 &&
+      counts.length === 42 &&
+      counts.filter((c) => c === 1).length === 39 &&
+      JSON.stringify([...new Set(counts.filter((c) => c > 1))].sort()) ===
+        JSON.stringify([2, 3, 4]) &&
+      sizes[0] === HAPAX_BASE &&
+      sizes.every((sz, i) =>
+        Math.abs((sz / HAPAX_BASE) ** 2 - (1 + HAPAX_STEP * i)) < 1e-9) &&
+      Math.abs(sizes[3] - 14.27) < 0.01 && sizes[3] < 16.5 &&
+      data.includes("Math.sqrt(1 + HAPAX_STEP * (count - 1))") &&
+      !css.includes(".tag sup");
+    if (!ok)
+      violation(
+        `hapax area superlinear again (sizes=${sizes.join("/")})`,
+        "fontSize = HAPAX_BASE * sqrt(1 + HAPAX_STEP*(count-1)) in data.ts, no .tag sup rule in experimental.css (#279)",
+        "app/experimental/data.ts + experimental.css",
       );
   });
 });

@@ -385,7 +385,7 @@ export const nowLive = (n: MapNode, present: number) =>
    of the whole record, not of one rendering. One definition,
    shared by the panel (.ptags) and the Index (.idx-tags). */
 export const HAPAX_BASE = 11.5; /* hapax size, px */
-export const HAPAX_STEP = 0.18; /* size growth per extra occurrence */
+export const HAPAX_STEP = 0.18; /* ink-area growth per extra occurrence */
 
 const TAG_FREQ = new Map<string, number>();
 for (const n of NODES)
@@ -396,7 +396,14 @@ for (const n of NODES)
 
 export function tagRegister(tag: string): { count: number; fontSize: number } {
   const count = TAG_FREQ.get(tag.trim().toLowerCase()) ?? 1;
-  return { count, fontSize: HAPAX_BASE * (1 + HAPAX_STEP * (count - 1)) };
+  /* HAPAX AREA IS LINEAR (wave 125): size is the quantitative
+     channel and readers judge type magnitude by area, so area —
+     not point size — steps by HAPAX_STEP. Linear point size
+     printed Python (x4) at 9.49x a hapax term's ink (+137%
+     excess) and 17.71px, larger than the 16.5px Index prose it
+     annotates; sqrt keeps excess exactly 0.18*(count-1) and
+     Python at 14.27px. Weight/colour stay categorical rank. */
+  return { count, fontSize: HAPAX_BASE * Math.sqrt(1 + HAPAX_STEP * (count - 1)) };
 }
 
 /* Colour/weight steps live in CSS (.tag-x2/x3/x4); size is the

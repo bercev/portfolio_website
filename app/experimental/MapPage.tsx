@@ -7212,10 +7212,34 @@ export default function MapPage() {
   const armPinExpiry = useCallback((id: string) => {
     window.clearTimeout(pinTimer.current);
     setPinEpoch((n) => n + 1); /* bead countdown restarts too */
+    /* THE BEAD LISTENS (wave 125): formulation is engagement.
+       Naming keystrokes (wave 111) and any globe pointerup re-arm
+       the 6s, but parked focus/hover on the compare candidates —
+       where the second turn is actually chosen, keyboard/SR
+       especially — did not: the bead died mid-choice and Enter
+       silently changed verb (compare -> open, same chip node;
+       exact rest census: mean 14.5 label words, 4/14 pins need
+       >6s for the labels alone at 150wpm). While a chip holds
+       focus or (hover-capable) hover, expiry defers a full life
+       and the bead refills with it. Chip-scoped, not pill/panel:
+       pill focus pre-exists a P-pin, so deferring on it would
+       defeat naive-pin self-expiry. */
+    const tick = () => {
+      if (pinnedRef.current !== id || compareRef.current) return;
+      const ae = document.activeElement;
+      const engaged =
+        (ae instanceof HTMLElement && ae.closest(".pchips")) ||
+        (window.matchMedia("(hover: hover)").matches &&
+          document.querySelector(".pchip:hover"));
+      if (engaged) {
+        setPinEpoch((n) => n + 1);
+        pinTimer.current = window.setTimeout(tick, PIN_LIFE_MS);
+        return;
+      }
+      clearPin();
+    };
     /* 6s to pick the second entry, then the bead self-expires */
-    pinTimer.current = window.setTimeout(() => {
-      if (pinnedRef.current === id && !compareRef.current) clearPin();
-    }, PIN_LIFE_MS);
+    pinTimer.current = window.setTimeout(tick, PIN_LIFE_MS);
   }, [clearPin]);
   const pinEntry = useCallback((id: string) => {
     clearTakeBack();
@@ -8931,6 +8955,13 @@ export default function MapPage() {
     quoteRef.current.source !== null &&
     quoteRef.current.source === selectedRef.current &&
     quoteRef.current.hits.size >= 2;
+  /* chip engagement holds the pin (wave 125): entry refills the
+     bead visibly, departure grants a full fresh life to act
+     elsewhere; guard-no-op outside compare-candidate mode */
+  const holdPin = () => {
+    if (pinnedRef.current && !compareRef.current)
+      armPinExpiry(pinnedRef.current);
+  };
   const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean) => {
     const from = selectedRef.current;
     /* while pinned the footer is compare candidates, not TOP-K:
@@ -9684,6 +9715,10 @@ export default function MapPage() {
                     onPointerMove={onChipMove}
                     onPointerUp={onChipUp}
                     onPointerCancel={onChipCancel}
+                    onFocus={holdPin}
+                    onPointerEnter={holdPin}
+                    onBlur={holdPin}
+                    onPointerLeave={holdPin}
                     onKeyDown={(e) => {
                       if (pinnedRef.current || quoteAnswering()) return;
                       if (e.key === "Delete" || e.key === "Backspace") {

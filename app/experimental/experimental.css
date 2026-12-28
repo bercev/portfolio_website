@@ -321,8 +321,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* HAPAX register (wave 35): tags are type, not chips — no border,
    pill face or capsule on either surface. Almost every term occurs
    once, so hapax terms sit small and muted; the few repeated terms
-   step up (size derived in data.ts tagRegister, colour/weight here)
-   and carry a superscript count. Middots separate, baselines align. */
+   step up (size derived in data.ts tagRegister, colour/weight here).
+   Middots separate, baselines align. */
 .tagreg{font-family:var(--mono);font-size:11.5px;line-height:1.9}
 .tagreg .tag{color:var(--muted);line-height:1.35;white-space:nowrap}
 .tagreg .tag + .tag::before{content:"·";margin:0 .6em;font-size:11.5px;
@@ -330,7 +330,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .tagreg .tag-x2{color:var(--body);font-weight:550}
 .tagreg .tag-x3{color:#cbeafb;font-weight:650}
 .tagreg .tag-x4{color:var(--loud-hi);font-weight:750}
-.tagreg .tag sup{font-size:.62em;font-weight:600;margin-left:.18em;opacity:.65}
 /* actions pinned inside the sticky footer (see MapPage): no top
    margin — the footer's own padding sets the gap — and a bottom
    margin so the meta row reads as a separate register */
@@ -945,7 +944,6 @@ pre.ascii .a6{color:#eef8ff;font-weight:700}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
 .idx-entry.plate .tagreg .tag{color:rgba(238,248,255,.96)}
 .idx-entry.plate .tagreg .tag-rep{color:#ffffff}
-.idx-entry.plate .tagreg .tag sup{opacity:.85}
 /* plate buttons: the glass layer snapshots its backdrop at mount,
    when the plate is still below the fold — Paper/BibTeX carried a
    frozen midnight snapshot and read as near-black solid pills on
