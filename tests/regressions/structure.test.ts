@@ -8195,7 +8195,7 @@ describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
       map.includes("if (edge >= presentRef.current) return;") && /* #215 */
       map.includes("if (n.open && k === 1) return;") && /* #215: open endings silent, foundings sound */
       map.includes("dataset.crankContour") &&
-      map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") /* wave 116 supersede: pan arg (#260) */ /* wave 99 supersede: crank gainScale (#225) */ &&
+      map.includes("voice(f1, t, 0.16 * gainScale * dep.gain, contour,\n        panOf(id) * dep.pan, dep.cutoff);") /* wave 148 supersede: turn tone under depth law (#328), front dep identity */ /* wave 116 supersede: pan arg (#260) */ /* wave 99 supersede: crank gainScale (#225) */ &&
       map.includes("pluckTone(id, stretch, false, false, contour,\n        index * 40, 1 / Math.sqrt(count))") &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */) &&
       !map.includes("voice(echoHz(f1, partner.shared),\n          t + (k * ECHO_STEP_MS) / 1000,\n          0.16 * (partner.shared / 8) * Math.pow(0.7, k), contour)");
@@ -10115,7 +10115,7 @@ describe("THE CRANK DOESN'T QUEUE OR CLIP (#225, wave 99, 2026-12-26)", () => {
       map.includes("performance.now() - calledAt <= 250") &&
       map.includes('ac.state === "running" &&') &&
       gate < map.indexOf("const t = ac.currentTime + delayMs / 1000;") &&
-      map.indexOf("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") /* wave 116 supersede (#260) */ <
+      map.indexOf("voice(f1, t, 0.16 * gainScale * dep.gain, contour,") /* wave 116 supersede (#260) */ <
         map.indexOf("cv.dataset.pluckHz = f1.toFixed(1);") &&
       gate < map.indexOf("cv.dataset.pluckHz = f1.toFixed(1);") &&
       !raw.includes("created lazily inside the release gesture only") &&
@@ -10125,7 +10125,7 @@ describe("THE CRANK DOESN'T QUEUE OR CLIP (#225, wave 99, 2026-12-26)", () => {
         "hits.sort((a, b) => to > from ? a.edge - b.edge : b.edge - a.edge);") &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") &&
       map.includes("index * 40, 1 / Math.sqrt(count)") &&
-      map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") /* wave 116 supersede: pan arg (#260) */;
+      map.includes("voice(f1, t, 0.16 * gainScale * dep.gain, contour,\n        panOf(id) * dep.pan, dep.cutoff);") /* wave 148 supersede: turn tone under depth law (#328), front dep identity */ /* wave 116 supersede: pan arg (#260) */;
     if (!ok)
       violation(
         `crank queue/clip drifted (edges=${edges.length} windows=${[0.12, 0.3, 0.6, 1.2].map(windowMax)})`,
@@ -12263,8 +12263,8 @@ describe("ANSWER FROM WHERE IT STANDS (#260, wave 116, 2026-12-27)", () => {
       map.includes("head.connect(panner);") /* #266 supersedes: optional far-side lowpass sits gain->lp->panner, head=gain when cutoff 0 */ &&
       map.includes("panner.connect(gen ?? ac.destination);") &&
       map.includes("} else head.connect(gen ?? ac.destination);") /* #266 supersedes, same */ &&
-      map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") &&
-      map.includes("panOf(partner.id) * dep.pan, dep.cutoff);") /* #266 supersedes: echo pan depth-compressed */ &&
+      map.includes("voice(f1, t, 0.16 * gainScale * dep.gain, contour,\n        panOf(id) * dep.pan, dep.cutoff);") /* wave 148 supersede: turn tone under depth law (#328), front dep identity */ &&
+      map.includes("panOf(partner.id) * edep.pan, edep.cutoff);") /* wave 148: echo dep renamed edep (#328) */ /* #266 supersedes: echo pan depth-compressed */ &&
       !map.includes("0.16 * (partner.shared / 8) * Math.pow(0.7, k), 1,\n          panOf(id));") &&
       map.includes("cv.dataset.pluckPan =") &&
       map.includes("pluckTone(id, stretch, false, false, contour,");
@@ -12544,14 +12544,14 @@ describe("FAR SIDE SOUNDS THROUGH THE PLANET (#266, wave 119, 2026-12-27)", () =
       map.includes("gain: 1 - 0.68 * tOcc,") &&
       map.includes("pan: 1 - 0.65 * tOcc,") &&
       map.includes("cutoff: tOcc > 0 ? 3000 - 2500 * tOcc : 0,") &&
-      map.includes("Math.pow(0.7, k) * dep.gain, 1,") &&
-      map.includes("panOf(partner.id) * dep.pan, dep.cutoff);") &&
+      map.includes("Math.pow(0.7, k) * edep.gain, 1,") /* wave 148 (#328) */ &&
+      map.includes("panOf(partner.id) * edep.pan, edep.cutoff);") /* wave 148: echo dep renamed edep (#328) */ &&
       map.includes('lp.type = "lowpass";') &&
-      map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));");
+      map.includes("voice(f1, t, 0.16 * gainScale * dep.gain, contour,\n        panOf(id) * dep.pan, dep.cutoff);") /* wave 148 supersede: turn tone under depth law (#328), front dep identity */;
     if (!ok)
       violation(
         `far-side answers sound through open air (behind=${behind}/8)`,
-        "keep depthOf occlusion (0.05-z)/1.05, gain 1-0.68t, pan 1-0.65t, cutoff 3000-2500t on echo partners only, source cutoff 0 (#266)",
+        "keep depthOf occlusion (0.05-z)/1.05, gain 1-0.68t, pan 1-0.65t, cutoff 3000-2500t on echo partners + turn tone (wave 148 #328 supersedes echo-only), source/crank cutoff 0 (#266)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -13693,7 +13693,7 @@ describe("THE NO IS SILENT (#286, wave 129, 2026-12-27)", () => {
       near(Math.max(...hz), 392.0, 0.1) &&
       map.includes("turnToneRef.current = (id, dir, gainScale) => pluckTone(id, 0,") && /* superseded wave 147 (#326): flat 0.5 -> applied-step gain */
       map.includes("false, false, dir < 0 ? crankContour(1, POP_RUIN)") &&
-      map.includes(": crankContour(POP_RUIN, 1), 0, gainScale);") &&
+      map.includes(": crankContour(POP_RUIN, 1), 0, gainScale, true);") && /* wave 148 supersede: turn tone depth=true (#328) */
       (map.match(/turnToneRef\.current\(/g) ?? []).length === 2 &&
       guardAt > pruneAt && callAt > applyAt &&
       tbCallAt > tbAt && tbCallAt < tbRestoreAt &&
@@ -13701,7 +13701,7 @@ describe("THE NO IS SILENT (#286, wave 129, 2026-12-27)", () => {
     if (!ok)
       violation(
         `the no went silent or a fenced no sounds (fall=${fall} hz=${Math.min(...hz)}..${Math.max(...hz)})`,
-        "turnToneRef pluckTone(id,0,false,false,dir<0?crankContour(1,POP_RUIN):crankContour(POP_RUIN,1),0,gainScale); prune call inside apply after guards, take-back before restore (#286/#326)",
+        "turnToneRef pluckTone(id,0,false,false,dir<0?crankContour(1,POP_RUIN):crankContour(POP_RUIN,1),0,gainScale,true); prune call inside apply after guards, take-back before restore (#286/#326/#328)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -13799,8 +13799,8 @@ describe("PLUCK LOUDNESS IS STRETCH (#288, wave 130, 2026-12-27)", () => {
       bound > 0.6 && bound < 0.65 &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0,\n        pk.stretch / PLUCK_FIRE_PX);") &&
       /* #319 supersede: gain denominator derived, loudness intent unchanged */
-      map.includes("0.16 * gainScale * (partner.shared / EVIDENCE_MAX_SHARED) * Math.pow(0.7, k) * dep.gain") &&
-      map.includes("cv.dataset.pluckGain = gainScale.toFixed(3);") &&
+      map.includes("0.16 * gainScale * (partner.shared / EVIDENCE_MAX_SHARED) * Math.pow(0.7, k) * edep.gain") /* wave 148 (#328) */ &&
+      map.includes("cv.dataset.pluckGain = (gainScale * dep.gain).toFixed(3);") /* wave 148 supersede: effective readout (#328) */ &&
       (map.match(/pluckTone\(/g) ?? []).length === 4 &&
       !map.includes("Math.sqrt(pk.stretch / PLUCK_FIRE_PX)") &&
       !map.includes("pk.stretch / PLUCK_MAX_PX");
@@ -16030,6 +16030,143 @@ describe("THE GROUND RULE FITS ITS TOWN (wave 147, #327)", () => {
       violation(
         `ground rule off its town (items=${items} census=${JSON.stringify(census)} maxRatio=${Math.max(...ratios)})`,
         "sky-ground x1=118-clusterW/2 x2=130+clusterW/2 (clusterW+12 centred 124, papers 0-248 exact) (#327)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("NO SOUNDS THROUGH THE PLANET (wave 148, #328)", () => {
+  /* Turn tone voices the chip TARGET city depth-free while echo
+     partners obey depthOf since w119 — 21/40 rest chip slots
+     sit at cos<0.05 from the selected city (worst -0.9282) and
+     sounded full gain, hard pan, unfiltered from behind the
+     planet. depth=true on turnTone only; front dep={1,1,0}
+     exact so w147's step table is bit-identical front-side.
+     Crank/source stay exempt (held w149 / under the hand).
+     Failures: depth arg dropped, crank/firePluck given depth,
+     pan unscaled, second depthOf, readout raw. */
+  it("chip-slot cos census + law table recomputed; depth wiring pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string) => {
+      const scored = poolOf(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const eps = scored.slice(2).sort((a, b) => b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), eps.id];
+    };
+    const vec = (id: string) => {
+      const n = NODES.find((m) => m.id === id)!;
+      const la = n.lat * Math.PI / 180, lo = n.lon * Math.PI / 180;
+      return [Math.cos(la) * Math.cos(lo), Math.sin(la),
+        Math.cos(la) * Math.sin(lo)];
+    };
+    const slots: { from: string; to: string; cos: number }[] = [];
+    for (const n of NODES) {
+      const a = vec(n.id);
+      for (const to of predict(n.id)) {
+        const b = vec(to);
+        slots.push({ from: n.id, to,
+          cos: a[0] * b[0] + a[1] * b[1] + a[2] * b[2] });
+      }
+    }
+    const back = slots.filter((s) => s.cos < 0.05);
+    const front = slots.filter((s) => s.cos >= 0.05);
+    const worst = [...slots].sort((a, b) => a.cos - b.cos)[0];
+    const dep = (z: number) => {
+      const t = Math.max(0, Math.min(1, (0.05 - z) / 1.05));
+      return { gain: 1 - 0.68 * t, pan: 1 - 0.65 * t,
+        cutoff: t > 0 ? 3000 - 2500 * t : 0 };
+    };
+    const backGains = back.map((s) => dep(s.cos).gain);
+    const near = (a: number, b: number, e = 1e-4) => Math.abs(a - b) < e;
+    const ok =
+      slots.length === 40 && back.length === 21 && front.length === 19 &&
+      near(worst.cos, -0.9282) &&
+      [worst.from, worst.to].sort().join() === "skillopt,ucsc-research" &&
+      near(Math.min(...front.map((s) => s.cos)), 0.0644) &&
+      near(Math.min(...backGains), 0.367, 0.001) &&
+      near(Math.max(...backGains), 0.936, 0.001) &&
+      dep(1).gain === 1 && dep(1).pan === 1 && dep(1).cutoff === 0 &&
+      dep(0.05).gain === 1 && dep(0.05).cutoff === 0 &&
+      near(dep(-1).gain, 0.32, 1e-12) && near(dep(-1).pan, 0.35, 1e-12) &&
+      dep(-1).cutoff === 500 &&
+      near(0.1410 * dep(-1).gain, 0.0451, 0.0001) &&
+      (map.match(/const depthOf/g) ?? []).length === 1 &&
+      (map.match(/depthOf\(/g) ?? []).length === 2 &&
+      map.includes("depth = false) => {") &&
+      map.includes("delayMs, gainScale, depth);") &&
+      map.includes("const dep = depth ? depthOf(id) : { gain: 1, pan: 1, cutoff: 0 };") &&
+      map.includes(": crankContour(POP_RUIN, 1), 0, gainScale, true);") &&
+      map.includes("index * 40, 1 / Math.sqrt(count));") &&
+      map.includes("pk.stretch / PLUCK_FIRE_PX);") &&
+      map.includes("cv.dataset.pluckGain = (gainScale * dep.gain).toFixed(3);") &&
+      map.includes("${id}:${(panOf(id) * dep.pan).toFixed(2)}");
+    if (!ok)
+      violation(
+        `turn tone sounds through the planet (slots=${slots.length} back=${back.length} worst=${worst.from}>${worst.to} ${worst.cos})`,
+        "depth=true on turnTone only, one depthOf (2 consumers: main dep + echo edep), front dep identity, effective pluckGain/pluckPan readout, crank/firePluck depth-free (#328)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE YEAR TICK KNOWS THE CROWD (wave 148, #329)", () => {
+  /* Year ticks printed flat 400 while alive-at-Jan-1 (half-open,
+     LANE_EXCLUDED fenced) is {2025:2, 2026:8=LANES.length,
+     2027:0} — 2026, when the record runs eight-deep, inked no
+     heavier than empty 2027. 400+400*alive/LANES.length ->
+     {500,800,400}, 2027 anchor. Failures: fence dropped
+     ({4,10,0}, alive exceeds lanes), ramp respelled, spelled
+     denominator, flat restored. */
+  it("alive census recomputed; derived tick ink pinned", async () => {
+    const { NODES, LANES, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const aliveAt = (yr: number, fenced: boolean) => NODES.filter((n) =>
+      (!fenced || !LANE_EXCLUDED.has(n.id)) &&
+      n.span[0] <= yr && yr < n.span[1]).length;
+    const years = [2025, 2026, 2027];
+    const alive = years.map((y) => aliveAt(y, true));
+    const unfenced = years.map((y) => aliveAt(y, false));
+    const weights = alive.map((a) => 400 + 400 * a / LANES.length);
+    const ok =
+      LANES.length === 8 &&
+      JSON.stringify(alive) === JSON.stringify([2, 8, 0]) &&
+      JSON.stringify(unfenced) === JSON.stringify([4, 10, 0]) &&
+      alive.every((a) => a <= LANES.length) &&
+      JSON.stringify(weights) === JSON.stringify([500, 800, 400]) &&
+      exp.includes("const aliveAt = (yr: number) => NODES.filter((n) =>") &&
+      exp.includes("!LANE_EXCLUDED.has(n.id) && n.span[0] <= yr && yr < n.span[1]).length;") &&
+      exp.includes('"--ink-w": 400 + 400 * aliveAt(yr) / LANES.length') &&
+      !exp.includes("400 + 400 * aliveAt(yr) / 8");
+    if (!ok)
+      violation(
+        `year tick blind to the crowd (alive=${alive} weights=${weights})`,
+        "--ink-w 400+400*aliveAt(yr)/LANES.length on lane-tick g, aliveAt half-open + LANE_EXCLUDED fenced, derived denominator (#329)",
         "app/experimental/Experimental.tsx",
       );
   });

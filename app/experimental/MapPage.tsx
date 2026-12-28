@@ -8317,7 +8317,8 @@ export default function MapPage() {
      250ms; schedule only while running. The first legit pluck
      inside a gesture resumes in ms and sounds unchanged. */
   const pluckTone = (id: string, stretch: number, echo = false,
-    bus = false, contour = 1, delayMs = 0, gainScale = 1) => {
+    bus = false, contour = 1, delayMs = 0, gainScale = 1,
+    depth = false) => {
     try {
       pluckAudio.current ??= new AudioContext();
       const ac = pluckAudio.current;
@@ -8327,7 +8328,7 @@ export default function MapPage() {
           if (ac.state === "running" &&
               performance.now() - calledAt <= 250)
             pluckTone(id, stretch, echo, bus, contour,
-              delayMs, gainScale);
+              delayMs, gainScale, depth);
         }).catch(() => { /* stays silent, never queues */ });
         return;
       }
@@ -8427,6 +8428,13 @@ export default function MapPage() {
            beside it), lowpass 500Hz (3000 at the limb, so the
            filter fades in with the occlusion, no step). Source,
            crank and keyboard voices pass cutoff 0 — unchanged.
+           NO SOUNDS THROUGH THE PLANET (wave 148): the turn tone
+           voices the chip TARGET city, which may stand behind
+           the planet (21/40 rest chip slots at cos<0.05 from the
+           selected city, worst -0.9282) — it joins the echo
+           under this law via depth=true; front targets take
+           dep={1,1,0} exact, so wave 147's step-size table is
+           bit-identical on the front hemisphere.
            Reduced motion keeps it: depth is information, not
            motion. Rest byte-identical (no voices at rest). */
         let head: AudioNode = gain;
@@ -8457,10 +8465,6 @@ export default function MapPage() {
           osc.start(start); osc.stop(start + 1.25);
         }
       };
-      const f1 = pluckHz(id, stretch);
-      voice(f1, t, 0.16 * gainScale, contour, panOf(id));
-      /* SECOND PLUCK: evidence partners answer at shared-semitone
-         intervals; only firePluck passes echo, never the crank */
       const depthOf = (pid: string) => {
         const z = cityScreen.current.get(pid)?.z ?? 1;
         const tOcc = clamp((0.05 - z) / 1.05, 0, 1);
@@ -8470,19 +8474,25 @@ export default function MapPage() {
           cutoff: tOcc > 0 ? 3000 - 2500 * tOcc : 0,
         };
       };
+      const dep = depth ? depthOf(id) : { gain: 1, pan: 1, cutoff: 0 };
+      const f1 = pluckHz(id, stretch);
+      voice(f1, t, 0.16 * gainScale * dep.gain, contour,
+        panOf(id) * dep.pan, dep.cutoff);
+      /* SECOND PLUCK: evidence partners answer at shared-semitone
+         intervals; only firePluck passes echo, never the crank */
       if (echo) echoPartners(id).forEach((partner, k) => {
-        const dep = depthOf(partner.id);
+        const edep = depthOf(partner.id);
         voice(echoHz(f1, partner.shared),
           t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +
             k * ECHO_STEP_MS) / 1000,
-          0.16 * gainScale * (partner.shared / EVIDENCE_MAX_SHARED) * Math.pow(0.7, k) * dep.gain, 1,
-          panOf(partner.id) * dep.pan, dep.cutoff);
+          0.16 * gainScale * (partner.shared / EVIDENCE_MAX_SHARED) * Math.pow(0.7, k) * edep.gain, 1,
+          panOf(partner.id) * edep.pan, edep.cutoff);
       });
       const cv = canvasRef.current;
       if (cv) {
         cv.dataset.pluckHz = f1.toFixed(1);
-        cv.dataset.pluckGain = gainScale.toFixed(3);
-        cv.dataset.pluckPan = `${id}:${panOf(id).toFixed(2)}` +
+        cv.dataset.pluckGain = (gainScale * dep.gain).toFixed(3);
+        cv.dataset.pluckPan = `${id}:${(panOf(id) * dep.pan).toFixed(2)}` +
           (echo ? echoPartners(id).map((partner) =>
             `,${partner.id}:${panOf(partner.id).toFixed(2)}`).join("") : "");
       }
@@ -8502,7 +8512,7 @@ export default function MapPage() {
        exact, range 0.141-0.560 across eta/p, ceiling 0.75. */
     turnToneRef.current = (id, dir, gainScale) => pluckTone(id, 0,
       false, false, dir < 0 ? crankContour(1, POP_RUIN)
-        : crankContour(POP_RUIN, 1), 0, gainScale);
+        : crankContour(POP_RUIN, 1), 0, gainScale, true);
   });
   const firePluck = () => {
     const pk = pluck.current;

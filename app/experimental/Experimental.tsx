@@ -756,6 +756,16 @@ function LanesPlate() {
     }
   }
   const H = LANES.length * LANE_ROW + 22;
+  /* THE YEAR TICK KNOWS THE CROWD (wave 148): the three year
+     ticks printed flat 400 while the record they axis is not
+     flat — alive at Jan 1 (half-open spans, LANE_EXCLUDED
+     fenced): 2025: 2, 2026: 8 (= LANES.length, the plate
+     maximum, eight-deep), 2027: 0. Tick ink 400+400*alive/
+     LANES.length -> {500, 800, 400}; 2027 is the byte-
+     identical anchor, 2026 inks like a plate-maximum title
+     because that January is when the record runs deepest. */
+  const aliveAt = (yr: number) => NODES.filter((n) =>
+    !LANE_EXCLUDED.has(n.id) && n.span[0] <= yr && yr < n.span[1]).length;
   const dimCss = LANES.flat().map((id) =>
     `.idx-lanes:has(a[data-id="${id}"]:hover) a:not([data-conc~="${id}"]),` +
     `.idx-lanes:has(a[data-id="${id}"]:focus-visible) a:not([data-conc~="${id}"]){opacity:.16}`,
@@ -780,7 +790,8 @@ function LanesPlate() {
       <svg viewBox={`0 0 ${LANE_W} ${H}`} role="group"
         aria-label="Index entries as eight concurrent lanes">
         {[2025, 2026, 2027].map((yr) => (
-          <g key={yr} className="lane-tick">
+          <g key={yr} className="lane-tick"
+            style={{ "--ink-w": 400 + 400 * aliveAt(yr) / LANES.length } as CSSProperties}>
             <line x1={x(yr)} x2={x(yr)} y1={H - 18} y2={H - 13} />
             <text x={yr === 2027 ? LANE_W : x(yr)} y={H - 2}
               textAnchor={yr === 2027 ? "end" : "middle"}>{yr}</text>
