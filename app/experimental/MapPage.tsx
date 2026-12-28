@@ -237,6 +237,28 @@ const sheetVy = (
   const s0 = win[0];
   return (y - s0.y) / Math.max(16, now - s0.t);
 };
+/* HOLDING IS NOT PRUNING (swarm wave 127, check #282): the chip
+   flick reading was the last per-event EMA (vx*.6+inst*.4,
+   read stale at release) — the same 0.6px/ms hand read .384/
+   .470/.583/.600 at 30/60/120/240Hz (springs at <=60Hz, prunes
+   above; minimum pruning hand at dx48 was never@30Hz, 0.638
+   @60Hz vs the stated 0.5), and flick-hold-release pruned at
+   the stale velocity however long the hold. Third instance of
+   the releaseVel/sheetVy law, verbatim in x: timestamped
+   RELEASE_WINDOW_MS window, empty window (held still) = 0,
+   thresholds untouched, steady hand reads true velocity at
+   every rate. Declared edges: late acceleration dilutes
+   (sustained, not peak, velocity — sheetVy identical),
+   deceleration inside the window still commits (the hand did
+   flick, recently; hold >=30ms after a fast flick springs). */
+const chipVx = (
+  samples: { t: number; x: number }[], now: number, x: number,
+) => {
+  const win = samples.filter((sm) => sm.t >= now - RELEASE_WINDOW_MS);
+  if (!win.length) return 0;
+  const s0 = win[0];
+  return (x - s0.x) / Math.max(16, now - s0.t);
+};
 /* CITY_MASS + inkW live in data.ts (wave 110): pill, ghost,
    panel/compare h2 and Index h3 share one mass definition. */
 
@@ -3002,7 +3024,7 @@ export default function MapPage() {
     { id: string; dx: number; phase: "drag" | "fly" } | null>(null);
   const chipGesture = useRef<{
     id: string; pointerId: number; x0: number; y0: number;
-    axis: "pending" | "x" | "y"; lastX: number; lastT: number; vx: number;
+    axis: "pending" | "x" | "y"; samples: { t: number; x: number }[];
   } | null>(null);
   const suppressChipClick = useRef(false);
   const chipFlying = useRef(false);
@@ -9023,7 +9045,7 @@ export default function MapPage() {
     suppressChipClick.current = false;
     chipGesture.current = {
       id: tid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY,
-      axis: "pending", lastX: e.clientX, lastT: e.timeStamp, vx: 0,
+      axis: "pending", samples: [{ t: e.timeStamp, x: e.clientX }],
     };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
     /* TAKE IT BACK hold (wave 113): stationary hold on a
@@ -9046,6 +9068,13 @@ export default function MapPage() {
   const onChipMove = (e: React.PointerEvent) => {
     const g = chipGesture.current;
     if (!g || g.pointerId !== e.pointerId) return;
+    /* sample before the axis lock (wave 127): pending samples
+       exist when axis locks x, and a hold-then-flick ages the
+       down-seed out of the window so only the flick reads */
+    g.samples.push({ t: e.timeStamp, x: e.clientX });
+    while (g.samples.length &&
+        g.samples[0].t < e.timeStamp - RELEASE_WINDOW_MS)
+      g.samples.shift();
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (Math.hypot(dx, dy) >= PIN_MOVE_PX)
       window.clearTimeout(takeBackTimer.current);
@@ -9057,10 +9086,6 @@ export default function MapPage() {
       if (g.axis === "y") { setChipDrag(null); return; }
     }
     if (g.axis !== "x") return;
-    const dt = Math.max(1, e.timeStamp - g.lastT);
-    g.vx = g.vx * 0.6 + ((e.clientX - g.lastX) / dt) * 0.4;
-    g.lastX = e.clientX;
-    g.lastT = e.timeStamp;
     setChipDrag({ id: g.id, dx, phase: "drag" });
   };
   const onChipUp = (e: React.PointerEvent) => {
@@ -9071,9 +9096,10 @@ export default function MapPage() {
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (Math.max(Math.abs(dx), Math.abs(dy)) >= 8)
       suppressChipClick.current = true;
+    const vx = chipVx(g.samples, e.timeStamp, e.clientX);
     const commit = g.axis === "x" &&
       (Math.abs(dx) >= PRUNE_COMMIT_PX ||
-        (Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(g.vx) >= PRUNE_FLICK_V));
+        (Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(vx) >= PRUNE_FLICK_V));
     if (!commit || !commitPrune(g.id, dx >= 0 ? 1 : -1, false))
       setChipDrag(null); /* springs back unpruned (incl. last chip) */
   };

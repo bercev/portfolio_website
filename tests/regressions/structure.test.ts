@@ -4003,7 +4003,7 @@ describe("prune the chips, negative reward, fenced gesture", () => {
       map.includes("const PRUNE_AXIS_PX = 12;") &&
       map.includes("g.axis = Math.abs(dy) > Math.abs(dx) ? \"y\" : \"x\";") &&
       map.includes("Math.abs(dx) >= PRUNE_COMMIT_PX") &&
-      map.includes("Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(g.vx) >= PRUNE_FLICK_V") &&
+      map.includes("Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(vx) >= PRUNE_FLICK_V") /* #282 superseded: windowed chipVx, was stale EMA g.vx */ &&
       map.includes("if (suppressChipClick.current) {") &&
       map.includes("if (chipFlying.current) { suppressChipClick.current = true; return; }") &&
       map.includes('e.key === "Delete" || e.key === "Backspace"') &&
@@ -13402,6 +13402,133 @@ describe("DISTRICTS PRINT THEIR CITATIONS (#281, wave 126, 2026-12-27)", () => {
       violation(
         `districts fictional again (refs=${JSON.stringify(refs)} heights=${JSON.stringify(heights)})`,
         "skillSkyline one tower per skill 14+26*refs/SKILL_MAX_REFS derived max, common PRINTED_SLOT, no seeded while/capH renormalisation (#281)",
+        "app/experimental/data.ts + Experimental.tsx",
+      );
+  });
+});
+
+describe("HOLDING IS NOT PRUNING (#282, wave 127, 2026-12-27)", () => {
+  /* Chip flick was the last per-event EMA read stale at release:
+     0.6px/ms read .384/.470/.583/.600 at 30/60/120/240Hz
+     (springs <=60Hz), min pruning hand dx48 never@30Hz /
+     0.638@60Hz vs stated 0.5, flick-hold-release pruned stale.
+     chipVx = releaseVel/sheetVy law verbatim in x. Failures:
+     EMA returns, stale/empty-window velocity, window drift,
+     seed/push-order dropped, denominator floor dropped. */
+  it("windowed law reads true velocity; EMA table stays the warning", () => {
+    const map = mapSrc();
+    const WIN = 90;
+    const chipVx = (samples: { t: number; x: number }[], now: number, x: number) => {
+      const win = samples.filter((sm) => sm.t >= now - WIN);
+      if (!win.length) return 0;
+      const s0 = win[0];
+      return (x - s0.x) / Math.max(16, now - s0.t);
+    };
+    /* steady hand v to dx=48: moves at hz, axis lock 12px,
+       EMA seeded at down (dt from down on first x move) */
+    const sim = (v: number, hz: number) => {
+      const dur = 48 / v, step = 1000 / hz;
+      let vx = 0, lastX = 0, lastT = 0, axis = false;
+      const samples = [{ t: 0, x: 0 }];
+      for (let t = step; t < dur; t += step) {
+        const x = v * t;
+        samples.push({ t, x });
+        while (samples.length && samples[0].t < t - WIN) samples.shift();
+        if (!axis && Math.abs(x) >= 12) axis = true;
+        if (!axis) continue;
+        const dt = Math.max(1, t - lastT);
+        vx = vx * 0.6 + ((x - lastX) / dt) * 0.4;
+        lastX = x; lastT = t;
+      }
+      return { ema: vx, win: chipVx(samples, dur, 48), samples, dur };
+    };
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.002;
+    const move = map.slice(map.indexOf("const onChipMove"),
+      map.indexOf("const onChipUp"));
+    const ok =
+      near(sim(0.6, 30).ema, 0.384) && near(sim(0.6, 60).ema, 0.470) &&
+      near(sim(0.6, 120).ema, 0.583) && near(sim(0.6, 240).ema, 0.600) &&
+      near(sim(0.75, 30).ema, 0.300) && near(sim(0.75, 60).ema, 0.588) &&
+      [30, 60, 120, 240].every((hz) =>
+        near(sim(0.6, hz).win, 0.6) && near(sim(0.75, hz).win, 0.75) &&
+        near(sim(0.5, hz).win, 0.5)) &&
+      /* flick .75->48 @60Hz then hold: EMA stale .588 prunes,
+         windowed springs at 30ms hold, 0 at >=90ms */
+      near(sim(0.75, 60).ema, 0.588) &&
+      near(chipVx(sim(0.75, 60).samples, sim(0.75, 60).dur + 30, 48), 0.459) &&
+      chipVx(sim(0.75, 60).samples, sim(0.75, 60).dur + 120, 48) === 0 &&
+      /* declared edges: creep-then-burst dilutes (springs),
+         burst-then-creep inside window commits */
+      near(chipVx([{ t: 450, x: 17.76 }], 540, 48), 0.336) &&
+      near(chipVx([{ t: 0, x: 0 }], 90, 48), 0.533) &&
+      map.includes("const chipVx = (") &&
+      map.includes("samples.filter((sm) => sm.t >= now - RELEASE_WINDOW_MS)") &&
+      map.includes("return (x - s0.x) / Math.max(16, now - s0.t);") &&
+      map.includes("samples: [{ t: e.timeStamp, x: e.clientX }]") &&
+      map.includes("const vx = chipVx(g.samples, e.timeStamp, e.clientX);") &&
+      map.includes("Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(vx) >= PRUNE_FLICK_V") &&
+      move.indexOf("g.samples.push") > -1 &&
+      move.indexOf("g.samples.push") < move.indexOf("PRUNE_AXIS_PX") &&
+      !/g\.vx|\blastX\b|\blastT\b/.test(map) &&
+      (map.match(/const RELEASE_WINDOW_MS = 90;/g) ?? []).length === 1;
+    if (!ok)
+      violation(
+        "chip flick classifier rate-dependent or stale again",
+        "chipVx windowed law (RELEASE_WINDOW_MS, empty=0, floor 16), seed on down, push+prune before axis lock, no g.vx/lastX/lastT EMA (#282)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("A MONTH IS NOT A DEGREE (#283, wave 127, 2026-12-27)", () => {
+  /* Lanes concurrency binary over overlaps 0.08-1.74yr (41
+     undirected pairs): education hover lit tutor (1.74yr) and
+     discord (0.08yr) identically. laneOpacityOf grades ink
+     0.34+0.66*sqrt(ov/max): .482@0.08 -> 1.000@1.74, floor
+     categorically above the .16 dim. Failures: constant lit,
+     sqrt dropped, hardcoded max, focus twin dropped, floor
+     collapsed to dim. No superseded pins. */
+  it("overlap census + opacity table recomputed; graded rules generated", async () => {
+    const { NODES, CONCURRENT, LANE_EXCLUDED, OVERLAP_OF,
+      OVERLAP_MAX_YEARS, LANE_LIT_FLOOR, laneOpacityOf } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const counts = new Map<string, number>();
+    for (const v of OVERLAP_OF.values())
+      counts.set(v.toFixed(2), (counts.get(v.toFixed(2)) ?? 0) + 1);
+    const census = [...counts].sort((a, b) => +a[0] - +b[0])
+      .map(([k, c]) => `${k}x${c}`).join(" ");
+    const table = [0.08, 0.09, 0.25, 0.33, 0.41, 0.42, 0.5, 0.66,
+      0.75, 1.24, 1.57, 1.74].map((v) => laneOpacityOf(v).toFixed(3));
+    const concPairs = [...CONCURRENT].flatMap(([a, set]) =>
+      [...set].filter((b) => b !== a).map((b) => `${a}|${b}`));
+    const ok =
+      OVERLAP_OF.size === 82 &&
+      Math.abs(OVERLAP_MAX_YEARS - 1.74) < 1e-9 &&
+      census === "0.08x6 0.09x2 0.25x4 0.33x8 0.41x8 0.42x10 " +
+        "0.50x10 0.66x14 0.75x8 1.24x6 1.57x4 1.74x2" &&
+      [...OVERLAP_OF].every(([k, v]) => {
+        const [a, b] = k.split("|");
+        return OVERLAP_OF.get(`${b}|${a}`) === v &&
+          !LANE_EXCLUDED.has(a) && !LANE_EXCLUDED.has(b);
+      }) &&
+      JSON.stringify([...OVERLAP_OF.keys()].sort()) ===
+        JSON.stringify(concPairs.sort()) &&
+      JSON.stringify(table) === JSON.stringify(["0.482", "0.490",
+        "0.590", "0.627", "0.660", "0.664", "0.694", "0.746",
+        "0.773", "0.897", "0.967", "1.000"]) &&
+      LANE_LIT_FLOOR === 0.34 && laneOpacityOf(0.08) > 2 * 0.16 &&
+      NODES.length === 14 &&
+      exp.includes("OVERLAP_OF, laneOpacityOf") &&
+      exp.includes("laneOpacityOf(ov).toFixed(3)") &&
+      exp.includes(':hover) a[data-id="${b}"]') &&
+      exp.includes(':focus-visible) a[data-id="${b}"]') &&
+      exp.includes("{opacity:.16}") &&
+      !exp.includes("const month") && !exp.includes("LANE_MAX_AT");
+    if (!ok)
+      violation(
+        `lanes lit binary again (size=${OVERLAP_OF.size} census=${census} table=${table})`,
+        "OVERLAP_OF 82 directed pairs, derived max 1.74, laneOpacityOf 0.34+0.66*sqrt(ov/max), grouped hover+focus rules, dim .16 stands (#283)",
         "app/experimental/data.ts + Experimental.tsx",
       );
   });

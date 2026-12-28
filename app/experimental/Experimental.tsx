@@ -14,8 +14,8 @@ import { CalmButton } from "./CalmButton";
 import {
   CONCURRENT, EMAIL, EMAIL_HREF, GITHUB_HREF,
   JOIN_ORDER, braidAmpOf,
-  LANE_DOMAIN, LANE_EXCLUDED, LANE_MAX_AT, LANE_MAX_CONCURRENT,
-  LANE_OF, LANES, LINKS,
+  LANE_DOMAIN, LANE_EXCLUDED, LANE_OF, LANES, LINKS,
+  OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
   PRINTED_SLOT, evidenceT, inkW, printedSkyline, skillSkyline, tagClass, tagRegister,
@@ -657,9 +657,6 @@ function LanesPlate() {
   const [t0, t1] = LANE_DOMAIN;
   const x = (t: number) => 3 + ((t - t0) / (t1 - t0)) * (LANE_W - 6);
   const byId = new Map(NODES.map((n) => [n.id, n]));
-  const month = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL",
-    "AUG", "SEP", "OCT", "NOV", "DEC"][
-    Math.min(11, Math.floor((LANE_MAX_AT % 1) * 12))];
   /* label layout per lane: prefer above, flip below on overlap,
      nudge right past a same-side neighbour, clamp to the plate */
   const placed = new Map<string, { lx: number; above: boolean }>();
@@ -681,7 +678,21 @@ function LanesPlate() {
   const dimCss = LANES.flat().map((id) =>
     `.idx-lanes:has(a[data-id="${id}"]:hover) a:not([data-conc~="${id}"]),` +
     `.idx-lanes:has(a[data-id="${id}"]:focus-visible) a:not([data-conc~="${id}"]){opacity:.16}`,
-  ).join("");
+  ).join("") +
+  /* A MONTH IS NOT A DEGREE (wave 127): concurrent ink grades
+     by shared years (laneOpacityOf) — one grouped rule per
+     distinct opacity, hover + focus-visible twins; the dim
+     rule never matches a concurrent target, self stays 1 */
+  [...[...OVERLAP_OF].reduce((groups, [key, ov]) => {
+    const [a, b] = key.split("|");
+    const op = laneOpacityOf(ov).toFixed(3);
+    const sels = groups.get(op) ?? [];
+    sels.push(`.idx-lanes:has(a[data-id="${a}"]:hover) a[data-id="${b}"]`,
+      `.idx-lanes:has(a[data-id="${a}"]:focus-visible) a[data-id="${b}"]`);
+    groups.set(op, sels);
+    return groups;
+  }, new Map<string, string[]>())]
+    .map(([op, sels]) => `${sels.join(",")}{opacity:${op}}`).join("");
   return (
     <figure className="idx-lanes">
       <style>{dimCss}</style>

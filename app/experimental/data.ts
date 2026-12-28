@@ -814,6 +814,38 @@ export let LANE_MAX_AT = LANE_DOMAIN[0];
   }
 }
 
+/* A MONTH IS NOT A DEGREE (swarm wave 127, check #283): lanes
+   concurrency (wave 62) was binary — any overlap lit at full
+   ink — over overlaps spanning 0.08-1.74yr (41 undirected
+   pairs, 12 distinct lengths): hovering UC Santa Cruz lit
+   Tutor (1.74yr shared) and AI Discord Chatbot (0.08yr, one
+   month) identically, beside a midpoint now-line 5 of whose
+   12 lit entries were not simultaneous at the line. AVENUES
+   (wave 88) already grades overlap on the globe; the plate
+   was the last binary overlap surface. Absolute shared years
+   (symmetric, the relation), sqrt perceptual step, floor
+   0.34 keeps a categorical gap above the .16 non-concurrent
+   dim: 0.08yr prints .482, 1.74yr prints 1.000. Max derived,
+   never hardcoded. */
+export const OVERLAP_OF = new Map<string, number>();
+export let OVERLAP_MAX_YEARS = 0;
+{
+  const laned = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+  for (const a of laned) for (const b of laned) {
+    if (a.id === b.id) continue;
+    const ov = Math.min(a.span[1], b.span[1]) -
+      Math.max(a.span[0], b.span[0]);
+    if (ov > 0) {
+      OVERLAP_OF.set(`${a.id}|${b.id}`, ov);
+      OVERLAP_MAX_YEARS = Math.max(OVERLAP_MAX_YEARS, ov);
+    }
+  }
+}
+export const LANE_LIT_FLOOR = 0.34;
+export const laneOpacityOf = (ov: number) =>
+  LANE_LIT_FLOOR + (1 - LANE_LIT_FLOOR) *
+    Math.sqrt(ov / OVERLAP_MAX_YEARS);
+
 /* JOIN ORDER (swarm wave 66): the Index printed five zone blocks,
    so wave 56's five document genres changed register only 4 times
    in 13 steps and each block read uniform — organization hiding
