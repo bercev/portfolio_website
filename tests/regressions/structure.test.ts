@@ -1145,20 +1145,21 @@ describe("index prose clears the skyline column (wave 93 supersede)", () => {
        the beacon clipped clean off. Heights normalise to a
        tallest of 39, putting the beacon top at y 0.9. */
     const src = stripComments(read("app/experimental/Experimental.tsx"));
-    const cap = src.match(/const capH = (\d+) \+ \(seedIn % (\d+)\);\s*if \(tallest\.h > capH\) \{\s*const hs = node \? 1 : capH \/ tallest\.h;/); /* #189: node skylines absolute, district keeps cap */
+    /* capH pin superseded wave 126 (#281 DISTRICTS): seeded
+       district generator + renormalisation deleted; every
+       skyline absolute 14-40, beacon bound is the scale max */
     const beacon = src.match(/className="sky-beacon"[^>]*cy=\{([\d.]+) - tallest\.h\} r=\{([\d.]+)\}/);
-    if (!cap || !beacon)
+    if (src.includes("capH") || !beacon)
       violation(
-        "skyline height normalisation or beacon geometry unparsable",
-        "keep capH = 36 + (seedIn % 4) normalisation (district skylines; node skylines absolute per #189) and sky-beacon cy={43.5 - tallest.h} r={2.6} in Experimental.tsx",
+        "skyline renormalisation returned or beacon geometry unparsable",
+        "no capH renormalisation (wave 126 #281: districts print citations, absolute 14-40) and sky-beacon cy={43.5 - tallest.h} r={2.6} in Experimental.tsx",
         "app/experimental/Experimental.tsx",
       );
-    const maxCap = parseInt(cap![1]) + parseInt(cap![2]) - 1;
-    const top = parseFloat(beacon![1]) - maxCap - parseFloat(beacon![2]);
+    const top = parseFloat(beacon![1]) - 40 - parseFloat(beacon![2]);
     if (top < 0)
       violation(
         `skyline beacon top at y ${top.toFixed(1)} — clipped above the 58-tall viewBox`,
-        "cap district tallest tower at 39 max so beacon cy 43.5-39=4.5 minus r 2.6 stays inside the viewBox (43.5 also clears printed-city absolute heights to 40: top y 0.9)",
+        "absolute heights cap at 40 so beacon cy 43.5-40=3.5 minus r 2.6 = top y 0.9 stays inside the viewBox (#281)",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -7904,12 +7905,12 @@ describe("PRINTED CITY index skyline from real content (#189)", () => {
     const data = read("app/experimental/data.ts");
     const wiring =
       exp.includes("node?: MapNode") &&
-      exp.includes("const heights = printedSkyline(node);") &&
+      exp.includes("const heights = heightsIn ?? printedSkyline(node!);") && /* superseded wave 126 (#281): districts pass heights */
       /* slot pin superseded wave 114 (#256 SAME SCALE): one
          PRINTED_SLOT for every city, width renormalisation gone */
       exp.includes("const slot = PRINTED_SLOT;") &&
       !exp.includes("236 / heights.length") &&
-      exp.includes("const hs = node ? 1 : capH / tallest.h;") &&
+      !exp.includes("capH") && /* superseded wave 126 (#281): renormalisation deleted */
       exp.includes("node={n} />") &&
       map.includes("contentHOf, contentItemsOf,") &&
       !map.includes("const CONTENT_H_MIN") &&
@@ -12027,8 +12028,8 @@ describe("SAME SCALE EVERY CITY (#256, wave 114, 2026-12-27)", () => {
       exp.includes("const startX = (248 - slot * heights.length) / 2;") &&
       !exp.includes("236 / heights.length") &&
       !exp.includes("Math.min(34,") &&
-      exp.includes("while (x < 226)") &&
-      exp.includes("const hs = node ? 1 : capH / tallest.h;");
+      !exp.includes("while (x < 226)") && /* superseded wave 126 (#281): seeded district path deleted */
+      !exp.includes("capH");
     if (!ok)
       violation(
         `Index cities left the common scale (max=${PRINTED_MAX_ITEMS} slot=${PRINTED_SLOT} eduInk=${ink("education").toFixed(0)} grokInk=${ink("grokset").toFixed(0)})`,
@@ -12816,7 +12817,7 @@ describe("SEAMS GRADE + SHADOW/TREES FIT THEIR TOWN (#272, wave 122, 2026-12-27)
       css.includes("calc(55% + 45%*var(--seam-t,1))") &&
       css.includes("calc(.55*(.55 + .45*var(--seam-t,1)))") &&
       !/seam-strong\{[^}]*var\(--ink\)/.test(css) &&
-      exp.includes("const clusterW = node ? PRINTED_SLOT * towers.length : 236;") &&
+      exp.includes("const clusterW = PRINTED_SLOT * towers.length;") && /* superseded wave 126 (#281): districts take own width */
       exp.includes("rx={clusterW / 2}") && exp.includes("cx={130}") &&
       !exp.includes("rx={118}") &&
       exp.includes("const tx = 124 + (tx0 - 124) * (clusterW / 236);") &&
@@ -12824,7 +12825,7 @@ describe("SEAMS GRADE + SHADOW/TREES FIT THEIR TOWN (#272, wave 122, 2026-12-27)
     if (!ok)
       violation(
         `seam/shadow grading drifted (strong=${strong} alphas=${alphas} rx=${rx} ratio=${ratio})`,
-        "grade strong-seam alpha by evidenceT via --seam-t (strong-only, t=1 exact); shadow rx=clusterW/2 and trees scaled about 124 by clusterW/236, papers/districts 236 exact (#272)",
+        "grade strong-seam alpha by evidenceT via --seam-t (strong-only, t=1 exact); shadow rx=clusterW/2 and trees scaled about 124 by clusterW/236, papers 236 exact, districts own width since wave 126 (#272/#281)",
         "app/experimental/Experimental.tsx + experimental.css",
       );
   });
@@ -12946,7 +12947,7 @@ describe("BORROW OVER-BORROWS (#274, wave 123, 2026-12-27)", () => {
       fluid.includes("float bL = log(uMagK / 2.6);") &&
       fluid.includes("0.986 - 0.108 * uMagStr + 0.023 * uMagStr * uMagStr") &&
       fluid.includes("bL * (0.707 * bq - 0.463 * bq * bq)") &&
-      fluid.includes("(1.0 + 0.04 * uOrder);") &&
+      fluid.includes("* (1.0 + 0.04 * uOrder) * bCal;") && /* superseded wave 126 (#280): bCal factor */
       fluid.includes(
         "h -= 0.169 * bF * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);") &&
       !fluid.includes("0.169 * mag") &&
@@ -13286,6 +13287,122 @@ describe("HAPAX AREA IS LINEAR (#279, wave 125, 2026-12-27)", () => {
         `hapax area superlinear again (sizes=${sizes.join("/")})`,
         "fontSize = HAPAX_BASE * sqrt(1 + HAPAX_STEP*(count-1)) in data.ts, no .tag sup rule in experimental.css (#279)",
         "app/experimental/data.ts + experimental.css",
+      );
+  });
+});
+
+describe("BORROW READS THE CALENDAR (#280, wave 126, 2026-12-27)", () => {
+  /* bF calibrated at present baseAmp 0.42 but deposit coeff is
+     1.1*baseAmp+0.5*zone0, baseAmp=B in [0.25,0.47] over the
+     calendar: cranked POP_T0 over-borrow 11-18%, B=0.25 15-27%,
+     breathing alone .938-1.062 at present. bCal = exact deposit
+     ratio with bZ fitting taxed zone0 mean (err <=0.56%; zbar=1
+     sketch 5.7% rim/crown). Failures: bCal dropped, sketch form,
+     sin/mix swap, denom 0.962, pole enters bCal. */
+  it("deposit ratio vs bCal recomputed over calendar; pins", () => {
+    const fluid = fluidSrc();
+    const ss = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    /* dep(B) linear in B: A=int w, C=int w*zone0 once per case */
+    const integrals = (S: number, r0: number, k: number) => {
+      const N = 200, lo = -2.2, dx = 4.4 / N;
+      let A = 0, C = 0;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = lo + (i + 0.5) * dx, y = lo + (j + 0.5) * dx;
+        const r = Math.hypot(x, y), md2 = (x - r0) ** 2 + y * y;
+        const mag = S * Math.exp(-md2 * k), la = 0.22 * mag;
+        const lean = 1 / Math.sqrt((1 + la) *
+          (1 + la - 0.44 * k * mag * md2));
+        const zone0 = 0.5 + 0.95 * ss(0.15, 1.05, r) +
+          0.85 * ss(0.85, 1.12, r);
+        const attach = Math.exp(-Math.max(0, r - 1.03) * 6);
+        const lc = 1 - 0.088 * mag + 0.006 * mag * mag;
+        const w = 0.1826 * lc * lean * attach * mag;
+        A += w; C += w * zone0;
+      }
+      return [A, C];
+    };
+    const bCalOf = (r0: number, k: number, B: number) => {
+      const bq = Math.min(r0, 1.1) ** 2, bL = Math.log(k / 2.6);
+      const bZ = 0.9636 + 0.7034 * bq - 0.1813 * bq * bq +
+        bL * (-0.2949 + 0.4381 * bq);
+      return (1.1 * B + 0.5 * bZ) / (0.462 + 0.5 * bZ);
+    };
+    const cases: [number, number, number, number][] = [
+      [1, 0, 2.6, 0.802], [0.463, 1, 2.6, 0.845],
+      [1.725, 0, 3.9, 0.788], [0.318, 1.1, 2.6, 0.850],
+      [1, 0.6, 2.6, 0.824], [1.35, 0, 1.733, 0.816]];
+    const gridOk = cases.every(([S, r0, k, pin25]) => {
+      const [A, C] = integrals(S, r0, k);
+      const ratio = (B: number) =>
+        (1.1 * B * A + 0.5 * C) / (1.1 * 0.42 * A + 0.5 * C);
+      return Math.abs(ratio(0.25) - pin25) < 0.01 &&
+        [0.25, 0.30, 0.37, 0.47].every((B) =>
+          Math.abs(ratio(B) / bCalOf(r0, k, B) - 1) < 0.01) &&
+        bCalOf(r0, k, 0.42) === 1;
+    });
+    const bCalLine = fluid.split("\n")
+      .filter((l) => l.includes("bCal") || l.includes("bZ ="))
+      .join("\n");
+    const ok = gridOk &&
+      fluid.includes("float bZ = 0.9636 + 0.7034 * bq - 0.1813 * bq * bq") &&
+      fluid.includes("bL * (-0.2949 + 0.4381 * bq);") &&
+      fluid.includes(
+        "float bCal = (1.1 * (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5))") &&
+      fluid.includes("+ 0.5 * bZ) / (0.462 + 0.5 * bZ);") &&
+      fluid.includes("* (1.0 + 0.04 * uOrder) * bCal;") &&
+      !bCalLine.includes("pole");
+    if (!ok)
+      violation(
+        "borrow calendar-blind again (bCal drifted)",
+        "keep bZ/bCal calendar ratio on bF (mix 0.30/0.42, +0.05 sin(t*0.5), denom 0.462+0.5*bZ, no pole), bCal=1 at present mid-breath, deposit ratios .788-.850 at B=0.25 (#280)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("DISTRICTS PRINT THEIR CITATIONS (#281, wave 126, 2026-12-27)", () => {
+  /* Districts ran seeded fiction (29 towers/17 skills, AI
+     tallest 38 mean 28.7 over Tools cited-most mean 26.5) above
+     honest citation rows. skillSkyline: one tower per skill,
+     14+26*refs/SKILL_MAX_REFS (derived max 4), common slot,
+     clusters 101.1/84.3/101.1. Failures: constant/name-length
+     heights, renormalised slot, seeded branch returns. */
+  it("citation tables recomputed; seeded generator gone", async () => {
+    const { SKILLS, SKILL_REFS, SKILL_MAX_REFS, skillSkyline,
+      PRINTED_SLOT } = await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const data = read("app/experimental/data.ts");
+    const refs = SKILLS.map((s) =>
+      s.items.map((i) => SKILL_REFS.get(i)?.length ?? 0));
+    const heights = SKILLS.map((s) => skillSkyline(s.items));
+    const ok =
+      SKILL_MAX_REFS === 4 &&
+      JSON.stringify(refs) ===
+        JSON.stringify([[4, 1, 1, 0, 0, 0], [2, 0, 0, 2, 1],
+          [1, 1, 1, 2, 1, 1]]) &&
+      JSON.stringify(heights) ===
+        JSON.stringify([[40, 20.5, 20.5, 14, 14, 14],
+          [27, 14, 14, 27, 20.5],
+          [20.5, 20.5, 20.5, 27, 20.5, 20.5]]) &&
+      heights.every((hs, gi) => hs.length === SKILLS[gi].items.length &&
+        hs.every((h) => h >= 14 && h <= 40)) &&
+      Math.abs(PRINTED_SLOT * 6 - 101.1) < 0.1 &&
+      Math.abs(PRINTED_SLOT * 5 - 84.3) < 0.1 &&
+      data.includes("export const SKILL_MAX_REFS = Math.max(") &&
+      data.includes("14 + 26 * (SKILL_REFS.get(i)?.length ?? 0)") &&
+      exp.includes("heights={skillSkyline(s.items)}") &&
+      exp.includes("const clusterW = PRINTED_SLOT * towers.length;") &&
+      !exp.includes("while (x < 226)") &&
+      !exp.includes("14 + rand() * 34") &&
+      !stripComments(exp).includes("capH");
+    if (!ok)
+      violation(
+        `districts fictional again (refs=${JSON.stringify(refs)} heights=${JSON.stringify(heights)})`,
+        "skillSkyline one tower per skill 14+26*refs/SKILL_MAX_REFS derived max, common PRINTED_SLOT, no seeded while/capH renormalisation (#281)",
+        "app/experimental/data.ts + Experimental.tsx",
       );
   });
 });

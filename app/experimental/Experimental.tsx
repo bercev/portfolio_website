@@ -18,7 +18,7 @@ import {
   LANE_OF, LANES, LINKS,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
-  PRINTED_SLOT, evidenceT, inkW, printedSkyline, tagClass, tagRegister,
+  PRINTED_SLOT, evidenceT, inkW, printedSkyline, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
 
@@ -31,60 +31,45 @@ import {
    contact 3), heights absolute 14-40 from printedSkyline in
    data.ts, never renormalised: a sparse entry is a low town, a
    paper is a skyline, the beacon stands on the longest item.
-   Seed survives only for tone/windows/trees. District skylines
-   (Toolbox skill groups, no node) keep the seeded path. */
-function Skyline({ seed: seedIn, className = "", ground = false, node }:
-  { seed: number; className?: string; ground?: boolean; node?: MapNode }) {
+   Seed survives only for tone/windows/trees. DISTRICTS PRINT
+   THEIR CITATIONS (wave 126): Toolbox districts pass
+   skillSkyline heights (one tower per skill, citation counts)
+   on the same slot — the seeded fiction generator is deleted,
+   every skyline on the page is absolute, nothing renormalises. */
+function Skyline({ seed: seedIn, className = "", ground = false, node, heights: heightsIn }:
+  { seed: number; className?: string; ground?: boolean; node?: MapNode;
+    heights?: number[] }) {
   let seed = seedIn;
   const rand = () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
   };
   const towers: { x: number; w: number; h: number; tone: number }[] = [];
-  if (node) {
-    const heights = printedSkyline(node);
-    /* SAME SCALE EVERY CITY (wave 114): one slot for all entries
-       (PRINTED_SLOT in data.ts) — width no longer renormalises
-       what absolute heights say. */
-    const slot = PRINTED_SLOT;
-    const startX = (248 - slot * heights.length) / 2;
-    heights.forEach((h, i) => {
-      towers.push({ x: startX + i * slot + 1.5, w: slot - 3, h,
-        tone: Math.floor(rand() * 3) });
-    });
-  } else {
-    let x = 6;
-    while (x < 226) {
-      const w = 12 + rand() * 16;
-      towers.push({ x, w, h: 14 + rand() * 34, tone: Math.floor(rand() * 3) });
-      x += w + 3 + rand() * 6;
-    }
-  }
+  const heights = heightsIn ?? printedSkyline(node!);
+  /* SAME SCALE EVERY CITY (wave 114): one slot for all entries
+     (PRINTED_SLOT in data.ts) — width no longer renormalises
+     what absolute heights say. Districts share it since wave
+     126 (clusters 101.1/84.3/101.1, education's own width). */
+  const slot = PRINTED_SLOT;
+  const startX = (248 - slot * heights.length) / 2;
+  heights.forEach((h, i) => {
+    towers.push({ x: startX + i * slot + 1.5, w: slot - 3, h,
+      tone: Math.floor(rand() * 3) });
+  });
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
-  /* Beacon headroom: tower heights run to 48 in a 58-tall viewBox
-     with the ground at 52, so the mast (top 44-h) and beacon
-     (cy 42.5-h, r 2.6) sat above the box — 13 of 14 entry
-     skylines shipped with the beacon clipped clean off, only a
-     mast stub showing. Normalise heights so the tallest roof
-     leaves room for mast + beacon (h <= 39 puts the beacon top
-     at y 0.9); the target varies 36-39 by seed so skylines do
-     not all stamp at one tallest height, and relative shape
-     is preserved. */
-  /* node skylines are absolute (printed city): hs 1, heights
-     stand as content made them — renormalising would make
-     every entry stamp at the same tallest roof again */
-  const capH = 36 + (seedIn % 4);
-  if (tallest.h > capH) {
-    const hs = node ? 1 : capH / tallest.h;
-    for (const t of towers) t.h *= hs;
-  }
+  /* Beacon headroom: heights are absolute 14-40 (printed city
+     wave 81, districts wave 126) in a 58-tall viewBox, ground
+     52 — mast top 44-h, beacon cy 43.5-h r 2.6, so h=40 puts
+     the beacon top at y 0.9, inside the box. The seeded
+     renormalisation that once capped districts at 36-39 is
+     deleted with the fiction generator; nothing renormalises. */
   /* SHADOW + TREES FIT THEIR TOWN (wave 122): width went honest
      in wave 114 but the cast shadow stayed 236 wide for every
      entry — contact's 50.6-wide town cast a 4.67x shadow, and
      the fixed plaza trees stood in empty fields in 12 of 14
      entries (contact 4/4). Both now take the cluster's own
-     width; papers and districts (236) are byte-identical. */
-  const clusterW = node ? PRINTED_SLOT * towers.length : 236;
+     width; papers 236 exact, districts join since wave 126. */
+  const clusterW = PRINTED_SLOT * towers.length;
   return (
     <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true"
       preserveAspectRatio={ground ? "xMidYMax meet" : undefined}>
@@ -354,10 +339,10 @@ function Entry({ n }: { n: MapNode }) {
             {SKILLS.map((s, ci) => (
               <div key={s.head} className="idx-skillcol">
                 {/* Each skill group is a district of the Toolbox city:
-                    its own seeded skyline over ruled, numbered rows —
-                    the plain three-column list was the one Index entry
-                    with no city on it. */}
+                    its skyline prints its citations (wave 126) over
+                    the ruled rows — one tower per skill. */}
                 <Skyline className="skill-skyline" ground
+                  heights={skillSkyline(s.items)}
                   seed={[...s.head].reduce((a, c) => a + c.charCodeAt(0) * 31, 7) + ci * 977} />
                 <h4>{s.head}</h4>
                 <ul>

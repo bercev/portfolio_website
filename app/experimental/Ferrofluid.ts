@@ -204,8 +204,9 @@ float height(vec2 p, float t, out float tip){
      spike height are the record's thickness — coarse, low fluid
      at POP_T0 thickening to today's dense spikes at the authored
      present. mix endpoints are exact at uVisc=1 (5.2 / 0.42), so
-     the rest frame is pixel-identical; the magnet term below is
-     the visitor's present-tense hand and stays untaxed. */
+     the rest frame is pixel-identical; the magnet strength is
+     the visitor's present-tense hand and stays untaxed — its
+     borrow deposit reads the calendar since wave 126. */
   /* DWELL ORDERS THE LATTICE (wave 102): holding the magnet
      still only raised gain (+35% dwellF) while the spike pattern
      stayed permanently disordered — seeds jittered 0.58 of a
@@ -348,14 +349,31 @@ float height(vec2 p, float t, out float tip){
      wrong on range too; reachable k is 1.733-3.9). bF fits the
      taxed deposit over 132 reachable (S,r0,k,ord) points, max
      err 2.68% rms 1.13%; length(gMag) clamped (sentinel -9999),
-     (1+0.04*uOrder) repays the dwell L1 uplift. Rest -0.0. */
+     (1+0.04*uOrder) repays the dwell L1 uplift. Rest -0.0.
+     BORROW READS THE CALENDAR (wave 126): bF calibrated at the
+     present (baseAmp 0.42) but the deposit coefficient is
+     1.1*baseAmp + 0.5*zone0 and baseAmp runs the calendar
+     B=mix(0.30,0.42,uVisc)+0.05sin(t/2) in [0.25,0.47] — cranked
+     to POP_T0 the film was drawn down 11-18% more than spikes
+     received (15-27% at B=0.25), and breathing alone oscillated
+     the error .938-1.062 at the present. bCal is the exact
+     deposit ratio (deposit linear in B; bZ fits the taxed
+     zone0 mean over 90 reachable points, err <=0.56% vs bF's
+     own 2.68%; zbar=1 sketch errs 5.7% at rim/crown, not
+     shipped). bCal=1 exactly at present mid-breath, finite
+     everywhere (denom >=0.884), rest -0.0. Pole tax declared:
+     plaza-centred deposit .967-.992 of ocean, inside fit err. */
   float bq = min(length(gMag), 1.1); bq *= bq;
   float bL = log(uMagK / 2.6);
+  float bZ = 0.9636 + 0.7034 * bq - 0.1813 * bq * bq
+    + bL * (-0.2949 + 0.4381 * bq);
+  float bCal = (1.1 * (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5))
+    + 0.5 * bZ) / (0.462 + 0.5 * bZ);
   float bF = (0.986 - 0.108 * uMagStr + 0.023 * uMagStr * uMagStr)
     * (1.0 + 0.006 * bq - 0.219 * bq * bq
        + bL * (0.707 * bq - 0.463 * bq * bq))
     * (1.0 - 0.044 * bL - 0.070 * bL * bL)
-    * (1.0 + 0.04 * uOrder);
+    * (1.0 + 0.04 * uOrder) * bCal;
   h -= 0.169 * bF * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);
   /* TIP PAYS THE SAME TAXES (wave 115): tip read raw cone value
      x clamp(zone) — plaza spikes taxed to 0.38 height glinted at

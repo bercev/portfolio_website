@@ -906,6 +906,26 @@ export const SKILL_REFS: Map<string, string[]> = (() => {
   return out;
 })();
 
+/* DISTRICTS PRINT THEIR CITATIONS (wave 126): entry skylines
+   went honest in waves 81/114/122 but the three Toolbox
+   districts still ran the seeded fiction generator — 29 towers
+   for 17 skills, AI/Research (5 skills, citation sum 5) tallest
+   38.0/mean 28.7 over Tools (every skill cited, sum 7) mean
+   26.5, directly above the honest citation rows. One tower per
+   skill in list order on the printed-city 14-40 scale: floor
+   14 = listed (existence), each citation +26/SKILL_MAX_REFS
+   (max derived, Python 4 — never hardcoded), linear because
+   counts are small integers and steps should read equal.
+   Languages 40/20.5/20.5/14/14/14, AI 27/14/14/27/20.5,
+   Tools 20.5x5+27; uncited stand at the floor — present, not
+   inflated (wave 90 absence stance in elevation). */
+export const SKILL_MAX_REFS = Math.max(
+  ...SKILLS.flatMap((s) => s.items.map(
+    (i) => SKILL_REFS.get(i)?.length ?? 0)));
+export const skillSkyline = (items: string[]): number[] =>
+  items.map((i) => 14 + 26 * (SKILL_REFS.get(i)?.length ?? 0)
+    / SKILL_MAX_REFS);
+
 /* DEPARTURES (swarm wave 73): join order printed arrivals but
    never departures — 7 of the 12 real entries have ended
    (span end before the 2026.99 present the papers/degree run
