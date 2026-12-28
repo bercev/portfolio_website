@@ -6574,7 +6574,11 @@ describe("THE COURIER SAMPLES, seeded route over mass (wave 69)", () => {
      freeze breaks), candidate ghosts or warmth rings creeping
      over the evidence arcs / into a selection read, dwell
      flattening back to fixed. */
-  it("route covers all 14, no trap, dwell scales with mass, deterministic", async () => {
+  it("route covers all 12 graph entries, no trap, dwell scales with mass, deterministic", async () => {
+    /* wave 140 (#313) supersedes in place: pool is REPLY_GRAPH
+       neighbours, so visits 14->12, legsToAll 32->31, cands
+       exactly-3 -> 1..3 sorted, dwell contact -> retention
+       (contact is never a destination; old clause would throw). */
     const { NODES, COURIER_TEMP, COURIER_TABU, courierRoute } =
       await import("../../app/experimental/data");
     const raw = NODES.map((n) => (n.tier === 1 ? 3 : 1) +
@@ -6590,7 +6594,7 @@ describe("THE COURIER SAMPLES, seeded route over mass (wave 69)", () => {
     let legsToAll = Infinity;
     route.forEach((l, i) => {
       seen.add(l.to);
-      if (seen.size === 14 && legsToAll === Infinity) legsToAll = i + 1;
+      if (seen.size === 12 && legsToAll === Infinity) legsToAll = i + 1;
     });
     const maxShare = Math.max(...visits.values()) / route.length;
     const dwell = (id: string) =>
@@ -6599,18 +6603,18 @@ describe("THE COURIER SAMPLES, seeded route over mass (wave 69)", () => {
         route.find((l) => l.to === id)!.dur;
     const ok =
       COURIER_TEMP === 0.5 && COURIER_TABU === 0.85 &&
-      route.length === 64 && visits.size === 14 &&
-      legsToAll <= 32 && maxShare <= 0.25 &&
+      route.length === 64 && visits.size === 12 &&
+      legsToAll <= 31 && maxShare <= 0.25 &&
       route.every((l, i) => l.from !== l.to &&
         (i === 0 || route[i - 1].to === l.from) &&
-        l.cands.length === 3 &&
-        l.cands[0].p >= l.cands[1].p && l.cands[1].p >= l.cands[2].p) &&
-      dwell("grokset") > dwell("contact") + 1 &&
+        l.cands.length >= 1 && l.cands.length <= 3 &&
+        l.cands.every((c, j) => j === 0 || l.cands[j - 1].p >= c.p)) &&
+      dwell("grokset") > dwell("retention") + 1 &&
       JSON.stringify(route) === JSON.stringify(again);
     if (!ok)
       violation(
         `courier sampler drifted (legsToAll=${legsToAll} maxShare=${maxShare.toFixed(2)} visits=${visits.size})`,
-        "keep COURIER_TEMP 0.5 / COURIER_TABU 0.85 tabu-fatigue sampler in data.ts courierRoute (seeded, precomputed 64-leg cycle, dwell 0.8+2.2*mass): all 14 visited within 32 legs, max share <=25%, top-3 candidates per leg, deterministic across calls",
+        "keep COURIER_TEMP 0.5 / COURIER_TABU 0.85 tabu-fatigue sampler in data.ts courierRoute (seeded, precomputed 64-leg cycle, dwell 0.8+2.2*mass): all 12 graph entries visited within 31 legs, max share <=25%, 1-3 candidates per leg, deterministic across calls (wave 140 #313)",
         "app/experimental/data.ts",
       );
   });
@@ -7986,7 +7990,10 @@ describe("TRANSFER order-2 prediction (#190)", () => {
     const map = read("app/experimental/MapPage.tsx");
     const wiring =
       (map.match(/scoreOf\(/g) ?? []).length === 5 &&
-      map.includes("transferBonus(learn?.prev ?? null, id, cand)") &&
+      /* wave 140 (#312): wiring string survives inside the
+         ctx/eps wrapper; ageing pinned by #312, census here
+         is the f=1 table and stands verbatim. */
+      map.includes("ctx * transferBonus(learn?.prev ?? null, id, cand)") &&
       map.includes("prev: string | null;") &&
       map.indexOf("learnStep(learn.current, transferFrom, id") <
         map.indexOf("learn.current.prev = transferFrom;") &&
@@ -13141,7 +13148,9 @@ describe("WARMTH ARRIVES WITH HIM (#277, wave 124, 2026-12-27)", () => {
      warmth[to] exactly 1.0 on 64/64 legs while travel is mean
      75.6% of each leg — brightest ring always a plaza not yet
      reached, true pre-arrival warmth mean 0.233, 42/64 below
-     the 0.3 draw threshold, origin never brightest. Warmth
+     the 0.3 draw threshold, origin never brightest (census
+     superseded wave 140 #313: thread route revisits sooner,
+     mean 0.357, 31/64 below, travel mean 0.746). Warmth
      loop blends previous leg snapshot by travel ease te;
      arrival/dwell/RM identical. #168 alpha-cap/route pins
      stand; only snapshot-reading superseded, named here.
@@ -13160,8 +13169,8 @@ describe("WARMTH ARRIVES WITH HIM (#277, wave 124, 2026-12-27)", () => {
     const ok =
       legs.length === 64 &&
       legs.every((l) => l.warmth[l.to] === 1) &&
-      Math.abs(prevMean - 0.233) < 0.01 && below === 42 &&
-      Math.abs(travelMean - 0.756) < 0.01 &&
+      Math.abs(prevMean - 0.357) < 0.01 && below === 31 &&
+      Math.abs(travelMean - 0.746) < 0.01 &&
       map.includes("const pleg = COURIER_ROUTE[") &&
       map.includes("(legIdx + COURIER_ROUTE.length - 1) % COURIER_ROUTE.length];") &&
       map.includes("const warm = (pleg.warmth[n.id] ?? 0) +") &&
@@ -13584,7 +13593,9 @@ describe("THE STRING VIBRATES AT ITS PITCH (#284, wave 128, 2026-12-27)", () => 
 describe("THE COURIER'S FEET TOUCH THE GROUND (#285, wave 128, 2026-12-27)", () => {
   /* Gait was wall-clock sin(now*0.011) 1.75Hz on every leg while
      ground speed spans 5.12x (leg angle 0.614..pi, travel time
-     constant); limbs swung in place panel-open; footprints
+     constant; census superseded wave 140 #313: thread legs
+     0.971..2.760, cycle 106.084, cadence 1.11-3.14Hz median
+     1.84Hz declared); limbs swung in place panel-open; footprints
      stepped 0.013 of te. Phase from cumulative arc, stride
      cycle/894 (seamless, median cadence unchanged), env
      4t(1-t), prints half-stride. Failures: hardcoded stride,
@@ -13611,14 +13622,14 @@ describe("THE COURIER'S FEET TOUCH THE GROUND (#285, wave 128, 2026-12-27)", () 
     const near = (a: number, b: number, e = 0.01) => Math.abs(a - b) < e;
     const ok =
       route.length === 64 &&
-      near(sorted[0], 0.614, 0.001) && near(sorted[32], 1.506, 0.001) &&
-      near(sorted[63], Math.PI, 0.001) && near(total, 103.8, 0.001) &&
-      near(stride, 0.11611, 0.00001) &&
+      near(sorted[0], 0.971, 0.001) && near(sorted[32], 1.619, 0.001) &&
+      near(sorted[63], 2.760, 0.001) && near(total, 106.084, 0.001) &&
+      near(stride, 0.11866, 0.00001) &&
       Number.isInteger(Math.round(total / stride)) &&
       Math.round(total / stride) === 894 &&
-      near(cad(sorted[0]), 0.71) && near(cad(sorted[63]), 3.65) &&
-      near(cad(sorted[32]), 0.011 * 1000 / (2 * Math.PI), 0.01) &&
-      near(stride / 2 * 340, 19.7, 0.1) &&
+      near(cad(sorted[0]), 1.11) && near(cad(sorted[63]), 3.14) &&
+      near(cad(sorted[32]), 1.84, 0.01) &&
+      near(stride / 2 * 340, 20.1, 0.1) &&
       [0, 0.25, 0.5].every((t) =>
         near(4 * t * (1 - t), 6 * t * (1 - t) / 1.5, 1e-12)) &&
       map.includes("const COURIER_STRIDE_RAD = COURIER_CYCLE_ANG / 894;") &&
@@ -15109,6 +15120,195 @@ describe("THE PLAZA FITS ITS TOWN, COUNT INCLUDED (wave 139, #311)", () => {
         `plaza count drifted (total=${total} frac=${Math.min(...fracs).toFixed(3)}-${Math.max(...fracs).toFixed(3)} counts=${all.map((e) => e.id + ":" + e.count).join(",")} skilloptCx=${paperCx("skillopt")} groksetCx=${paperCx("grokset")})`,
         "treeCount = max(1, round(towers.length / (PRINTED_MAX_ITEMS / 4))), treeIdx subsets [0,1,2,3]/[1,2]/[1], ti-indexed seed bits in Experimental.tsx Skyline (#311)",
         "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("CONTEXT AGES TOO (wave 140, #312)", () => {
+  /* Weights (w132), visits (w133), eta (w138) forgot on the one
+     half-life; prev never did — 12/132 rank-1 flips at full
+     strength 40 idle minutes later. Carry ages from arrival,
+     eps snap load-bearing (trustd 0.47^3 tie plateau).
+     Failures: factor dropped, snap dropped, prevAt write
+     missing at a site, prevAt before learnStep, ageing from
+     decayedAt, half-life literal duplicated. */
+  it("flip table/plateau/crossing recomputed; prevAt wiring pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS, transferBonus } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ORDERED
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (prev: string | null, curr: string, f: number) => {
+      const scored = poolOf(curr)
+        .map((c) => ({ ...c,
+          score: c.prior + f * transferBonus(prev, curr, c.id) }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const epsilon = scored.slice(2)
+        .sort((a, b) => b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), epsilon.id];
+    };
+    const real = NODES.map((n) => n.id)
+      .filter((id) => id !== "skills" && id !== "contact");
+    let slots = 0, nonzero = 0, one = 0, two = 0, maxBonus = 0;
+    for (const a of real) for (const b of real) {
+      if (a === b) continue;
+      for (const c of poolOf(b)) {
+        slots += 1;
+        const bonus = transferBonus(a, b, c.id);
+        if (bonus > 0) nonzero += 1;
+        if (Math.abs(bonus - 0.1375) < 1e-12) one += 1;
+        if (Math.abs(bonus - 0.275) < 1e-12) two += 1;
+        maxBonus = Math.max(maxBonus, bonus);
+      }
+    }
+    const table = (f: number) => {
+      let flips = 0, top3 = 0;
+      const flipInto: string[] = [];
+      for (const a of real) for (const b of real) {
+        if (a === b) continue;
+        const aged = predict(a, b, f), nul = predict(null, b, 1);
+        if (aged[0] !== nul[0]) { flips += 1; flipInto.push(b); }
+        if (JSON.stringify(aged) !== JSON.stringify(nul)) top3 += 1;
+      }
+      return { flips, top3, flipInto };
+    };
+    const horizonMin = Math.log2(1000) * 4;
+    const writes = [...map.matchAll(
+      /learn\.current\.prevAt = performance\.now\(\);/g)].length;
+    const prevWrites = ["learn.current.prev = learn.current.last;",
+      "learn.current.prev = transferFrom;",
+      "learn.current.prev = pinned;"];
+    const ok =
+      slots === 561 && nonzero === 95 && one === 89 && two === 6 &&
+      Math.abs(maxBonus - 0.275) < 1e-12 &&
+      table(1).flips === 12 && table(1).top3 === 24 &&
+      table(0.81).flips === 12 && table(0.80).flips === 4 &&
+      table(0.5).flips === 4 && table(0.5).top3 === 10 &&
+      table(0.25).flips === 4 && table(0.25).top3 === 9 &&
+      table(0.0005).flips === 4 &&
+      table(0.0005).flipInto.every((id) => id === "trustd") &&
+      table(0).flips === 0 && table(0).top3 === 0 &&
+      Math.abs(horizonMin - 39.86) < 0.01 &&
+      map.includes("prevAt: number;") &&
+      map.includes("prev: null, prevAt: 0,") &&
+      writes === 3 &&
+      prevWrites.every((w) => {
+        const i = map.indexOf(w);
+        return i >= 0 && map.indexOf(
+          "learn.current.prevAt = performance.now();", i) > i &&
+          map.indexOf("learn.current.prevAt = performance.now();", i) <
+            i + w.length + 60;
+      }) &&
+      map.indexOf("learnStep(learn.current, transferFrom, id") <
+        map.indexOf("learn.current.prevAt = performance.now();",
+          map.indexOf("learn.current.prev = transferFrom;")) &&
+      map.includes("const ctx = learn ? ageFactor(learn.prevAt) : 1;") &&
+      map.includes("ctx < LEARN_FORGET_EPS ? 0") &&
+      (map.match(/240000/g) ?? []).length === 1 &&
+      (map.match(/scoreOf\(/g) ?? []).length === 5;
+    if (!ok)
+      violation(
+        `context immortal again (slots=${slots} nonzero=${nonzero} f1=${table(1).flips}/${table(1).top3} f025=${table(0.25).flips}/${table(0.25).top3} plateau=${table(0.0005).flips} writes=${writes})`,
+        "age the transfer carry from arrival: prevAt set after all 3 prev writes (committed/compare after learnStep), scoreOf ctx=ageFactor(learn.prevAt) with LEARN_FORGET_EPS snap, half-life literal once (#312)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE COURIER WALKS THE THREAD (wave 140, #313)", () => {
+  /* Pool was every other city: 32/64 zero-token legs, 16/64
+     reply edges, 8/64 to fenced skills/contact, dwell ghosts
+     lied 43/64 (chosen in top-3 on 21/64, mean p 0.052).
+     Pool = REPLY_GRAPH neighbours minus prev, degree-1
+     fallback; park offset 348->377 keeps #25 bounds unmoved.
+     Failures: all-NODES pool, fence dropped, skills/contact
+     unioned, seed shopped, offset left at 348, fallback cut. */
+  it("thread census recomputed; pool/offset pinned", async () => {
+    const { NODES, CITY_MASS, courierRoute, REPLY_GRAPH, ENTRY_TOKENS,
+      COURIER_SEED, COURIER_TEMP, COURIER_TABU, COURIER_HEAT_TAU_LEGS,
+      COURIER_DIST_K } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const route = courierRoute(CITY_MASS);
+    const shared = (a: string, b: string) => {
+      let n = 0;
+      for (const t of ENTRY_TOKENS.get(b)!)
+        if (ENTRY_TOKENS.get(a)!.has(t)) n += 1;
+      return n;
+    };
+    const hist: Record<number, number> = {};
+    for (const l of route) hist[shared(l.from, l.to)] =
+      (hist[shared(l.from, l.to)] ?? 0) + 1;
+    const backtracks = route.filter((l, i) => i > 0 &&
+      route[i - 1].from === l.to);
+    const visitedAt = new Map<string, number>();
+    route.forEach((l, i) => {
+      if (!visitedAt.has(l.from)) visitedAt.set(l.from, i);
+      if (!visitedAt.has(l.to)) visitedAt.set(l.to, i + 1);
+    });
+    const dest = new Map<string, number>();
+    for (const l of route) dest.set(l.to, (dest.get(l.to) ?? 0) + 1);
+    const D = Math.PI / 180;
+    const vec = new Map(NODES.map((n) => [n.id, [
+      Math.cos(n.lat * D) * Math.sin(n.lon * D), Math.sin(n.lat * D),
+      Math.cos(n.lat * D) * Math.cos(n.lon * D)]]));
+    const meanLeg = route.reduce((s, l) => {
+      const a = vec.get(l.from)!, b = vec.get(l.to)!;
+      return s + Math.acos(Math.max(-1, Math.min(1,
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) / D;
+    }, 0) / route.length;
+    const chosenIn = route.filter((l) =>
+      l.cands.some((c) => c.id === l.to)).length;
+    const candTotal = route.reduce((s, l) => s + l.cands.length, 0);
+    const ok =
+      route.length === 64 &&
+      route.every((l) => REPLY_GRAPH.get(l.from)?.includes(l.to)) &&
+      JSON.stringify(hist) ===
+        JSON.stringify({ 2: 31, 3: 4, 4: 11, 5: 3, 6: 5, 8: 10 }) &&
+      route.every((l) => l.to !== "skills" && l.to !== "contact" &&
+        l.cands.every((c) => c.id !== "skills" && c.id !== "contact" &&
+          shared(l.from, c.id) >= 2)) &&
+      backtracks.length === 5 &&
+      backtracks.every((l) => REPLY_GRAPH.get(l.from)!.length === 1) &&
+      visitedAt.size === 12 &&
+      Math.max(...visitedAt.values()) <= 31 &&
+      Math.max(...dest.values()) === 10 &&
+      Math.abs(meanLeg - 94.97) < 0.1 &&
+      chosenIn === 63 && candTotal === 149 &&
+      COURIER_SEED === 20251225 && COURIER_TEMP === 0.5 &&
+      COURIER_TABU === 0.85 && COURIER_HEAT_TAU_LEGS === 6 &&
+      COURIER_DIST_K === 0.35 &&
+      data.includes("const nb = REPLY_GRAPH.get(cur) ?? [];") &&
+      data.includes("const pool = nb.filter((id) => id !== prev);") &&
+      data.includes("(pool.length ? pool : nb)") &&
+      data.includes("prev = cur;") &&
+      !data.includes("NODES.filter((n) => n.id !== cur)") &&
+      map.includes("const wt = orbit.current.ang * 9 + 377;");
+    if (!ok)
+      violation(
+        `courier off-thread (hist=${JSON.stringify(hist)} back=${backtracks.length} visited=${visitedAt.size} chosenIn=${chosenIn} cands=${candTotal} meanLeg=${meanLeg.toFixed(2)})`,
+        "courierRoute pool = REPLY_GRAPH neighbours minus prev with degree-1 fallback, seed/constants unchanged, MapPage park offset 377 (#313, #25 bounds unmoved)",
+        "app/experimental/data.ts + MapPage.tsx",
       );
   });
 });

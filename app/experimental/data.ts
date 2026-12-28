@@ -1303,10 +1303,24 @@ export const avenueLen = (ov: number) =>
    per leg — tabu fatigue, so recently visited plazas repel
    him and the route covers the planet instead of trapping on
    the heavy cities (pure mass sampling traps: @GrokSet +
-   SkillOptimizer would take most legs). Simmed first at the
-   real cadence: TEMP 0.5 / TABU 0.85 / tau 6 legs / dist 0.35
-   visits all 14 within 25 legs, max share 13% (@GrokSet),
-   mean leg 91°. The draw is seeded (mulberry32) and the whole
+   SkillOptimizer would take most legs). THE COURIER WALKS
+   THE THREAD (swarm wave 140): the pool was every other city,
+   so 32/64 legs shared zero tokens, only 16/64 were reply
+   edges, 8/64 delivered to skills/contact (fenced out of
+   every other conversation system), and the dwell ghosts lied
+   43/64 — the chosen destination sat in the ghosted top-3 on
+   only 21/64 legs (mean p 0.052). Pool is now REPLY_GRAPH
+   neighbours minus prev (degree-1 termini fall back to their
+   one neighbour, the only reply possible): 64/64 grounded
+   legs, chosen-in-cands 63/64 (mean p 0.503), ghost arcs
+   192 -> 149 with zero zero-token arcs, backtracks 5/64 all
+   degree-1-forced (without the fence 18/64 and tutor never
+   visited). Declared losses: skills/contact never visited or
+   warmed, contact-finale delivery gone — the thread's honest
+   terminus. Simmed first at the real cadence: TEMP 0.5 /
+   TABU 0.85 / tau 6 legs / dist 0.35 visits all 12 graph
+   entries within 31 legs, max share 10/64 (@GrokSet), mean
+   leg 95.0°. The draw is seeded (mulberry32) and the whole
    64-leg cycle precomputed, so the route stays a pure function
    of the orbit clock — panel-open and reduced-motion freeze
    exactly as before, no state to leak. Each leg records its
@@ -1356,12 +1370,15 @@ export function courierRoute(mass: Record<string, number>): CourierLeg[] {
     (mass[b.id] ?? 0) > (mass[a.id] ?? 0) ? b : a).id;
   const legs: CourierLeg[] = [];
   let start = 0;
+  let prev: string | null = null;
   for (let i = 0; i < COURIER_LEGS; i++) {
-    const scored = NODES.filter((n) => n.id !== cur).map((n) => ({
-      id: n.id,
-      p: Math.exp((mass[n.id] ?? 0.5) / COURIER_TEMP) *
-        (1 - COURIER_TABU * Math.min(1, heat[n.id])) *
-        Math.exp(-COURIER_DIST_K * angle(cur, n.id)),
+    const nb = REPLY_GRAPH.get(cur) ?? [];
+    const pool = nb.filter((id) => id !== prev);
+    const scored = (pool.length ? pool : nb).map((id) => ({
+      id,
+      p: Math.exp((mass[id] ?? 0.5) / COURIER_TEMP) *
+        (1 - COURIER_TABU * Math.min(1, heat[id])) *
+        Math.exp(-COURIER_DIST_K * angle(cur, id)),
     }));
     const tot = scored.reduce((s, c) => s + c.p, 0);
     let r = rnd() * tot, to = scored[0].id;
@@ -1373,6 +1390,7 @@ export function courierRoute(mass: Record<string, number>): CourierLeg[] {
     legs.push({ from: cur, to, cands, start, dur,
       travelFrac: COURIER_TRAVEL / dur, warmth: {} });
     start += dur;
+    prev = cur;
     cur = to;
     for (const n of NODES) heat[n.id] *= Math.exp(-1 / COURIER_HEAT_TAU_LEGS);
     heat[cur] = 1;

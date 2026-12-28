@@ -936,6 +936,7 @@ interface LearnState {
   updates: number;
   last: string | null;
   prev: string | null;
+  prevAt: number;
   decayedAt: number;
 }
 /* RECALL@3 (swarm wave 71, 2026-12-25): the panel finally
@@ -1064,10 +1065,26 @@ function relationCandidates(
   return pool;
 }
 /* One scorer everywhere (TRANSFER, wave 82): prior + learned
-   weight + grounded-token carry from the previous city. */
+   weight + grounded-token carry from the previous city.
+   CONTEXT AGES TOO (swarm wave 140): weights (w132), visits
+   (w133) and eta (w138) all forget on the one half-life, but
+   prev — the conversation context — never did: 40 idle minutes
+   later it still flipped 12/132 rank-1s at full strength
+   (561 pool slots, 95 nonzero, max carry 0.275). The carry now
+   ages from arrival on the same clock/eps: first rank change
+   ~77s of dwell (8 flips need f*0.1375 > one 0.11 prior step,
+   f > 0.80), 4 flips plateau on trustd's exact 0.47^3 prior
+   tie at any f > 0, so the eps snap at 39.86 idle min is
+   load-bearing — ageing alone never returns the true prior.
+   Fresh arrival order-identical (chip widths move <1e-4);
+   rest prev null, byte-identical. Declared residual: a return
+   click after long idle rejuvenates ancient last (as today,
+   as training does); a lastAt clock is a separate question. */
 function scoreOf(id: string, cand: string, prior: number, learn?: LearnState): number {
+  const ctx = learn ? ageFactor(learn.prevAt) : 1;
   return prior + (learn ? weightOf(learn, `${id}>${cand}`) : 0) +
-    transferBonus(learn?.prev ?? null, id, cand);
+    (ctx < LEARN_FORGET_EPS ? 0
+      : ctx * transferBonus(learn?.prev ?? null, id, cand));
 }
 function predictTargets(id: string, learn?: LearnState): string[] {
   const scored = relationCandidates(id, learn)
@@ -3155,7 +3172,7 @@ export default function MapPage() {
      prediction rank alphas toward equal, release re-sharpens.
      Neither is ever displayed as a number. */
   const [learnState, setLearnState] = useState<LearnState>(() => ({
-    weights: new Map(), visits: new Map(), visitsAt: 0, updates: 0, last: null, prev: null, decayedAt: 0,
+    weights: new Map(), visits: new Map(), visitsAt: 0, updates: 0, last: null, prev: null, prevAt: 0, decayedAt: 0,
   }));
   const learn = useRef(learnState);
   const spinTemp = useRef(0);
@@ -5455,16 +5472,19 @@ export default function MapPage() {
        open / reduced-motion exactly like the packets. */
     {
       /* phase offset parks him in clear disc in the load /
-         reduced-motion frame (SkillOptimizer -> UCSC Research
-         sampled leg, x .35 y -.18 z 1.05 at home, mid-travel):
+         reduced-motion frame (UCSC Research -> @GrokSet thread
+         leg, x .32 y -.18 z .99 at home, travel .71):
          frozen there under reduced motion — the same treatment
          the satellite phase already had. Regression #25
          projects this frame from the sampled route and keeps
-         it clear. Route itself: wave 69 sampler in data.ts —
-         legs drawn from the CITY_MASS potential with tabu
-         fatigue, dwell ∝ destination mass, seeded so the
-         walker stays a pure function of the orbit clock. */
-      const wt = orbit.current.ang * 9 + 348;
+         it clear (offset retuned 348 -> 377 in wave 140 when
+         the route learned to walk the thread; bounds never
+         moved). Route itself: wave 69 sampler in data.ts,
+         pool = REPLY_GRAPH neighbours since wave 140 — legs
+         drawn from the CITY_MASS potential with tabu fatigue,
+         dwell ∝ destination mass, seeded so the walker stays
+         a pure function of the orbit clock. */
+      const wt = orbit.current.ang * 9 + 377;
       const ct = ((wt % COURIER_CYCLE) + COURIER_CYCLE) % COURIER_CYCLE;
       let legIdx = COURIER_ROUTE.length - 1;
       for (let i = 0; i < COURIER_ROUTE.length; i++) {
@@ -7247,6 +7267,7 @@ export default function MapPage() {
     const transferFrom = selectedRef.current ?? learn.current.last;
     if (deepLinkOpen.current || sampled) {
       learn.current.prev = learn.current.last;
+      learn.current.prevAt = performance.now();
       learn.current.last = id;
       visitStep(learn.current, id, performance.now());
       setLearnState({ ...learn.current });
@@ -7255,6 +7276,7 @@ export default function MapPage() {
       /* prev set AFTER learnStep: its internal predictTargets(from)
          must see prev-of-from, the distribution actually shown */
       learn.current.prev = transferFrom;
+      learn.current.prevAt = performance.now();
       setLearnState({ ...learn.current });
     }
     /* pill -> panel header continuity on a fresh open (desktop;
@@ -7484,6 +7506,7 @@ export default function MapPage() {
     /* a committed second pick trains the scorer like any pick */
     learnStep(learn.current, pinned, id, performance.now(), prunedRef.current);
     learn.current.prev = pinned;
+    learn.current.prevAt = performance.now();
     setLearnState({ ...learn.current });
     groundEntry(id); /* shown side-by-side = met (wave 122) */
     burst(id);
