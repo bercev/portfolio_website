@@ -4675,7 +4675,8 @@ describe("emissive bloom, registry composite", () => {
       map.includes("Math.round(w / 4)") &&
       map.includes("Math.round(w / 8)") &&
       map.includes("if (front) emit(px2, py2") &&
-      map.includes("if (front) emit(sx, sy - 13.4 * sc") &&
+      /* wave 137 #305 supersedes: beacon glow rides the lean */
+      map.includes("if (front) emit(sx + 13.4 * Math.sin(rot) * sc, sy - 13.4 * Math.cos(rot) * sc") &&
       map.includes("emit(cx + pr.x * R, cy - pr.y * R, 16") &&
       map.includes("emit(tx, ty, 15") &&
       map.includes("emit(axx, ayy - ah, 15") &&
@@ -14715,6 +14716,141 @@ describe("ONE SCALE FOR THE FIGURE (wave 136, #303)", () => {
       violation(
         `figure scale drifted (scale=${scale} rows=${rows} pins=${pins} cells=${cells})`,
         "one axis track=40%: ENGAGEMENT_FIG {40,8.3,37.5}, cells round(track*pct/40)={8,36,4,17}, likes anchor, figRow-rendered (no hand-counted bars), caption axis, REPLY_DECAY derives (#303)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("SATELLITE GRADIENTS OBEY THE SUN (wave 137, #304)", () => {
+  /* The panel/bus linear gradients were the only fixed-axis
+     shading left: rot is pinned +-0.45 for the whole orbit
+     (screen offset always on one line), so panel axis sat
+     +4.24/-47.32deg and bus +22.68/-28.89deg off SUN_SHADOW,
+     worst (-47.32) in the parked/RM load frame. Counter-rotate
+     onto SUN_SHADOW; stops/lengths/centres unchanged so mean
+     colour is preserved. Slate-bus pin survives verbatim. */
+  it("axis error 0 at both leans, stops/lengths anchored", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ld = map.match(/LIGHT_DIR = \{ x: (-?[\d.]+), y: (-?[\d.]+)/);
+    const sun = Math.atan2(Number(ld![2]), -Number(ld![1]));
+    const deg = (r: number) => r * 180 / Math.PI;
+    const oldErr = [Math.atan2(14, 22) + 0.45 - sun,
+      Math.atan2(14, 22) - 0.45 - sun,
+      Math.atan2(16, 13) + 0.45 - sun,
+      Math.atan2(16, 13) - 0.45 - sun].map(deg);
+    const before = Math.abs(oldErr[0] - 4.24) < 0.01 &&
+      Math.abs(oldErr[1] + 47.32) < 0.01 &&
+      Math.abs(oldErr[2] - 22.68) < 0.01 &&
+      Math.abs(oldErr[3] + 28.89) < 0.01;
+    /* new local axis sunA = sun - rot; screen axis sunA + rot = sun */
+    const after = [0.45, -0.45].every((rot) =>
+      Math.abs(deg(sun - rot + rot - sun)) < 1e-9);
+    const stops = ["#3f517a", "#2b3b5e", "#1c2844",
+      "#8ba3c9", "#5d739c", "#3c4e73"].every((h) => map.includes(h));
+    const pins = map.includes(
+        "const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;") &&
+      map.includes("px + 11 - Math.hypot(11, 7) * sunX") &&
+      map.includes("-Math.hypot(6.5, 8) * sunX") &&
+      !map.includes("createLinearGradient(px, -7, px + 22, 7)") &&
+      !map.includes("createLinearGradient(-6.5, -8, 6.5, 8)") &&
+      Math.abs(Math.hypot(11, 7) - 13.0384) < 0.001 &&
+      Math.abs(Math.hypot(6.5, 8) - 10.3078) < 0.001;
+    if (!before || !after || !stops || !pins)
+      violation(
+        `satellite gradients off-sun (before=${before} after=${after} stops=${stops} pins=${pins} oldErr=${oldErr.map((e) => e.toFixed(2))})`,
+        "counter-rotate panel/bus gradient axes onto SUN_SHADOW (sunA = atan2(SUN_SHADOW.y,SUN_SHADOW.x) - rot, hypot half-lengths, stops unchanged) in MapPage.tsx drawSat (#304)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BEACON + DISH ANCHORS RIDE THE ROTATION (wave 137, #305)", () => {
+  /* Beacon dot local (0,-13.4), glow emitted unrotated: centre
+     5.979*sc px off the dot (39.9% of glow radius) 100% of the
+     time since rot=+-0.45 always. Dish tip local (0,17.4),
+     beam origin assumed unrotated: 7.81*sc off. Both anchors
+     now rotate with the bus (dish x sign is negative: local
+     +y rotates toward -x for positive rot). */
+  it("anchor offsets 0 at both leans, old offsets documented", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const off = (lx: number, ly: number, rot: number,
+        ax: number, ay: number) => Math.hypot(
+      lx * Math.cos(rot) - ly * Math.sin(rot) - ax,
+      lx * Math.sin(rot) + ly * Math.cos(rot) - ay);
+    let ok = true;
+    for (const rot of [0.45, -0.45]) {
+      if (off(0, -13.4, rot, 13.4 * Math.sin(rot),
+          -13.4 * Math.cos(rot)) > 1e-9) ok = false;
+      if (off(0, 17.4, rot, -17.4 * Math.sin(rot),
+          17.4 * Math.cos(rot)) > 1e-9) ok = false;
+      if (Math.abs(off(0, -13.4, rot, 0, -13.4) - 5.979) > 0.001)
+        ok = false;
+      if (Math.abs(off(0, 17.4, rot, 0, 17.4) - 7.766) > 0.01)
+        ok = false;
+    }
+    const pins = map.includes(
+        "emit(sx + 13.4 * Math.sin(rot) * sc, sy - 13.4 * Math.cos(rot) * sc") &&
+      map.includes(
+        "const dishX = sx - 17.4 * Math.sin(rot) * sc, dishY = sy + 17.4 * Math.cos(rot) * sc;") &&
+      !map.includes("const dishX = sx, dishY = sy + 17.4 * sc;");
+    if (!ok || !pins)
+      violation(
+        `satellite anchors detached (ok=${ok} pins=${pins})`,
+        "beacon glow at sx+13.4*sin(rot)*sc, sy-13.4*cos(rot)*sc and dish origin sx-17.4*sin(rot)*sc, sy+17.4*cos(rot)*sc in MapPage.tsx drawSat (#305)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PRINTED TOWERS KEEP THEIR RING (wave 137, #306)", () => {
+  /* Hero cities zone items by genre in rings; the printed
+     flattening kept the order but diced tone (body/tag/author
+     each wore all three shades, 38/61 same-genre adjacencies
+     differed, districts diced too). Tone is genre: body t0,
+     tags t1 darkest, authors t2 lightest; districts uniform
+     t0. The rand draw is consumed so windows/trees keep their
+     seeded sequence byte-identical. */
+  it("genre census, adjacency, seeded anchors recomputed", async () => {
+    const { NODES, printedSkyline, printedToneOf } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const genre = [0, 0, 0], tones = [0, 0, 0];
+    let within = 0, withinSame = 0, boundary = 0, boundaryDiff = 0;
+    let anchors = 0, total = 0;
+    for (const n of NODES) {
+      let seed = Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7;
+      const rand = () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed / 2147483648;
+      };
+      const count = printedSkyline(n).length;
+      let prevGenre = -1, prevTone = -1;
+      for (let i = 0; i < count; i++) {
+        const seeded = Math.floor(rand() * 3);
+        const tone = printedToneOf(n, i);
+        genre[tone] += 1; tones[tone] += 1; total += 1;
+        if (seeded === tone) anchors += 1;
+        if (prevGenre === tone) {
+          within += 1; if (prevTone === tone) withinSame += 1;
+        } else if (prevGenre >= 0) {
+          boundary += 1; if (prevTone !== tone) boundaryDiff += 1;
+        }
+        prevGenre = tone; prevTone = tone;
+      }
+    }
+    const ok = total === 91 &&
+      JSON.stringify(genre) === "[26,48,17]" &&
+      JSON.stringify(tones) === "[26,48,17]" &&
+      within === 61 && withinSame === 61 &&
+      boundary === 16 && boundaryDiff === 16 &&
+      anchors === 35 &&
+      exp.includes("tone: node ? printedToneOf(node, i) : 0") &&
+      exp.includes("rand(); /* consumed:") &&
+      !exp.includes("Math.floor(rand() * 3)");
+    if (!ok)
+      violation(
+        `printed tone drifted (total=${total} genre=${genre} within=${withinSame}/${within} boundary=${boundaryDiff}/${boundary} anchors=${anchors})`,
+        "printedToneOf body t0/tags t1/authors t2, districts t0, rand draw consumed in Experimental.tsx Skyline (#306)",
         "app/experimental/data.ts",
       );
   });

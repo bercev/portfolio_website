@@ -19,7 +19,7 @@ import {
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
   CITY_MASS, ENGAGEMENT_FIG, figRow, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
-  printedSkyline, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
+  printedSkyline, printedToneOf, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
 
@@ -32,7 +32,8 @@ import {
    contact 3), heights absolute 14-40 from printedSkyline in
    data.ts, never renormalised: a sparse entry is a low town, a
    paper is a skyline, the beacon stands on the longest item.
-   Seed survives only for tone/windows/trees. DISTRICTS PRINT
+   Seed survives only for windows/trees; tone is genre (wave
+   137, printedToneOf). DISTRICTS PRINT
    THEIR CITATIONS (wave 126): Toolbox districts pass
    skillSkyline heights (one tower per skill, citation counts)
    on the same slot — the seeded fiction generator is deleted,
@@ -57,9 +58,10 @@ function Skyline({ seed: seedIn, className = "", ground = false, node, heights: 
     /* STEP-BACK TAX (wave 131): short towers narrow by the
        tier area factor and centre in their slot; tiered
        towers keep full width at the old 1.5 offset exactly. */
+    rand(); /* consumed: windows/trees keep their seeded sequence */
     const tw = printedTowerW(h);
     towers.push({ x: startX + i * slot + (slot - tw) / 2, w: tw, h,
-      tone: Math.floor(rand() * 3) });
+      tone: node ? printedToneOf(node, i) : 0 });
   });
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
   /* Beacon headroom: heights are absolute 14-40 (printed city

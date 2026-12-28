@@ -494,7 +494,7 @@ export const caseKeepParts = (s: string) =>
    renormalised per entry, so a sparse entry really is a low
    town and a paper really is a skyline. MapPage's CITIES and
    the Index Skyline both read this; seed survives only for
-   tone/windows/trees. */
+   windows/trees (tone is genre since wave 137). */
 export const CONTENT_H_MIN = 0.64;
 export const CONTENT_H_MAX = 1.14;
 export const CONTENT_LEN_CAP = 240;
@@ -508,6 +508,17 @@ export const printedSkyline = (n: MapNode): number[] =>
   contentItemsOf(n).map((len) =>
     14 + 26 * (contentHOf(len) - CONTENT_H_MIN) /
       (CONTENT_H_MAX - CONTENT_H_MIN));
+/* PRINTED TOWERS KEEP THEIR RING (wave 137): hero cities zone
+   items by genre in rings (body/tags/authors); the printed
+   flattening kept that order but diced the tone — the last
+   seeded fiction in the printed city (body/tag/author each
+   wore all three shades, 38/61 same-genre adjacencies differed).
+   Tone is genre now: body mid, tags darkest (labels recede),
+   authors lightest (people catch the light — the ordering every
+   palette already agrees on). Districts are one genre: t0. */
+export const printedToneOf = (n: MapNode, i: number): number =>
+  i < n.body.length ? 0
+  : i < n.body.length + n.tags.length ? 1 : 2;
 /* PRINTED WINDOWS KEEP THE CALENDAR (swarm wave 135): heights
    went honest in wave 81 but the printed windows obeyed
    neither hero law — voice was (r+c+i)%4 (7 of 56 lit azure,

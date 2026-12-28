@@ -4126,7 +4126,18 @@ export default function MapPage() {
       ctx.translate(sx, sy);
       /* bus aimed at the planet centre (dish side toward the
          surface), clamped so it leans rather than cartwheels */
-      ctx.rotate(clamp(Math.atan2(-(cx - sx), cy - sy), -0.45, 0.45));
+      const rot = clamp(Math.atan2(-(cx - sx), cy - sy), -0.45, 0.45);
+      ctx.rotate(rot);
+      /* SATELLITE GRADIENTS OBEY THE SUN (wave 137): the panel/bus
+         linear gradients were the only fixed-axis shading left on
+         the site — every shadow, city face and fluid term obeys
+         LIGHT_DIR/SUN_SHADOW, but these axes sat in the rotating
+         frame, 47.3deg/28.9deg off-sun at the parked lean (rot is
+         pinned +-0.45 for the whole orbit). Counter-rotate the
+         gradient axis onto SUN_SHADOW; stops, axis lengths and
+         centres unchanged, so mean colour is preserved exactly. */
+      const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;
+      const sunX = Math.cos(sunA), sunY = Math.sin(sunA);
       ctx.scale(sc, sc);
       ctx.globalAlpha = (front ? 0.97 : 0.42) * panelFade(sx, 34 * sc) *
         cornerFade(sx, sy, 34 * sc) * edgeFade(sx, 34 * sc);
@@ -4141,7 +4152,9 @@ export default function MapPage() {
         const px = sgn > 0 ? 9 : -31;
         ctx.beginPath(); ctx.moveTo(sgn * 5, 0); ctx.lineTo(sgn * 10, 0);
         ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 2; ctx.stroke();
-        const grad = ctx.createLinearGradient(px, -7, px + 22, 7);
+        const grad = ctx.createLinearGradient(
+          px + 11 - Math.hypot(11, 7) * sunX, -Math.hypot(11, 7) * sunY,
+          px + 11 + Math.hypot(11, 7) * sunX, Math.hypot(11, 7) * sunY);
         grad.addColorStop(0, "#3f517a");
         grad.addColorStop(0.55, "#2b3b5e");
         grad.addColorStop(1, "#1c2844");
@@ -4162,7 +4175,9 @@ export default function MapPage() {
          LOUD torso, #48). Gradient + softer keyline keep the body
          separated from the wings; azure stays on the window band
          and beacon only. */
-      const bus = ctx.createLinearGradient(-6.5, -8, 6.5, 8);
+      const bus = ctx.createLinearGradient(
+        -Math.hypot(6.5, 8) * sunX, -Math.hypot(6.5, 8) * sunY,
+        Math.hypot(6.5, 8) * sunX, Math.hypot(6.5, 8) * sunY);
       bus.addColorStop(0, "#8ba3c9");
       bus.addColorStop(0.55, "#5d739c");
       bus.addColorStop(1, "#3c4e73");
@@ -4188,7 +4203,7 @@ export default function MapPage() {
       ctx.beginPath(); ctx.arc(0, -13.4, 2.3, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${LOUD},${blink})`; ctx.fill();
       ctx.restore();
-      if (front) emit(sx, sy - 13.4 * sc, 15 * sc, LOUD,
+      if (front) emit(sx + 13.4 * Math.sin(rot) * sc, sy - 13.4 * Math.cos(rot) * sc, 15 * sc, LOUD,
         0.6 * blink * panelFade(sx, 34 * sc) * cornerFade(sx, sy, 34 * sc) * edgeFade(sx, 34 * sc));
       /* DOWNLINK WINDOW (wave 72): packets only on a real pass —
          dish to plaza, strength s from swath depth. Fenced to
@@ -4198,7 +4213,7 @@ export default function MapPage() {
       if (front && downlink && !selectedRef.current && !focusWithin.current) {
         const { s, x: tx, y: ty } = downlink;
         const fade = panelFade(tx, 0) * cornerFade(tx, ty, 0) * edgeFade(tx, 0);
-        const dishX = sx, dishY = sy + 17.4 * sc;
+        const dishX = sx - 17.4 * Math.sin(rot) * sc, dishY = sy + 17.4 * Math.cos(rot) * sc;
         for (let k = 0; k < DOWNLINK_PACKETS; k++) {
           const ph = reduced.current ? k / DOWNLINK_PACKETS
             : (now / 900 + k / DOWNLINK_PACKETS) % 1;
