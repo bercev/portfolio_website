@@ -176,7 +176,18 @@ float cones(vec2 p, float s, float t, float ord, float fld, out float tip){
 
 float height(vec2 p, float t, out float tip){
   float r = length(p);
+  /* BREATHING PAYS ITS FILM (wave 134): baseAmp breathes
+     +-0.05*sin(t*0.5) (+-11.9% spike volume, 12.57s period)
+     from nowhere — every other deposit conserves. Disc spike
+     volume V=0.273, breathing amplitude dV=0.0324 (MC, visc-
+     invariant); the dome film repays it anti-phase: dome volume
+     0.6*pi=1.8850, K=0.0172, K*0.6*pi=0.0324. r<1 branch only —
+     skirt/cov/silhouette exact, sin=0 frames byte-identical.
+     Declared residuals: crown (1<r<=1.3) breathing unpaid
+     (cov-gated, not body volume), pole tax (plaza already
+     damped, compensation global). RM frozen t: static factor. */
   float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9
+                       * (1.0 - 0.0172 * sin(t * 0.5))
                        : -(r - 1.0) * 1.7;
   float md = length(p - gMag);
   float mag = uMagStr * exp(-md * md * uMagK);
@@ -433,11 +444,18 @@ void main(){
   if (cov <= 0.001){ o = vec4(0.0); return; }
 
   vec3 V = vec3(0.0, 0.0, 1.0);
-  vec3 L = normalize(vec3(-0.45, 0.65, 0.75));
-  vec3 L2 = normalize(vec3(0.7, -0.25, 0.55));
+  /* ONE SUN IN THE FLUID (wave 134): the body lit itself from
+     five directions — diffuse 3.75deg, sheen 3.28deg and env
+     azure 8.17deg off LIGHT_DIR, plus a SE sun 97.4deg away
+     glinting facets the canonical sun leaves dark. Every cast
+     shadow, city face and solar already obeys LIGHT_DIR
+     (-0.451, 0.621, 0.641, MapPage); now diffuse/spec/env/sheen
+     share it exactly and the SE sun is deleted, no bounce
+     replacement (env+fres fill the SE). Sky streak and fres
+     rim stay — declared sky/directionless. */
+  vec3 L = normalize(vec3(-0.451, 0.621, 0.641));
   float dif = max(dot(n, L), 0.0);
   float spec = pow(max(dot(n, normalize(L + V)), 0.0), 340.0) * 2.2;
-  float spec2 = pow(max(dot(n, normalize(L2 + V)), 0.0), 90.0) * 0.35;
   float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
 
   /* fake environment: midnight below, azure band, ice sky streak —
@@ -447,18 +465,17 @@ void main(){
   vec3 env = mix(vec3(0.004, 0.005, 0.012), vec3(0.035, 0.065, 0.13), envBand);
   env += vec3(0.45, 0.65, 0.85) * pow(max(Rr.y, 0.0), 10.0) * 0.55;
   env += vec3(0.11, 0.42, 0.78)
-       * pow(max(dot(Rr, normalize(vec3(-0.4, 0.5, 0.4))), 0.0), 14.0) * 0.8;
+       * pow(max(dot(Rr, normalize(vec3(-0.451, 0.621, 0.641))), 0.0), 14.0) * 0.8;
 
   vec3 base = vec3(0.003, 0.004, 0.010);
   vec3 col = base + env * (0.55 + 1.15 * fres)
            + vec3(0.03, 0.07, 0.16) * dif * 0.6;
   col *= 0.38 + 0.62 * smoothstep(-0.05, 0.6, h); /* valley AO */
   col += vec3(0.06, 0.13, 0.28)
-       * pow(max(dot(n, normalize(vec3(-0.5, 0.6, 0.62))), 0.0), 3.0) * 0.35;
+       * pow(max(dot(n, normalize(vec3(-0.451, 0.621, 0.641))), 0.0), 3.0) * 0.35;
   col += vec3(0.80, 0.90, 1.0) * spec;           /* ice glints */
-  col += vec3(0.42, 0.65, 1.0) * spec2;
   col += vec3(0.20, 0.38, 0.80) * fres * 0.5;    /* azure rim */
-  col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);
+  col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10 * dif / 0.641); /* tip floor gated by the sun: flat top dif=0.641 byte-identical, back-facing 0 */
   col *= 1.0 - uDim * 0.45;
   /* ACES fit, same rolloff family as the old dot material */
   col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);

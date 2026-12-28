@@ -4244,7 +4244,7 @@ export default function MapPage() {
       ctx.save();
       ctx.clip();
       const blob = ctx.createRadialGradient(
-        cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
+        cx - R * 0.312, cy - R * 0.43, R * 0.1, cx, cy, R * 1.05);
       blob.addColorStop(0, `rgba(${Math.round(27 * dimK)},${Math.round(44 * dimK)},${Math.round(82 * dimK)},1)`);
       blob.addColorStop(0.45, `rgba(${Math.round(10 * dimK)},${Math.round(18 * dimK)},${Math.round(38 * dimK)},1)`);
       blob.addColorStop(1, `rgba(${Math.round(4 * dimK)},${Math.round(6 * dimK)},${Math.round(15 * dimK)},1)`);
@@ -4266,7 +4266,7 @@ export default function MapPage() {
         ctx.fill();
       }
       ctx.beginPath();
-      ctx.ellipse(cx - R * 0.38, cy - R * 0.48, R * 0.16, R * 0.07,
+      ctx.ellipse(cx - R * 0.36, cy - R * 0.495, R * 0.16, R * 0.07,
         -0.6, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(203,234,251,${0.35 * dimK})`;
       ctx.fill();
@@ -5131,10 +5131,10 @@ export default function MapPage() {
                SE rim, contact shadow under the SE edge. */
             const dr = wpx * 0.32;
             ctx.beginPath();
-            ctx.arc(tx + dr * 0.16, ty + dr * 0.2, dr * 0.98, 0, Math.PI * 2);
+            ctx.arc(tx + dr * 0.151, ty + dr * 0.207, dr * 0.98, 0, Math.PI * 2);
             ctx.fillStyle = `rgba(5,9,20,${0.22 * alpha})`; ctx.fill();
             const dg = ctx.createRadialGradient(
-              tx - dr * 0.38, ty - dr * 0.38, dr * 0.08,
+              tx - dr * 0.316, ty - dr * 0.435, dr * 0.08,
               tx, ty, dr);
             dg.addColorStop(0, `rgba(220,242,255,${alpha})`);
             dg.addColorStop(0.45, `rgba(${LOUD},${alpha})`);
@@ -5249,7 +5249,7 @@ export default function MapPage() {
               const dx = cxp + qx * 0.2, dy = cyp + qy * 0.2 - dep * 0.3;
               const dr = wpx * 0.42;
               const dg = ctx.createRadialGradient(
-                dx - dr * 0.38, dy - dr * 0.55, dr * 0.08,
+                dx - dr * 0.393, dy - dr * 0.541, dr * 0.08,
                 dx, dy, dr);
               dg.addColorStop(0, `rgba(220,242,255,${alpha})`);
               dg.addColorStop(0.45, `rgba(${LOUD},${alpha})`);

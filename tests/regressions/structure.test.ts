@@ -2900,7 +2900,7 @@ describe("ferrofluid body is dark liquid, not bright bowties (shader)", () => {
       fluid.includes("vec3 env = mix(vec3(0.004, 0.005, 0.012), vec3(0.035, 0.065, 0.13), envBand);") &&
       fluid.includes("col += vec3(0.80, 0.90, 1.0) * spec;") &&
       fluid.includes("col += vec3(0.20, 0.38, 0.80) * fres * 0.5;") &&
-      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);") &&
+      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10 * dif / 0.641);") && /* tip floor sun-gated, superseded in place by #298 (wave 134) */
       /* tip pin superseded in place by #259 (wave 115): taxed form */
       fluid.includes("tip = max(tip1, tip2 * 0.7) * min(1.6, clamp(zone, 0.0, 1.6)") &&
       !map.includes("poolR") &&
@@ -4452,9 +4452,9 @@ describe("roughness split, sharp glint + soft sheen (reel 24 #3)", () => {
     const fluid = fluidSrc();
     const ok =
       fluid.includes("float spec = pow(max(dot(n, normalize(L + V)), 0.0), 340.0) * 2.2;") &&
-      fluid.includes("float spec2 = pow(max(dot(n, normalize(L2 + V)), 0.0), 90.0) * 0.35;") &&
-      fluid.includes("vec3 L = normalize(vec3(-0.45, 0.65, 0.75));") &&
-      fluid.includes("vec3 L2 = normalize(vec3(0.7, -0.25, 0.55));") &&
+      /* SE sun + spec2 deleted, superseded in place by #298 (wave 134 ONE SUN) */
+      !fluid.includes("spec2") && !/\bL2\b/.test(fluid) &&
+      fluid.includes("vec3 L = normalize(vec3(-0.451, 0.621, 0.641));") &&
       fluid.includes("float envBand = smoothstep(-0.6, 0.9, Rr.y);") &&
       noDotBody(mapSrc());
     /* numeric: sharp lobe falls far faster off-axis than sheen */
@@ -4463,7 +4463,7 @@ describe("roughness split, sharp glint + soft sheen (reel 24 #3)", () => {
     if (!(ok && numeric))
       violation(
         "fluid glint broadened into sheen, or dot roughness map restored",
-        "keep spec pow340 x2.2 + spec2 pow90 x0.35, lights L(-0.45,0.65,0.75)/L2(0.7,-0.25,0.55), envBand smoothstep(-0.6,0.9) in Ferrofluid.ts (#206)",
+        "keep spec pow340 x2.2, one sun L(-0.451,0.621,0.641)=LIGHT_DIR, no SE sun/spec2, envBand smoothstep(-0.6,0.9) in Ferrofluid.ts (#206, superseded #298)",
         "app/experimental/Ferrofluid.ts",
       );
   });
@@ -4504,19 +4504,19 @@ describe("soft directional light, one sun + cast shadows (reel 24 #5)", () => {
     const fluid = fluidSrc();
     const map = mapSrc();
     const ok =
-      fluid.includes("vec3 L = normalize(vec3(-0.45, 0.65, 0.75));") &&
+      fluid.includes("vec3 L = normalize(vec3(-0.451, 0.621, 0.641));") && /* superseded in place by #298 (wave 134) */
       fluid.includes("float dif = max(dot(n, L), 0.0);") &&
       fluid.includes("col *= 1.0 - uDim * 0.45;") &&
       map.includes("const SUN_SHADOW = (() => {") &&
       map.includes("bubble(3.1 * SUN_SHADOW.x, 3.1 * SUN_SHADOW.y);") &&
       !map.includes("ctx.shadowBlur") &&
       noDotBody(map);
-    const len = Math.hypot(-0.45, 0.65, 0.75);
-    const numeric = len > 1 && Math.abs(-0.45 / len - -0.415) < 0.01;
+    const len = Math.hypot(-0.451, 0.621, 0.641);
+    const numeric = Math.abs(len - 1) < 0.001 && Math.abs(0.621 / 0.451 - 1.3769) < 0.001;
     if (!(ok && numeric))
       violation(
         "second sun / shadowBlur crept in, or dot penumbra restored",
-        "keep shader L(-0.45,0.65,0.75) normalized, dif clamp, uDim x0.45 body dim in Ferrofluid.ts, SUN_SHADOW cast shadows + no shadowBlur in MapPage.tsx (#206)",
+        "keep shader L=LIGHT_DIR(-0.451,0.621,0.641), dif clamp, uDim x0.45 body dim in Ferrofluid.ts, SUN_SHADOW cast shadows + no shadowBlur in MapPage.tsx (#206, superseded #298)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
@@ -4531,20 +4531,20 @@ describe("tip glow past the terminator, no painted gradient (reel 24 #6)", () =>
     const fluid = fluidSrc();
     const map = mapSrc();
     const ok =
-      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);") &&
+      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10 * dif / 0.641);") && /* superseded in place by #298 (wave 134) */
       fluid.includes("env += vec3(0.45, 0.65, 0.85) * pow(max(Rr.y, 0.0), 10.0) * 0.55;") &&
       fluid.includes("tip = max(tip, smoothstep(0.5, 0.95, cone));") &&
       !map.includes("term.addColorStop") &&
       !map.includes("limbShade") &&
       noDotBody(map);
     /* numeric: tip glow is spec-gated, floor stays faint */
-    const glow = (tip: number, spec: number) => tip * (spec * 0.9 + 0.10);
-    const numeric = glow(1, 0) === 0.1 && glow(1, 1) > glow(1, 0) * 9 &&
-      glow(0, 1) === 0;
+    const glow = (tip: number, spec: number, dif: number) => tip * (spec * 0.9 + 0.10 * dif / 0.641);
+    const numeric = Math.abs(glow(1, 0, 0.641) - 0.1) < 1e-12 && glow(1, 0, 0) === 0 &&
+      glow(1, 1, 0.641) > glow(1, 0, 0.641) * 9 && glow(0, 1, 1) === 0;
     if (!(ok && numeric))
       violation(
         "painted terminator/limb gradient restored, or tip glow ungated",
-        "keep tip glow vec3(0.55,0.75,1.0)*tip*(spec*0.9+0.10) + ice env streak in Ferrofluid.ts; no term/limbShade gradients or dot body in MapPage.tsx (#206)",
+        "keep tip glow vec3(0.55,0.75,1.0)*tip*(spec*0.9+0.10*dif/0.641) sun-gated floor + ice env streak in Ferrofluid.ts; no term/limbShade gradients or dot body in MapPage.tsx (#206, superseded #298)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
@@ -4586,7 +4586,7 @@ describe("env reflection, fluid mirrors the sky (reel 24 #7)", () => {
       fluid.includes("vec3 Rr = reflect(-V, n);") &&
       fluid.includes("float envBand = smoothstep(-0.6, 0.9, Rr.y);") &&
       fluid.includes("env += vec3(0.11, 0.42, 0.78)") &&
-      fluid.includes("* pow(max(dot(Rr, normalize(vec3(-0.4, 0.5, 0.4))), 0.0), 14.0) * 0.8;") &&
+      fluid.includes("* pow(max(dot(Rr, normalize(vec3(-0.451, 0.621, 0.641))), 0.0), 14.0) * 0.8;") && /* env sun superseded in place by #298 (wave 134) */
       !map.includes("spec.addColorStop") &&
       !map.includes("poolR") &&
       noDotBody(map);
@@ -14306,6 +14306,86 @@ describe("THE SEAM HANDS OFF, THE PORTRAIT CONDENSES (#297, reel 26)", () => {
         `seam/portrait drifted (bands=${JSON.stringify(bands)} recede=${css.includes("fluid-recede")} unclip=${css.includes("cover-unclip")})`,
         "hero exit recedes fluid (scale .9/7vh/.3, compositor props composing with parallax+load-in), cover unclips clip-only with -48px rest inset, portrait bands condense entry 8i%..38+8i% faint-first dense-last, supports/RM/print gated (#297)",
         "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("ONE SUN IN THE FLUID (#298, wave 134)", () => {
+  /* The fluid lit itself from five directions (diffuse 3.75deg,
+     sheen 3.28deg, env azure 8.17deg off LIGHT_DIR, plus a SE sun
+     97.4deg away glinting facets the canonical sun leaves dark)
+     while every cast shadow/city face/solar obeyed LIGHT_DIR.
+     Diffuse/spec/env/sheen now share LIGHT_DIR exactly, SE sun
+     deleted, tip floor sun-gated, 5 canvas offsets sun-aligned
+     magnitude-preserving. Declared rest change, A/B judged. */
+  it("one literal light direction = LIGHT_DIR, offsets + tip floor recomputed", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
+    const sun = map.match(/const LIGHT_DIR = \{ x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+) \}/);
+    const dirs = [...fluid.matchAll(/normalize\(vec3\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)\)/g)]
+      .map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+    const ratio = 0.621 / 0.451;
+    const offsets: [number, number, number][] = [
+      [0.312, 0.43, 0.5315], [0.36, 0.495, 0.6122],
+      [0.316, 0.435, 0.5374], [0.393, 0.541, 0.6685],
+      [0.151, 0.207, 0.2561],
+    ];
+    const floor = (dif: number) => 0.1 * dif / 0.641;
+    const ok =
+      !!sun &&
+      /* exactly the diffuse/env/sheen literals, all the one sun */
+      dirs.length === 3 &&
+      dirs.every((d) =>
+        Math.abs(d[0] - Number(sun[1])) < 1e-9 &&
+        Math.abs(d[1] - Number(sun[2])) < 1e-9 &&
+        Math.abs(d[2] - Number(sun[3])) < 1e-9) &&
+      !/\bL2\b/.test(fluid) && !fluid.includes("spec2") &&
+      Math.abs(ratio - 1.3769) < 0.001 &&
+      offsets.every(([x, y, mag]) =>
+        Math.abs(y / x - ratio) < 0.01 &&
+        Math.abs(Math.hypot(x, y) / mag - 1) < 0.01) &&
+      map.includes("cx - R * 0.312, cy - R * 0.43") &&
+      map.includes("ctx.ellipse(cx - R * 0.36, cy - R * 0.495") &&
+      map.includes("ctx.arc(tx + dr * 0.151, ty + dr * 0.207") &&
+      map.includes("tx - dr * 0.316, ty - dr * 0.435") &&
+      map.includes("dx - dr * 0.393, dy - dr * 0.541") &&
+      fluid.includes("0.10 * dif / 0.641") &&
+      floor(0) === 0 && Math.abs(floor(0.641) - 0.1) < 1e-12 &&
+      Math.abs(floor(1) - 0.156) < 0.001;
+    if (!ok)
+      violation(
+        `fluid suns drifted (dirs=${JSON.stringify(dirs)} sun=${sun?.slice(1)} ratio=${ratio.toFixed(4)})`,
+        "one sun: diffuse/spec/env/sheen all normalize(vec3(-0.451, 0.621, 0.641))=LIGHT_DIR, no SE sun/spec2, tip floor 0.10*dif/0.641, canvas offsets sun-aligned ratio 1.3769 magnitude-preserving in Ferrofluid.ts/MapPage.tsx (#298)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("BREATHING PAYS ITS FILM (#299, wave 134)", () => {
+  /* baseAmp breathes +-0.05*sin(t*0.5) (+-11.9% spike volume)
+     from nowhere; disc spike volume V=0.273, dV=0.0324 (MC,
+     visc-invariant). Dome film (volume 0.6*pi) repays anti-phase
+     K=0.0172 on the r<1 branch only; skirt/silhouette exact. */
+  it("K*0.6pi=dV, branch-only scale, phase locked to baseAmp", () => {
+    const fluid = fluidSrc();
+    const k = fluid.match(/\* \(1\.0 - ([\d.]+) \* sin\(t \* 0\.5\)\)/);
+    const amp = fluid.match(/mix\(0\.30, 0\.42, uVisc\) \+ ([\d.]+) \* sin\(t \* 0\.5\)/);
+    const domeVol = 0.6 * Math.PI;
+    const ok =
+      !!k && !!amp &&
+      Math.abs(Number(k[1]) * domeVol / 0.0324 - 1) < 0.01 &&
+      Number(amp[1]) === 0.05 &&
+      fluid.includes("float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9") &&
+      /* skirt line carries no breathing scale */
+      /: -\(r - 1\.0\) \* 1\.7;/.test(fluid) &&
+      !/-\(r - 1\.0\) \* 1\.7[^;]*sin/.test(fluid) &&
+      /* centre anti-phase amplitude ~5px at R=340, rim exact */
+      Math.abs(0.9 * Number(k[1]) - 0.0155) < 0.0005;
+    if (!ok)
+      violation(
+        `breathing repayment drifted (K=${k?.[1]} repaid=${k ? (Number(k[1]) * domeVol).toFixed(4) : "?"} amp=${amp?.[1]})`,
+        "dome r<1 branch *(1.0 - 0.0172*sin(t*0.5)) repaying dV=0.0324 (K*0.6pi), skirt -(r-1.0)*1.7 unscaled, baseAmp 0.05*sin(t*0.5) phase-locked in Ferrofluid.ts (#299); never retune K, kill whole if jelly",
+        "app/experimental/Ferrofluid.ts",
       );
   });
 });
