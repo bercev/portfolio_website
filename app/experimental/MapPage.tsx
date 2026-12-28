@@ -2354,6 +2354,16 @@ const humanOcc = (solar: number) =>
   (1 - SOLAR_NOON_DIP * sstep(SOLAR_NOON_LO, SOLAR_NOON_HI, solar));
 const beaconI = (solar: number) =>
   Math.exp(-((solar / SOLAR_BEACON_W) ** 2));
+/* THE LAMPS KEEP LOCAL TIME (swarm wave 144, check #321):
+   street lamps burned at full alpha at noon and in ruins while
+   windows/beacons obeyed solar+life. Night mirror of the occM
+   life form over the same dawn band: live night = 1 exact
+   (byte-identical), live noon = 0.35 floor so the lit-side
+   street plan still reads. Multiplied OUTSIDE the Nolli min at
+   both lamp sites, or descent would resurrect noon lamps. */
+const lampK = (solar: number, life: number) =>
+  (0.35 + 0.65 * (1 - sstep(SOLAR_DAWN_LO, SOLAR_DAWN_HI, solar))) *
+  (0.35 + 0.65 * life);
 /* one window cell: voice from a deterministic hash of the cell
    (fixed 50/50 ice human / azure model), threshold is the
    cell's existing window hash. Returns 0 unlit, 1 human, 2 model. */
@@ -4805,6 +4815,7 @@ export default function MapPage() {
       const occH = humanOcc(solar) * life * polGain(pol.human);
       const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);
       const beacon = beaconI(solar) * life;
+      const lamp = lampK(solar, life);
       /* NOLLI: only the descended city inverts, on the dive ramp */
       const nolli = selectedRef.current === n.id ? dive : 0;
       const streetK = 1 + NOLLI_STREET * nolli;
@@ -4914,7 +4925,7 @@ export default function MapPage() {
               const lampFlick = reduced.current ? 1
                 : 0.72 + 0.28 * Math.sin(now * 0.0016 + (lx + ly) * 23 + i * 1.7);
               ctx.beginPath(); ctx.arc(lx, ly, 1.7 / pr, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick})`; ctx.fill();
+              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick * lamp})`; ctx.fill();
             }
           }
           ctx.strokeStyle = `rgba(220,242,255,${0.45 * fade})`;
@@ -4947,7 +4958,7 @@ export default function MapPage() {
               const lampFlick = reduced.current ? 1
                 : 0.72 + 0.28 * Math.sin(now * 0.0016 + ai * 1.7 + rr * 23);
               ctx.beginPath(); ctx.arc(ca * rr, sa * rr, 1.7 / pr, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick})`; ctx.fill();
+              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick * lamp})`; ctx.fill();
             }
           });
         }

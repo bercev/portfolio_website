@@ -2385,7 +2385,7 @@ describe("plan city lamps live; windows follow local time", () => {
     const ok =
       !/planFlick/.test(src) &&
       /const lampFlick = reduced\.current \? 1/.test(src) &&
-      /rgba\(203,234,251,\$\{Math\.min\(1, 0\.5 \* streetK\) \* fade \* lampFlick\}\)/.test(src) /* #148 supersedes: lamps take Nolli street light on descent */;
+      /rgba\(203,234,251,\$\{Math\.min\(1, 0\.5 \* streetK\) \* fade \* lampFlick \* lamp\}\)/.test(src) /* #321 supersedes: lamps keep local time, outside the Nolli min */;
     if (!ok)
       violation(
         "avenue lamps went back to flat alpha, or plan-window flicker returned",
@@ -15595,6 +15595,101 @@ describe("THE ANSWER'S INK MATCHES ITS VOICE (wave 143, #319)", () => {
       violation(
         `answer ink off-voice (census=${census} max=${EVIDENCE_MAX_SHARED})`,
         "echoAlphaOf = ECHO_ALPHA*shared/EVIDENCE_MAX_SHARED at all 3 visual sites, gain denominator derived, shared-8 = 0.45 (#319)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE LINE DROPS WHERE THE RECORD IS DEEPEST (wave 144, #320)", () => {
+  /* Midpoint line crossed 68 simultaneous of 94 concurrent-lit;
+     deepest-plateau line crosses 81, 8 entries share Jan 2026,
+     trustd anchor unchanged. Failures: midpoint restored,
+     plateau start, closed interval, global deepest, table. */
+  it("deep table recomputed from spans; line wired to it", async () => {
+    const { NODES, LANE_EXCLUDED, LANE_DEEP_AT, CONCURRENT } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const laned = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+    const aliveAt = (t: number) =>
+      laned.filter((m) => m.span[0] <= t && t < m.span[1]);
+    const table: Record<string, number> = {
+      skillopt: 2026.04, grokset: 2026.04, education: 2026.04,
+      orchestrade: 2026.625, genplay: 2026.375,
+      "ucsc-research": 2026.04, algoverse: 2026.04, tutor: 2026.04,
+      trustd: 2024.96, vitae: 2026.04, retention: 2026.04,
+      discord: 2024.71,
+    };
+    const midTotal = laned.reduce((sum, n) =>
+      sum + aliveAt((n.span[0] + n.span[1]) / 2).length, 0);
+    const deepTotal = laned.reduce((sum, n) =>
+      sum + aliveAt(LANE_DEEP_AT.get(n.id)!).length, 0);
+    const concTotal = laned.reduce((sum, n) =>
+      sum + (CONCURRENT.get(n.id)?.size ?? 0), 0);
+    const trustd = laned.find((n) => n.id === "trustd")!;
+    const ok =
+      laned.length === 12 && LANE_DEEP_AT.size === 12 &&
+      Object.entries(table).every(([id, t]) =>
+        Math.abs(LANE_DEEP_AT.get(id)! - t) < 0.001) &&
+      midTotal === 68 && deepTotal === 81 && concTotal === 94 &&
+      Object.values(table).filter((t) => Math.abs(t - 2026.04) < 0.001)
+        .length === 8 &&
+      Math.abs(LANE_DEEP_AT.get("trustd")! -
+        (trustd.span[0] + trustd.span[1]) / 2) < 0.001 &&
+      laned.every((n) => {
+        const t = LANE_DEEP_AT.get(n.id)!;
+        return n.span[0] <= t && t < n.span[1] &&
+          aliveAt(t).every((m) => CONCURRENT.get(n.id)!.has(m.id));
+      }) &&
+      exp.includes("x(LANE_DEEP_AT.get(id)!)") &&
+      !exp.includes("(x1 + x2) / 2") &&
+      data.includes("LANE_DEEP_AT.set(n.id, (best[0] + best[1]) / 2)") &&
+      !data.includes("2026.04");
+    if (!ok)
+      violation(
+        `lane line off-depth (mid=${midTotal} deep=${deepTotal} conc=${concTotal})`,
+        "LANE_DEEP_AT derived deepest-plateau midpoint per entry, line uses it, no midpoint/table (#320)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("THE LAMPS KEEP LOCAL TIME (wave 144, #321)", () => {
+  /* Lamps full alpha at noon/in ruins; lampK night-mirrors occM
+     over SOLAR_DAWN_*: live night 1 exact, live noon 0.35,
+     outside Nolli min (descended noon 0.35 not 0.63).
+     Failures: one site dropped, inside min, fresh literals,
+     life dropped, sign flip, floor 0. */
+  it("lamp table recomputed; both sites gated outside the min", () => {
+    const map = mapSrc();
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const lampK = (solar: number, life: number) =>
+      (0.35 + 0.65 * (1 - sstep(-0.55, -0.05, solar))) *
+      (0.35 + 0.65 * life);
+    const rows: [number, number, number][] = [
+      [-1, 1, 1], [-0.55, 1, 1], [-0.3, 1, 0.675], [-0.05, 1, 0.35],
+      [1, 1, 0.35], [-1, 0.62, 0.753], [1, 0.62, 0.264],
+      [-1, 0.35, 0.578], [1, 0.35, 0.202],
+    ];
+    const site = "Math.min(1, 0.5 * streetK) * fade * lampFlick * lamp";
+    const ok =
+      rows.every(([so, li, v]) => Math.abs(lampK(so, li) - v) < 0.001) &&
+      lampK(-1, 1) === 1 &&
+      Math.abs(Math.min(1, 0.5 * 3.6) * lampK(1, 1) - 0.35) < 0.001 &&
+      Math.abs(Math.min(1, 0.5 * 3.6 * lampK(1, 1)) - 0.63) < 0.001 &&
+      [-1, -0.3, 0, 1].every((so, i, arr) =>
+        i === 0 || lampK(so, 1) <= lampK(arr[i - 1], 1)) &&
+      map.includes("const lampK = (solar: number, life: number) =>\n  (0.35 + 0.65 * (1 - sstep(SOLAR_DAWN_LO, SOLAR_DAWN_HI, solar))) *\n  (0.35 + 0.65 * life);") &&
+      map.includes("const lamp = lampK(solar, life);") &&
+      (map.match(new RegExp(site.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? []).length === 2 &&
+      !map.includes("lampFlick})");
+    if (!ok)
+      violation(
+        "lamps off local time",
+        "lampK(solar,life) dawn-band night mirror at both lamp sites outside the Nolli min (#321)",
         "app/experimental/MapPage.tsx",
       );
   });

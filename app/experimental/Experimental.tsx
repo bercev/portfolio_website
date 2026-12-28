@@ -14,7 +14,7 @@ import { CalmButton } from "./CalmButton";
 import {
   CONCURRENT, EMAIL, EMAIL_HREF, GITHUB_HREF,
   JOIN_ORDER, braidAmpOf,
-  LANE_DOMAIN, LANE_EXCLUDED, LANE_OF, LANES, LINKS,
+  LANE_DEEP_AT, LANE_DOMAIN, LANE_EXCLUDED, LANE_OF, LANES, LINKS,
   OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
@@ -705,7 +705,8 @@ function ColophonGlobe() {
    so no duration claim in copy), labels alternating above/below
    within a lane so short segments never collide at 390. Hover or
    focus dims everything not concurrent with the entry and drops
-   a now-line through its midpoint: generated :has() rules, zero
+   a line where the record is deepest inside its span (wave 144,
+   LANE_DEEP_AT): generated :has() rules, zero
    JS, anchors are the existing #idx- entries. */
 const LANE_W = 352;
 const LANE_ROW = 36;
@@ -783,7 +784,7 @@ function LanesPlate() {
               style={{ "--ink-w": inkW(id) } as CSSProperties}
               className={n.now ? "lane-now-seg" : n.tier === 1 ? "lane-t1" : "lane-t2"}>
               <title>{n.title}</title>
-              <line className="lane-now" x1={(x1 + x2) / 2} x2={(x1 + x2) / 2}
+              <line className="lane-now" x1={x(LANE_DEEP_AT.get(id)!)} x2={x(LANE_DEEP_AT.get(id)!)}
                 y1={0} y2={LANES.length * LANE_ROW} />
               <path fill="none"
                 d={`M${x1} ${by - 4} V${by + 4} M${x1} ${by} H${x2} M${x2} ${by - 4} V${by + 4}`} />

@@ -959,6 +959,48 @@ export let LANE_MAX_AT = LANE_DOMAIN[0];
   }
 }
 
+/* THE LINE DROPS WHERE THE RECORD IS DEEPEST (swarm wave 144,
+   check #320): the lanes hover line dropped through each
+   bracket's midpoint — nobody's fact. Across the 12 hovers it
+   crossed 68 simultaneous entries of the 94 concurrent-lit;
+   wave 127 graded the ink and left the line as its documented
+   residual. Each entry's line now drops at the midpoint of its
+   own deepest plateau (longest max-count stretch inside its
+   span, half-open like CONCURRENT; tie: closest to span
+   midpoint — today every max plateau is unique, so merge/tie
+   is future-proofing, not load-bearing). Eight entries share
+   the eight-deep Jan 2026 plateau, so the hand keeps returning
+   to the same instant; trustd's whole span is its plateau and
+   its line is unchanged. Derived, never tabled. */
+export const LANE_DEEP_AT = new Map<string, number>();
+{
+  const laned = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+  const alive = (t: number) =>
+    laned.filter((m) => m.span[0] <= t && t < m.span[1]).length;
+  for (const n of laned) {
+    const pts = [...new Set([n.span[0], n.span[1],
+      ...laned.flatMap((m) => m.span)
+        .filter((t) => n.span[0] < t && t < n.span[1])])]
+      .sort((a, b) => a - b);
+    const segs = pts.slice(0, -1).map((a, i) =>
+      ({ a, b: pts[i + 1], c: alive((a + pts[i + 1]) / 2) }));
+    const maxC = Math.max(...segs.map((sg) => sg.c));
+    const plats: [number, number][] = [];
+    for (const sg of segs) {
+      if (sg.c !== maxC) continue;
+      const last = plats[plats.length - 1];
+      if (last && last[1] === sg.a) last[1] = sg.b;
+      else plats.push([sg.a, sg.b]);
+    }
+    const spanMid = (n.span[0] + n.span[1]) / 2;
+    const best = plats.sort((a, b) =>
+      (b[1] - b[0]) - (a[1] - a[0]) ||
+      Math.abs((a[0] + a[1]) / 2 - spanMid) -
+        Math.abs((b[0] + b[1]) / 2 - spanMid))[0];
+    LANE_DEEP_AT.set(n.id, (best[0] + best[1]) / 2);
+  }
+}
+
 /* A MONTH IS NOT A DEGREE (swarm wave 127, check #283): lanes
    concurrency (wave 62) was binary — any overlap lit at full
    ink — over overlaps spanning 0.08-1.74yr (41 undirected
