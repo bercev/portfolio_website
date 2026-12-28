@@ -490,6 +490,46 @@ export const PRINTED_MAX_ITEMS =
   Math.max(...NODES.map((n) => contentItemsOf(n).length));
 export const PRINTED_SLOT = 236 / PRINTED_MAX_ITEMS;
 
+/* THE STEP-BACK TAXES THE TALLEST TOWERS (swarm wave 131):
+   height/slot/shadow/districts went honest (waves 81/114/122/
+   126) but the silhouette still renormalised: towers h>=32
+   step back (tier 0.4h at 0.66w in Experimental.tsx), inking
+   0.864*w*h, while shorter towers ink the full w*h — crossing
+   the step deleted 13.6% of a tower's ink as its content grew
+   (62 taller-but-less-ink pairs; Algoverse sum-h 134.0 inked
+   more than GenPlay 143.2). Short towers now pay the same
+   tax: width scales by the derived tier area factor, centred
+   in the slot, so ink is 0.864*w*h for every tower and entry
+   ink is proportional to sum-h. Tiered towers (16 entry +
+   Python district) are byte-identical (full width, 1.5
+   offset); nothing grows — total skyline ink falls. Roof
+   slabs excluded from the area claim (declared, <=~12u2). */
+export const PRINTED_TIER_MIN = 32;
+export const PRINTED_TIER_AREA_K = 1 - 0.4 * (1 - 0.66);
+export const printedTowerW = (h: number) =>
+  (PRINTED_SLOT - 3) * (h >= PRINTED_TIER_MIN ? 1 : PRINTED_TIER_AREA_K);
+
+/* READING IS A REPLY (swarm wave 131): ANNEAL (wave 60) read
+   every entry as the same 10s while panel bodies span 14
+   (contact) to 52 (grokset/education) words, 3.7x — contact
+   fully relaxed at 2.6x its reading time, grokset crystal
+   at 69% read, and the reply wave fired on arrival, never
+   on reading. Full-read time now derives from body word
+   count anchored at the derived median (36 words = today's
+   10000ms; vitae/ucsc-research +-2.8%, no entry sits exactly
+   on the median, declared). Meta/tags/authors are labels, not
+   reading matter — body only. */
+export const READ_WORDS: Record<string, number> = Object.fromEntries(
+  NODES.map((n) => [n.id,
+    n.body.map(stripHtml).join(" ").split(/\s+/).filter(Boolean).length]));
+export const READ_REF_WORDS = (() => {
+  const s = Object.values(READ_WORDS).sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+})();
+export const readMsOf = (id: string) =>
+  10000 * (READ_WORDS[id] ?? READ_REF_WORDS) / READ_REF_WORDS;
+
 /* RESULT ROW (swarm wave 85; ungated wave 86): meta[1]
    sometimes carries a measured result ("~70% fewer merge
    conflicts", "10K+ messages indexed", @GrokSet's "1.09M

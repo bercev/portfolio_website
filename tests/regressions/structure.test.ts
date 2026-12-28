@@ -6114,12 +6114,12 @@ describe("ANNEAL THE PANEL, stressed glass remembers reading", () => {
     const pins =
       src.includes("const ANNEAL_FULL_MS = 10000;") &&
       src.includes("const ANNEAL_ALPHA = 0.18;") &&
-      src.includes("const ANNEAL_SCROLL_MS = 5000;") &&
+      !src.includes("ANNEAL_SCROLL_MS") /* wave 131 supersede: scroll boost is readMsOf(id)/2 (#291) */ &&
       src.includes("return 1 - (1 - t) * (1 - t);") &&
       src.includes("annealDwell.current.get(selected)") &&
       src.includes("if (document.hidden) return;") &&
-      src.includes("if (!reduced.current) setAnneal(annealOf(dwell));") &&
-      src.includes("(el.scrollTop / range) * ANNEAL_SCROLL_MS") &&
+      src.includes("if (!reduced.current) setAnneal(annealOf(dwell, fullMs));") /* wave 131 supersede: per-entry fullMs (#291) */ &&
+      src.includes("(el.scrollTop / range) * readMsOf(id) / 2") /* wave 131 supersede: half of entry full read (#291) */ &&
       src.includes('className="anneal-fringe" aria-hidden="true"') &&
       src.includes("style={{ opacity: 1 - anneal }}") &&
       src.includes("if (anneal >= 1) return null;") &&
@@ -6141,7 +6141,7 @@ describe("ANNEAL THE PANEL, stressed glass remembers reading", () => {
     if (!pins || !paletteOk || !curveOk)
       violation(
         `anneal-the-panel drifted (pins=${pins} palette=${paletteOk} curve=${curveOk})`,
-        "keep ANNEAL_FULL_MS 10000 / ANNEAL_ALPHA 0.18 / ANNEAL_SCROLL_MS 5000, ease-out annealOf, per-city annealDwell memory, hidden-pause, reduced-motion static, fringe pointer-events:none + screen blend + z-index 0 behind panel-scroll text in MapPage.tsx/experimental.css",
+        "keep ANNEAL_FULL_MS 10000 anchor / ANNEAL_ALPHA 0.18, ease-out annealOf(dwell, fullMs), scroll boost readMsOf(id)/2 (wave 131), per-city annealDwell memory, hidden-pause, reduced-motion static, fringe pointer-events:none + screen blend + z-index 0 behind panel-scroll text in MapPage.tsx/experimental.css",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -13849,6 +13849,100 @@ describe("ONE TERM ONE SPELLING + CASE IS CONTENT (#289, wave 130, 2026-12-27)",
         `orthography split again (exact=${exact.size} ci=${ci.size} keep=${JSON.stringify(keep)})`,
         "one spelling per tag term (exact types === ci types === 42) and caseKeepParts/CaseKeep exempting arXiv+iOS from kicker uppercase on Index + panel, register kept (#289)",
         "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("THE STEP-BACK TAXES THE TALLEST TOWERS + cover counts posts (#290)", () => {
+  /* Wave 131: tiered towers (h>=32, tier 0.4h at 0.66w) inked
+     0.864*w*h while short towers inked w*h — 62 taller-but-
+     less-ink pairs, Algoverse (sum-h 134.0) out-inking GenPlay
+     (143.2). Short towers pay the derived tax, centred;
+     tiered byte-identical. Cover claimed "millions of real
+     conversations" over 182K conversations / 1.09M tweets. */
+  it("ink proportional to height for all 108 towers; cover honest", async () => {
+    const { NODES, PRINTED_SLOT, PRINTED_TIER_AREA_K, PRINTED_TIER_MIN,
+      SKILLS, printedSkyline, printedTowerW, skillSkyline } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const entryH = NODES.map((n) => printedSkyline(n));
+    const districtH = SKILLS.map((g) => skillSkyline(g.items));
+    const all = [...entryH.flat(), ...districtH.flat()];
+    const tiered = all.filter((h) => h >= PRINTED_TIER_MIN);
+    const area = (h: number) => PRINTED_TIER_AREA_K *
+      (PRINTED_SLOT - 3) * h;
+    const inversions = all.flatMap((a) => all.filter((b) =>
+      b > a && area(b) < area(a))).length;
+    const inkOf = (hs: number[]) => hs.reduce((s, h) => s + area(h), 0);
+    const byId = Object.fromEntries(NODES.map((n, i) => [n.id, entryH[i]]));
+    const ok =
+      all.length === 108 && tiered.length === 17 &&
+      Math.abs(PRINTED_TIER_AREA_K - 0.864) < 1e-12 &&
+      PRINTED_TIER_MIN === 32 &&
+      all.every((h) => Math.abs(
+        printedTowerW(h) / (PRINTED_SLOT - 3) -
+        (h >= 32 ? 1 : PRINTED_TIER_AREA_K)) < 1e-12) &&
+      inversions === 0 &&
+      inkOf(byId.algoverse) < inkOf(byId.genplay) &&
+      Math.abs(inkOf(byId.algoverse) / inkOf(byId.genplay) -
+        byId.algoverse.reduce((a, b) => a + b, 0) /
+        byId.genplay.reduce((a, b) => a + b, 0)) < 1e-9 &&
+      exp.includes("const tw = printedTowerW(h);") &&
+      exp.includes("x: startX + i * slot + (slot - tw) / 2, w: tw, h,") &&
+      !exp.includes("w: slot - 3") &&
+      exp.includes("Across a million real posts, where people say what") &&
+      !exp.includes("millions of real conversations");
+    if (!ok)
+      violation(
+        `step-back tax returned (towers=${all.length} tiered=${tiered.length} inversions=${inversions})`,
+        "printedTowerW pays PRINTED_TIER_AREA_K=0.864 on short towers centred in slot, tiered full width; cover says a million real posts (1.09M tweets / 182K conversations) (#290)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("READING IS A REPLY, anneal reads the entry (#291)", () => {
+  /* Wave 131: flat 10s anneal over bodies of 14..52 words;
+     reply fired on arrival. Per-entry readMsOf anchored at
+     derived median 36 words; scroll boost half of full
+     (anneal 0.75, never crosses 1); first full read re-fires
+     the reply wave once, visual only, never trains. */
+  it("word census, read table, reply guard recomputed", async () => {
+    const { NODES, READ_WORDS, READ_REF_WORDS, readMsOf, stripHtml } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const census = Object.fromEntries(NODES.map((n) => [n.id,
+      n.body.map(stripHtml).join(" ").split(/\s+/).filter(Boolean).length]));
+    const table: Record<string, number> = {
+      contact: 14, algoverse: 22, discord: 24, retention: 28,
+      trustd: 29, tutor: 32, vitae: 35, "ucsc-research": 37,
+      skills: 39, orchestrade: 42, skillopt: 48, genplay: 49,
+      education: 52, grokset: 52,
+    };
+    const tick = map.slice(map.indexOf("const readRepliedRef"),
+      map.indexOf("const onPanelScroll"));
+    const ok =
+      Object.keys(table).length === 14 &&
+      Object.entries(table).every(([id, w]) =>
+        census[id] === w && READ_WORDS[id] === w) &&
+      READ_REF_WORDS === 36 &&
+      Math.round(readMsOf("contact")) === 3889 &&
+      Math.round(readMsOf("grokset")) === 14444 &&
+      Math.abs(readMsOf("vitae") / 10000 - 1) < 0.03 &&
+      Math.abs(readMsOf("ucsc-research") / 10000 - 1) < 0.03 &&
+      map.includes("const fullMs = readMsOf(selected);") &&
+      map.includes("(el.scrollTop / range) * readMsOf(id) / 2") &&
+      map.includes("annealOf(dwell, readMsOf(id))") &&
+      tick.includes("!readRepliedRef.current.has(selected) && !reduced.current") &&
+      tick.includes("hits: replyWave(selected)") &&
+      tick.includes("canvasRef.current.dataset.readReply = selected") &&
+      !tick.includes("learnStep") && !tick.includes("turnTone") &&
+      !map.includes("ANNEAL_SCROLL_MS");
+    if (!ok)
+      violation(
+        `reading-is-a-reply drifted (ref=${READ_REF_WORDS} contact=${readMsOf("contact")} grokset=${readMsOf("grokset")})`,
+        "readMsOf derives from body word census anchored at median 36 (contact 3889ms, grokset 14444ms), scroll boost readMsOf(id)/2, full-read reply re-fire guarded once-per-city + not reduced-motion, no training/sound in tick (#291)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

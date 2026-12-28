@@ -18,7 +18,7 @@ import {
   OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
-  PRINTED_SLOT, evidenceT, inkW, printedSkyline, skillSkyline, tagClass, tagRegister,
+  PRINTED_SLOT, evidenceT, inkW, printedSkyline, printedTowerW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
 
@@ -53,7 +53,11 @@ function Skyline({ seed: seedIn, className = "", ground = false, node, heights: 
   const slot = PRINTED_SLOT;
   const startX = (248 - slot * heights.length) / 2;
   heights.forEach((h, i) => {
-    towers.push({ x: startX + i * slot + 1.5, w: slot - 3, h,
+    /* STEP-BACK TAX (wave 131): short towers narrow by the
+       tier area factor and centre in their slot; tiered
+       towers keep full width at the old 1.5 offset exactly. */
+    const tw = printedTowerW(h);
+    towers.push({ x: startX + i * slot + (slot - tw) / 2, w: tw, h,
       tone: Math.floor(rand() * 3) });
   });
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
@@ -796,7 +800,7 @@ function IndexSection() {
             <p className="idx-about">
               I write software first. And I study how large language models
               behave <em>in the wild</em> — not in a lab, not in a benchmark.
-              Across millions of real conversations, where people say what
+              Across a million real posts, where people say what
               they actually mean. Currently a Software Developer Intern at
               Orchestrade; before that, AI systems at GenPlay AI,
               agent-evaluation research at UC Santa Cruz, and two papers

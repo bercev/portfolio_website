@@ -24,7 +24,7 @@ import {
   LINKS, LINKEDIN_HREF, NODES, THREAD_ORDER,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
-  clockYearOf, contentHOf, contentItemsOf, inkW, nowLive, presentOf, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
+  clockYearOf, contentHOf, contentItemsOf, inkW, nowLive, presentOf, readMsOf, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
@@ -1268,11 +1268,15 @@ const FROST_TAP_MS = 350;
    fringes remember; a fully-read city opens crystal-clear. No
    copy, no chrome — the material is the read indicator. Reduced
    motion: fringe static at the current anneal, no transition. */
+/* READING IS A REPLY (wave 131): full-read time is per-entry
+   (data.ts readMsOf, median-anchored at today's 10000ms);
+   scroll boost is half of that entry's full read, so full
+   scroll is anneal 0.75 for every entry as before and scroll
+   alone can never cross 1 — the reply needs real dwell. */
 const ANNEAL_FULL_MS = 10000;
 const ANNEAL_ALPHA = 0.18;
-const ANNEAL_SCROLL_MS = 5000;
-const annealOf = (dwellMs: number) => {
-  const t = Math.min(1, dwellMs / ANNEAL_FULL_MS);
+const annealOf = (dwellMs: number, fullMs: number = ANNEAL_FULL_MS) => {
+  const t = Math.min(1, dwellMs / fullMs);
   return 1 - (1 - t) * (1 - t);
 };
 
@@ -2836,21 +2840,41 @@ export default function MapPage() {
      motion accrues silently — the fringe stays static at the
      anneal it opened with until a discrete scroll/reopen. */
   const annealDwell = useRef(new Map<string, number>());
+  /* READING IS A REPLY (wave 131): first full read per city
+     per session re-fires the reply wave once — reading, not
+     opening, is what the planet answers. Visual only (no
+     unsolicited sound), never trains (exposure/reading is
+     not preference, wave 122), reduced motion does not
+     re-fire (fringe clearing is its channel). */
+  const readRepliedRef = useRef(new Set<string>());
   const [anneal, setAnneal] = useState(0);
   useEffect(() => {
     if (!selected) return;
-    setAnneal(annealOf(annealDwell.current.get(selected) ?? 0));
+    const fullMs = readMsOf(selected);
+    setAnneal(annealOf(annealDwell.current.get(selected) ?? 0, fullMs));
     let last = performance.now();
     const tick = setInterval(() => {
       const now = performance.now();
       const dt = Math.min(1000, now - last);
       last = now;
       if (document.hidden) return;
-      const dwell = Math.min(ANNEAL_FULL_MS,
+      const dwell = Math.min(fullMs,
         (annealDwell.current.get(selected) ?? 0) + dt);
       annealDwell.current.set(selected, dwell);
-      if (!reduced.current) setAnneal(annealOf(dwell));
-      if (dwell >= ANNEAL_FULL_MS) clearInterval(tick);
+      if (!reduced.current) setAnneal(annealOf(dwell, fullMs));
+      if (dwell >= fullMs) {
+        if (!readRepliedRef.current.has(selected) && !reduced.current) {
+          readRepliedRef.current.add(selected);
+          replyWaveRef.current = {
+            source: selected, start: performance.now(),
+            hits: replyWave(selected),
+          };
+          if (canvasRef.current)
+            canvasRef.current.dataset.readReply = selected;
+          kickRef.current();
+        }
+        clearInterval(tick);
+      }
     }, 120);
     return () => clearInterval(tick);
   }, [selected]);
@@ -2861,9 +2885,9 @@ export default function MapPage() {
     const range = el.scrollHeight - el.clientHeight;
     if (range <= 0) return;
     const dwell = Math.max(annealDwell.current.get(id) ?? 0,
-      (el.scrollTop / range) * ANNEAL_SCROLL_MS);
+      (el.scrollTop / range) * readMsOf(id) / 2);
     annealDwell.current.set(id, dwell);
-    setAnneal(annealOf(dwell));
+    setAnneal(annealOf(dwell, readMsOf(id)));
   }, []);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   /* Focus restore (Escape / keyboard close) lands back on the
