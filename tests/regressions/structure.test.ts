@@ -13533,3 +13533,102 @@ describe("A MONTH IS NOT A DEGREE (#283, wave 127, 2026-12-27)", () => {
       );
   });
 });
+
+describe("THE STRING VIBRATES AT ITS PITCH (#284, wave 128, 2026-12-27)", () => {
+  /* Spring dots oscillated sin(age/55) flat (345.6ms) while the
+     voice spans 344..733Hz. Rate = pluckHz(id,amp)/392, uniform
+     135.5x slow-mo; anchor mass .5/stretch 56 bit-identical.
+     Failures: rate dropped, ref halved, amp frozen at fire px. */
+  it("pitch/rate table recomputed; draw site reads the sounded pitch", async () => {
+    const { CITY_MASS } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const base = Number(map.match(/const PLUCK_BASE_HZ = (\d+);/)?.[1]);
+    const fire = Number(map.match(/const PLUCK_FIRE_PX = (\d+);/)?.[1]);
+    const hz = (m: number, s: number) =>
+      base * Math.pow(2, m) * Math.sqrt(1 + s / fire);
+    const allMass = Object.values(CITY_MASS);
+    const masses = [0.3125, 0.5, 0.75, 1];
+    const rows = masses.flatMap((m) => [56, 140].map((s) => hz(m, s)));
+    const near = (a: number, b: number, e = 0.15) => Math.abs(a - b) < e;
+    const ok =
+      base === 196 && fire === 56 &&
+      Math.min(...allMass) === 0.3125 && Math.max(...allMass) === 1 &&
+      masses.every((m) => allMass.includes(m)) &&
+      allMass.filter((m) => m === 0.5).length === 4 &&
+      rows.every((v, i) => near(v,
+        [344.2, 455.4, 392.0, 518.6, 466.2, 616.7, 554.4, 733.4][i])) &&
+      near(hz(0.5, 56), base * 2, 1e-9) &&
+      near(rows[7] / rows[0], 2.13, 0.01) &&
+      rows.every((v) => near(v / ((v / (base * 2)) / (2 * Math.PI * 0.055)),
+        135.5, 0.1)) &&
+      map.includes("const PLUCK_VIS_REF_HZ = PLUCK_BASE_HZ * 2;") &&
+      map.includes("const visRate = pluckHz(sp.id, sp.amp) / PLUCK_VIS_REF_HZ;") &&
+      map.includes("Math.sin(age / 55 * visRate)") &&
+      !map.includes("Math.sin(age / 55)") &&
+      (map.match(/visRate/g) ?? []).length === 2;
+    if (!ok)
+      violation(
+        `string vibrates flat again (rows=${rows.map((v) => v.toFixed(1))})`,
+        "visRate = pluckHz(sp.id, sp.amp) / PLUCK_VIS_REF_HZ (PLUCK_BASE_HZ*2), sin(age/55*visRate), no bare sin(age/55) (#284)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE COURIER'S FEET TOUCH THE GROUND (#285, wave 128, 2026-12-27)", () => {
+  /* Gait was wall-clock sin(now*0.011) 1.75Hz on every leg while
+     ground speed spans 5.12x (leg angle 0.614..pi, travel time
+     constant); limbs swung in place panel-open; footprints
+     stepped 0.013 of te. Phase from cumulative arc, stride
+     cycle/894 (seamless, median cadence unchanged), env
+     4t(1-t), prints half-stride. Failures: hardcoded stride,
+     phase from travel, env dropped, 0.013 restored. */
+  it("leg-angle census + stride/cadence/seam recomputed; gait rides arc", async () => {
+    const { NODES, CITY_MASS, courierRoute, COURIER_TRAVEL } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const D = Math.PI / 180;
+    const vec = new Map(NODES.map((n) => [n.id, [
+      Math.cos(n.lat * D) * Math.sin(n.lon * D), Math.sin(n.lat * D),
+      Math.cos(n.lat * D) * Math.cos(n.lon * D)]]));
+    const route = courierRoute(CITY_MASS);
+    const angs = route.map((l) => {
+      const a = vec.get(l.from)!, b = vec.get(l.to)!;
+      return Math.acos(Math.max(-1, Math.min(1,
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+    });
+    const sorted = [...angs].sort((a, b) => a - b);
+    const total = angs.reduce((s, x) => s + x, 0);
+    const stride = total / 894;
+    const travelS = COURIER_TRAVEL / (0.0016 * 60 * 9);
+    const cad = (a: number) => a / stride / travelS;
+    const near = (a: number, b: number, e = 0.01) => Math.abs(a - b) < e;
+    const ok =
+      route.length === 64 &&
+      near(sorted[0], 0.614, 0.001) && near(sorted[32], 1.506, 0.001) &&
+      near(sorted[63], Math.PI, 0.001) && near(total, 103.8, 0.001) &&
+      near(stride, 0.11611, 0.00001) &&
+      Number.isInteger(Math.round(total / stride)) &&
+      Math.round(total / stride) === 894 &&
+      near(cad(sorted[0]), 0.71) && near(cad(sorted[63]), 3.65) &&
+      near(cad(sorted[32]), 0.011 * 1000 / (2 * Math.PI), 0.01) &&
+      near(stride / 2 * 340, 19.7, 0.1) &&
+      [0, 0.25, 0.5].every((t) =>
+        near(4 * t * (1 - t), 6 * t * (1 - t) / 1.5, 1e-12)) &&
+      map.includes("const COURIER_STRIDE_RAD = COURIER_CYCLE_ANG / 894;") &&
+      map.includes("COURIER_CUM_ANG[legIdx] +") &&
+      map.includes("COURIER_LEG_ANG[legIdx] * te) / COURIER_STRIDE_RAD") &&
+      map.includes("const gaitEnv = clamp(4 * travel * (1 - travel), 0, 1);") &&
+      map.includes("Math.sin(gaitPhase) * gaitEnv") &&
+      map.includes("Math.abs(Math.sin(gaitPhase)) * H * 0.05 * gaitEnv") &&
+      map.includes("Math.sin(gaitPhase + 1.2)") &&
+      map.includes("te - k * (COURIER_STRIDE_RAD / 2) / COURIER_LEG_ANG[legIdx]") &&
+      !map.includes("now * 0.011") && !map.includes("te - k * 0.013");
+    if (!ok)
+      violation(
+        `gait metronome again (min=${sorted[0]} med=${sorted[32]} total=${total})`,
+        "gaitPhase from COURIER_CUM_ANG + leg angle*te over COURIER_STRIDE_RAD=cycle/894, gaitEnv 4t(1-t), half-stride footprints, no now*0.011 (#285)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});

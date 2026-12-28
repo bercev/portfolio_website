@@ -273,6 +273,25 @@ const COURIER_ROUTE = courierRoute(CITY_MASS);
 const COURIER_CYCLE =
   COURIER_ROUTE[COURIER_ROUTE.length - 1].start +
   COURIER_ROUTE[COURIER_ROUTE.length - 1].dur;
+/* THE COURIER'S FEET TOUCH THE GROUND (swarm wave 128): leg
+   travel time is constant but leg angle spans 0.614..pi rad
+   (median 1.506, total 103.800 over 64 legs), so ground speed
+   varies 5.12x — yet gait was wall-clock sin(now*0.011), a
+   1.75Hz metronome on every leg, swinging in place while the
+   panel froze his position. Gait phase now rides cumulative
+   arc length: stride = cycle/894 (894 integer cycles per
+   route cycle = seamless wrap; median-leg cadence stays
+   today's 1.75Hz exactly, extremes tell the truth 0.71/3.65Hz).
+   Footprints step half a stride — alternating feet, 19.7px
+   at R=340 on every leg, not 0.013 of te (2.7..13.9px). */
+const COURIER_LEG_ANG = COURIER_ROUTE.map((l) => {
+  const a = NODE_VEC[l.from], b = NODE_VEC[l.to];
+  return Math.acos(clamp(a.x * b.x + a.y * b.y + a.z * b.z, -1, 1));
+});
+const COURIER_CUM_ANG = COURIER_LEG_ANG.map((_, i) =>
+  COURIER_LEG_ANG.slice(0, i).reduce((sum, x) => sum + x, 0));
+const COURIER_CYCLE_ANG = COURIER_LEG_ANG.reduce((sum, x) => sum + x, 0);
+const COURIER_STRIDE_RAD = COURIER_CYCLE_ANG / 894;
 const COURIER_GHOST_ALPHA = 0.3;
 const COURIER_WARM_ALPHA = 0.16;
 
@@ -342,6 +361,15 @@ const PLUCK_MAX_PX = 140;
 const PLUCK_RADIAL_RATIO = 1.6;
 const PLUCK_DWELL_MS = 180;
 const PLUCK_BASE_HZ = 196;
+/* THE STRING VIBRATES AT ITS PITCH (swarm wave 128): the spring
+   dots oscillated at flat sin(age/55) — 345.6ms period for every
+   city — while the voice spans 344..733Hz (2.13x). Visual rate
+   now scales by pluckHz(sp.id, sp.amp)/PLUCK_VIS_REF_HZ, a
+   uniform 135.5x slow-mo of the sounded pitch; the anchor
+   (mass 0.5, stretch 56 — four real cities) is bit-identical
+   to the old form. Declared: palm-mute t0 -= 500 phase jump
+   becomes rate-dependent under x0.124 crushed amplitude. */
+const PLUCK_VIS_REF_HZ = PLUCK_BASE_HZ * 2;
 const pluckHz = (id: string, stretch: number) =>
   PLUCK_BASE_HZ * Math.pow(2, CITY_MASS[id] ?? 0.5) *
   Math.sqrt(1 + stretch / PLUCK_FIRE_PX);
@@ -5291,6 +5319,14 @@ export default function MapPage() {
       const travel = clamp(local / cleg.travelFrac, 0, 1);
       const te = travel * travel * (3 - 2 * travel);
       const walking = travel > 0.001 && travel < 0.999 && !reduced.current;
+      /* gait phase from arc length travelled (wave 128): pure
+         function of the orbit clock, so limbs freeze with his
+         position panel-open; gaitEnv = speed/peak = 4t(1-t)
+         (dte/dt = 6t(1-t), peak 1.5) so swing dies at the
+         ease ends where ground speed does */
+      const gaitPhase = (COURIER_CUM_ANG[legIdx] +
+        COURIER_LEG_ANG[legIdx] * te) / COURIER_STRIDE_RAD * Math.PI * 2;
+      const gaitEnv = clamp(4 * travel * (1 - travel), 0, 1);
       if (!reduced.current) {
         /* warmth: plazas he visited recently cool visibly —
            the tabu heat's legible shadow, alpha capped under
@@ -5362,7 +5398,7 @@ export default function MapPage() {
       }
       /* footprints along the route just travelled */
       for (let k = 1; k <= 11; k++) {
-        const ft = te - k * 0.013;
+        const ft = te - k * (COURIER_STRIDE_RAD / 2) / COURIER_LEG_ANG[legIdx];
         if (ft <= 0) break;
         const fp = project(arcPoint(A, B, ft));
         if (fp.z <= 0.05) continue;
@@ -5407,7 +5443,7 @@ export default function MapPage() {
            engraved/glass system around him does not scale up its
            linework that way, and neither should he. */
         const H = clamp(R * 0.108, 27, 48) * (0.55 + 0.45 * wp.z);
-        const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
+        const bob = walking ? Math.abs(Math.sin(gaitPhase)) * H * 0.05 * gaitEnv : 0;
         const P = (r: number, u: number) => [
           fx + rx2 * r * H + ux * (u * H + bob),
           fy + ry2 * r * H + uy * (u * H + bob),
@@ -5422,7 +5458,7 @@ export default function MapPage() {
         ctx.beginPath(); ctx.arc(0, 0, H * 0.34, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(5,9,20,${0.32 * fadeW})`; ctx.fill();
         ctx.restore();
-        const swing = walking ? Math.sin(now * 0.011) : 0;
+        const swing = walking ? Math.sin(gaitPhase) * gaitEnv : 0;
         ctx.lineCap = "round";
         const hip = P(0, 0.42), neck = P(face * 0.05, 0.74);
         const hand = P(face * (0.3 - swing * 0.08), 0.56);
@@ -5485,7 +5521,7 @@ export default function MapPage() {
         ctx.lineWidth = Math.max(3.8, H * 0.2); ctx.stroke();
         /* azure scarf trailing from the neck — the loud colour as
            a small moving accent, not the whole body */
-        const scarf = P(face * -0.2, 0.66 + (walking ? Math.sin(now * 0.011 + 1.2) * 0.03 : 0));
+        const scarf = P(face * -0.2, 0.66 + (walking ? Math.sin(gaitPhase + 1.2) * 0.03 : 0));
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(scarf[0], scarf[1]);
         ctx.strokeStyle = `rgba(${LOUD},${0.9 * fadeW})`;
         ctx.lineWidth = Math.max(2, H * 0.07); ctx.stroke();
@@ -5704,10 +5740,11 @@ export default function MapPage() {
         else {
           const decay = Math.exp(-age / 240);
           const len = sp.amp;
+          const visRate = pluckHz(sp.id, sp.amp) / PLUCK_VIS_REF_HZ;
           for (let d = 6; d < len; d += 7) {
             const t = d / len;
             const off = Math.sin(t * Math.PI) *
-              Math.sin(age / 55) * len * 0.16 * decay;
+              Math.sin(age / 55 * visRate) * len * 0.16 * decay;
             ctx.beginPath();
             ctx.arc(sp.ax + sp.ux * d - sp.uy * off,
               sp.ay + sp.uy * d + sp.ux * off, 1.5, 0, Math.PI * 2);
