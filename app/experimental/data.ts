@@ -111,6 +111,21 @@ const BIB_GROK = `@article{ercevik2026grokset,
   url={https://arxiv.org/abs/2602.21236}
 }`;
 
+/* ONE SCALE FOR THE FIGURE (swarm wave 136): the @GrokSet plate
+   bars had no common axis — REPLIES filled its whole track
+   (reads 100% beside its own -37.5%), wide rows disagreed on
+   scale by 5.1%. One declared axis: track = 40%, cells =
+   round(track * pct / 40); both LIKES rows byte-identical
+   anchors (8/38, 4/18), REPLIES gains its missing empty track
+   (36/38, 17/18). Same datum, one definition: REPLY_DECAY
+   derives from replies below. */
+export const ENGAGEMENT_FIG = { full: 40, likes: 8.3, replies: 37.5 } as const;
+export const figCells = (pct: number, track: number) =>
+  Math.round(track * pct / ENGAGEMENT_FIG.full);
+export const figRow = (label: string, pct: number, track: number) =>
+  `${label.padEnd(9)}${"\u2593".repeat(figCells(pct, track))}` +
+  `${"\u00b7".repeat(track - figCells(pct, track))}  \u2212${pct}%`;
+
 export const NODES: MapNode[] = [
   {
     id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
@@ -672,7 +687,7 @@ export function prefixFillLen(title: string, prefix: string): number {
    inflate the coefficient; the number is his finding, not a
    tuning knob). Audit: 12 cities, 17 edges, one component;
    threshold 3 fragments it 6+3+1+1+1. */
-export const REPLY_DECAY = 1 - 0.375;
+export const REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies / 100; /* wave 136: one datum, one definition; 0.625 exact */
 export const REPLY_MIN_SHARED = 2;
 export const REPLY_MAX_HOP = 3;
 export const REPLY_EXCLUDED = new Set(["skills", "contact"]);

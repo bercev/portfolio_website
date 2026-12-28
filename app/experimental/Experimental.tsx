@@ -18,7 +18,7 @@ import {
   OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
-  CITY_MASS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
+  CITY_MASS, ENGAGEMENT_FIG, figRow, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
   printedSkyline, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
@@ -430,15 +430,12 @@ function Entry({ n }: { n: MapNode }) {
         )}
         {n.plate && (
           <figure className="idx-fig">
-            <pre className="fig-wide" aria-hidden="true">{`LIKES    ▓▓▓▓▓▓▓▓······························  −8.3%
-REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
-            {/* narrow rendering: the 54-char line is 414px at 12.5px
-                mono vs a 254px plate at 360 — the −8.3%/−37.5%
-                labels sat off-plate behind overflow-x:auto. Same
-                ratio (8.3/37.5 ≈ 4/18 cells), labels on-plate. */}
-            <pre className="fig-narrow" aria-hidden="true">{`LIKES    ▓▓▓▓··············  −8.3%
-REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
-            <figcaption>Grok posts vs. comparison, engagement difference</figcaption>
+            <pre className="fig-wide" aria-hidden="true">{figRow("LIKES", ENGAGEMENT_FIG.likes, 38) + "\n" + figRow("REPLIES", ENGAGEMENT_FIG.replies, 38)}</pre>
+            {/* narrow rendering: same one-scale law (wave 136,
+                track = 40%), 18 cells so labels stay on-plate
+                at 360; LIKES anchor identical, REPLIES 17/18. */}
+            <pre className="fig-narrow" aria-hidden="true">{figRow("LIKES", ENGAGEMENT_FIG.likes, 18) + "\n" + figRow("REPLIES", ENGAGEMENT_FIG.replies, 18)}</pre>
+            <figcaption>Grok posts vs. comparison, engagement difference (track = 40%)</figcaption>
           </figure>
         )}
         {/* Contact's tags named the same GitHub/LinkedIn the buttons

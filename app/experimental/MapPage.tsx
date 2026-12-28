@@ -386,9 +386,12 @@ const pluckHz = (id: string, stretch: number) =>
    partner plaza rings on arrival, so the answer is visible
    muted. Arcless cities (trustd/retention/discord, skills/
    contact) ring alone — honest islands, audible as silence.
-   Above ECHO_FOLD_HZ the answer folds down an octave (interval
-   class preserved) so a max-stretch @GrokSet pluck never goes
-   shrill. Echo fires only from firePluck — the year crank
+   Above ECHO_CEIL_HZ the answer saturates instead of folding
+   (wave 136): the fold dropped the strongest answer (shared 8)
+   a full octave at 85.7px stretch, below its source and under
+   weaker partners; the ceiling keeps the bound and the shared-
+   token ordering, interval compressing 8 to 5.19 semitones at
+   max stretch, loudness still encoding stretch (wave 130). Echo fires only from firePluck — the year crank
    reuses pluckTone and must never become a chord machine.
    Reduced motion: tones still sound (wave 39 precedent), the
    arc brightens statically instead of carrying a pulse. */
@@ -413,14 +416,14 @@ const echoTravelMs = (shared: number) => 720 - 60 * shared;
 const echoSpanMs = (partners: { shared: number }[]) =>
   Math.max(...partners.map((p, k) => k * ECHO_STEP_MS + echoTravelMs(p.shared)));
 const ECHO_ALPHA = 0.45;
-const ECHO_FOLD_HZ = 990;
+const ECHO_CEIL_HZ = 990;
 const echoPartners = (id: string) => EVIDENCE_ARCS
   .filter((a) => a.a === id || a.b === id)
   .map((a) => ({ id: a.a === id ? a.b : a.a, shared: a.shared }))
   .sort((x, y) => y.shared - x.shared || (x.id < y.id ? -1 : 1));
 const echoHz = (f1: number, shared: number) => {
   const f = f1 * Math.pow(2, shared / 12);
-  return f > ECHO_FOLD_HZ ? f / 2 : f;
+  return Math.min(f, ECHO_CEIL_HZ);
 };
 
 /* CITIES LAG THE PLANET (swarm wave 55, 2026-12-24): skylines

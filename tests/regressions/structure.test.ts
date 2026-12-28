@@ -6162,7 +6162,7 @@ describe("THE REPLIES DIE OUT, 37.5% fewer replies as physics", () => {
     const { REPLY_DECAY, REPLY_MIN_SHARED, REPLY_MAX_HOP, REPLY_EXCLUDED,
       REPLY_GRAPH, replyWave } = await import("../../app/experimental/data");
     const pins =
-      data.includes("export const REPLY_DECAY = 1 - 0.375;") &&
+      data.includes("export const REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies / 100;") && /* wave 136 supersede: one datum (#303) */
       src.includes("const REPLY_MS = 1600;") &&
       src.includes("const REPLY_STAGGER_MS = 140;") &&
       src.includes("hits: replyWave(id)") &&
@@ -6195,7 +6195,7 @@ describe("THE REPLIES DIE OUT, 37.5% fewer replies as physics", () => {
     if (!pins || !graphOk || !waveOk)
       violation(
         `replies-die-out drifted (pins=${pins} graph=${graphOk} wave=${waveOk} edges=${edges} seen=${seen.size})`,
-        "keep REPLY_DECAY = 1 - 0.375 (his finding, never tune), REPLY_MIN_SHARED 2 + LINKS, skills/contact excluded, 12 cities / 17 edges / one component, hops capped at 3, panel-open trigger + reduced-motion static rings in data.ts/MapPage.tsx",
+        "keep REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies/100 = 0.625 (his finding, never tune), REPLY_MIN_SHARED 2 + LINKS, skills/contact excluded, 12 cities / 17 edges / one component, hops capped at 3, panel-open trigger + reduced-motion static rings in data.ts/MapPage.tsx",
         "app/experimental/data.ts",
       );
   });
@@ -6636,7 +6636,7 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
      year-crossings triggering echo chords, degree creep turning
      answers into a fan, unfolded answer going shrill, echo
      alpha creeping over prediction rank-1. */
-  it("evidence intervals are real: 8 arcs, shared 3-8, degree <=3, >=5 distinct, fold caps worst case", async () => {
+  it("evidence intervals are real: 8 arcs, shared 3-8, degree <=3, >=5 distinct, ceiling caps worst case" /* wave 136 supersede: fold -> saturate (#302) */, async () => {
     const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
     const degree = new Map<string, number>();
     for (const a of EVIDENCE_ARCS) {
@@ -6647,7 +6647,7 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
     /* worst answer: mass 1, max stretch 140, widest interval */
     const f1 = 196 * 2 * Math.sqrt(1 + 140 / 56);
     const raw = f1 * Math.pow(2, Math.max(...distinct) / 12);
-    const folded = raw > 990 ? raw / 2 : raw;
+    const folded = Math.min(raw, 990); /* wave 136 supersede (#302) */
     const ok =
       EVIDENCE_ARCS.length === 8 &&
       EVIDENCE_ARCS.every((a) => a.shared >= 3 && a.shared <= 8) &&
@@ -6667,7 +6667,7 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
     const alpha = src.match(/ECHO_ALPHA = ([\d.]+)/);
     const ok =
       src.includes("const f = f1 * Math.pow(2, shared / 12);") &&
-      src.includes("return f > ECHO_FOLD_HZ ? f / 2 : f;") &&
+      src.includes("return Math.min(f, ECHO_CEIL_HZ);") && /* wave 136 supersede (#302) */
       src.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */) &&
       src.split("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */).length === 2 &&
       src.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
@@ -6676,7 +6676,7 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
     if (!ok)
       violation(
         "second-pluck wiring drifted (interval formula, echo call site, or alpha cap)",
-        "keep echoHz = f1 * 2^(shared/12) folded above ECHO_FOLD_HZ, echo passed only by firePluck (crank contour is the third arg, echo still only from firePluck), ECHO_ALPHA <= 0.45 under prediction rank-1",
+        "keep echoHz = f1 * 2^(shared/12) saturated at ECHO_CEIL_HZ, never folded, echo passed only by firePluck (crank contour is the third arg, echo still only from firePluck), ECHO_ALPHA <= 0.45 under prediction rank-1",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7695,7 +7695,7 @@ describe("OVERLAP BRACKETS + figure sequence (#185)", () => {
       !exp.includes('className="idx-bracket"') &&
       figs.length === 0 &&
       !exp.includes("PLATE 1 / 1") &&
-      exp.includes("<figcaption>Grok posts vs. comparison, engagement difference</figcaption>") &&
+      exp.includes("<figcaption>Grok posts vs. comparison, engagement difference (track = 40%)</figcaption>") && /* wave 136 supersede: caption gains axis, still no numeral (#303) */
       !exp.includes("<figcaption>Self-portrait, in profile.");
     if (!ok)
       violation(
@@ -14628,6 +14628,93 @@ describe("PRINTED WINDOWS KEEP THE CALENDAR (#301, wave 135)", () => {
       violation(
         `printed windows drifted (lit=${lit} azure2=${azure2} azure4=${azure4} genplay=${JSON.stringify(win("genplay"))})`,
         "voice parity for entries (%2, districts %4), printedWinOf ruin factors as --win-h/--win-m fill-opacity vars, PRINTED_RUIN=POP_RUIN=0.62, open/finale fenced in data.ts/Experimental.tsx/experimental.css (#301)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("STRONGEST ANSWER NEVER DROPS AN OCTAVE (wave 136, #302)", () => {
+  it("ceiling saturates: 1/16 crossing, ordering preserved, 15/16 fold-identical", async () => {
+    const { EVIDENCE_ARCS, CITY_MASS } = await import("../../app/experimental/data");
+    const src = read("app/experimental/MapPage.tsx");
+    const ceil = Number(src.match(/ECHO_CEIL_HZ = ([\d.]+)/)?.[1]);
+    const base = Number(src.match(/PLUCK_BASE_HZ = ([\d.]+)/)?.[1]);
+    const fire = Number(src.match(/PLUCK_FIRE_PX = ([\d.]+)/)?.[1]);
+    const max = Number(src.match(/PLUCK_MAX_PX = ([\d.]+)/)?.[1]);
+    const directed = EVIDENCE_ARCS.flatMap((a) => [
+      { from: a.a, to: a.b, shared: a.shared }, { from: a.b, to: a.a, shared: a.shared }]);
+    const f1 = (id: string, s: number) => base * Math.pow(2, CITY_MASS[id] ?? 0.5) * Math.sqrt(1 + s / fire);
+    const cap = (id: string, sh: number, s: number) => Math.min(f1(id, s) * Math.pow(2, sh / 12), ceil);
+    const fold = (id: string, sh: number, s: number) => { const f = f1(id, s) * Math.pow(2, sh / 12); return f > ceil ? f / 2 : f; };
+    /* crossing stretch where raw answer hits ceiling, per directed partner */
+    const crossings = directed.map((d) => {
+      const k = ceil / (base * Math.pow(2, CITY_MASS[d.from] ?? 0.5) * Math.pow(2, d.shared / 12));
+      return fire * (k * k - 1);
+    }).sort((a, b) => a - b);
+    let laws = directed.length === 16 && ceil === 990 &&
+      Math.abs(crossings[0] - 85.7) < 0.5 && crossings[1] > max &&
+      Math.abs(crossings[1] - 153.3) < 0.5 && Math.abs(crossings[2] - 169.0) < 0.5;
+    for (let s = fire; s <= max; s += 4) {
+      for (const d of directed) {
+        const ans = cap(d.from, d.shared, s);
+        if (!(ans >= f1(d.from, s) - 1e-9 && ans <= ceil)) laws = false;
+        if (s > fire && ans < cap(d.from, d.shared, s - 4) - 1e-9) laws = false;
+        const same = Math.abs(ans - fold(d.from, d.shared, s)) < 1e-9;
+        const foldedOne = d.from === "grokset" && d.to === "algoverse" && s > crossings[0];
+        if (same === foldedOne) laws = false;
+      }
+      /* within-source pitch sorted by shared (no inversion) */
+      for (const d of directed) for (const e of directed)
+        if (d.from === e.from && d.shared > e.shared &&
+            cap(d.from, d.shared, s) < cap(e.from, e.shared, s) - 1e-9) laws = false;
+    }
+    const table = Math.abs(cap("grokset", 8, 56) - 880.0) < 0.5 &&
+      cap("grokset", 8, 112) === 990 && cap("grokset", 8, 140) === 990 &&
+      Math.abs(cap("grokset", 4, 140) - 924.0) < 0.5 &&
+      Math.abs(f1("grokset", 140) - 733.4) < 0.5;
+    const pins = src.includes("return Math.min(f, ECHO_CEIL_HZ);") &&
+      !src.includes("ECHO_FOLD_HZ") &&
+      src.split("echoHz(f1, partner.shared)").length === 2 &&
+      src.includes("dataset.pluckEcho");
+    if (!laws || !table || !pins)
+      violation(
+        `octave-drop returned (laws=${laws} table=${table} pins=${pins} crossings=${crossings.slice(0,3).map((c)=>c.toFixed(1))})`,
+        "echo answer saturates at ECHO_CEIL_HZ=990, never folds: answer >= source, <= ceiling, monotonic, shared-ordered, 15/16 fold-identical in MapPage.tsx (#302)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("ONE SCALE FOR THE FIGURE (wave 136, #303)", () => {
+  it("track=40% cells {8,36,4,17}, likes anchor, one datum definition", async () => {
+    const { ENGAGEMENT_FIG, figCells, figRow, REPLY_DECAY } =
+      await import("../../app/experimental/data");
+    const data = read("app/experimental/data.ts");
+    const exp = read("app/experimental/Experimental.tsx");
+    const cells = [figCells(ENGAGEMENT_FIG.likes, 38), figCells(ENGAGEMENT_FIG.replies, 38),
+      figCells(ENGAGEMENT_FIG.likes, 18), figCells(ENGAGEMENT_FIG.replies, 18)];
+    let scale = ENGAGEMENT_FIG.full === 40 && ENGAGEMENT_FIG.full > ENGAGEMENT_FIG.replies &&
+      JSON.stringify(cells) === "[8,36,4,17]" && REPLY_DECAY === 0.625;
+    for (const track of [38, 18]) for (const pct of [ENGAGEMENT_FIG.likes, ENGAGEMENT_FIG.replies])
+      if (Math.abs(figCells(pct, track) / track * ENGAGEMENT_FIG.full - pct) >
+          ENGAGEMENT_FIG.full / (2 * track) + 1e-9) scale = false;
+    const rows = figRow("LIKES", ENGAGEMENT_FIG.likes, 38).length === 54 &&
+      figRow("REPLIES", ENGAGEMENT_FIG.replies, 38).length === 55 &&
+      figRow("LIKES", ENGAGEMENT_FIG.likes, 18).length === 34 &&
+      figRow("REPLIES", ENGAGEMENT_FIG.replies, 18).length === 35 &&
+      figRow("REPLIES", ENGAGEMENT_FIG.replies, 38).includes("\u00b7\u00b7  \u221237.5%");
+    const pins = data.includes("export const ENGAGEMENT_FIG = { full: 40, likes: 8.3, replies: 37.5 } as const;") &&
+      data.includes("Math.round(track * pct / ENGAGEMENT_FIG.full)") &&
+      data.includes("export const REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies / 100;") &&
+      data.includes("8.3% fewer likes") && data.includes("37.5% fewer replies") &&
+      exp.includes('figRow("LIKES", ENGAGEMENT_FIG.likes, 38)') &&
+      exp.includes('figRow("REPLIES", ENGAGEMENT_FIG.replies, 18)') &&
+      exp.includes("(track = 40%)") &&
+      !/\u2593{4,}/.test(exp);
+    if (!scale || !rows || !pins)
+      violation(
+        `figure scale drifted (scale=${scale} rows=${rows} pins=${pins} cells=${cells})`,
+        "one axis track=40%: ENGAGEMENT_FIG {40,8.3,37.5}, cells round(track*pct/40)={8,36,4,17}, likes anchor, figRow-rendered (no hand-counted bars), caption axis, REPLY_DECAY derives (#303)",
         "app/experimental/data.ts",
       );
   });
