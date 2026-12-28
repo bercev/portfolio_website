@@ -3769,7 +3769,8 @@ describe("index strand braid stays in the gutter", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       page.includes('<svg className="idx-strand" aria-hidden="true"') &&
-      page.includes("LINKS.some(([a, b]) => a === id || b === id)") &&
+      /* #323 supersedes: binary linked -> partner lookup grading ring area */
+      page.includes("const partner = LINKS.find(([a, b]) => a === id || b === id);") &&
       css.includes(".idx-strand{position:absolute;left:14px;top:0;width:18px;height:100%;") &&
       css.includes("pointer-events:none;opacity:.8") &&
       css.includes(".idx-strand .strand-h{stroke:rgba(203,234,251,.35);stroke-width:1.2}") &&
@@ -4137,7 +4138,10 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
       map.includes("const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;") &&
-      map.includes("const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;") &&
+      /* #322 supersedes: SINTER_RADIUS deleted w145 (dead disc
+         radius; pole sigma brackets it), cap/relax unchanged */
+      map.includes("const SINTER_MAX = 4, SINTER_RELAX_MS = 180000;") &&
+      !map.includes("SINTER_RADIUS") &&
       map.includes("if (!reduced.current) { const hold = holdRef.current;") &&
       map.includes("src = hold.id; heatAt = hold.since + SINTER_HOLD_MS;") &&
       map.includes("hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0") &&
@@ -4162,7 +4166,7 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
       /* 2026-12-26 (#206): grain-boundary dot cells deleted with
          the dot body; heating state + relax remain, fluid is the
          surface now */
-      !map.includes("const cosEdge = Math.cos(SINTER_RADIUS") &&
+      !map.includes("const cosEdge = Math.cos(") && /* #322: disc draw stays deleted */
       map.includes("const eff = disc.heat * (age < 15000 ? 1 :") &&
       map.includes("if (eff < 0.02 && id !== src) { sn.discs.delete(id); continue; }") &&
       !/sinter|fused disc|powder/i.test(render);
@@ -9176,7 +9180,8 @@ describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
       !fluid.includes("vec4(col, cov)") &&
       map.includes("const poleBuf = useRef(new Float32Array(56));") &&
       map.includes("const m = CITY_MASS[n.id];") &&
-      map.includes("pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *") /* #224 supersedes: selected plaza decays amp by (1 - 0.62 * dive) */ &&
+      map.includes("const amp0 = zfade * (0.45 + 0.55 * m);") /* #322 supersedes #224 form: amp0 named, eff lerps to zfade, selected decay after */ &&
+      map.includes("pb[i * 4 + 2] = (amp0 + (zfade - amp0) * eff) *") &&
       map.includes("(selectedRef.current === n.id ? 1 - 0.62 * dive : 1);") &&
       map.includes("pb[i * 4 + 3] = 58 - 32 * m;") &&
       map.includes("poles: poleBuf.current,");
@@ -10023,8 +10028,8 @@ describe("THE SELECTED PLAZA RE-MAGNETIZES (#224, wave 98, 2026-12-26)", () => {
         { m: 0.3125, dive: 1, amp: 0.2363, factor: 0.8535, lift: 0.0213 },
       ]) &&
       // selected fence + decay, exact form, inside the pole fill
-      fill.includes(
-        "pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *") &&
+      /* #322 supersedes form: fusion lerp first, selected decay after */
+      fill.includes("pb[i * 4 + 2] = (amp0 + (zfade - amp0) * eff) *") &&
       fill.includes("(selectedRef.current === n.id ? 1 - 0.62 * dive : 1);") &&
       !fill.includes("hover") &&
       // dive is the zoom clamp, defined before the fill reads it
@@ -15691,6 +15696,92 @@ describe("THE LAMPS KEEP LOCAL TIME (wave 144, #321)", () => {
         "lamps off local time",
         "lampK(solar,life) dawn-band night mirror at both lamp sites outside the Nolli min (#321)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE FLUID REMEMBERS ATTENTION (wave 145, #322)", () => {
+  /* Sinter heating ran with zero consumers after the dot body
+     was deleted: fused/temp dead, SINTER_RADIUS unreferenced,
+     rAF burning through the ramp to heat nothing. eff now lerps
+     the pole amp to its zfade ceiling; rest/RM bit-identical.
+     Failures: eff dropped, invR2 coupling (sign flip by mass),
+     selected factor inside the lerp, step below render. */
+  it("amp census recomputed; step precedes pole fill; formula pinned", async () => {
+    const { CITY_MASS, NODES } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const amp0 = (id: string) => 0.45 + 0.55 * CITY_MASS[id];
+    const ids = NODES.map((n) => n.id);
+    const saturated = ids.filter((id) => amp0(id) >= 1 - 1e-9);
+    const material = ids.filter((id) => amp0(id) <= 0.87);
+    const contact = Math.min(...ids.map(amp0));
+    const ok =
+      ids.length === 14 &&
+      saturated.length === 1 && saturated[0] === "grokset" &&
+      Math.abs(amp0("grokset") - 1) < 1e-9 &&
+      Math.abs(amp0("skillopt") - 0.9828) < 0.001 &&
+      material.length === 12 &&
+      Math.abs(contact - 0.621875) < 1e-9 &&
+      Math.abs((1 - 0.62 * contact) - 0.6144375) < 1e-9 &&
+      Math.abs((1 - 0.62 * 1) - 0.38) < 1e-9 &&
+      /* full dive + eff 1 keeps today's selected amp exactly */
+      Math.abs(1 * (1 - 0.62 * 1) - 0.38) < 1e-9 &&
+      map.indexOf("const sinterEff = new Map<string, number>();") > 0 &&
+      map.indexOf("const sinterEff = new Map<string, number>();") <
+        map.indexOf("const pb = poleBuf.current;") &&
+      map.includes("const amp0 = zfade * (0.45 + 0.55 * m);") &&
+      map.includes("const eff = sinterEff.get(n.id) ?? 0;") &&
+      map.includes("pb[i * 4 + 2] = (amp0 + (zfade - amp0) * eff) *") &&
+      map.includes("(selectedRef.current === n.id ? 1 - 0.62 * dive : 1);") &&
+      map.includes("sinterEff.set(id, eff);") &&
+      map.includes("canvas.dataset.sinter = sinterReadout;") &&
+      !/\bfused\b/.test(map) &&
+      !map.includes("SINTER_RADIUS") &&
+      !map.includes("58 - 32 * m) * eff") &&
+      !map.includes("(0.45 + 0.55 * m) * eff");
+    if (!ok)
+      violation(
+        "fluid forgot attention (sinter eff uncoupled or misordered)",
+        "sinter step above pole fill, amp = (amp0 + (zfade-amp0)*eff) then selected factor, no fused/SINTER_RADIUS (#322)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("STRAND RING GRADES ITS EVIDENCE (wave 145, #323)", () => {
+  /* Ring was binary r=4.6: shared-5 pair wore the shared-8 ring
+     (1.6x area overstatement). Area proportional to shared,
+     anchored 4.6 at max; not evidenceT (vanishes at arc gate).
+     Failures: sqrt dropped, anchor moved, binary restored,
+     evidenceT substituted, denominator spelled. */
+  it("shared census + radius table recomputed; sqrt form pinned", async () => {
+    const { LINKS, SHARED_OF, EVIDENCE_MAX_SHARED } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const fmt = (x: number) => String(Math.round(x * 100) / 100);
+    const sharedOf = LINKS.map(([a, b]) => SHARED_OF.get(`${a}|${b}`));
+    const ringed = new Set(LINKS.flat());
+    const r = (shared: number) => 4.6 * Math.sqrt(shared / EVIDENCE_MAX_SHARED);
+    const ok =
+      LINKS.length === 3 &&
+      JSON.stringify(sharedOf) === JSON.stringify([8, 5, 8]) &&
+      ringed.size === 6 &&
+      EVIDENCE_MAX_SHARED === 8 &&
+      fmt(r(8)) === "4.6" && fmt(r(5)) === "3.64" &&
+      Math.abs((r(5) / r(8)) ** 2 - 0.625) < 1e-12 &&
+      Math.abs(1 / 0.625 - 1.6) < 1e-12 &&
+      exp.includes("r={fmt(4.6 * Math.sqrt(shared / EVIDENCE_MAX_SHARED))}") &&
+      exp.includes("const partner = LINKS.find(([a, b]) => a === id || b === id);") &&
+      exp.includes("SHARED_OF.get(`${id}|${partner[0] === id ? partner[1] : partner[0]}`)") &&
+      exp.includes("EVIDENCE_MAX_SHARED") &&
+      !exp.includes('r="4.6"') &&
+      !exp.includes("evidenceT(shared") &&
+      !exp.includes("Math.sqrt(shared / 8)");
+    if (!ok)
+      violation(
+        "strand ring off evidence",
+        "ring area proportional to shared via 4.6*sqrt(shared/EVIDENCE_MAX_SHARED), partner lookup (#323)",
+        "app/experimental/Experimental.tsx",
       );
   });
 });

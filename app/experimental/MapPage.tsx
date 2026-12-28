@@ -1579,16 +1579,25 @@ function FrostEdit({ from, text, onAccept, onKeep }: {
   );
 }
 
-/* SINTER THE POWDER (swarm wave 8, 2026-12-22): dither dots are
-   loose powder; sustained attention on a city (600ms hover/focus
-   dwell or a PIN hold) fuses grains under it into a solid disc
-   with midnight grain-boundary hairlines, azure hot cooling to
-   ice, sphere-anchored, capped, relaxing to powder in ~3min.
-   Ferrofluid pool + droplets deleted; spikes stay. No new discs
-   panel/menu-open (heating disc finishes under pin/descent);
-   drag cancels; reduced motion: no disc. */
+/* THE FLUID REMEMBERS ATTENTION (swarm wave 145, 2026-12-28;
+   sinter state machine from wave 8): sustained attention on a
+   city (600ms hover/focus dwell or a PIN hold) fuses the fluid
+   plaza under it — the pole cradle amp deepens from its mass
+   value toward full fusion (spike factor 1-0.62*amp, so the
+   dwelt plaza flattens and glossies in the spiky sea), capped
+   at 4 places, relaxing over ~3min after the hand leaves. The
+   dot body and its fused-disc draw were deleted with the
+   ferrofluid world (2026-12-26) and the heating state ran on
+   with zero consumers, burning rAF frames to heat nothing;
+   wave 145 re-couples it to the pole buffer that replaced the
+   disc (pole sigma 0.144-0.196 already brackets the old disc
+   radius, so amp is the coupling, not width). @GrokSet's plaza
+   is already fully fused by mass (amp 1.000) — attention
+   saturates there honestly; contact moves most (0.622 -> 1).
+   No new discs panel/menu-open (heating disc finishes under
+   pin/descent); drag cancels; reduced motion: no disc. */
 const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;
-const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;
+const SINTER_MAX = 4, SINTER_RELAX_MS = 180000;
 interface SinterDisc { heat: number; born: number; lastHeat: number; relaxMs: number }
 /* SAY IT BACK (swarm wave 50, 2026-12-24): quotation is core
    conversation machinery and @GrokSet is a corpus of people
@@ -3812,6 +3821,45 @@ export default function MapPage() {
       canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";
     }
     const fluidOk = !!fluidRef.current && !fluidLost.current;
+    /* sinter heating (wave 145: above the pole fill, its consumer;
+       it sat after render() when the consumer was the 2D dot pass):
+       attention only; relaxation timestamp-derived (snap on wake,
+       idle-stop safe) */
+    const sn = sinter.current;
+    const sdt = Math.min(250, Math.max(0, now - sn.last)); sn.last = now;
+    let src: string | null = null, heatAt = 0;
+    if (!reduced.current) { const hold = holdRef.current;
+      if (hold && !selectedRef.current) { src = hold.id; heatAt = hold.since + SINTER_HOLD_MS; }
+      else if (hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0) {
+        src = hoverRef.current; heatAt = predict.current.since + SINTER_DWELL_MS;
+      } else if (sn.active && sn.discs.has(sn.active) &&
+          (pinnedRef.current === sn.active || selectedRef.current === sn.active)) { src = sn.active; heatAt = sn.heatAt; }
+    }
+    sn.active = src; if (src) sn.heatAt = heatAt;
+    if (src && now >= heatAt) {
+      let disc = sn.discs.get(src);
+      if (!disc) {
+        disc = { heat: 0, born: now, lastHeat: now, relaxMs: SINTER_RELAX_MS };
+        sn.discs.set(src, disc);
+        if (sn.discs.size > SINTER_MAX) { /* oldest relaxes first */
+          let oldest: SinterDisc | null = null;
+          for (const [id, d] of sn.discs)
+            if (id !== src && (!oldest || d.born < oldest.born)) oldest = d;
+          if (oldest) oldest.relaxMs = Math.min(oldest.relaxMs, now - oldest.lastHeat + 4000); }
+      }
+      disc.heat = clamp(disc.heat + sdt / SINTER_RAMP_MS, 0, 1); disc.lastHeat = now; disc.relaxMs = SINTER_RELAX_MS;
+    }
+    const sinterEff = new Map<string, number>(); sn.busy = false;
+    for (const [id, disc] of sn.discs) {
+      const age = now - disc.lastHeat;
+      const eff = disc.heat * (age < 15000 ? 1 : clamp(1 - (age - 15000) / Math.max(1, disc.relaxMs - 15000), 0, 1));
+      if (eff < 0.02 && id !== src) { sn.discs.delete(id); continue; }
+      const heating = id === src && now >= heatAt;
+      if (heating && disc.heat < 1) sn.busy = true;
+      sinterEff.set(id, eff);
+    }
+
+
     /* fill poles unconditionally, hoisted above the fluid guard
        (wave 97 FALLBACK CRADLES): cradles are structure, so
        reduced motion keeps them and the no-WebGL / context-lost
@@ -3841,10 +3889,22 @@ export default function MapPage() {
          dims 0.090 -> 0.034 under the sheet for free —
          declared, consistent. Hover never re-magnetizes:
          attention that has not committed keeps its cradle. */
-      pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *
+      /* fusion first, selected re-magnetize after (wave 145):
+         eff lerps amp from its mass value to the zfade ceiling;
+         eff 0 (rest, reduced motion) is bit-identical */
+      const zfade = clamp(p.z * 2.2, 0, 1);
+      const amp0 = zfade * (0.45 + 0.55 * m);
+      const eff = sinterEff.get(n.id) ?? 0;
+      pb[i * 4 + 2] = (amp0 + (zfade - amp0) * eff) *
         (selectedRef.current === n.id ? 1 - 0.62 * dive : 1);
       pb[i * 4 + 3] = 58 - 32 * m;
     });
+    /* verification readout (wave 145), written only on change;
+       empty at rest so the rest DOM is identical */
+    const sinterReadout = [...sinterEff].filter(([, e]) => e > 0.02)
+      .map(([id, e]) => `${id}:${e.toFixed(2)}`).join(",");
+    if (canvas.dataset.sinter !== sinterReadout)
+      canvas.dataset.sinter = sinterReadout;
     if (fluidRef.current) {
       const stretchK = reduced.current ? 0 : 1;
       /* exchange splash (wave 104): decayed strength, exact 0
@@ -3884,40 +3944,6 @@ export default function MapPage() {
         pay: [pay?.x ?? 0, pay?.y ?? 0, payStr, pay ? now - pay.at : 0],
         poles: poleBuf.current,
       });
-    }
-
-    /* sinter heating: attention only; relaxation timestamp-derived (snap on wake, idle-stop safe) */
-    const sn = sinter.current;
-    const sdt = Math.min(250, Math.max(0, now - sn.last)); sn.last = now;
-    let src: string | null = null, heatAt = 0;
-    if (!reduced.current) { const hold = holdRef.current;
-      if (hold && !selectedRef.current) { src = hold.id; heatAt = hold.since + SINTER_HOLD_MS; }
-      else if (hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0) {
-        src = hoverRef.current; heatAt = predict.current.since + SINTER_DWELL_MS;
-      } else if (sn.active && sn.discs.has(sn.active) &&
-          (pinnedRef.current === sn.active || selectedRef.current === sn.active)) { src = sn.active; heatAt = sn.heatAt; }
-    }
-    sn.active = src; if (src) sn.heatAt = heatAt;
-    if (src && now >= heatAt) {
-      let disc = sn.discs.get(src);
-      if (!disc) {
-        disc = { heat: 0, born: now, lastHeat: now, relaxMs: SINTER_RELAX_MS };
-        sn.discs.set(src, disc);
-        if (sn.discs.size > SINTER_MAX) { /* oldest relaxes first */
-          let oldest: SinterDisc | null = null;
-          for (const [id, d] of sn.discs)
-            if (id !== src && (!oldest || d.born < oldest.born)) oldest = d;
-          if (oldest) oldest.relaxMs = Math.min(oldest.relaxMs, now - oldest.lastHeat + 4000); }
-      }
-      disc.heat = clamp(disc.heat + sdt / SINTER_RAMP_MS, 0, 1); disc.lastHeat = now; disc.relaxMs = SINTER_RELAX_MS;
-    }
-    const fused: { v: Vec; eff: number; temp: number }[] = []; sn.busy = false;
-    for (const [id, disc] of sn.discs) {
-      const age = now - disc.lastHeat;
-      const eff = disc.heat * (age < 15000 ? 1 : clamp(1 - (age - 15000) / Math.max(1, disc.relaxMs - 15000), 0, 1));
-      if (eff < 0.02 && id !== src) { sn.discs.delete(id); continue; }
-      const heating = id === src && now >= heatAt;
-      if (heating && disc.heat < 1) sn.busy = true;       fused.push({ v: NODE_VEC[id], eff, temp: heating ? clamp(disc.heat * 1.4, 0, 1) : clamp(1 - age / 1200, 0, 1) });
     }
 
     /* emissive registry (reel 24 #11): emitters push screen-space

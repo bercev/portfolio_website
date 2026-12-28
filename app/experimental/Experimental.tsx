@@ -18,7 +18,7 @@ import {
   OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
-  CITY_MASS, ENGAGEMENT_FIG, REPLY_DECAY, figRow, PRINTED_MAX_ITEMS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
+  CITY_MASS, ENGAGEMENT_FIG, EVIDENCE_MAX_SHARED, REPLY_DECAY, figRow, PRINTED_MAX_ITEMS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
   printedSkyline, printedToneOf, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
@@ -186,12 +186,24 @@ function Skyline({ seed: seedIn, className = "", ground = false, node, heights: 
    escapes its specimen box and braids down the Index gutter —
    ice human, azure model, crossing through every entry, knotting
    at each entry border so segments join into one conversation.
-   Entries with a real cross-link (LINKS) wear a double-ring node:
-   the braid jumps there, the way the globe arcs do. Static,
+   Entries with a real cross-link (LINKS) wear a double-ring node
+   whose area grades the shared evidence (wave 145): the braid
+   jumps there, the way the globe arcs do. Static,
    aria-hidden, no JS; the plate thread already teaches the
    language, so no legend and no copy. */
 function Strand({ id }: { id: string }) {
-  const linked = LINKS.some(([a, b]) => a === id || b === id);
+  /* STRAND RING GRADES ITS EVIDENCE (wave 145): the ring was
+     binary r=4.6 while every other evidence mark grades the
+     shared count — the shared-5 pair (ucsc-research, skillopt)
+     wore the shared-8 ring, a 1.6x area overstatement. Ring
+     AREA now proportional to shared, anchored at 4.6 for the
+     max (shared-8 rings byte-identical, shared-5 r=3.64).
+     Not evidenceT: that ramp vanishes at the arc gate, right
+     for ink, wrong for a ring whose existence asserts the link. */
+  const partner = LINKS.find(([a, b]) => a === id || b === id);
+  const shared = partner
+    ? SHARED_OF.get(`${id}|${partner[0] === id ? partner[1] : partner[0]}`)
+    : undefined;
   /* BRAID WIDTH IS JOIN DEPTH (wave 112): control amplitude from
      braidAmpOf — vitae (depth 7, amp 7) reproduces the old constant
      path byte-identically; finale (null) runs uncrossed parallel
@@ -214,7 +226,8 @@ function Strand({ id }: { id: string }) {
         d={dH} />
       <path className="strand-m" fill="none" vectorEffect="non-scaling-stroke"
         d={dM} />
-      {linked && <circle className="strand-link" cx="9" cy="50" r="4.6"
+      {shared !== undefined && <circle className="strand-link" cx="9" cy="50"
+        r={fmt(4.6 * Math.sqrt(shared / EVIDENCE_MAX_SHARED))}
         vectorEffect="non-scaling-stroke" />}
     </svg>
   );
