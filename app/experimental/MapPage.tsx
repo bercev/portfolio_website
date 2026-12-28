@@ -1280,6 +1280,9 @@ const PRUNE_COMMIT_PX = 56;
 const PRUNE_FLICK_PX = 40;
 const PRUNE_FLICK_V = 0.5;
 const PRUNE_AXIS_PX = 12;
+/* median chip's first-prune applied step: eta 0.55 at p=1/3
+   (wave 147) — derived, never spelled 0.3667. */
+const PRUNE_TONE_REF = 0.55 * 2 / 3;
 function pruneStep(learn: LearnState, from: string, to: string, now: number,
     shown: readonly string[]) {
   decayWeights(learn, now);
@@ -1302,9 +1305,14 @@ function pruneStep(learn: LearnState, from: string, to: string, now: number,
      guarantee (learnStep's only call sites). */
   const prev = learn.weights.get(key);
   const prevUpdates = learn.updates;
-  learn.weights.set(key, clamp((prev ?? 0) + delta, -0.9, 1.2));
+  /* THE PRUNE TONE WEIGHS ITS STEP (wave 147): return the
+     APPLIED step, not raw delta — at the -0.9 clamp a re-prune
+     moves 0.12 then 0 while raw delta still reads 0.30/0.19,
+     and the tone must not announce a step that never landed. */
+  const next = clamp((prev ?? 0) + delta, -0.9, 1.2);
+  learn.weights.set(key, next);
   learn.updates += 1;
-  return { key, prev, prevUpdates };
+  return { key, prev, prevUpdates, delta: next - (prev ?? 0) };
 }
 /* Softmax share of each surviving chip over the surviving set —
    the renormalized distribution the widths draw. Same scores
@@ -2877,7 +2885,7 @@ export default function MapPage() {
   >(() => {});
   /* THE NO IS SILENT (wave 129): prune/take-back sound via ref
      (takeBackPrune precedes pluckTone's declaration). */
-  const turnToneRef = useRef<(id: string, dir: 1 | -1) => void>(
+  const turnToneRef = useRef<(id: string, dir: 1 | -1, gainScale: number) => void>(
     () => {});
   const interacted = useRef(false);
   const lastInteract = useRef(0);
@@ -3265,7 +3273,7 @@ export default function MapPage() {
      chrome: SR label suffix + restored live text only. */
   const [lastPrune, setLastPrune] = useState<{
     from: string; to: string; key: string;
-    prev: number | undefined; prevUpdates: number;
+    prev: number | undefined; prevUpdates: number; delta: number;
   } | null>(null);
   const lastPruneRef = useRef(lastPrune);
   const [restored, setRestored] = useState<string | null>(null);
@@ -7608,7 +7616,8 @@ export default function MapPage() {
         compareRef.current || chipFlying.current ||
         (quoteRef.current.panel && quoteRef.current.source === lp.from &&
          quoteRef.current.hits.size >= 2)) return false;
-    turnToneRef.current(lp.to, 1);
+    turnToneRef.current(lp.to, 1,
+      0.5 * Math.abs(lp.delta) / PRUNE_TONE_REF);
     if (lp.prev === undefined) learn.current.weights.delete(lp.key);
     else learn.current.weights.set(lp.key, lp.prev);
     learn.current.updates = lp.prevUpdates;
@@ -8486,10 +8495,14 @@ export default function MapPage() {
       pluckTone(id, stretch, false, false, contour,
         index * 40, 1 / Math.sqrt(count));
     /* prune falls by the crank's own ending contour, take-back
-       rises by its inverse; half voice, never echo/bus. */
-    turnToneRef.current = (id, dir) => pluckTone(id, 0, false,
-      false, dir < 0 ? crankContour(1, POP_RUIN)
-        : crankContour(POP_RUIN, 1), 0, 0.5);
+       rises by its inverse; never echo/bus. Voice weighs the
+       applied step (wave 147): gain 0.5*|applied|/PRUNE_TONE_REF
+       where the ref is the median chip's first-prune step
+       (eta 0.55, p=1/3) — that anchor keeps today's flat 0.5
+       exact, range 0.141-0.560 across eta/p, ceiling 0.75. */
+    turnToneRef.current = (id, dir, gainScale) => pluckTone(id, 0,
+      false, false, dir < 0 ? crankContour(1, POP_RUIN)
+        : crankContour(POP_RUIN, 1), 0, gainScale);
   });
   const firePluck = () => {
     const pk = pluck.current;
@@ -9317,7 +9330,6 @@ export default function MapPage() {
       .filter((tid) => !prunedRef.current.has(`${from}>${tid}`));
     /* last-chip guard: the distribution never collapses to zero */
     if (targets.length <= 1 || !targets.includes(to)) return false;
-    turnToneRef.current(to, -1);
     if (viaKeyboard) {
       /* focus the next surviving chip before this one unmounts —
          never body, never the leaving chip */
@@ -9332,6 +9344,12 @@ export default function MapPage() {
       const rankAlpha = fanAlphaRef.current.get(key) ??
         fanAlphas(from, targets, learn.current)[targets.indexOf(to)] ?? 0.16;
       const undone = pruneStep(learn.current, from, to, performance.now(), targets);
+      /* tone at landing, weighing the applied step (wave 147);
+         an apply that early-returned or was refused stays
+         silent — extending wave 129's silent no to the
+         deferred gesture path. */
+      if (undone) turnToneRef.current(to, -1,
+        0.5 * Math.abs(undone.delta) / PRUNE_TONE_REF);
       setLearnState({ ...learn.current });
       if (undone) {
         const lp = { from, to, ...undone };

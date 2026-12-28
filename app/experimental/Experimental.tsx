@@ -158,7 +158,16 @@ function Skyline({ seed: seedIn, className = "", ground = false, node, heights: 
           attention the way the globe beacon does */}
       <circle className="sky-beacon-halo" cx={tallest.x + tallest.w / 2} cy={43.5 - tallest.h} r={2.6} />
       <circle className="sky-beacon" cx={tallest.x + tallest.w / 2} cy={43.5 - tallest.h} r={2.6} />
-      <line className="sky-ground" x1={0} y1={52.6} x2={248} y2={52.6} />
+      {/* THE GROUND RULE FITS ITS TOWN (wave 147): shadow and
+          trees fit clusterW since w122/w139 but the ground line
+          stayed full 248 — contact's 50.6-wide town stood on a
+          4.90x rule, 79.6% of it grounding nothing (14/16 towns
+          2.45-4.90x). Width clusterW+12 centred on town centre
+          124; the 12 is the papers' own margin (248-236, 6/side)
+          so papers stay 0-248 exact. x2's 130 is 124+6, NOT the
+          shadow's sun-thrown cx=130 — do not align them. */}
+      <line className="sky-ground" x1={118 - clusterW / 2} y1={52.6}
+        x2={130 + clusterW / 2} y2={52.6} />
       {/* plaza trees: clustered canopy, not one saturated
           lollipop circle per trunk — three overlapping muted
           blobs at seeded sizes read as foliage against the

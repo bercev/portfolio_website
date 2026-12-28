@@ -3978,7 +3978,8 @@ describe("prune the chips, negative reward, fenced gesture", () => {
       map.includes("const eta = correctStep(learn);") &&
       map.includes("shown: readonly string[])") && /* #300 supersedes: prune grades the shown hand, signature gains shown */
       map.includes("const delta = -correctStep(learn) * (1 - p);") &&
-      map.includes("learn.weights.set(key, clamp((prev ?? 0) + delta, -0.9, 1.2));") /* #254 supersedes: prev captured before set for exact take-back */ &&
+      map.includes("const next = clamp((prev ?? 0) + delta, -0.9, 1.2);") /* #254 supersedes; wave 147 (#326): next captured for applied delta */ &&
+      map.includes("learn.weights.set(key, next);") &&
       map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
       map.includes("function chipShares(id: string, targets: string[], learn: LearnState): number[]") &&
       map.includes("flexGrow: chipShare[i] ?? 1,") &&
@@ -11934,8 +11935,8 @@ describe("TAKE IT BACK (#254, wave 113, 2026-12-27)", () => {
       map.includes("const prev = learn.weights.get(key);") &&
       map.includes("const prevUpdates = learn.updates;") &&
       map.indexOf("const prev = learn.weights.get(key);") <
-        map.indexOf("learn.weights.set(key, clamp((prev ?? 0) + delta") &&
-      map.includes("return { key, prev, prevUpdates };") &&
+        map.indexOf("learn.weights.set(key, next);") && /* wave 147 (#326) */
+      map.includes("return { key, prev, prevUpdates, delta: next - (prev ?? 0) };") &&
       map.includes("if (hit < 0) return null;") &&
       map.includes("if (lp.prev === undefined) learn.current.weights.delete(lp.key);") &&
       map.includes("else learn.current.weights.set(lp.key, lp.prev);") &&
@@ -12840,7 +12841,8 @@ describe("SEAMS GRADE + SHADOW/TREES FIT THEIR TOWN (#272, wave 122, 2026-12-27)
       exp.includes("rx={clusterW / 2}") && exp.includes("cx={130}") &&
       !exp.includes("rx={118}") &&
       exp.includes("const tx = 124 + (tx0 - 124) * (clusterW / 236);") &&
-      exp.includes('<line className="sky-ground" x1={0}');
+      exp.includes("x1={118 - clusterW / 2}") && /* superseded wave 147 (#327): ground fits town, papers 0-248 exact */
+      exp.includes("x2={130 + clusterW / 2}");
     if (!ok)
       violation(
         `seam/shadow grading drifted (strong=${strong} alphas=${alphas} rx=${rx} ratio=${ratio})`,
@@ -13678,10 +13680,10 @@ describe("THE NO IS SILENT (#286, wave 129, 2026-12-27)", () => {
     const guardAt = map.indexOf(
       "if (targets.length <= 1 || !targets.includes(to)) return false;",
       pruneAt);
-    const callAt = map.indexOf("turnToneRef.current(to, -1);", pruneAt);
+    const callAt = map.indexOf("turnToneRef.current(to, -1,", pruneAt); /* superseded wave 147 (#326): gain weighs applied step, tone at landing inside apply */
     const applyAt = map.indexOf("const apply = () => {", pruneAt);
     const tbAt = map.indexOf("const takeBackPrune");
-    const tbCallAt = map.indexOf("turnToneRef.current(lp.to, 1);", tbAt);
+    const tbCallAt = map.indexOf("turnToneRef.current(lp.to, 1,", tbAt); /* superseded wave 147 (#326) */
     const tbRestoreAt = map.indexOf("learn.current.weights", tbAt);
     const ok =
       ruin === 0.62 && base === 196 &&
@@ -13689,17 +13691,17 @@ describe("THE NO IS SILENT (#286, wave 129, 2026-12-27)", () => {
       near(12 * Math.log2(fall), -1.82, 0.01) &&
       near(Math.min(...hz), 243.4, 0.1) &&
       near(Math.max(...hz), 392.0, 0.1) &&
-      map.includes("turnToneRef.current = (id, dir) => pluckTone(id, 0, false,") &&
-      map.includes("false, dir < 0 ? crankContour(1, POP_RUIN)") &&
-      map.includes(": crankContour(POP_RUIN, 1), 0, 0.5);") &&
+      map.includes("turnToneRef.current = (id, dir, gainScale) => pluckTone(id, 0,") && /* superseded wave 147 (#326): flat 0.5 -> applied-step gain */
+      map.includes("false, false, dir < 0 ? crankContour(1, POP_RUIN)") &&
+      map.includes(": crankContour(POP_RUIN, 1), 0, gainScale);") &&
       (map.match(/turnToneRef\.current\(/g) ?? []).length === 2 &&
-      guardAt > pruneAt && callAt > guardAt && callAt < applyAt &&
+      guardAt > pruneAt && callAt > applyAt &&
       tbCallAt > tbAt && tbCallAt < tbRestoreAt &&
       (map.match(/pluckTone\(/g) ?? []).length === 4;
     if (!ok)
       violation(
         `the no went silent or a fenced no sounds (fall=${fall} hz=${Math.min(...hz)}..${Math.max(...hz)})`,
-        "turnToneRef assignment pluckTone(id,0,false,false,dir<0?crankContour(1,POP_RUIN):crankContour(POP_RUIN,1),0,0.5); calls after commitPrune/takeBackPrune guards, before apply/restore (#286)",
+        "turnToneRef pluckTone(id,0,false,false,dir<0?crankContour(1,POP_RUIN):crankContour(POP_RUIN,1),0,gainScale); prune call inside apply after guards, take-back before restore (#286/#326)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -15876,6 +15878,159 @@ describe("TITLE INK FOLLOWS THE TITLE (wave 146, #325)", () => {
         "title anchor ink off mass",
         "departure inkW(next.id) + skill-ref inkW(m.id), style before aria-label (#325)",
         "app/experimental/islands.tsx",
+      );
+  });
+});
+
+describe("THE PRUNE TONE WEIGHS ITS STEP (wave 147, #326)", () => {
+  /* Prune/take-back voiced flat gainScale 0.5 while the applied
+     CORRECT step spans 3.97x across eta/p (40 chip slots, p in
+     [0.253485, 0.529964], median exactly 1/3). Gain now
+     0.5*|applied|/PRUNE_TONE_REF, ref = 0.55*2/3 (median chip,
+     first prune — anchor keeps 0.5 exact), ceiling 0.75.
+     Applied, not raw: at the -0.9 clamp re-prunes move
+     0.12 then 0 while raw delta reads 0.30/0.19. Tone moved
+     inside apply() at landing; refused/unapplied stays silent.
+     Failures: flat 0.5, sqrt, raw delta, take-back recomputed,
+     ref spelled, tone above apply. */
+  it("p census + clamp sequence recomputed; applied-step wiring pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string) => {
+      const scored = poolOf(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const eps = scored.slice(2).sort((a, b) => b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), eps.id];
+    };
+    const ps: number[] = [];
+    for (const n of NODES) {
+      const pool = poolOf(n.id);
+      const shown = predict(n.id);
+      const scores = shown.map((id) =>
+        pool.find((c) => c.id === id)?.prior ?? 0.1);
+      const peak = Math.max(...scores);
+      const exps = scores.map((v) => Math.exp(v - peak));
+      const tot = exps.reduce((a, b) => a + b, 0);
+      shown.forEach((_, i) => ps.push(exps[i] / tot));
+    }
+    const sorted = [...ps].sort((a, b) => a - b);
+    const REF = 0.55 * 2 / 3;
+    const gain = (eta: number, p: number) => 0.5 * eta * (1 - p) / REF;
+    /* clamp sequence: grokset hand priors {1, 0.69, 0.47},
+       re-prune ucsc-research, eta ladder 0.55/0.45/0.35/0.22 */
+    const hand = [1, 0.69, 0.47];
+    let w = 0;
+    const applied: number[] = [];
+    [0.55, 0.45, 0.35, 0.22].forEach((eta) => {
+      const scores = [hand[0], hand[1], hand[2] + w];
+      const peak = Math.max(...scores);
+      const exps = scores.map((v) => Math.exp(v - peak));
+      const p = exps[2] / exps.reduce((a, b) => a + b, 0);
+      const next = Math.max(-0.9, Math.min(1.2, w - eta * (1 - p)));
+      applied.push(next - w);
+      w = next;
+    });
+    const near = (a: number, b: number, e = 1e-4) => Math.abs(a - b) < e;
+    const pruneAt = map.indexOf("const commitPrune");
+    const stepAt = map.indexOf("const undone = pruneStep(", pruneAt);
+    const toneAt = map.indexOf("turnToneRef.current(to, -1,", pruneAt);
+    const ok =
+      ps.length === 40 &&
+      near(sorted[0], 0.253485, 1e-6) && near(sorted[39], 0.529964, 1e-6) &&
+      near((sorted[19] + sorted[20]) / 2, 1 / 3, 1e-9) &&
+      near(gain(0.55, 1 / 3), 0.5, 1e-12) &&
+      near(gain(0.55, sorted[39]), 0.3525) &&
+      near(gain(0.55, sorted[0]), 0.5599) &&
+      near(gain(0.22, sorted[39]), 0.1410) &&
+      near(gain(0.22, sorted[0]), 0.2240) &&
+      near(gain(0.55, sorted[0]) / gain(0.22, sorted[39]), 3.9705, 1e-3) &&
+      near(0.5 * 0.55 / REF, 0.75, 1e-12) &&
+      applied.length === 4 &&
+      near(applied[0], -0.4106) && near(applied[1], -0.3673) &&
+      near(applied[2], -0.1221) && applied[3] === 0 &&
+      map.includes("const PRUNE_TONE_REF = 0.55 * 2 / 3;") &&
+      !map.includes("0.3667") &&
+      map.includes("delta: next - (prev ?? 0)") &&
+      map.includes("0.5 * Math.abs(undone.delta) / PRUNE_TONE_REF") &&
+      map.includes("0.5 * Math.abs(lp.delta) / PRUNE_TONE_REF") &&
+      map.includes("prevUpdates: number; delta: number;") &&
+      !map.includes(": crankContour(POP_RUIN, 1), 0, 0.5);") &&
+      (map.match(/turnToneRef\.current\(/g) ?? []).length === 2 &&
+      stepAt > pruneAt && toneAt > stepAt;
+    if (!ok)
+      violation(
+        `prune tone off its step (slots=${ps.length} p=${sorted[0]}..${sorted[39]} applied=${applied})`,
+        "gain 0.5*|applied|/PRUNE_TONE_REF (ref 0.55*2/3 derived), pruneStep returns applied delta, tone inside apply, take-back reads lp.delta (#326)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE GROUND RULE FITS ITS TOWN (wave 147, #327)", () => {
+  /* Shadow/trees fit clusterW since w122/w139; the ground line
+     stayed full 248 for all 16 rendered skylines — 14 towns on
+     a rule 2.45-4.90x their cluster, contact 79.6% empty.
+     Width clusterW+12 centred on 124; 12 = papers' margin
+     (248-236) so papers stay 0-248 exact. x2's 130 is 124+6,
+     not the shadow's cx=130. Failures: full width restored,
+     margin dropped, centred on shadow. */
+  it("16-skyline census recomputed; derived ground pinned", async () => {
+    const { NODES, SKILLS, PRINTED_SLOT, printedSkyline, skillSkyline } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const entries = NODES.filter((n) => n.id !== "skills")
+      .map((n) => printedSkyline(n).length);
+    const districts = SKILLS.map((s) => skillSkyline(s.items).length);
+    const items = [...entries, ...districts];
+    const census: Record<number, number> = {};
+    for (const k of items) census[k] = (census[k] ?? 0) + 1;
+    const widths = items.map((k) => PRINTED_SLOT * k);
+    const grounds = widths.map((w) => w + 12);
+    const ratios = grounds.map((g, i) => g / widths[i]);
+    const near = (a: number, b: number, e = 0.01) => Math.abs(a - b) < e;
+    const ok =
+      items.length === 16 &&
+      JSON.stringify(census) ===
+        JSON.stringify({ 3: 1, 4: 3, 5: 3, 6: 7, 14: 2 }) &&
+      near(Math.max(...widths), 236, 1e-9) &&
+      near(Math.max(...grounds), 248, 1e-9) &&
+      grounds.filter((g) => near(g, 248, 1e-9)).length === 2 &&
+      near(Math.min(...grounds), 62.57) &&
+      near(Math.max(...ratios), 1.237, 0.001) &&
+      near(248 / Math.min(...widths), 4.904, 0.001) &&
+      exp.includes("x1={118 - clusterW / 2}") &&
+      exp.includes("x2={130 + clusterW / 2}") &&
+      !exp.includes('<line className="sky-ground" x1={0}') &&
+      exp.includes("cx={130}") && exp.includes("rx={clusterW / 2}");
+    if (!ok)
+      violation(
+        `ground rule off its town (items=${items} census=${JSON.stringify(census)} maxRatio=${Math.max(...ratios)})`,
+        "sky-ground x1=118-clusterW/2 x2=130+clusterW/2 (clusterW+12 centred 124, papers 0-248 exact) (#327)",
+        "app/experimental/Experimental.tsx",
       );
   });
 });
