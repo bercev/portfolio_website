@@ -15785,3 +15785,97 @@ describe("STRAND RING GRADES ITS EVIDENCE (wave 145, #323)", () => {
       );
   });
 });
+
+describe("THE COURIER SHADOW KEEPS LOCAL TIME (wave 146, #324)", () => {
+  /* Courier shadow direction obeyed SUN_SHADOW but strength was
+     flat 0.32*fadeW: full shadow on the night side where the
+     city incident law says mean 0.51, a tenth of the disc none.
+     incidentOf hoisted, exactly 2 consumers. Failures: incidentW
+     dropped, offset respelled, solar sign flip, fadeW dropped,
+     z-term dropped. */
+  it("incident table + cap census recomputed; two consumers pinned", () => {
+    const map = mapSrc();
+    const m = map.match(/const LIGHT_DIR = \{ x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+) \}/)!;
+    const L = { x: +m[1], y: +m[2], z: +m[3] };
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+    const incidentOf = (v: { x: number; y: number; z: number }) =>
+      clamp(v.z * 1.4, 0, 1) *
+      clamp(0.25 + v.x * L.x + v.y * L.y + v.z * L.z, 0, 1);
+    /* cap census: z uniform [0.22,1] x phi grid */
+    let zero = 0, sum = 0, n = 0;
+    for (let zi = 0; zi < 200; zi++) {
+      const z = 0.22 + 0.78 * (zi + 0.5) / 200;
+      const r = Math.sqrt(1 - z * z);
+      for (let pi = 0; pi < 360; pi++) {
+        const phi = pi / 360 * Math.PI * 2;
+        const inc = incidentOf({ x: r * Math.cos(phi), y: r * Math.sin(phi), z });
+        if (inc === 0) zero++;
+        sum += inc; n++;
+      }
+    }
+    const ok =
+      Math.abs(incidentOf(L) - 0.8974) < 0.001 &&
+      incidentOf({ x: 0, y: 0, z: 0.99 }) > 0 &&
+      /* night: solar <= -0.25 kills at any z */
+      incidentOf({ x: -2 * L.x, y: -2 * L.y, z: 0.22 }) === 0 &&
+      /* solar >= 0.75 and z >= 0.714 saturates exact */
+      incidentOf({ x: L.x * 0.5, y: L.y * 0.5, z: 0.99 }) === 1 &&
+      Math.abs(zero / n - 0.1058) < 0.01 &&
+      Math.abs(sum / n - 0.5089) < 0.01 &&
+      map.includes("const incidentOf = (v: Vec) => clamp(v.z * 1.4, 0, 1) *") &&
+      map.includes("clamp(0.25 + v.x * LIGHT_DIR.x + v.y * LIGHT_DIR.y") &&
+      (map.match(/incidentOf\(/g) ?? []).length === 2 &&
+      map.includes("const incident = incidentOf(cp);") &&
+      map.includes("const incidentW = incidentOf(wp);") &&
+      map.includes("0.32 * fadeW * incidentW") &&
+      !map.includes("0.32 * fadeW}") &&
+      (map.match(/rgba\(5,9,20/g) ?? []).length === 8;
+    if (!ok)
+      violation(
+        "courier shadow off local time",
+        "incidentOf hoisted once, city+courier consumers, alpha 0.32*fadeW*incidentW (#324)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("TITLE INK FOLLOWS THE TITLE (wave 146, #325)", () => {
+  /* Departure + skill-ref anchors printed flat 400 while the
+     same titles print inkW(destination) in h3/lanes/pill:
+     24/24 under-inked, combined mean exactly 625. See-also
+     anchors grade by evidence, untouched. Failures: one site
+     dropped, capped ramp, source-id, flat spelled. */
+  it("anchor census recomputed; both sites pinned before aria-label", async () => {
+    const { DEPARTURES, SKILL_REFS, inkW } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const isl = stripComments(read("app/experimental/islands.tsx"));
+    const dep = [...DEPARTURES.values()].filter((v) => v !== null) as string[];
+    const depW = dep.map(inkW);
+    const refs = [...SKILL_REFS.values()].flat();
+    const refW = refs.map(inkW);
+    const all = [...depW, ...refW];
+    const ok =
+      dep.length === 6 &&
+      JSON.stringify(depW) === JSON.stringify([700, 600, 550, 700, 600, 575]) &&
+      depW.reduce((a, b) => a + b, 0) === 3725 &&
+      SKILL_REFS.size === 12 && refs.length === 18 &&
+      Math.min(...refW) === 550 && Math.max(...refW) === 800 &&
+      refW.reduce((a, b) => a + b, 0) === 11275 &&
+      all.length === 24 && Math.min(...all) > 400 &&
+      all.reduce((a, b) => a + b, 0) / 24 === 625 &&
+      isl.includes("style={{ fontWeight: inkW(next.id) }}") &&
+      isl.includes("inkW, presentOf,") &&
+      exp.includes("style={{ fontWeight: inkW(m.id) }}") &&
+      isl.indexOf("fontWeight: inkW(next.id)") <
+        isl.indexOf("aria-label={`Next to join after") &&
+      exp.indexOf("fontWeight: inkW(m.id)") <
+        exp.indexOf("aria-label={`${m.title}, where ${i} was used`}");
+    if (!ok)
+      violation(
+        "title anchor ink off mass",
+        "departure inkW(next.id) + skill-ref inkW(m.id), style before aria-label (#325)",
+        "app/experimental/islands.tsx",
+      );
+  });
+});

@@ -2057,7 +2057,12 @@ const AO_RADIUS = 0.09, AO_K = 10, AO_ALPHA = 0.75;
    Softness is penumbra, not blur: tower shadows draw as three
    taps (offsets wall*1.25/1.55/1.9, scales 1/1.07/1.16,
    alphas 0.20/0.11/0.05) widening with distance from the
-   caster. Every city shadow is gated by incident light,
+   caster. Every surface cast shadow is gated by incident
+   light via incidentOf (cities and, since wave 146, the
+   courier — his shadow printed full 0.32 on the night side
+   where the city law says mean 0.51 and a tenth of the disc
+   none; exempt: planet ground shadow on paper, orbit packet,
+   dome contact occlusion),
    clamp(cp.z*1.4) * clamp(0.25 + cp·L), so shadows die at
    the terminator instead of printing on the night side, and
    the penumbra spread widens x(1 + 0.6*(1-incident)) as the
@@ -2073,6 +2078,9 @@ const SUN_SHADOW = (() => {
   return { x: sx / sl, y: sy / sl };
 })();
 const SHADOW_ALPHA = 0.5;
+const incidentOf = (v: Vec) => clamp(v.z * 1.4, 0, 1) *
+  clamp(0.25 + v.x * LIGHT_DIR.x + v.y * LIGHT_DIR.y
+    + v.z * LIGHT_DIR.z, 0, 1);
 /* SUBSURFACE SCATTERING (reel 24 #6, 2026-12-23): the
    terminator was a screen-space gradient — drag the globe
    and the night stayed glued to the screen while relief,
@@ -4825,9 +4833,7 @@ export default function MapPage() {
          where the sun actually falls — full on the day side,
          dying across the terminator, gone on the night side
          where city windows carry the read instead */
-      const incident = clamp(cp.z * 1.4, 0, 1) *
-        clamp(0.25 + cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
-          + cp.z * LIGHT_DIR.z, 0, 1);
+      const incident = incidentOf(cp);
       /* local time (wave 33): solar in [-1,1] from the rotated
          city vector; human occupancy follows it, model occupancy
          never does. Beacon intensity rides the same solar. */
@@ -5696,13 +5702,16 @@ export default function MapPage() {
         ] as const;
         const fadeW = clamp((wp.z - 0.04) / 0.18, 0, 1) * panelFade(fx, H * 0.55) *
           edgeFade(fx, H * 0.55);
-        /* shadow along SUN_SHADOW (reel 24 #5) */
+        /* shadow along SUN_SHADOW (reel 24 #5), strength by
+           incident light (wave 146): alpha only, the penumbra
+           ellipse is his ground-contact read */
+        const incidentW = incidentOf(wp);
         ctx.save();
         ctx.translate(fx + H * 0.15 * SUN_SHADOW.x, fy + H * 0.15 * SUN_SHADOW.y);
         ctx.rotate(Math.atan2(ry2, rx2));
         ctx.scale(1, 0.34);
         ctx.beginPath(); ctx.arc(0, 0, H * 0.34, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(5,9,20,${0.32 * fadeW})`; ctx.fill();
+        ctx.fillStyle = `rgba(5,9,20,${0.32 * fadeW * incidentW})`; ctx.fill();
         ctx.restore();
         const swing = walking ? Math.sin(gaitPhase) * gaitEnv : 0;
         ctx.lineCap = "round";

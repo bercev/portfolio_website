@@ -404,6 +404,7 @@ function Entry({ n }: { n: MapNode }) {
                               <span key={id}>
                                 {k > 0 && " · "}
                                 <a href={`#idx-${m.id}`}
+                                  style={{ fontWeight: inkW(m.id) }}
                                   aria-label={`${m.title}, where ${i} was used`}>{m.title}</a>
                               </span>
                             );
