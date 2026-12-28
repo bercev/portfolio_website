@@ -18,7 +18,7 @@ import { CalmButton } from "./CalmButton";
 import { createFerrofluid, type Ferrofluid } from "./Ferrofluid";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
-import { BibButton, CopyLinkButton } from "./islands";
+import { BibButton, CaseKeep, CopyLinkButton } from "./islands";
 import {
   AUTHORED_PRESENT, AVENUES, CITY_MASS, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
   LINKS, LINKEDIN_HREF, NODES, THREAD_ORDER,
@@ -8201,12 +8201,13 @@ export default function MapPage() {
         voice(echoHz(f1, partner.shared),
           t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +
             k * ECHO_STEP_MS) / 1000,
-          0.16 * (partner.shared / 8) * Math.pow(0.7, k) * dep.gain, 1,
+          0.16 * gainScale * (partner.shared / 8) * Math.pow(0.7, k) * dep.gain, 1,
           panOf(partner.id) * dep.pan, dep.cutoff);
       });
       const cv = canvasRef.current;
       if (cv) {
         cv.dataset.pluckHz = f1.toFixed(1);
+        cv.dataset.pluckGain = gainScale.toFixed(3);
         cv.dataset.pluckPan = `${id}:${panOf(id).toFixed(2)}` +
           (echo ? echoPartners(id).map((partner) =>
             `,${partner.id}:${panOf(partner.id).toFixed(2)}`).join("") : "");
@@ -8247,7 +8248,14 @@ export default function MapPage() {
           (partners.length && !reduced.current ? echoSpanMs(partners)
             : ECHO_STEP_MS * Math.max(0, partners.length - 1)),
       };
-      pluckTone(pk.id, pk.stretch, true, true);
+      /* PLUCK LOUDNESS (wave 130): pitch + spring amplitude scale
+         with stretch (8.96->22.4px) but peak was flat 0.16 — max
+         pull carries 6.25x the energy (+7.96dB) unheard. Radiated
+         pressure is linear in displacement: gainScale =
+         stretch/PLUCK_FIRE_PX, threshold release bit-identical,
+         echo scaled by the same factor so evidence ratios hold. */
+      pluckTone(pk.id, pk.stretch, true, true, 1, 0,
+        pk.stretch / PLUCK_FIRE_PX);
     }
     kick();
   };
@@ -9612,7 +9620,7 @@ export default function MapPage() {
                 348px row) until the copy-link reserve (#100)
                 cut the row to 216px — 10 of 14 kickers wrapped,
                 every second line opening on a stranded separator
-                ("01.2 · PAPER" / "· ARXIV · FEBRUARY 2026" at
+                ("01.2 · PAPER" / "· arXiv · FEBRUARY 2026" at
                 1440). Segments stay whole (#38/#89): the first
                 when segment carries no separator, later ones
                 keep theirs inside the seg span. */}
@@ -9623,9 +9631,9 @@ export default function MapPage() {
               <span className="pk-when">
                 {sel.when.split(" · ").map((seg, i) =>
                   i === 0 ? (
-                    <span key={seg} className="seg">{seg}</span>
+                    <span key={seg} className="seg"><CaseKeep text={seg} /></span>
                   ) : (
-                    <span key={seg}> <span className="seg">· {seg}</span></span>
+                    <span key={seg}> <span className="seg">· <CaseKeep text={seg} /></span></span>
                   ),
                 )}
               </span>

@@ -3382,8 +3382,8 @@ describe("kicker separator rides with its segment", () => {
       map.includes('<span className="seg">{sel.kind}</span>') &&
       !map.includes("· {sel.kind}") &&
       !map.includes("<b>{sel.idx}</b>") &&
-      map.includes('<span key={seg}> <span className="seg">· {seg}</span></span>') &&
-      exp.includes('<span key={seg}> <span className="seg">· {seg}</span></span>') &&
+      map.includes('<span key={seg}> <span className="seg">· <CaseKeep text={seg} /></span></span>') /* wave 130 supersede: case-keep tokens (#289) */ &&
+      exp.includes('<span key={seg}> <span className="seg">· <CaseKeep text={seg} /></span></span>') &&
       !map.includes('> · <span className="seg">') &&
       !exp.includes('> · <span className="seg">');
     if (!ok)
@@ -3688,7 +3688,7 @@ describe("panel kicker is two deliberate rows", () => {
   /* Mistake #105 (2026-12-21): the copy-link reserve (#100) cut
      the one-line kicker row from 348px to 216px at desktop, so
      10 of 14 kickers wrapped with the second line opening on a
-     stranded separator ("01.2 · PAPER" / "· ARXIV · FEBRUARY
+     stranded separator ("01.2 · PAPER" / "· arXiv · FEBRUARY
      2026" at 1440; #89's dangling separator, other end). */
   it("pk splits idx/kind and when rows, neither wraps", () => {
     const map = read("app/experimental/MapPage.tsx");
@@ -3696,7 +3696,7 @@ describe("panel kicker is two deliberate rows", () => {
     const ok =
       map.includes('<span className="pk-top">') &&
       map.includes('<span className="pk-when">') &&
-      map.includes('<span key={seg} className="seg">{seg}</span>') &&
+      map.includes('<span key={seg} className="seg"><CaseKeep text={seg} /></span>') /* wave 130 supersede: case-keep tokens (#289) */ &&
       css.includes(".map-panel .pk{display:flex;flex-direction:column;gap:2px") &&
       css.includes(".map-panel .pk-top{padding-right:132px;white-space:nowrap}") &&
       css.includes(".map-panel .pk-when{white-space:nowrap}") &&
@@ -6666,8 +6666,8 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
     const ok =
       src.includes("const f = f1 * Math.pow(2, shared / 12);") &&
       src.includes("return f > ECHO_FOLD_HZ ? f / 2 : f;") &&
-      src.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
-      src.split("pluckTone(pk.id, pk.stretch, true, true);").length === 2 &&
+      src.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */) &&
+      src.split("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */).length === 2 &&
       src.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       src.includes("dataset.pluckEcho") &&
       !!alpha && parseFloat(alpha[1]) <= 0.45;
@@ -7473,7 +7473,7 @@ describe("PALM MUTE ocean damp (#183)", () => {
       map.includes("const pluckBuses = useRef<") &&
       map.includes("gen.connect(ac.destination);") &&
       map.includes("panner.connect(gen ?? ac.destination);") /* wave 116 supersede: gain->panner->bus, gain.connect is fallback only (#260) */ &&
-      map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */) &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       !map.includes("gain.setValueAtTime(1, t)") &&
       map.includes("g.gain.gain.linearRampToValueAtTime(0, t + 0.08);") &&
@@ -7793,7 +7793,7 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
       map.includes("delete cv.dataset.pluckDuck;") &&
       map.includes("panner.connect(gen ?? ac.destination);") /* wave 116 supersede: gain->panner->bus, gain.connect is fallback only (#260) */ &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
-      map.includes("pluckTone(pk.id, pk.stretch, true, true);");
+      map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */);
     if (!ok)
       violation(
         "barge-in ducking wiring drifted (generations/duck/mute-all/crank)",
@@ -8178,7 +8178,7 @@ describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
       map.includes("dataset.crankContour") &&
       map.includes("voice(f1, t, 0.16 * gainScale, contour, panOf(id));") /* wave 116 supersede: pan arg (#260) */ /* wave 99 supersede: crank gainScale (#225) */ &&
       map.includes("pluckTone(id, stretch, false, false, contour,\n        index * 40, 1 / Math.sqrt(count))") &&
-      map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */) &&
       !map.includes("voice(echoHz(f1, partner.shared),\n          t + (k * ECHO_STEP_MS) / 1000,\n          0.16 * (partner.shared / 8) * Math.pow(0.7, k), contour)");
     if (!ok)
       violation(
@@ -13725,6 +13725,130 @@ describe("THE FALLBACK DOESN'T DIVE (#287, wave 129, 2026-12-27)", () => {
         `fallback bright again at dive (mapDim=${mapDim} shaderDim=${shaderDim} scaled=${JSON.stringify(scaled(1))})`,
         "dimK = 1 - 0.225*dive (0.5*0.45) scaling blob stops, plinth alphas and spec alpha in the fallback block (#287)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PLUCK LOUDNESS IS STRETCH (#288, wave 130, 2026-12-27)", () => {
+  /* Pitch + spring amplitude scaled with stretch (8.96->22.4px)
+     but peak was flat 0.16: max pull = 6.25x energy (+7.96dB)
+     unheard. gainScale = stretch/PLUCK_FIRE_PX (pressure linear
+     in displacement), threshold bit-identical, echo scaled by
+     the same factor. Failures: sqrt law, MAX denominator, echo
+     unscaled, readout dropped. */
+  it("gain table + headroom recomputed; firePluck/echo/readout pinned", () => {
+    const map = mapSrc();
+    const fire = Number(map.match(/PLUCK_FIRE_PX = (\d+)/)?.[1]);
+    const max = Number(map.match(/PLUCK_MAX_PX = (\d+)/)?.[1]);
+    const step = Number(map.match(/ECHO_STEP_MS = (\d+)/)?.[1]);
+    const near = (a: number, b: number, e = 1e-9) => Math.abs(a - b) < e;
+    const stretches = [fire, 84, 112, max];
+    const gains = stretches.map((s) => s / fire);
+    const peaks = gains.map((g) => 0.16 * g);
+    const dbs = gains.map((g) => 20 * Math.log10(g));
+    /* exact voice envelope: exp ramp 0.0001->peak in 12ms,
+       peak->0.0001 at 1.2s; worst unreachable bound = max pull
+       + 3 front partners shared=8 (real degree <=3, shared
+       in {3,4,5,6,8}), onsets travel 720-60*8=240 +160k */
+    const env = (dt: number, peak: number) =>
+      dt < 0 ? 0
+      : dt < 0.012 ? 0.0001 * Math.pow(peak / 0.0001, dt / 0.012)
+      : peak * Math.pow(0.0001 / peak, (dt - 0.012) / 1.188);
+    const voices: [number, number][] = [
+      [0, peaks[3]], [0.24, peaks[3]],
+      [0.24 + step / 1000, peaks[3] * 0.7],
+      [0.24 + (2 * step) / 1000, peaks[3] * 0.49],
+    ];
+    let bound = 0;
+    for (let t = 0; t < 1800; t++)
+      bound = Math.max(bound,
+        voices.reduce((a, [o, pk]) => a + env(t / 1000 - o, pk), 0));
+    bound *= 1.35; /* triangle voice 0.35, worst phase */
+    const ok =
+      fire === 56 && max === 140 && step === 160 &&
+      JSON.stringify(gains) === JSON.stringify([1, 1.5, 2, 2.5]) &&
+      peaks.every((p, i) => near(p, [0.16, 0.24, 0.32, 0.4][i])) &&
+      dbs.every((d, i) => near(d, [0, 3.52, 6.02, 7.96][i], 0.01)) &&
+      near((max / fire) ** 2, 6.25) &&
+      near(fire * 0.16, 8.96) && near(max * 0.16, 22.4) &&
+      bound > 0.6 && bound < 0.65 &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0,\n        pk.stretch / PLUCK_FIRE_PX);") &&
+      map.includes("0.16 * gainScale * (partner.shared / 8) * Math.pow(0.7, k) * dep.gain") &&
+      map.includes("cv.dataset.pluckGain = gainScale.toFixed(3);") &&
+      (map.match(/pluckTone\(/g) ?? []).length === 4 &&
+      !map.includes("Math.sqrt(pk.stretch / PLUCK_FIRE_PX)") &&
+      !map.includes("pk.stretch / PLUCK_MAX_PX");
+    if (!ok)
+      violation(
+        `pluck loudness flat or clipping (gains=${gains} bound=${bound.toFixed(3)})`,
+        "firePluck gainScale = pk.stretch / PLUCK_FIRE_PX (threshold 1.000 bit-identical, max 2.500), echo peak 0.16 * gainScale * (shared/8) * 0.7^k * dep.gain, dataset.pluckGain readout (#288)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("ONE TERM ONE SPELLING + CASE IS CONTENT (#289, wave 130, 2026-12-27)", () => {
+  /* Tag register counted ci (one x3 term) but printed two
+     spellings; kicker uppercase flattened arXiv/iOS to
+     ARXIV/IOS while compare/cover/BibTeX printed them right.
+     Failures: re-cased tag, regex widened, helper dropped from
+     one surface, .case-keep deleted, uppercase register removed
+     instead of exempting the names. */
+  it("tag/kicker census recomputed; CaseKeep on both surfaces", async () => {
+    const { NODES, RESULT_META, caseKeepParts, stripHtml } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const isl = read("app/experimental/islands.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const tags = NODES.flatMap((n) => n.tags);
+    const exact = new Set(tags);
+    const ci = new Map<string, Set<string>>();
+    for (const t of tags) {
+      const k = t.trim().toLowerCase();
+      ci.set(k, (ci.get(k) ?? new Set()).add(t));
+    }
+    const freq = new Map<string, number>();
+    for (const t of tags)
+      freq.set(t.toLowerCase(), (freq.get(t.toLowerCase()) ?? 0) + 1);
+    const fields: [string, string, string][] = [
+      ...NODES.map((n) => ["kind", n.id, n.kind] as [string, string, string]),
+      ...NODES.map((n) => ["when", n.id, n.when] as [string, string, string]),
+      ...NODES.filter((n) => n.zone === "work")
+        .map((n) => ["role", n.id, stripHtml(n.meta[0] ?? "")] as [string, string, string]),
+      ...NODES.filter((n) => RESULT_META.has(n.id))
+        .map((n) => ["result", n.id, stripHtml(n.meta[1] ?? "")] as [string, string, string]),
+    ];
+    const toks = fields.flatMap(([f, id, s]) =>
+      (s.match(/[A-Za-z]+/g) ?? []).map((t) => [f, id, t] as const));
+    const keep = toks.filter(([, , t]) => /^[a-z]+[A-Z]/.test(t));
+    const unit = (s: string) => caseKeepParts(s).some((p) => p.keep);
+    const ok =
+      tags.length === 48 && exact.size === 42 && ci.size === 42 &&
+      [...ci.values()].every((v) => v.size === 1) &&
+      [...freq.values()].filter((v) => v === 1).length === 39 &&
+      JSON.stringify([...freq.values()].filter((v) => v > 1).sort()) ===
+        JSON.stringify([2, 3, 4]) &&
+      !read("app/experimental/data.ts").includes('"LLM Evaluation"') &&
+      fields.length === 37 && toks.length === 75 &&
+      JSON.stringify(keep) === JSON.stringify(
+        [["when", "grokset", "arXiv"], ["when", "retention", "iOS"]]) &&
+      unit("arXiv") && unit("iOS") &&
+      !unit("Sep") && !unit("Paper") && !unit("AIWILD") &&
+      !unit("ICML") && !unit("LLM") &&
+      NODES.every((n) =>
+        caseKeepParts(n.when).map((p) => p.text).join("") === n.when) &&
+      (map.match(/<CaseKeep text=\{seg\} \/>/g) ?? []).length === 2 &&
+      (exp.match(/<CaseKeep text=\{seg\} \/>/g) ?? []).length === 2 &&
+      isl.includes('className="case-keep"') &&
+      css.includes(".case-keep{text-transform:none}") &&
+      css.includes("text-transform:uppercase") &&
+      map.includes('<span className="seg">{sel.kind}</span>');
+    if (!ok)
+      violation(
+        `orthography split again (exact=${exact.size} ci=${ci.size} keep=${JSON.stringify(keep)})`,
+        "one spelling per tag term (exact types === ci types === 42) and caseKeepParts/CaseKeep exempting arXiv+iOS from kicker uppercase on Index + panel, register kept (#289)",
+        "app/experimental/data.ts",
       );
   });
 });

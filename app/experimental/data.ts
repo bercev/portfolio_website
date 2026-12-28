@@ -201,7 +201,7 @@ export const NODES: MapNode[] = [
       "Built an LLM agent evaluation framework for <b>SWE-bench</b> on mini-swe-agent, and a four-stage skill generation pipeline over SciCode and OfficeQA.",
       "Integrated SciCode into Harbor to evaluate the generated skill packs — the work behind the SkillOptimizer paper.",
     ],
-    tags: ["Python", "LLM Evaluation", "SWE-bench", "Benchmarking"],
+    tags: ["Python", "LLM evaluation", "SWE-bench", "Benchmarking"],
     edit: { bullet: 0, from: "a four-stage skill generation pipeline", plain: "a four-step pipeline that writes agent skills", dense: "a four-stage skill-synthesis pipeline" },
   },
   {
@@ -377,10 +377,11 @@ export const nowLive = (n: MapNode, present: number) =>
    frequency derived from NODES at module level (never hardcoded
    names/counts), hapax terms small and muted, the few repeated
    terms stepping up in size/weight/brightness. Normalisation is
-   case-insensitive: "LLM evaluation" / "LLM Evaluation" are one
-   term said three times, and counting them apart would invent a
-   distinction the content does not make; each entry still shows
-   its own spelling. Contact/skills tags count toward the corpus
+   case-insensitive as a guard, but one term prints one
+   spelling (wave 130: the lone capital-E variant unified to
+   the majority spelling; exact types === ci types, check
+   #289) — counting apart would invent a distinction the
+   content does not make. Contact/skills tags count toward the corpus
    even where a surface suppresses them — frequency is a property
    of the whole record, not of one rendering. One definition,
    shared by the panel (.ptags) and the Index (.idx-tags). */
@@ -437,6 +438,18 @@ export const SKILLS: { head: string; items: string[] }[] = [
 export const stripHtml = (h: string) => h
   .replace(/<[^>]+>/g, "")
   .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
+
+/* CASE IS CONTENT (wave 130): kicker uppercase is a register,
+   but arXiv/iOS carry their casing as the name and printed
+   ARXIV/IOS in Index+panel while compare/cover/BibTeX printed
+   them correctly. Tokens with a lowercase start and a later
+   capital keep their case inside the uppercase kicker; audit
+   of the 37 kicker fields: exactly arXiv + iOS, both in when;
+   titlecase (Sep, Paper) still uppercases. */
+export const caseKeepParts = (s: string) =>
+  s.split(/([A-Za-z]+)/).filter(Boolean).map((text) => ({
+    text, keep: /^[a-z]+[A-Z]/.test(text),
+  }));
 
 /* PRINTED CITY (swarm wave 81): the globe's wave-49 content
    heights lived only in MapPage while the Index skyline was

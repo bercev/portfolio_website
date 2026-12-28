@@ -6,7 +6,7 @@
    Content comes from ./data, shared with the map nodes. */
 import type { CSSProperties } from "react";
 import MapPage from "./MapPage";
-import { BibButton, DepartureLine, NowChip } from "./islands";
+import { BibButton, CaseKeep, DepartureLine, NowChip } from "./islands";
 // Direct file imports, not the barrel: across the server/client boundary
 // the barrel's re-exports defeat tree-shaking and pulled every glass
 // component into the page chunk (136KB -> 260KB raw).
@@ -251,9 +251,9 @@ function Entry({ n }: { n: MapNode }) {
             <span className="idx-sep"> · </span>
             {n.when.split(" · ").map((seg, i) =>
               i === 0 ? (
-                <span key={seg} className="seg">{seg}</span>
+                <span key={seg} className="seg"><CaseKeep text={seg} /></span>
               ) : (
-                <span key={seg}> <span className="seg">· {seg}</span></span>
+                <span key={seg}> <span className="seg">· <CaseKeep text={seg} /></span></span>
               ),
             )}
           </span>
