@@ -4145,16 +4145,25 @@ export default function MapPage() {
       const sc = (0.8 + 0.5 * Math.max(0, depth)) * (w < 760 ? 0.82 : 1) * 0.74;
       ctx.save();
       ctx.translate(sx, sy);
-      /* bus aimed at the planet centre (dish side toward the
-         surface), clamped so it leans rather than cartwheels */
-      const rot = clamp(Math.atan2(-(cx - sx), cy - sy), -0.45, 0.45);
+      /* THE LEAN NEVER SNAPS (wave 139): bus leans toward the
+         planet centre, saturating +-0.45. Screen offset is one
+         fixed line, so an atan2 aim is bang-bang (+60/-120deg
+         clamped) and snapped 51.57deg in one frame at the centre
+         crossing; lean is instead odd and continuous in sd.x,
+         zero over the disc centre (screen aim undefined there,
+         upright is the honest pose), saturated wherever
+         |cos u| >= 1/4 — the ramp spans the inner quarter of the
+         orbit radius (|offset| <= 0.355R), 83.9% of the orbit
+         byte-identical, parked/RM frame included */
+      const rot = 0.45 * clamp(sd.x / (SAT_E1[0] / 4), -1, 1);
       ctx.rotate(rot);
       /* SATELLITE GRADIENTS OBEY THE SUN (wave 137): the panel/bus
          linear gradients were the only fixed-axis shading left on
          the site — every shadow, city face and fluid term obeys
          LIGHT_DIR/SUN_SHADOW, but these axes sat in the rotating
-         frame, 47.3deg/28.9deg off-sun at the parked lean (rot is
-         pinned +-0.45 for the whole orbit). Counter-rotate the
+         frame, 47.3deg/28.9deg off-sun at the parked lean (rot
+         saturates +-0.45, sweeping through 0 at the centre
+         crossing since wave 139). Counter-rotate the
          gradient axis onto SUN_SHADOW; stops, axis lengths and
          centres unchanged, so mean colour is preserved exactly. */
       const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;

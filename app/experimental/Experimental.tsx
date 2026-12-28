@@ -18,7 +18,7 @@ import {
   OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
-  CITY_MASS, ENGAGEMENT_FIG, figRow, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
+  CITY_MASS, ENGAGEMENT_FIG, figRow, PRINTED_MAX_ITEMS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
   printedSkyline, printedToneOf, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
@@ -77,6 +77,18 @@ function Skyline({ seed: seedIn, className = "", ground = false, node, heights: 
      entries (contact 4/4). Both now take the cluster's own
      width; papers 236 exact, districts join since wave 126. */
   const clusterW = PRINTED_SLOT * towers.length;
+  /* THE PLAZA FITS ITS TOWN, COUNT INCLUDED (wave 139): wave
+     122 scaled tree positions to cluster width but every
+     skyline still planted 4 trees — contact's 50.6-wide town
+     wore 64% canopy against the papers' 15%. Count
+     now scales with content at the papers' own density
+     (4 trees per PRINTED_MAX_ITEMS towers, derived); survivors
+     keep their ti-indexed seed bits, so papers are
+     byte-identical and no tree moves or resizes. */
+  const treeCount = Math.max(1,
+    Math.round(towers.length / (PRINTED_MAX_ITEMS / 4)));
+  const treeIdx = treeCount >= 4 ? [0, 1, 2, 3]
+    : treeCount === 2 ? [1, 2] : [1];
   /* PRINTED WINDOWS KEEP THE CALENDAR (wave 135): entry
      windows carry popLife ruin factors as CSS vars (human
      --win-h, model --win-m, printedWinOf in data.ts);
@@ -151,7 +163,8 @@ function Skyline({ seed: seedIn, className = "", ground = false, node, heights: 
           lollipop circle per trunk — three overlapping muted
           blobs at seeded sizes read as foliage against the
           sandstone, a single perfect disc read as a map pin */}
-      {[28, 96, 168, 228].map((tx0, ti) => {
+      {treeIdx.map((ti) => {
+        const tx0 = [28, 96, 168, 228][ti];
         const tx = 124 + (tx0 - 124) * (clusterW / 236);
         const cx = tx + ((seed >> (ti * 3)) % 5);
         const s = 0.85 + ((seed >> (ti * 5 + 1)) % 4) * 0.14;

@@ -14726,8 +14726,8 @@ describe("ONE SCALE FOR THE FIGURE (wave 136, #303)", () => {
 
 describe("SATELLITE GRADIENTS OBEY THE SUN (wave 137, #304)", () => {
   /* The panel/bus linear gradients were the only fixed-axis
-     shading left: rot is pinned +-0.45 for the whole orbit
-     (screen offset always on one line), so panel axis sat
+     shading left: rot saturates +-0.45 (sweeping through 0 at
+     the centre crossing since wave 139 #310), so panel axis sat
      +4.24/-47.32deg and bus +22.68/-28.89deg off SUN_SHADOW,
      worst (-47.32) in the parked/RM load frame. Counter-rotate
      onto SUN_SHADOW; stops/lengths/centres unchanged so mean
@@ -14770,7 +14770,9 @@ describe("SATELLITE GRADIENTS OBEY THE SUN (wave 137, #304)", () => {
 describe("BEACON + DISH ANCHORS RIDE THE ROTATION (wave 137, #305)", () => {
   /* Beacon dot local (0,-13.4), glow emitted unrotated: centre
      5.979*sc px off the dot (39.9% of glow radius) 100% of the
-     time since rot=+-0.45 always. Dish tip local (0,17.4),
+     time at the saturated leans (rot sweeps through 0 at the
+     centre crossing since wave 139 #310; anchors exact at
+     every lean). Dish tip local (0,17.4),
      beam origin assumed unrotated: 7.81*sc off. Both anchors
      now rotate with the bus (dish x sign is negative: local
      +y rotates toward -x for positive rot). */
@@ -14976,6 +14978,137 @@ describe("BARGE_DUCK DERIVES (wave 138, #309)", () => {
         "BARGE_DUCK derivation severed",
         "const BARGE_DUCK = REPLY_DECAY imported from data.ts, never a literal, in MapPage.tsx (#309)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE LEAN NEVER SNAPS (wave 139, #310)", () => {
+  /* Screen offset is one fixed line, so the atan2 aim was
+     bang-bang (+60/-120deg clamped +-0.45): a 51.57deg one-frame
+     snap at disc centre, peak scale/alpha, first at 17.59s idle.
+     Lean is now odd/continuous in sd.x, saturated |cos u|>=1/4,
+     83.91% of orbit (park/RM included) byte-identical. #304/#305
+     rationale comments superseded in place named; their pins
+     survive verbatim and compose at every intermediate lean. */
+  it("continuous lean recomputed on orbit grid, snap documented", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const e1 = Number(map.match(
+      /SAT_E1: \[number, number, number\] = \[([\d.]+),/)![1]);
+    const rate = Number(map.match(/const SAT_RATE = ([\d.]+);/)![1]);
+    const rotLine = map.match(
+      /const rot = ([\d.]+) \* clamp\(sd\.x \/ \(SAT_E1\[0\] \/ ([\d.]+)\), -1, 1\);/);
+    const sat = Number(rotLine![1]), div = Number(rotLine![2]);
+    const clampN = (v: number) => Math.max(-1, Math.min(1, v));
+    const oldLaw = (cu: number) => Math.max(-0.45, Math.min(0.45,
+      Math.atan2(1.42 * e1 * cu, 0.71 * cu)));
+    const newLaw = (cu: number) => sat * clampN(cu * div);
+    let identical = 0, maxStep = 0, oldMaxStep = 0;
+    const N = 7200, du = 0.0016 * rate;
+    for (let i = 0; i < N; i++) {
+      const u = (i / N) * Math.PI * 2;
+      const cu = Math.cos(u), cu2 = Math.cos(u - du);
+      if (Math.abs(newLaw(cu) - oldLaw(cu)) < 1e-12) identical++;
+      maxStep = Math.max(maxStep, Math.abs(newLaw(cu) - newLaw(cu2)));
+      oldMaxStep = Math.max(oldMaxStep,
+        Math.abs(oldLaw(cu) - oldLaw(cu2)));
+    }
+    const deg = (r: number) => r * 180 / Math.PI;
+    const rampS = 2 * Math.asin(1 / div) / (0.0016 * rate * 60);
+    const ok = Math.abs(e1 - 0.8660254) < 1e-9 && sat === 0.45 &&
+      div === 4 &&
+      Math.abs(newLaw(-0.86603) + 0.45) < 1e-9 &&
+      newLaw(0) === 0 &&
+      Math.abs(newLaw(0.86603) - 0.45) < 1e-9 &&
+      Math.abs(identical / N - 0.8391) < 0.001 &&
+      deg(maxStep) <= 0.1024 && deg(maxStep * 15) <= 1.535 &&
+      Math.abs(rampS - 8.49) < 0.01 &&
+      Math.abs(deg(oldMaxStep) - 51.57) < 0.01 &&
+      !map.includes("clamp(Math.atan2(-(cx - sx)") &&
+      map.includes(
+        "const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;");
+    if (!ok)
+      violation(
+        `satellite lean snaps (sat=${sat} div=${div} identical=${(identical / N).toFixed(4)} maxStepDeg=${deg(maxStep).toFixed(4)} rampS=${rampS.toFixed(2)} oldSnapDeg=${deg(oldMaxStep).toFixed(2)})`,
+        "const rot = 0.45 * clamp(sd.x / (SAT_E1[0] / 4), -1, 1) in MapPage.tsx drawSat — odd/continuous lean, saturated |cos u|>=1/4, never the atan2 bang-bang aim (#310)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE PLAZA FITS ITS TOWN, COUNT INCLUDED (wave 139, #311)", () => {
+  /* Wave 122 scaled tree positions to cluster width but every
+     skyline planted 4 trees: contact's 50.6-wide town wore 64%
+     canopy vs papers' 15% (seed state after window draws). Count scales at the
+     papers' density (4 per PRINTED_MAX_ITEMS, derived);
+     survivors keep ti-indexed seed bits, papers byte-identical.
+     #272 tx pin survives verbatim; no pins superseded. */
+  it("tree count/canopy census recomputed for all 17 skylines", async () => {
+    const { NODES, SKILLS, PRINTED_MAX_ITEMS, PRINTED_SLOT,
+      printedSkyline, printedTowerW, skillSkyline } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const census = (seedIn: number, heights: number[]) => {
+      const n = heights.length;
+      let seed = seedIn;
+      const draw = () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+      };
+      heights.forEach(() => draw()); /* tower-loop rand */
+      heights.forEach((h) => { /* window-cell rand, pre-trees */
+        const cells = Math.floor((h - 8) / 7) *
+          Math.max(1, Math.floor((printedTowerW(h) - 4) / 6));
+        for (let i = 0; i < cells; i++) draw();
+      });
+      const count = Math.max(1,
+        Math.round(n / (PRINTED_MAX_ITEMS / 4)));
+      const idx = count >= 4 ? [0, 1, 2, 3]
+        : count === 2 ? [1, 2] : [1];
+      const clusterW = PRINTED_SLOT * n;
+      const trees = idx.map((ti) => {
+        const tx = 124 + ([28, 96, 168, 228][ti] - 124) *
+          (clusterW / 236);
+        const cx = tx + ((seed >> (ti * 3)) % 5);
+        const s = 0.85 + ((seed >> (ti * 5 + 1)) % 4) * 0.14;
+        return { ti, cx, canopy: 9.5 * s };
+      });
+      return { count, trees,
+        frac: trees.reduce((a, t) => a + t.canopy, 0) / clusterW };
+    };
+    const entries = NODES.map((n) => ({ id: n.id,
+      ...census(Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7,
+        printedSkyline(n)) }));
+    const districts = SKILLS.map((s, ci) => ({ id: s.head,
+      ...census([...s.head].reduce(
+        (a, c) => a + c.charCodeAt(0) * 31, 7) + ci * 977,
+        skillSkyline(s.items)) }));
+    const all = [...entries, ...districts];
+    const byId = Object.fromEntries(all.map((e) => [e.id, e]));
+    const total = all.reduce((a, e) => a + e.count, 0);
+    const fracs = all.map((e) => e.frac);
+    const paperCx = (id: string) =>
+      byId[id].trees.map((t) => Math.round(t.cx));
+    const ok = all.length === 17 && total === 31 &&
+      byId.skillopt.count === 4 && byId.grokset.count === 4 &&
+      byId.skills?.count !== 4 &&
+      all.every((e) => e.frac >= 0.09 && e.frac <= 0.20) &&
+      Math.abs(Math.min(...fracs) - 0.096) < 0.002 &&
+      Math.abs(Math.max(...fracs) - 0.199) < 0.002 &&
+      JSON.stringify(paperCx("skillopt")) === "[32,99,169,230]" &&
+      JSON.stringify(paperCx("grokset")) === "[32,99,169,232]" &&
+      exp.includes("PRINTED_MAX_ITEMS, PRINTED_SLOT,") &&
+      exp.includes(
+        "Math.round(towers.length / (PRINTED_MAX_ITEMS / 4))") &&
+      exp.includes("const treeIdx = treeCount >= 4 ? [0, 1, 2, 3]\n    : treeCount === 2 ? [1, 2] : [1];") &&
+      exp.includes("const tx0 = [28, 96, 168, 228][ti];") &&
+      exp.includes("const cx = tx + ((seed >> (ti * 3)) % 5);") &&
+      exp.includes(
+        "const s = 0.85 + ((seed >> (ti * 5 + 1)) % 4) * 0.14;") &&
+      !exp.includes("{[28, 96, 168, 228].map((tx0, ti)");
+    if (!ok)
+      violation(
+        `plaza count drifted (total=${total} frac=${Math.min(...fracs).toFixed(3)}-${Math.max(...fracs).toFixed(3)} counts=${all.map((e) => e.id + ":" + e.count).join(",")} skilloptCx=${paperCx("skillopt")} groksetCx=${paperCx("grokset")})`,
+        "treeCount = max(1, round(towers.length / (PRINTED_MAX_ITEMS / 4))), treeIdx subsets [0,1,2,3]/[1,2]/[1], ti-indexed seed bits in Experimental.tsx Skyline (#311)",
+        "app/experimental/Experimental.tsx",
       );
   });
 });
