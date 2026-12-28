@@ -3831,7 +3831,7 @@ describe("planet learns session-only, clamped, epsilon third", () => {
       map.includes("predicted.includes(c.id) ? -eta * p : 0") &&
       map.includes("clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2)") &&
       map.includes("const LEARN_HALF_LIFE_MS = 240000;") /* wave 132 supersede (#292): named constant, decayFactor is the one definition */ &&
-      map.includes("Math.pow(0.5, (now - learn.decayedAt) / LEARN_HALF_LIFE_MS)") &&
+      map.includes("Math.pow(0.5, (now - at) / LEARN_HALF_LIFE_MS)") /* wave 133 supersede (#294): ageFactor one definition for weights+visits */ &&
       map.includes("/* epsilon slot: least-visited remaining real relation */") &&
       map.includes("const transferFrom = selectedRef.current ?? learn.current.last;") && /* #190 supersede */
       map.includes("learnStep(learn.current, transferFrom, id, performance.now(), prunedRef.current);") /* wave 123 supersede (#275): pruned set passed */ &&
@@ -4311,7 +4311,7 @@ describe("query the planet, sampled opens never train", () => {
       !sampledPath.includes("learnStep") &&
       /* wave 122 supersede (#273): sampled/deep-linked arrivals
          count as visited (exposure), still train nothing */
-      sampledPath.includes("learn.current.visits.set(id,") &&
+      sampledPath.includes("visitStep(learn.current, id,") /* wave 133 supersede (#294): visitStep materialises ageing */ &&
       map.includes("prunedRef.current = new Set();\n      setPruned(new Set());\n      pruneAnim.current = null;\n      select(pick, true, 0, undefined, true);") &&
       map.includes("select(pick, true, 0, undefined, true);") &&
       map.includes("prune-clear inheritance: the sampled commit reopens the") &&
@@ -12878,7 +12878,7 @@ describe("EXPOSURE IS NOT PREFERENCE (#273, wave 122, 2026-12-27)", () => {
       Object.values(census).reduce((a, b) => a + b, 0) === 30 &&
       census["ucsc-research"] === 6 && census["trustd"] === 5 &&
       census["grokset"] === 4 && census["algoverse"] === 1 &&
-      sampledPath.includes("learn.current.visits.set(id,") &&
+      sampledPath.includes("visitStep(learn.current, id,") /* wave 133 supersede (#294): visitStep materialises ageing */ &&
       !sampledPath.includes("learnStep") &&
       (map.match(/groundEntry\(id\);/g) || []).length === 2 &&
       map.includes("const groundEntry = useCallback((id: string) => {") &&
@@ -13974,7 +13974,7 @@ describe("FORGETTING ONLY WHEN YOU SPEAK, readers decay (#292)", () => {
       0.47 + 0.55 > 0.8 && 0.47 + 0.55 * factor(240000) < 0.8 &&
       map.split("240000").length - 1 === 1 &&
       map.includes("const LEARN_FORGET_EPS = 0.001;") &&
-      map.includes("Math.pow(0.5, (now - learn.decayedAt) / LEARN_HALF_LIFE_MS)") &&
+      map.includes("Math.pow(0.5, (now - at) / LEARN_HALF_LIFE_MS)") /* wave 133 supersede (#294): ageFactor one definition for weights+visits */ &&
       map.includes("Math.abs(weightOf(learn, key)) >= LEARN_FORGET_EPS") &&
       map.includes("learn ? weightOf(learn, `${id}>${cand}`) : 0") &&
       map.includes(".reduce((a, k) => a + weightOf(learn, k), 0)") &&
@@ -14064,6 +14064,161 @@ describe("MASS PRINTS ON COVER+COLOPHON, skill rows cite (#293)", () => {
         `mass-prints drifted (front=${front.length} back=${back.length} ink=${frontInk} dist=${dist})`,
         "colophon area ~ mass anchored 4.6/10 plate, back scaled to derived backMax, lanes/finale --ink-w var (echo wins), skillRowW 400+200*refs/SKILL_MAX_REFS anchored Python 600 (#293)",
         "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("VISITS AGE LIKE WEIGHTS (#294, wave 133)", () => {
+  /* Weights forgot in every reader (w132) but integer visit
+     counts remembered all session: just-met ties older and
+     score re-offers it (14/54 pairs), ancient counts allocate
+     exploration forever. visitStep materialises per-visit
+     ageing on the same half-life; visitsOf reads purely. */
+  it("epsilon tie census + crossings + materialise equivalence recomputed", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const hl = Number(map.match(/LEARN_HALF_LIFE_MS = (\d+)/)?.[1]);
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    let sources = 0, slots = 0, multi = 0, pairs = 0, justWins = 0;
+    let maxRange = 0;
+    const census: Record<string, number> = {};
+    for (const n of NODES) {
+      if (n.id === "contact") continue;
+      const mine = ENTRY_TOKENS.get(n.id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === n.id ? [b] : b === n.id ? [a] : []));
+      const pool = ordered
+        .filter((m) => m.id !== n.id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }))
+        .sort((a, b) => b.prior - a.prior);
+      const eps = pool.slice(2);
+      if (!eps.length) continue;
+      sources += 1; slots += eps.length;
+      if (eps.length > 1) multi += 1;
+      maxRange = Math.max(maxRange,
+        Math.max(...eps.map((c) => c.prior)) -
+        Math.min(...eps.map((c) => c.prior)));
+      for (const c of eps) census[c.id] = (census[c.id] ?? 0) + 1;
+      for (const just of eps) for (const older of eps) {
+        if (just.id === older.id) continue;
+        pairs += 1;
+        if (just.prior > older.prior) justWins += 1;
+      }
+    }
+    const f = (t: number) => Math.pow(0.5, t / hl);
+    const cross = (n: number, m: number) => hl * Math.log2(n / m) / 60000;
+    /* materialise equivalence: fixed visit times through the
+       visitStep formula vs sum of per-visit decays */
+    const times = [1000, 91000, 301000, 306000, 901000];
+    let stored = 0, at = 0;
+    for (const t of times) {
+      if (at) stored *= f(t - at);
+      stored += 1; at = t;
+    }
+    const now = 1501000;
+    const viaStep = stored * f(now - at);
+    const viaSum = times.reduce((a, t) => a + f(now - t), 0);
+    const learnStepBody = map.slice(map.indexOf("function learnStep"),
+      map.indexOf("function pruneStep") > 0
+        ? map.indexOf("function pruneStep")
+        : map.indexOf("function learnStep") + 3000);
+    const sampledPath = map.slice(
+      map.indexOf("if (deepLinkOpen.current || sampled)"),
+      map.indexOf("} else {", map.indexOf("if (deepLinkOpen.current || sampled)")));
+    const ok =
+      hl === 240000 && map.split("240000").length - 1 === 1 &&
+      sources === 12 && slots === 30 && multi === 9 &&
+      census["ucsc-research"] === 6 && census["trustd"] === 5 &&
+      census["grokset"] === 4 && census["algoverse"] === 1 &&
+      pairs === 54 && justWins === 14 &&
+      Math.abs(maxRange - 0.22) < 1e-6 &&
+      /* effective counts: just-met 1.0 always beats older 1 aged */
+      [60000, 240000, 1200000].every((t) => f(t) < 1) &&
+      Math.abs(cross(3, 2) - 2.34) < 0.01 &&
+      Math.abs(cross(2, 1) - 4.0) < 0.01 &&
+      Math.abs(cross(3, 1) - 6.34) < 0.01 &&
+      Math.abs(cross(5, 1) - 9.29) < 0.01 &&
+      Math.abs(hl * Math.log2(1 / 0.001) / 60000 - 39.9) < 0.1 &&
+      3 * f(39 * 60000) < 2 &&
+      Math.abs(viaStep - viaSum) < 1e-12 &&
+      /* global scaling preserves ordering (naive fix red) */
+      [3, 2, 1].every((v, i, a) => i === 0 || a[i - 1] * 0.5 > v * 0.5) &&
+      map.includes("visitsAt: number;") &&
+      map.includes("visitsAt: 0,") &&
+      map.includes("const ageFactor = (at: number, now = performance.now()) =>") &&
+      map.includes("return ageFactor(learn.decayedAt, now);") &&
+      map.includes("visitsOf(learn, a.id) - visitsOf(learn, b.id)") &&
+      map.includes("const f = ageFactor(learn.visitsAt, now);") &&
+      map.includes("learn.visitsAt = now;") &&
+      map.includes("if (next < LEARN_FORGET_EPS) learn.visits.delete(k);") &&
+      (map.match(/visitStep\(/g) || []).length === 3 &&
+      map.includes("visitStep(learn, to, now);") &&
+      sampledPath.includes("visitStep(learn.current, id, performance.now());") &&
+      !sampledPath.includes("learnStep") &&
+      learnStepBody.indexOf("const predicted") <
+        learnStepBody.indexOf("visitStep(learn, to, now);") &&
+      !map.includes("learn?.visits.get") &&
+      !map.includes("learn.current.visits.set") &&
+      !map.includes("learn.visits.set(to,");
+    if (!ok)
+      violation(
+        `visits-age drifted (sources=${sources} slots=${slots} pairs=${pairs} justWins=${justWins} maxRange=${maxRange} viaStep=${viaStep} viaSum=${viaSum})`,
+        "visits age on LEARN_HALF_LIFE_MS via ageFactor/visitsOf/visitStep at exactly learnStep+sampled sites, epsilon reads visitsOf, snapshot before visitStep, 240000 once (#294)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE HERO DOORS SAY WHERE THEY GO (#295, wave 133)", () => {
+  /* Wave 103 (#234) labelled Index new-tab doors; hero/panel
+     half left behind: 0/6 sites, 0/8 instances, two Paper
+     doors identical names, 3 bare glyphs incl mailto Email.
+     Mirror Index strings verbatim; pixels byte-identical. */
+  it("hero/panel door census recomputed; label parity pinned", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const { NODES } = await import("../../app/experimental/data");
+    const doors = NODES.filter((n) => n.link && n.id !== "contact");
+    const papers = doors.filter((n) => n.link!.label === "Paper");
+    const hosts = papers.map((n) => new URL(n.link!.href).hostname);
+    const count = (s: string, sub: string) => s.split(sub).length - 1;
+    const ok =
+      doors.length === 3 && papers.length === 2 &&
+      hosts.join(",") === "openreview.net,arxiv.org" &&
+      /* 5 static _blank + 1 dynamic panel door = 6 sites,
+         6 suffixes (5 static labels + 1 template) */
+      count(map, 'target="_blank"') === 5 &&
+      count(map, "opens in new tab") === 6 &&
+      count(map, 'aria-label="Resume, opens in new tab"') === 1 &&
+      count(map, 'aria-label="GitHub, opens in new tab"') === 2 &&
+      count(map, 'aria-label="LinkedIn, opens in new tab"') === 2 &&
+      map.includes('aria-label={sel.link.href.startsWith("mailto") ? undefined : `${sel.link.label} on ${new URL(sel.link.href).hostname.replace(/^www\\./, "")}, opens in new tab`}') &&
+      !map.includes("openreview.net") && !map.includes("arxiv.org") &&
+      /* cross-surface parity: one door, one name */
+      exp.includes('aria-label="Resume, opens in new tab"') &&
+      exp.includes('aria-label="GitHub, opens in new tab"') &&
+      exp.includes('aria-label="LinkedIn, opens in new tab"') &&
+      /* 3 menu glyphs aria-hidden, none bare; mailto unlabelled */
+      count(map, '<span aria-hidden="true">↗</span>') === 3 &&
+      !map.includes("GitHub ↗") && !map.includes("LinkedIn ↗") &&
+      !map.includes("Email ↗") &&
+      !/<a href=\{EMAIL_HREF\}[^>]*aria-label/.test(map);
+    if (!ok)
+      violation(
+        `hero-door labels drifted (blank=${count(map, 'target="_blank"')} suffixes=${count(map, "opens in new tab")} glyphs=${count(map, '<span aria-hidden="true">↗</span>')} hosts=${hosts})`,
+        "hero/panel new-tab doors carry Index-identical labels (5 static + host-derived panel template, mailto fenced, no hardcoded host), 3 menu glyphs aria-hidden (#295)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

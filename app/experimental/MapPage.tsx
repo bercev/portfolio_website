@@ -924,6 +924,7 @@ const ARCS: Arc[] = EVIDENCE_ARCS.map(({ a, b, shared }) => {
 interface LearnState {
   weights: Map<string, number>;
   visits: Map<string, number>;
+  visitsAt: number;
   updates: number;
   last: string | null;
   prev: string | null;
@@ -973,10 +974,43 @@ const RECALL_POOL = 5;
    factor 1, rest byte-identical. */
 const LEARN_HALF_LIFE_MS = 240000;
 const LEARN_FORGET_EPS = 0.001;
-function decayFactor(learn: LearnState, now = performance.now()): number {
-  return learn.decayedAt
-    ? Math.pow(0.5, (now - learn.decayedAt) / LEARN_HALF_LIFE_MS)
-    : 1;
+/* VISITS AGE TOO (swarm wave 133): learned weights forgot on
+   the half-life in every reader (wave 132) but visit counts
+   remembered the whole session. Integer ties broke wave 122's
+   guarantee today: just-met (1, seconds ago) ties older (1,
+   20 min ago), score tie-break re-offers the just-met city in
+   14/54 ordered pairs (26%) across the 9 multi-candidate
+   epsilon sources; and 3 visits in minute one lost epsilon
+   to 2 visits in minute forty forever. One age definition
+   for both clocks (half-life literal still once): visitStep materialises
+   per-visit ageing (sum of 0.5^((now-ti)/HL), O<=14), visitsOf
+   reads it purely. Crossings stale-vs-fresh: 3v2 2.34min,
+   2v1 4.00, 3v1 6.34, 5v1 9.29; one visit reaches eps at
+   39.9min, the max-weight horizon. Fresh/rest byte-identical;
+   equal counts now prefer longest-unseen, score sacrifice
+   <=0.22 (two prior tokens). */
+const ageFactor = (at: number, now = performance.now()) =>
+  at ? Math.pow(0.5, (now - at) / LEARN_HALF_LIFE_MS) : 1;
+function decayFactor(learn: LearnState, now?: number): number {
+  return ageFactor(learn.decayedAt, now);
+}
+function visitsOf(learn: LearnState | undefined, id: string,
+    now?: number): number {
+  if (!learn) return 0;
+  const v = (learn.visits.get(id) ?? 0) * ageFactor(learn.visitsAt, now);
+  return v < LEARN_FORGET_EPS ? 0 : v;
+}
+function visitStep(learn: LearnState, id: string, now: number) {
+  if (learn.visitsAt) {
+    const f = ageFactor(learn.visitsAt, now);
+    for (const [k, v] of learn.visits) {
+      const next = v * f;
+      if (next < LEARN_FORGET_EPS) learn.visits.delete(k);
+      else learn.visits.set(k, next);
+    }
+  }
+  learn.visits.set(id, (learn.visits.get(id) ?? 0) + 1);
+  learn.visitsAt = now;
 }
 function weightOf(learn: LearnState, key: string, now?: number): number {
   const w = (learn.weights.get(key) ?? 0) * decayFactor(learn, now);
@@ -1034,7 +1068,7 @@ function predictTargets(id: string, learn?: LearnState): string[] {
   const top = scored.slice(0, 2);
   /* epsilon slot: least-visited remaining real relation */
   const epsilon = scored.slice(2).sort((a, b) =>
-    (learn?.visits.get(a.id) ?? 0) - (learn?.visits.get(b.id) ?? 0) ||
+    visitsOf(learn, a.id) - visitsOf(learn, b.id) ||
     b.score - a.score)[0];
   return [...top.map((c) => c.id), epsilon.id];
 }
@@ -1124,7 +1158,7 @@ function learnStep(learn: LearnState, from: string | null, to: string,
         .filter((id) => !pruned?.has(`${from}>${id}`))
     : [];
   decayWeights(learn, now);
-  learn.visits.set(to, (learn.visits.get(to) ?? 0) + 1);
+  visitStep(learn, to, now);
   learn.last = to;
   if (!from || from === to) return;
   const pool = relationCandidates(from, learn);
@@ -3076,7 +3110,7 @@ export default function MapPage() {
      prediction rank alphas toward equal, release re-sharpens.
      Neither is ever displayed as a number. */
   const [learnState, setLearnState] = useState<LearnState>(() => ({
-    weights: new Map(), visits: new Map(), updates: 0, last: null, prev: null, decayedAt: 0,
+    weights: new Map(), visits: new Map(), visitsAt: 0, updates: 0, last: null, prev: null, decayedAt: 0,
   }));
   const learn = useRef(learnState);
   const spinTemp = useRef(0);
@@ -7145,7 +7179,7 @@ export default function MapPage() {
     if (deepLinkOpen.current || sampled) {
       learn.current.prev = learn.current.last;
       learn.current.last = id;
-      learn.current.visits.set(id, (learn.current.visits.get(id) ?? 0) + 1);
+      visitStep(learn.current, id, performance.now());
       setLearnState({ ...learn.current });
     } else {
       learnStep(learn.current, transferFrom, id, performance.now(), prunedRef.current);
@@ -9370,7 +9404,7 @@ export default function MapPage() {
               ))}
               <a href="#index" className="nav-index">Index ↓</a>
               <CalmButton asChild size="md" tint={0.42} className="nav-resume">
-                <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+                <a href={RESUME_HREF} target="_blank" rel="noreferrer" aria-label="Resume, opens in new tab">Resume</a>
               </CalmButton>
             </div>
             {/* pale glass like the Resume beside it — the solid ink
@@ -9421,9 +9455,9 @@ export default function MapPage() {
                   calm cap), not panel .56: the sheet sits over the
                   hero stats/cities and at .56 "+40% 4.0" ghosted
                   legibly inside the LinkedIn button at 768. */}
-              <CalmButton asChild size="md" tint={0.68}><a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub ↗</a></CalmButton>
-              <CalmButton asChild size="md" tint={0.68}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn ↗</a></CalmButton>
-              <CalmButton asChild size="md" tint={0.68}><a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email ↗</a></CalmButton>
+              <CalmButton asChild size="md" tint={0.68}><a href={GITHUB_HREF} target="_blank" rel="noreferrer" aria-label="GitHub, opens in new tab" onClick={() => setMenuOpen(false)}>GitHub <span aria-hidden="true">↗</span></a></CalmButton>
+              <CalmButton asChild size="md" tint={0.68}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" aria-label="LinkedIn, opens in new tab" onClick={() => setMenuOpen(false)}>LinkedIn <span aria-hidden="true">↗</span></a></CalmButton>
+              <CalmButton asChild size="md" tint={0.68}><a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email <span aria-hidden="true">↗</span></a></CalmButton>
             </div>
           </GlassCard>
         )}
@@ -9786,7 +9820,7 @@ export default function MapPage() {
               <div className={`plinks${sel.id === "contact" ? " plinks-contact" : ""}`}>
                 {sel.link && (
                   <CalmButton asChild size="lg" tint={0.42} className="font-semibold">
-                    <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
+                    <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer" aria-label={sel.link.href.startsWith("mailto") ? undefined : `${sel.link.label} on ${new URL(sel.link.href).hostname.replace(/^www\./, "")}, opens in new tab`}>
                       {sel.link.label}
                     </a>
                   </CalmButton>
@@ -9797,10 +9831,10 @@ export default function MapPage() {
                     {/* no Resume here: it lives once, in the nav
                         above the panel (calm chrome #19) */}
                     <CalmButton asChild size="md" tint={0.42}>
-                      <a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a>
+                      <a href={GITHUB_HREF} target="_blank" rel="noreferrer" aria-label="GitHub, opens in new tab">GitHub</a>
                     </CalmButton>
                     <CalmButton asChild size="md" tint={0.42}>
-                      <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a>
+                      <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" aria-label="LinkedIn, opens in new tab">LinkedIn</a>
                     </CalmButton>
                   </>
                 )}
