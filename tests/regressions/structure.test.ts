@@ -15436,3 +15436,81 @@ describe("PACKET SHADOW LEANS WITH THE BUBBLE (wave 141, #315)", () => {
       );
   });
 });
+
+describe("GATHER LEANS BY MASS (wave 142, #316)", () => {
+  /* Arrival lean span was mass-blind; sqrt(mass) span makes
+     displaced area proportional to mass. Viewport floor applies
+     BEFORE mass or 6/14 cities tie on desktop and all tie at
+     390px. Grokset anchor byte-identical, min span above the
+     vendored 120 floor. Failures: floor restored after scaling,
+     sqrt dropped, one call site bare, mass swapped for ink. */
+  it("span table recomputed at 3 widths; both sites pass id", async () => {
+    const { NODES, CITY_MASS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const base = (w: number) => Math.min(320, Math.max(220, w * 0.55));
+    const span = (w: number, id: string) =>
+      base(w) * Math.sqrt(CITY_MASS[id]);
+    const widths = [390, 768, 1440];
+    const sorted = [...NODES].sort(
+      (a, b) => CITY_MASS[a.id] - CITY_MASS[b.id]);
+    const monotone = widths.every((w) =>
+      sorted.every((n, i) => i === 0 ||
+        span(w, n.id) >= span(w, sorted[i - 1].id)));
+    const ok =
+      NODES.length === 14 &&
+      CITY_MASS.grokset === 1 && CITY_MASS.contact === 0.3125 &&
+      widths.every((w) => span(w, "grokset") === base(w)) &&
+      monotone &&
+      Math.abs(span(390, "contact") - 123.0) < 0.05 &&
+      span(390, "contact") > 120 &&
+      span(390, "contact") !== span(390, "grokset") &&
+      Math.abs(span(1440, "grokset") / span(1440, "contact") -
+        1 / Math.sqrt(0.3125)) < 1e-9 &&
+      Math.abs(span(1440, "contact") - 178.9) < 0.05 &&
+      map.includes("const gatherSpan = (id: string) =>") &&
+      map.includes("Math.min(320, Math.max(220, window.innerWidth * 0.55)) *\n  Math.sqrt(CITY_MASS[id]);") &&
+      map.includes("{ span: gatherSpan(hover), skip: gatherSkip }") &&
+      map.includes("span: gatherSpan(id),") &&
+      !map.includes("gatherSpan()");
+    if (!ok)
+      violation(
+        `gather span off-mass (phone contact=${span(390, "contact").toFixed(1)} desk=${span(1440, "contact").toFixed(1)})`,
+        "gatherSpan(id) = viewport base * sqrt(CITY_MASS[id]), floor before mass, both sites pass id (#316)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PRINTED THREAD DECAYS (wave 142, #317)", () => {
+  /* Second human turn was 44% (0.759 retention, unmeasured)
+     beside the figure measuring REPLY_DECAY=0.625. Only the
+     human turn decays — replies TO Grok dampen, model anchor
+     66% untouched (asymmetry pin). Failures: decay dropped,
+     both voices decay, anchor moved, REPLY_DECAY respelled. */
+  it("thread widths recomputed from REPLY_DECAY; anchors pinned", async () => {
+    const { REPLY_DECAY, ENGAGEMENT_FIG } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const h2 = 58 * REPLY_DECAY;
+    const ok =
+      ENGAGEMENT_FIG.replies === 37.5 &&
+      REPLY_DECAY === 1 - 37.5 / 100 && REPLY_DECAY === 0.625 &&
+      h2 === 36.25 &&
+      Math.abs(66 / h2 - 1.821) < 0.001 &&
+      Math.abs(h2 / (h2 + 66) - 0.354) < 0.001 &&
+      Math.abs(66 / 82 - 0.805) < 0.001 &&
+      exp.includes("REPLY_DECAY, figRow,") &&
+      exp.includes('className="th-b h" style={{ width: "58%" }}') &&
+      exp.includes('className="th-b m" style={{ width: "82%" }}') &&
+      exp.includes("width: `${58 * REPLY_DECAY}%`") &&
+      exp.includes('className="th-b m" style={{ width: "66%" }}') &&
+      !exp.includes('className="th-b h" style={{ width: "44%" }}');
+    if (!ok)
+      violation(
+        `printed thread off-decay (REPLY_DECAY=${REPLY_DECAY} h2=${h2})`,
+        "h2 = 58 * REPLY_DECAY (36.25%), anchors 58/82/66 byte-identical, model never decays (#317)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});

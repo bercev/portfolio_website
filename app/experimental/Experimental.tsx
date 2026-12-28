@@ -18,7 +18,7 @@ import {
   OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
-  CITY_MASS, ENGAGEMENT_FIG, figRow, PRINTED_MAX_ITEMS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
+  CITY_MASS, ENGAGEMENT_FIG, REPLY_DECAY, figRow, PRINTED_MAX_ITEMS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
   printedSkyline, printedToneOf, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
@@ -524,7 +524,12 @@ function Entry({ n }: { n: MapNode }) {
             <span className="th-cap">human · model — 182K conversations</span>
             <span className="th-b h" style={{ width: "58%" }}><i /><span className="th-lines"><b style={{ width: "86%" }} /><b style={{ width: "52%" }} /></span></span>
             <span className="th-b m" style={{ width: "82%" }}><i /><span className="th-lines"><b style={{ width: "92%" }} /><b style={{ width: "64%" }} /></span></span>
-            <span className="th-b h" style={{ width: "44%" }}><i /><span className="th-lines"><b style={{ width: "78%" }} /></span></span>
+            {/* PRINTED THREAD DECAYS (wave 142): second human turn
+                was 44% — a 0.759 retention nobody measured, beside
+                the figure that measured 0.625. Only the human turn
+                decays: replies TO Grok dampen, the model keeps
+                talking (66% anchor untouched). */}
+            <span className="th-b h" style={{ width: `${58 * REPLY_DECAY}%` }}><i /><span className="th-lines"><b style={{ width: "78%" }} /></span></span>
             <span className="th-b m" style={{ width: "66%" }}><i /><span className="th-lines"><b style={{ width: "84%" }} /><b style={{ width: "44%" }} /></span></span>
           </div>
         )}

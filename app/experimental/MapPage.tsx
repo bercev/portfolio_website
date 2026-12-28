@@ -56,8 +56,19 @@ const GATHER_SKIP = [
 ];
 const gatherSkip = (el: Element) =>
   GATHER_SKIP.some((c) => el.classList.contains(c));
-const gatherSpan = () =>
-  Math.min(320, Math.max(220, window.innerWidth * 0.55));
+/* GATHER LEANS BY MASS (wave 142): span was mass-blind — the
+   arrival lean could not tell @GrokSet from Say hello, the last
+   material response ignoring CITY_MASS. Span scales reach AND
+   peak displacement together, so sqrt(mass) span = displaced
+   area proportional to mass (colophon area law in motion).
+   The 220 floor is a viewport floor, applied BEFORE mass: after
+   scaling it would floor 6/14 cities identical on desktop and
+   every city at 390px. Min span 220*sqrt(0.3125)=123.0 stays
+   above the vendored 120 floor; grokset (mass 1) byte-identical
+   at every width, rest/Index/RM identical. */
+const gatherSpan = (id: string) =>
+  Math.min(320, Math.max(220, window.innerWidth * 0.55)) *
+  Math.sqrt(CITY_MASS[id]);
 /* Idx order survives only where it is invisible: prediction
    tie-breaks/priors and order-free canvas iteration. Every
    reader-facing sequence (Index, arrow walk, chip slide, pill
@@ -3309,7 +3320,7 @@ export default function MapPage() {
         if (canGather())
           warmLean(
             { x: r.left + r.width / 2, y: r.top + r.height / 2 },
-            { span: gatherSpan(), skip: gatherSkip },
+            { span: gatherSpan(hover), skip: gatherSkip },
           );
       } catch { /* no lean available: arrival is unchanged */ }
     }, 200);
@@ -7360,7 +7371,7 @@ export default function MapPage() {
             gatherPage(
               { x: origin.x + origin.w / 2, y: origin.y + origin.h / 2 },
               {
-                span: gatherSpan(),
+                span: gatherSpan(id),
                 skip: gatherSkip,
                 keep: panelRef.current ?? undefined,
               },
