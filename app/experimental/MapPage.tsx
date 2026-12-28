@@ -957,6 +957,31 @@ interface LearnState {
    becomes prunable. ERASE_DEP/answeringTargets stay learn-free
    (static inverse; prior is only a tie-break there). */
 const RECALL_POOL = 5;
+/* FORGETTING ONLY WHEN YOU SPEAK (swarm wave 132): decayWeights
+   materialised the half-life only on writes (learnStep/pruneStep);
+   every reader — scoreOf (fan/chips), queryBase (QUERY, whose
+   sampled opens never train, so its distribution froze forever),
+   the learn-union pool gate — read raw weights however old.
+   Shown/true was 2x at 4 idle minutes, 32x at 20; a +0.55 first
+   pick (prior 0.47) outranked a prior-0.80 rival forever though
+   true crossing is 176.9s, and a -0.9 prune suppressed a chip
+   all session — the dampening bubble epsilon exists to prevent,
+   re-entering through the clock. Readers now apply the same
+   factor purely (no mutation in draw/render); writers still
+   materialise, factor 1 right after a write, so updates and
+   take-back stay bit-identical. Fresh session: decayedAt 0,
+   factor 1, rest byte-identical. */
+const LEARN_HALF_LIFE_MS = 240000;
+const LEARN_FORGET_EPS = 0.001;
+function decayFactor(learn: LearnState, now = performance.now()): number {
+  return learn.decayedAt
+    ? Math.pow(0.5, (now - learn.decayedAt) / LEARN_HALF_LIFE_MS)
+    : 1;
+}
+function weightOf(learn: LearnState, key: string, now?: number): number {
+  const w = (learn.weights.get(key) ?? 0) * decayFactor(learn, now);
+  return Math.abs(w) < LEARN_FORGET_EPS ? 0 : w;
+}
 function relationCandidates(
   id: string, learn?: LearnState,
 ): { id: string; prior: number }[] {
@@ -986,7 +1011,8 @@ function relationCandidates(
     const have = new Set(pool.map((c) => c.id));
     for (const key of learn.weights.keys()) {
       const [from, to] = key.split(">");
-      if (from === id && to && to !== id && !have.has(to)) {
+      if (from === id && to && to !== id && !have.has(to) &&
+          Math.abs(weightOf(learn, key)) >= LEARN_FORGET_EPS) {
         pool.push({ id: to, prior: 0.1 });
         have.add(to);
       }
@@ -997,7 +1023,7 @@ function relationCandidates(
 /* One scorer everywhere (TRANSFER, wave 82): prior + learned
    weight + grounded-token carry from the previous city. */
 function scoreOf(id: string, cand: string, prior: number, learn?: LearnState): number {
-  return prior + (learn?.weights.get(`${id}>${cand}`) ?? 0) +
+  return prior + (learn ? weightOf(learn, `${id}>${cand}`) : 0) +
     transferBonus(learn?.prev ?? null, id, cand);
 }
 function predictTargets(id: string, learn?: LearnState): string[] {
@@ -1068,10 +1094,10 @@ function correctStep(learn: LearnState): number {
 }
 function decayWeights(learn: LearnState, now: number) {
   if (learn.decayedAt) {
-    const decay = Math.pow(0.5, (now - learn.decayedAt) / 240000);
+    const decay = decayFactor(learn, now);
     for (const [k, w] of learn.weights) {
       const next = w * decay;
-      if (Math.abs(next) < 0.001) learn.weights.delete(k);
+      if (Math.abs(next) < LEARN_FORGET_EPS) learn.weights.delete(k);
       else learn.weights.set(k, next);
     }
   }
@@ -1697,9 +1723,10 @@ const QUERY_TOUCH_LIFT_PX = 56;
 const QUERY_BASE_MIN = -0.9, QUERY_BASE_MAX = 1.2;
 const QUERY_ARROW_PX = 26;
 function queryBase(learn: LearnState, id: string): number {
-  return clamp([...learn.weights]
-    .filter(([k]) => k.endsWith(`>${id}`))
-    .reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);
+  return clamp([...learn.weights.keys()]
+    .filter((k) => k.endsWith(`>${id}`))
+    .reduce((a, k) => a + weightOf(learn, k), 0),
+    QUERY_BASE_MIN, QUERY_BASE_MAX);
 }
 interface QueryEntry { id: string; x: number; y: number; base: number }
 /* PREFIX IS THE PRIOR (swarm wave 107): arming QUERY used to

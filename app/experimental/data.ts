@@ -342,6 +342,24 @@ export const CITY_MASS: Record<string, number> = (() => {
 })();
 export const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);
 
+/* MASS PRINTS ON THE COVER AND COLOPHON (swarm wave 132): inkW
+   printed on pill/ghost/panel/compare/Index h3/footer chips, but
+   the colophon dots were binary (plate 4.6/10, rest 3.7/7, back
+   2.4 flat) — 19/26 front mass pairs tied, SkillOptimizer
+   (0.9688) the identical dot as Say hello (0.3125), NOW
+   Orchestrade indistinguishable from Retention on the back.
+   Dot AREA now proportional to mass (sqrt-mass is the hero disc
+   law), anchored at today's plate radius so @GrokSet is
+   byte-identical and nothing grows past it; skillopt 4.53 is
+   the one declared grower. Lanes/finale titles take --ink-w
+   in Experimental (cover contents were the last flat titles,
+   mean |delta| 176, contact the only over-inked). */
+export const COLOPHON_R_MAX = 4.6;
+export const colophonR = (id: string) =>
+  COLOPHON_R_MAX * Math.sqrt(CITY_MASS[id]);
+export const colophonHaloR = (id: string) =>
+  colophonR(id) * (10 / COLOPHON_R_MAX);
+
 /* THE PRESENT EXPIRES (swarm wave 94, 2026-12-26): the authored
    present 2026.99 was the whole calendar — from 2027-01-01 the NOW
    badge would claim a role that ended Dec 2026, and naively bumping
@@ -1010,6 +1028,15 @@ export const SKILL_MAX_REFS = Math.max(
 export const skillSkyline = (items: string[]): number[] =>
   items.map((i) => 14 + 26 * (SKILL_REFS.get(i)?.length ?? 0)
     / SKILL_MAX_REFS);
+
+/* SKILL ROWS PRINT THEIR CITATIONS (swarm wave 132): towers
+   (wave 126) and ref anchors encode citation count, but the
+   scanned row type was flat 600 — Java (cited nowhere) inked
+   like Python (4 entries). Row weight 400 + 200*refs/max:
+   Python anchor 600 byte-identical, refs 2/1/0 -> 500/450/400,
+   nothing heavier, uncited present not inflated. */
+export const skillRowW = (skill: string) =>
+  400 + 200 * (SKILL_REFS.get(skill)?.length ?? 0) / SKILL_MAX_REFS;
 
 /* DEPARTURES (swarm wave 73): join order printed arrivals but
    never departures — 7 of the 12 real entries have ended

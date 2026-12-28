@@ -18,7 +18,8 @@ import {
   OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
-  PRINTED_SLOT, evidenceT, inkW, printedSkyline, printedTowerW, skillSkyline, tagClass, tagRegister,
+  CITY_MASS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
+  printedSkyline, printedTowerW, skillRowW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
 
@@ -352,7 +353,8 @@ function Entry({ n }: { n: MapNode }) {
                 <ul>
                   {s.items.map((i) => (
                     <li key={i}>
-                      <span className="sk-name">{i}</span>
+                      <span className="sk-name"
+                        style={{ fontWeight: skillRowW(i) }}>{i}</span>
                       {/* TOOLBOX REVERSE INDEX (wave 90): where the
                           skill's tag actually worked, titles as
                           #idx- anchors (SEE ALSO grammar, no label
@@ -620,14 +622,22 @@ function ColophonGlobe() {
         <circle className="cg-limb" cx={cx} cy={cy} r={R} />
         {NODES.map((n) => {
           const p = proj(n.lat, n.lon);
+          /* MASS PRINTS (wave 132): front area ~ mass anchored
+             at the plate; back hollow radius scales to the
+             heaviest back-face city (derived, today Orchestrade
+             2.4 byte-identical). Loud fill stays categorical. */
+          const backMax = Math.max(...NODES
+            .filter((m) => proj(m.lat, m.lon).z <= -0.05)
+            .map((m) => CITY_MASS[m.id]));
           return p.z > -0.05 ? (
             <g key={n.id}>
-              <circle className="cg-halo" cx={p.x} cy={p.y} r={n.plate ? 10 : 7} />
+              <circle className="cg-halo" cx={p.x} cy={p.y} r={colophonHaloR(n.id)} />
               <circle className={n.plate || n.now ? "cg-city cg-city-loud" : "cg-city"}
-                cx={p.x} cy={p.y} r={n.plate ? 4.6 : 3.7} opacity={0.55 + Math.max(0, p.z) * 0.45} />
+                cx={p.x} cy={p.y} r={colophonR(n.id)} opacity={0.55 + Math.max(0, p.z) * 0.45} />
             </g>
           ) : (
-            <circle key={n.id} className="cg-city-back" cx={p.x} cy={p.y} r={2.4} />
+            <circle key={n.id} className="cg-city-back" cx={p.x} cy={p.y}
+              r={2.4 * Math.sqrt(CITY_MASS[n.id] / backMax)} />
           );
         })}
         {/* orbit packets: slate glass, ice human / azure model rim + dots, as in the hero */}
@@ -727,6 +737,7 @@ function LanesPlate() {
             <a key={id} href={`#idx-${id}`} data-id={id}
               aria-label={`${n.title}, ${n.kind}, ${n.when}`}
               data-conc={[...(CONCURRENT.get(id) ?? [])].join(" ")}
+              style={{ "--ink-w": inkW(id) } as CSSProperties}
               className={n.now ? "lane-now-seg" : n.tier === 1 ? "lane-t1" : "lane-t2"}>
               <title>{n.title}</title>
               <line className="lane-now" x1={(x1 + x2) / 2} x2={(x1 + x2) / 2}
@@ -855,7 +866,8 @@ function IndexSection() {
                 {["skills", "contact"].map((id) => {
                   const n = NODES.find((x) => x.id === id)!;
                   return (
-                    <a key={id} href={`#idx-${id}`}>
+                    <a key={id} href={`#idx-${id}`}
+                      style={{ "--ink-w": inkW(id) } as CSSProperties}>
                       <b>{n.title}</b>
                       <small>{n.kind}</small>
                       <i aria-hidden="true">↓</i>

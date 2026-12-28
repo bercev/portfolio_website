@@ -3830,7 +3830,8 @@ describe("planet learns session-only, clamped, epsilon third", () => {
       map.includes("const delta = c.id === to ? eta * (1 - p)") &&
       map.includes("predicted.includes(c.id) ? -eta * p : 0") &&
       map.includes("clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2)") &&
-      map.includes("Math.pow(0.5, (now - learn.decayedAt) / 240000)") &&
+      map.includes("const LEARN_HALF_LIFE_MS = 240000;") /* wave 132 supersede (#292): named constant, decayFactor is the one definition */ &&
+      map.includes("Math.pow(0.5, (now - learn.decayedAt) / LEARN_HALF_LIFE_MS)") &&
       map.includes("/* epsilon slot: least-visited remaining real relation */") &&
       map.includes("const transferFrom = selectedRef.current ?? learn.current.last;") && /* #190 supersede */
       map.includes("learnStep(learn.current, transferFrom, id, performance.now(), prunedRef.current);") /* wave 123 supersede (#275): pruned set passed */ &&
@@ -4296,8 +4297,9 @@ describe("query the planet, sampled opens never train", () => {
       map.includes("const QUERY_BASE_MIN = -0.9, QUERY_BASE_MAX = 1.2;") &&
       !map.includes("shakeFeed") && !map.includes("ShakeState") &&
       !map.includes("SHAKE_") && !map.includes("sampleEntry") &&
-      map.includes(".filter(([k]) => k.endsWith(`>${id}`))") &&
-      map.includes(".reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);") &&
+      map.includes(".filter((k) => k.endsWith(`>${id}`))") /* wave 132 supersede (#292): queryBase reads decayed weightOf, not raw */ &&
+      map.includes(".reduce((a, k) => a + weightOf(learn, k), 0),") &&
+      map.includes("QUERY_BASE_MIN, QUERY_BASE_MAX);") &&
       map.includes("(c.base - QUERY_K_DIST * Math.hypot(c.x - qx, c.y - qy) / R) /") &&
       map.includes("(QUERY_TEMP * (1 + temp))") && /* wave 75 supersede */
       !/tier === 1 \? 0\.85|WEIGHTS/.test(map) &&
@@ -13943,6 +13945,125 @@ describe("READING IS A REPLY, anneal reads the entry (#291)", () => {
         `reading-is-a-reply drifted (ref=${READ_REF_WORDS} contact=${readMsOf("contact")} grokset=${readMsOf("grokset")})`,
         "readMsOf derives from body word census anchored at median 36 (contact 3889ms, grokset 14444ms), scroll boost readMsOf(id)/2, full-read reply re-fire guarded once-per-city + not reduced-motion, no training/sound in tick (#291)",
         "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("FORGETTING ONLY WHEN YOU SPEAK, readers decay (#292)", () => {
+  /* Wave 132: decay materialised only on writes; scoreOf,
+     queryBase and the learn-union read raw weights however old
+     (shown/true 32x at 20 idle minutes, ranking flip at 176.9s
+     never shown). Pure weightOf/decayFactor route all three
+     readers; writers unchanged, fresh session identical. */
+  it("factor/error/flip recomputed, three readers routed, one half-life", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const hl = Number(map.match(/LEARN_HALF_LIFE_MS = (\d+)/)?.[1]);
+    const factor = (t: number) => Math.pow(0.5, t / hl);
+    const table: [number, number][] = [
+      [60000, 0.841], [240000, 0.5], [480000, 0.25],
+      [720000, 0.125], [1200000, 0.03125],
+    ];
+    const err12 = 1.2 * (1 - factor(720000));
+    const crossing = hl * Math.log2(0.55 / 0.33) / 1000;
+    const rawGets = map.split(".weights.get(").length - 1;
+    const ok =
+      hl === 240000 &&
+      table.every(([t, f]) => Math.abs(factor(t) - f) < 0.001) &&
+      Math.abs(err12 - 1.05) < 0.001 && err12 > 0.64 &&
+      Math.abs(crossing - 176.9) < 0.5 &&
+      0.47 + 0.55 > 0.8 && 0.47 + 0.55 * factor(240000) < 0.8 &&
+      map.split("240000").length - 1 === 1 &&
+      map.includes("const LEARN_FORGET_EPS = 0.001;") &&
+      map.includes("Math.pow(0.5, (now - learn.decayedAt) / LEARN_HALF_LIFE_MS)") &&
+      map.includes("Math.abs(weightOf(learn, key)) >= LEARN_FORGET_EPS") &&
+      map.includes("learn ? weightOf(learn, `${id}>${cand}`) : 0") &&
+      map.includes(".reduce((a, k) => a + weightOf(learn, k), 0)") &&
+      map.includes("const decay = decayFactor(learn, now);") &&
+      rawGets === 3 &&
+      !map.includes("learn?.weights.get") &&
+      !map.includes(".reduce((a, [, w]) => a + w, 0)");
+    if (!ok)
+      violation(
+        `forgetting-only-when-you-speak returned (hl=${hl} err12=${err12} crossing=${crossing} rawGets=${rawGets})`,
+        "weightOf/decayFactor route scoreOf, queryBase and the learn-union gate; LEARN_HALF_LIFE_MS named once, LEARN_FORGET_EPS gates pool+read, writers materialise via decayFactor (#292)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("MASS PRINTS ON COVER+COLOPHON, skill rows cite (#293)", () => {
+  /* Wave 132: colophon dots binary over 3.2x mass (19/26 front
+     pairs tied), cover contents titles flat (mean |delta| 176),
+     skill rows flat 600 over 0..4 citations. Area ~ mass anchored
+     at plate 4.6, --ink-w on lanes/finale (echo stylesheet still
+     wins), skillRowW anchored Python 600. Nothing grows. */
+  it("projection census, area law, ink tables recomputed", async () => {
+    const {
+      CITY_MASS, COLOPHON_R_MAX, JOIN_ORDER, NODES, SKILLS,
+      SKILL_MAX_REFS, SKILL_REFS, colophonHaloR, colophonR,
+      inkW, skillRowW,
+    } = await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const phi0 = (15 * Math.PI) / 180, lam0 = (-42 * Math.PI) / 180;
+    const zOf = (lat: number, lon: number) => {
+      const phi = (lat * Math.PI) / 180;
+      const dl = (lon * Math.PI) / 180 - lam0;
+      return Math.sin(phi0) * Math.sin(phi) +
+        Math.cos(phi0) * Math.cos(phi) * Math.cos(dl);
+    };
+    const front = NODES.filter((n) => zOf(n.lat, n.lon) > -0.05);
+    const back = NODES.filter((n) => zOf(n.lat, n.lon) <= -0.05);
+    const backMax = Math.max(...back.map((n) => CITY_MASS[n.id]));
+    const frontInk = front.reduce((a, n) =>
+      a + Math.PI * colophonR(n.id) ** 2, 0);
+    const monotone = (ids: string[], r: (id: string) => number) =>
+      ids.every((a) => ids.every((b) =>
+        CITY_MASS[a] <= CITY_MASS[b] || r(a) > r(b)));
+    const skills = SKILLS.flatMap((g) => g.items);
+    const dist = [0, 1, 2, 3, 4].map((c) => skills.filter((i) =>
+      (SKILL_REFS.get(i)?.length ?? 0) === c).length);
+    const lanes = exp.slice(exp.indexOf("function LanesPlate"),
+      exp.indexOf("function IndexSection"));
+    const ok =
+      front.length === 8 && back.length === 6 &&
+      COLOPHON_R_MAX === 4.6 &&
+      colophonR("grokset") === 4.6 && colophonHaloR("grokset") === 10 &&
+      Math.abs(colophonR("skillopt") - 4.53) < 0.01 &&
+      Math.abs(colophonR("contact") - 2.57) < 0.01 &&
+      front.every((n) => Math.abs(
+        colophonR(n.id) ** 2 / CITY_MASS[n.id] - 4.6 ** 2) < 1e-9) &&
+      monotone(front.map((n) => n.id), colophonR) &&
+      monotone(back.map((n) => n.id),
+        (id) => 2.4 * Math.sqrt(CITY_MASS[id] / backMax)) &&
+      backMax === CITY_MASS.orchestrade &&
+      Math.abs(2.4 * Math.sqrt(CITY_MASS.retention / backMax) - 1.7) < 0.01 &&
+      frontInk < 367.5 && frontInk > 300 &&
+      JOIN_ORDER.length === 12 &&
+      inkW("grokset") === 800 && inkW("orchestrade") === 700 &&
+      inkW("skills") === 650 && inkW("contact") === 525 &&
+      exp.split('"--ink-w": inkW(id)').length - 1 === 2 &&
+      lanes.includes('"--ink-w": inkW(id)') &&
+      !lanes.includes("fontWeight") &&
+      css.includes(".idx-lanes text{font-family:var(--mono);font-size:10.5px;fill:var(--muted);font-weight:var(--ink-w,400)}") &&
+      css.includes("font-weight:var(--ink-w,600)") &&
+      css.includes(".idx-lanes .lane-now-seg text{fill:var(--ink)}") &&
+      !css.includes(".lane-now-seg text{fill:var(--ink);font-weight:700}") &&
+      exp.includes("font-weight:${400 + 300 * t}") &&
+      skills.length === 17 && SKILL_MAX_REFS === 4 &&
+      dist.join(",") === "5,8,3,0,1" &&
+      skillRowW("Python") === 600 &&
+      skills.every((i) => skillRowW(i) ===
+        400 + 50 * (SKILL_REFS.get(i)?.length ?? 0)) &&
+      exp.includes("style={{ fontWeight: skillRowW(i) }}") &&
+      exp.includes("r={colophonR(n.id)}") &&
+      exp.includes("r={colophonHaloR(n.id)}") &&
+      !exp.includes("r={n.plate ? 4.6 : 3.7}");
+    if (!ok)
+      violation(
+        `mass-prints drifted (front=${front.length} back=${back.length} ink=${frontInk} dist=${dist})`,
+        "colophon area ~ mass anchored 4.6/10 plate, back scaled to derived backMax, lanes/finale --ink-w var (echo wins), skillRowW 400+200*refs/SKILL_MAX_REFS anchored Python 600 (#293)",
+        "app/experimental/data.ts",
       );
   });
 });
