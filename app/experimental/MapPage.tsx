@@ -23,7 +23,7 @@ import {
   AUTHORED_PRESENT, AVENUES, CITY_MASS, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
   LINKS, LINKEDIN_HREF, NODES, THREAD_ORDER,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
-  RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
+  RESUME_HREF, RESULT_META, ZONES, ambientArcIndex, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
   clockYearOf, contentHOf, contentItemsOf, inkW, nowLive, presentOf, readMsOf, REPLY_DECAY, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
@@ -3389,7 +3389,7 @@ export default function MapPage() {
     };
   }, [selected]);
 
-  const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean }[]>([]);
+  const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean; flip: boolean }[]>([]);
   const pointer = useRef({ x: -9999, y: -9999, t: 0 });
   /* Ferrofluid state: strength eases toward its target with a liquid
      lag (and overshoots slightly on the way back), velocity smears the
@@ -4040,9 +4040,12 @@ export default function MapPage() {
         const sc = (0.72 + 0.4 * Math.max(0, pos.depth)) * (w < 760 ? 0.8 : 1);
         const ahead = orbitPoint(t + 0.05);
         const tang = Math.atan2(ahead.y - pos.y, ahead.x - pos.x);
+        /* packet lean, named so the shadow can counter-rotate
+           against it (wave 141) */
+        const prot = clamp(Math.sin(tang) * 0.5, -0.45, 0.45);
         ctx.save();
         ctx.translate(px2, py2);
-        ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
+        ctx.rotate(prot);
         ctx.scale(sc, sc);
         /* human packet brightness tracks its momentum: quiet
            after exchanges, bright when encouraged (wave 9) */
@@ -4062,7 +4065,14 @@ export default function MapPage() {
            voice's Malus transmission through the yaw analyzer. */
         /* cast shadow along SUN_SHADOW (reel 24 #5): an offset
            fill of the bubble path, no shadowBlur pass — the
-           blur fell straight down, a fourth shadow direction */
+           blur fell straight down, a fourth shadow direction.
+           Counter-rotated by the packet lean (wave 141, the
+           satellite-gradient law #304): the offset sat inside
+           the rotate, so screen direction was 54.011deg + prot
+           (mean error 12.15deg, max lateral 1.12px) — the last
+           consumer breaking "every cast shadow is
+           k * SUN_SHADOW" in screen space. Magnitude 3.1 and
+           silhouette rotation unchanged. */
         const bubble = (ox: number, oy: number) => {
           ctx.beginPath();
           ctx.roundRect(-15 + ox, -9.5 + oy, 30, 19, 8.5);
@@ -4070,7 +4080,8 @@ export default function MapPage() {
           ctx.lineTo(5.5 + ox, 8.5 + oy);
           ctx.closePath();
         };
-        bubble(3.1 * SUN_SHADOW.x, 3.1 * SUN_SHADOW.y);
+        const shA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - prot;
+        bubble(3.1 * Math.cos(shA), 3.1 * Math.sin(shA));
         ctx.fillStyle = "rgba(6,11,26,.22)";
         ctx.fill();
         bubble(0, 0);
@@ -4686,7 +4697,7 @@ export default function MapPage() {
           predict.current.lastPulse = now;
           pulses.current.push({
             arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false, shared: 0, dir: 0, copres: 1 },
-            t: 0, v: 0.007, loud: true,
+            t: 0, v: 0.007, loud: true, flip: false,
           });
         }
       }
@@ -4697,7 +4708,7 @@ export default function MapPage() {
     for (const p of pulses.current) {
       p.t += p.v * frameK;
       for (let k = 0; k < 5; k++) {
-        const tt = p.loud ? p.t - k * 0.014 : 1 - p.t + k * 0.014;
+        const tt = p.flip ? 1 - p.t + k * 0.014 : p.t - k * 0.014;
         if (tt < 0 || tt > 1) continue;
         const v = arcPoint(NODE_VEC[p.arc.a], NODE_VEC[p.arc.b], tt);
         const pr = project(v);
@@ -7058,16 +7069,29 @@ export default function MapPage() {
     return () => ro.disconnect();
   }, []);
 
-  const spawnPulse = useCallback((arc?: Arc, loud?: boolean) => {
+  /* TRAFFIC FOLLOWS THE EVIDENCE, REPLIES LAND AT THE
+     ANSWERING END (swarm wave 141): ambient route samples
+     proportional to shared (data.ts ambientArcIndex), and
+     travel direction follows the arc's dir — toward the
+     later-joining end the strand skew already prints —
+     instead of voice-coupled array order (model wrong-end
+     on 4/8 arcs). Voice stays a coin: who speaks is chance,
+     the engagement datum is replies received, not turn
+     share. Tie arcs (dir 0, same-month starts) keep the
+     coin — honest absence of order. Burst passes explicit
+     flips preserving the open-exchange exactly. */
+  const spawnPulse = useCallback((arc?: Arc, loud?: boolean, flip?: boolean) => {
     if (reduced.current) return;
-    const a = arc || ARCS[Math.floor(Math.random() * ARCS.length)];
-    pulses.current.push({ arc: a, t: 0, v: pulseSpeedOf(a.copres), loud: loud ?? Math.random() > 0.5 });
+    const a = arc || ARCS[ambientArcIndex(Math.random())];
+    pulses.current.push({ arc: a, t: 0, v: pulseSpeedOf(a.copres),
+      loud: loud ?? Math.random() > 0.5,
+      flip: flip ?? (a.dir < 0 ? true : a.dir > 0 ? false : Math.random() > 0.5) });
     kick();
   }, [kick]);
 
   const burst = useCallback((id: string) => {
     for (const arc of ARCS) {
-      if (arc.a === id || arc.b === id) { spawnPulse(arc, true); spawnPulse(arc, false); }
+      if (arc.a === id || arc.b === id) { spawnPulse(arc, true, false); spawnPulse(arc, false, true); }
     }
   }, [spawnPulse]);
   useEffect(() => { burstRef.current = burst; }, [burst]);

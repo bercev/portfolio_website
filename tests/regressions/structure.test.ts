@@ -4511,7 +4511,7 @@ describe("soft directional light, one sun + cast shadows (reel 24 #5)", () => {
       fluid.includes("float dif = max(dot(n, L), 0.0);") &&
       fluid.includes("col *= 1.0 - uDim * 0.45;") &&
       map.includes("const SUN_SHADOW = (() => {") &&
-      map.includes("bubble(3.1 * SUN_SHADOW.x, 3.1 * SUN_SHADOW.y);") &&
+      map.includes("bubble(3.1 * Math.cos(shA), 3.1 * Math.sin(shA));") && /* superseded in place by #315 (wave 141): counter-rotated packet shadow */
       !map.includes("ctx.shadowBlur") &&
       noDotBody(map);
     const len = Math.hypot(-0.451, 0.621, 0.641);
@@ -15309,6 +15309,130 @@ describe("THE COURIER WALKS THE THREAD (wave 140, #313)", () => {
         `courier off-thread (hist=${JSON.stringify(hist)} back=${backtracks.length} visited=${visitedAt.size} chosenIn=${chosenIn} cands=${candTotal} meanLeg=${meanLeg.toFixed(2)})`,
         "courierRoute pool = REPLY_GRAPH neighbours minus prev with degree-1 fallback, seed/constants unchanged, MapPage park offset 377 (#313, #25 bounds unmoved)",
         "app/experimental/data.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("TRAFFIC FOLLOWS THE EVIDENCE (wave 141, #314)", () => {
+  /* Ambient pulses chose arcs uniformly (shared-3 overweighted
+     1.708x, shared-8 at 0.641x of evidence share) and travelled
+     voice-coupled array order, landing model pulses on the
+     earlier-joining end on 4/8 arcs. Route now samples
+     proportional to shared, direction follows dir to the
+     answering end, ties keep the coin, burst/predict fenced.
+     Failures: uniform restored, shared^2, total spelled,
+     flip=!loud, dir sign flipped, tie coin dropped. */
+  it("distribution + direction census recomputed; fences pinned", async () => {
+    const { NODES, EVIDENCE_ARCS, AMBIENT_TOTAL, ambientArcIndex } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const shared = EVIDENCE_ARCS.map((a) => a.shared);
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const dirs = EVIDENCE_ARCS.map((a) => {
+      const sa = byId.get(a.a)!.span[0], sb = byId.get(a.b)!.span[0];
+      return sa < sb ? 1 : sa > sb ? -1 : 0;
+    });
+    let cum = 0;
+    const mids = shared.map((sh) => {
+      const r = (cum + sh / 2) / AMBIENT_TOTAL; cum += sh; return r;
+    });
+    const bounds = [8, 16, 22, 27, 31, 35, 38].map((c) => c / 41);
+    const ok =
+      JSON.stringify(shared) === JSON.stringify([8, 8, 6, 5, 4, 4, 3, 3]) &&
+      AMBIENT_TOTAL === 41 &&
+      mids.every((r, i) => ambientArcIndex(r) === i) &&
+      bounds.every((b, i) =>
+        ambientArcIndex(b - 1e-9) === i && ambientArcIndex(b + 1e-9) === i + 1) &&
+      ambientArcIndex(0) === 0 && ambientArcIndex(0.999999) === 7 &&
+      JSON.stringify(dirs) ===
+        JSON.stringify([1, 0, -1, 0, -1, -1, 1, -1]) &&
+      data.includes("EVIDENCE_ARCS.reduce((sum, a) => sum + a.shared, 0)") &&
+      map.includes("ARCS[ambientArcIndex(Math.random())]") &&
+      !map.includes("Math.floor(Math.random() * ARCS.length)") &&
+      map.includes("flip: flip ?? (a.dir < 0 ? true : a.dir > 0 ? false : Math.random() > 0.5)") &&
+      map.includes("const tt = p.flip ? 1 - p.t + k * 0.014 : p.t - k * 0.014;") &&
+      !map.includes("p.loud ? p.t") &&
+      map.includes("spawnPulse(arc, true, false); spawnPulse(arc, false, true);") &&
+      map.includes("t: 0, v: 0.007, loud: true, flip: false,") &&
+      map.includes("v: pulseSpeedOf(a.copres)");
+    if (!ok)
+      violation(
+        `ambient traffic off-evidence (shared=${shared} total=${AMBIENT_TOTAL} dirs=${dirs})`,
+        "ambientArcIndex samples proportional to shared (derived total), flip follows dir to answering end, tie coin kept, burst/predict fenced (#314)",
+        "app/experimental/data.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("PACKET SHADOW LEANS WITH THE BUBBLE (wave 141, #315)", () => {
+  /* Packet shadow offset sat inside the lean rotate: screen
+     direction 54.011deg + prot, mean error 12.15deg desktop,
+     max lateral 1.122px — last of 5 SUN_SHADOW consumers
+     breaking k*SUN_SHADOW in screen space. Counter-rotated
+     (satellite law #304), magnitude 3.1 preserved; census
+     pins close the class. Failures: -prot dropped, sign
+     flipped, clamp widened, magnitude scaled, old line back. */
+  it("orbit census recomputed; five-site census pinned", () => {
+    const map = mapSrc();
+    const lm = map.match(/const LIGHT_DIR = \{ x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+) \};/)!;
+    const sx = -Number(lm[1]), sy = Number(lm[2]);
+    const sl = Math.hypot(sx, sy);
+    const sun = { x: sx / sl, y: sy / sl };
+    const sunA = Math.atan2(sun.y, sun.x);
+    const clamp = (v: number, a: number, b: number) =>
+      Math.max(a, Math.min(b, v));
+    const census = (w: number) => {
+      const R = 340, tilt = -0.28;
+      const pt = (t: number) => {
+        const rx = R * (w < 760 ? 1.07 : 1.24), ry = R * (w < 760 ? 0.3 : 0.36);
+        const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry;
+        return { x: ex * Math.cos(tilt) - ey * Math.sin(tilt),
+          y: ex * Math.sin(tilt) + ey * Math.cos(tilt),
+          depth: Math.sin(t) };
+      };
+      let meanErr = 0, maxErr = 0, clamped = 0, maxLat = 0;
+      const N = 7200;
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        const pos = pt(t), ahead = pt(t + 0.05);
+        const tang = Math.atan2(ahead.y - pos.y, ahead.x - pos.x);
+        const raw = Math.sin(tang) * 0.5;
+        const prot = clamp(raw, -0.45, 0.45);
+        if (Math.abs(raw) > 0.45) clamped++;
+        const sc = (0.72 + 0.4 * Math.max(0, pos.depth)) * (w < 760 ? 0.8 : 1);
+        meanErr += Math.abs(prot); maxErr = Math.max(maxErr, Math.abs(prot));
+        maxLat = Math.max(maxLat, 2 * 3.1 * sc * Math.sin(Math.abs(prot) / 2));
+        const shA = sunA - prot;
+        if (Math.abs(prot + shA - sunA) > 1e-12) return null;
+        if (Math.abs(Math.hypot(3.1 * Math.cos(shA), 3.1 * Math.sin(shA)) - 3.1) > 1e-12)
+          return null;
+      }
+      const D = 180 / Math.PI;
+      return { mean: meanErr / N * D, max: maxErr * D,
+        clampFrac: clamped / N, maxLat };
+    };
+    const desk = census(1440)!, mob = census(390)!;
+    const ok =
+      Math.abs(sunA * 180 / Math.PI - 54.011) < 0.01 &&
+      Math.abs(desk.mean - 12.15) < 0.05 && Math.abs(desk.max - 25.78) < 0.05 &&
+      Math.abs(desk.clampFrac - 0.097) < 0.005 &&
+      Math.abs(desk.maxLat - 1.122) < 0.01 &&
+      Math.abs(mob.mean - 12.03) < 0.05 && Math.abs(mob.maxLat - 0.894) < 0.01 &&
+      map.includes("const prot = clamp(Math.sin(tang) * 0.5, -0.45, 0.45);") &&
+      map.includes("ctx.rotate(prot);") &&
+      map.includes("const shA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - prot;") &&
+      map.includes("bubble(3.1 * Math.cos(shA), 3.1 * Math.sin(shA));") &&
+      !map.includes("bubble(3.1 * SUN_SHADOW.x") &&
+      map.includes("ctx.translate(cx + R * 0.12 * SUN_SHADOW.x") &&
+      map.includes("ground(pr * 0.42 * SUN_SHADOW.x, pr * 0.42 * SUN_SHADOW.y);") &&
+      map.includes("ctx.translate(fx + H * 0.15 * SUN_SHADOW.x") &&
+      map.includes("const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;");
+    if (!ok)
+      violation(
+        `packet shadow off-sun (desk mean=${desk.mean.toFixed(2)} max=${desk.max.toFixed(2)} lat=${desk.maxLat.toFixed(3)} mob lat=${mob.maxLat.toFixed(3)})`,
+        "counter-rotate packet shadow by prot (shA = sunA - prot), magnitude 3.1, five SUN_SHADOW consumers screen-exact (#315)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

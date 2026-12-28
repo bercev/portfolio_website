@@ -854,6 +854,28 @@ export const PULSE_V_SPAN = 0.004;
 export const pulseSpeedOf = (copres: number) =>
   PULSE_V_MIN + PULSE_V_SPAN * copres;
 
+/* TRAFFIC FOLLOWS THE EVIDENCE (swarm wave 141): every other
+   arc channel is data — stroke, dir skew, copresence dim,
+   pulse speed above — but which arc carried an ambient pulse
+   was a uniform die: shared-3 arcs overweighted 1.708x vs
+   their evidence share, shared-8 underweighted to 0.641x
+   (census {8,8,6,5,4,4,3,3}, sum 41). Ambient route choice
+   now samples proportional to shared; speed is untouched
+   (the wave-121 kill was shared-in-speed, conflating the
+   copresence latency channel — frequency is traffic volume,
+   a channel nothing else occupies). Total derived, never
+   spelled. */
+export const AMBIENT_TOTAL =
+  EVIDENCE_ARCS.reduce((sum, a) => sum + a.shared, 0);
+export const ambientArcIndex = (r: number) => {
+  let x = r * AMBIENT_TOTAL;
+  for (let i = 0; i < EVIDENCE_ARCS.length; i++) {
+    x -= EVIDENCE_ARCS[i].shared;
+    if (x < 0) return i;
+  }
+  return EVIDENCE_ARCS.length - 1;
+};
+
 /* THIRD VOICE (swarm wave 77, 2026-12-25): multi-party
    conversation is @GrokSet's thesis; PIN-THEN-COMPARE was
    still strictly dyadic. While a compare is live the panel
