@@ -24,7 +24,7 @@ import {
   LINKS, LINKEDIN_HREF, NODES, THREAD_ORDER,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
-  clockYearOf, contentHOf, contentItemsOf, inkW, nowLive, presentOf, readMsOf, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
+  clockYearOf, contentHOf, contentItemsOf, inkW, nowLive, presentOf, readMsOf, REPLY_DECAY, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
@@ -397,10 +397,15 @@ const pluckHz = (id: string, stretch: number) =>
    arc brightens statically instead of carrying a pulse. */
 /* BARGE-IN DUCKING (swarm wave 80): interruption is gain
    staging — a second pluck while the first rings ducks the
-   interrupted generation to the reply-wave decay 0.625
-   instead of stacking at full gain or stopping (palm mute's
-   verb). Per-generation buses; crank never ducks. */
-const BARGE_DUCK = 0.625;
+   interrupted generation to the reply-wave decay instead of
+   stacking at full gain or stopping (palm mute's verb).
+   Per-generation buses; crank never ducks. BARGE_DUCK
+   DERIVES (wave 138): it spelled the decay as a literal
+   while claiming the identity — the last hand copy of the
+   engagement datum (wave 136 #303); a datum correction
+   would have moved figure and wave but left the duck
+   stale, defended by its own pin. Value unchanged. */
+const BARGE_DUCK = REPLY_DECAY;
 const ECHO_STEP_MS = 160;
 /* LATENCY IS AGREEMENT (wave 120): pitch, gain, arc weight and
    answer order all encode shared tokens, but travel was flat
@@ -972,8 +977,9 @@ const RECALL_POOL = 5;
    all session — the dampening bubble epsilon exists to prevent,
    re-entering through the clock. Readers now apply the same
    factor purely (no mutation in draw/render); writers still
-   materialise, factor 1 right after a write, so updates and
-   take-back stay bit-identical. Fresh session: decayedAt 0,
+   materialise, factor 1 right after a write, so take-back
+   stays bit-identical (updates ages too since wave 138).
+   Fresh session: decayedAt 0,
    factor 1, rest byte-identical. */
 const LEARN_HALF_LIFE_MS = 240000;
 const LEARN_FORGET_EPS = 0.001;
@@ -1132,6 +1138,21 @@ function correctStep(learn: LearnState): number {
 function decayWeights(learn: LearnState, now: number) {
   if (learn.decayedAt) {
     const decay = decayFactor(learn, now);
+    /* ETA AGES TOO (wave 138): weights and visits forgot on
+       the half-life but the step counter never did — a return
+       after 8 idle minutes met near-prior weights with eta
+       still settled (0.22 vs fresh 0.55, pick moves the
+       planet 2.0-2.5x less). updates materialises on the
+       same factor and eps: eff<3 crossings at 1.66/6.95/
+       10.95 idle min for 4/10/20 updates, exact fresh eta
+       back at 47.9/53.2/57.2 min, the weight/visit horizon
+       family. Declared: picks spaced over 1.66 min apart
+       never fully settle (2-min spacing eta 0.309 forever),
+       proportionate to weights decaying over the same gaps.
+       Fresh ladder and same-ms writes bit-identical; no
+       render path reads updates, rest identical. */
+    learn.updates *= decay;
+    if (learn.updates < LEARN_FORGET_EPS) learn.updates = 0;
     for (const [k, w] of learn.weights) {
       const next = w * decay;
       if (Math.abs(next) < LEARN_FORGET_EPS) learn.weights.delete(k);

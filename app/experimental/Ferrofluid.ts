@@ -470,7 +470,26 @@ void main(){
   vec3 base = vec3(0.003, 0.004, 0.010);
   vec3 col = base + env * (0.55 + 1.15 * fres)
            + vec3(0.03, 0.07, 0.16) * dif * 0.6;
-  col *= 0.38 + 0.62 * smoothstep(-0.05, 0.6, h); /* valley AO */
+  /* VALLEY AO READS THE SPIKES (wave 138): AO took h, dome
+     included, so it saturated at 1.000 over 54.9% of the disc
+     (mean 0.928) and encoded radius, not occlusion — centre
+     valleys fully open, limb double-darkened with env/fres.
+     Argument is height above the dome film at every radius,
+     breathing factor included (wave 134; omitting it wobbles
+     AO up to 0.058 anti-phase). LO is h's own -0.10 offset, so
+     a zero-spike valley sits exactly at the 0.38 floor at any
+     radius; HI fitted to the h-domeM distribution (p90
+     +0.099, disc mean 0.525, floor fraction 0.002). Pole/men
+     lift and borrow depression stay in the argument by
+     declaration: plazas read open, drawn-down film occludes
+     more. Crown spikes are taller, so the skirt opens
+     (cov-weighted 0.533 -> ~0.93) — honest, judged in A/B.
+     Sheen/spec/fres/tip add after, glint contrast rises. */
+  float rr = length(px);
+  float domeM = rr < 1.0 ? sqrt(max(0.0, 1.0 - rr * rr)) * 0.9
+                           * (1.0 - 0.0172 * sin(t * 0.5))
+                         : -(rr - 1.0) * 1.7;
+  col *= 0.38 + 0.62 * smoothstep(-0.10, 0.20, h - domeM);
   col += vec3(0.06, 0.13, 0.28)
        * pow(max(dot(n, normalize(vec3(-0.451, 0.621, 0.641))), 0.0), 3.0) * 0.35;
   col += vec3(0.80, 0.90, 1.0) * spec;           /* ice glints */

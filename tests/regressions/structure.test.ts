@@ -4472,11 +4472,14 @@ describe("roughness split, sharp glint + soft sheen (reel 24 #3)", () => {
 describe("ambient occlusion, fluid valleys sink (reel 24 #4)", () => {
   /* Superseded 2026-12-26 (#206): per-dot AO deleted with the dot
      body. Occlusion is valley AO on the heightfield: low height
-     darkens, crests stay open, coverage cuts outside the body. */
+     darkens, crests stay open, coverage cuts outside the body.
+     Wave 138 (#307) supersedes the AO argument/range pins:
+     AO reads height above the dome film, not raw h (radius
+     fiction); coverage pins survive verbatim. */
   it("valley AO factor + coverage cut pinned, crests open", () => {
     const fluid = fluidSrc();
     const ok =
-      fluid.includes("col *= 0.38 + 0.62 * smoothstep(-0.05, 0.6, h);") &&
+      fluid.includes("col *= 0.38 + 0.62 * smoothstep(-0.10, 0.20, h - domeM);") &&
       fluid.includes("float cov = smoothstep(-0.02, 0.03, h);") &&
       fluid.includes("if (cov <= 0.001){ o = vec4(0.0); return; }") &&
       noDotBody(mapSrc());
@@ -4484,13 +4487,13 @@ describe("ambient occlusion, fluid valleys sink (reel 24 #4)", () => {
       const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
       return t * t * (3 - 2 * t);
     };
-    const ao = (h: number) => 0.38 + 0.62 * sstep(-0.05, 0.6, h);
-    const numeric = Math.abs(ao(-0.05) - 0.38) < 1e-9 &&
-      Math.abs(ao(0.6) - 1) < 1e-9 && ao(0.1) > ao(-0.05) && ao(0.6) > ao(0.1);
+    const ao = (hd: number) => 0.38 + 0.62 * sstep(-0.10, 0.20, hd);
+    const numeric = Math.abs(ao(-0.10) - 0.38) < 1e-9 &&
+      Math.abs(ao(0.20) - 1) < 1e-9 && ao(0) > ao(-0.10) && ao(0.20) > ao(0);
     if (!(ok && numeric))
       violation(
         "fluid valley AO flattened, or dot AO restored",
-        "keep col *= 0.38+0.62*smoothstep(-0.05,0.6,h) valley AO + coverage cut in Ferrofluid.ts; no dot body (#206)",
+        "keep col *= 0.38+0.62*smoothstep(-0.10,0.20,h-domeM) valley AO + coverage cut in Ferrofluid.ts; no dot body (#206, superseded #307)",
         "app/experimental/Ferrofluid.ts",
       );
   });
@@ -7783,7 +7786,7 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
   it("wiring: fresh gain per fire, duck 0.625, mute-all, crank free", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
-      map.includes("const BARGE_DUCK = 0.625;") &&
+      map.includes("const BARGE_DUCK = REPLY_DECAY;") /* wave 138 supersede: duck derives from the engagement datum, never literal (#309) */ &&
       map.includes("gen = ac.createGain();") &&
       map.includes("live.push({ gain: gen, until: t + 1.2 + stagger, id });") &&
       map.includes("g.gain.gain.linearRampToValueAtTime(BARGE_DUCK, t + 0.06);") &&
@@ -7800,7 +7803,7 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
     if (!ok)
       violation(
         "barge-in ducking wiring drifted (generations/duck/mute-all/crank)",
-        "keep per-generation pluckBuses: fresh gain per bus fire, previous live generations ramp to BARGE_DUCK 0.625 over 60ms, no reset-to-1, cap 4, mutePluck ramps ALL generations, echo on the new bus only, crank destination-routed (contour third arg, echo/bus false) never ducked, dataset.pluckDuck readout in MapPage.tsx",
+        "keep per-generation pluckBuses: fresh gain per bus fire, previous live generations ramp to BARGE_DUCK = REPLY_DECAY derived (never literal, #309) over 60ms, no reset-to-1, cap 4, mutePluck ramps ALL generations, echo on the new bus only, crank destination-routed (contour third arg, echo/bus false) never ducked, dataset.pluckDuck readout in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -14852,6 +14855,127 @@ describe("PRINTED TOWERS KEEP THEIR RING (wave 137, #306)", () => {
         `printed tone drifted (total=${total} genre=${genre} within=${withinSame}/${within} boundary=${boundaryDiff}/${boundary} anchors=${anchors})`,
         "printedToneOf body t0/tags t1/authors t2, districts t0, rand draw consumed in Experimental.tsx Skyline (#306)",
         "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("VALLEY AO READS THE SPIKES (wave 138, #307)", () => {
+  /* AO took raw h, dome included: saturated 1.000 over 54.9%
+     of the disc (mean 0.928), encoding radius not occlusion.
+     Argument is h-domeM (breathing factor included), LO=-0.10
+     is h's own offset so zero-spike valleys floor at every
+     radius, HI=0.20 fitted (disc mean 0.525). */
+  it("AO table, radius-independence, breathing pinned", () => {
+    const fluid = fluidSrc();
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const ao = (hd: number) => 0.38 + 0.62 * sstep(-0.10, 0.20, hd);
+    const table = Math.abs(ao(-0.10) - 0.380) < 1e-9 &&
+      Math.abs(ao(0) - 0.541) < 0.001 &&
+      Math.abs(ao(0.05) - 0.690) < 1e-9 &&
+      Math.abs(ao(0.20) - 1.000) < 1e-9;
+    /* same spike height above film => same AO at r=0 and r=0.9,
+       breathing included; old law saturated centre regardless */
+    const dome = (r: number, s: number) =>
+      Math.sqrt(Math.max(0, 1 - r * r)) * 0.9 * (1 - 0.0172 * s);
+    let radiusFree = true;
+    for (const s of [-1, 0, 1])
+      for (const spike of [-0.10, 0, 0.05, 0.20]) {
+        const a0 = ao(dome(0, s) + spike - dome(0, s));
+        const a9 = ao(dome(0.9, s) + spike - dome(0.9, s));
+        if (Math.abs(a0 - a9) > 1e-12) radiusFree = false;
+      }
+    const pins = fluid.includes(
+        "col *= 0.38 + 0.62 * smoothstep(-0.10, 0.20, h - domeM);") &&
+      fluid.includes("float domeM = rr < 1.0 ? sqrt(max(0.0, 1.0 - rr * rr)) * 0.9") &&
+      (fluid.match(/\(1\.0 - 0\.0172 \* sin\(t \* 0\.5\)\)/g) ?? [])
+        .length === 2 /* dome in height() + domeM here */ &&
+      fluid.includes(": -(rr - 1.0) * 1.7;") &&
+      !fluid.includes("smoothstep(-0.05, 0.6, h)");
+    if (!table || !radiusFree || !pins)
+      violation(
+        `valley AO off-law (table=${table} radiusFree=${radiusFree} pins=${pins})`,
+        "AO argument h-domeM with breathing factor, smoothstep(-0.10,0.20), skirt -(rr-1.0)*1.7 in Ferrofluid.ts (#307)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("ETA AGES TOO (wave 138, #308)", () => {
+  /* Weights and visits forgot on the half-life; the step
+     counter never did. Return after 8 idle min: near-prior
+     weights, eta still 0.22 vs fresh 0.55. updates now
+     materialises on the same factor+eps in decayWeights. */
+  it("eta table, crossings, equilibrium recomputed; census pinned", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const hl = Number(map.match(/LEARN_HALF_LIFE_MS = (\d+)/)![1]);
+    const eps = Number(map.match(/LEARN_FORGET_EPS = ([\d.]+)/)![1]);
+    const eta = (u: number, idleMin: number) => {
+      let eff = u * Math.pow(0.5, idleMin * 60000 / hl);
+      if (eff < eps) eff = 0;
+      return eff < 3 ? 0.55 - eff * 0.1 : 0.22;
+    };
+    const table: [number, number, number][] = [
+      [4, 0, 0.22], [4, 4, 0.35], [4, 8, 0.45], [4, 12, 0.50],
+      [4, 20, 0.5375], [10, 4, 0.22], [10, 8, 0.30],
+      [10, 12, 0.425], [10, 20, 0.5188], [20, 8, 0.22],
+      [20, 12, 0.30], [20, 20, 0.4875],
+    ];
+    const tableOk = table.every(([u, m, e]) =>
+      Math.abs(eta(u, m) - e) < 0.0001);
+    /* eff<3 crossings and eps snaps, minutes */
+    const cross = (u: number) => 4 * Math.log2(u / 3);
+    const snap = (u: number) => 4 * Math.log2(u / eps);
+    const horizons = Math.abs(cross(4) - 1.66) < 0.01 &&
+      Math.abs(cross(10) - 6.95) < 0.01 &&
+      Math.abs(cross(20) - 10.95) < 0.01 &&
+      Math.abs(snap(4) - 47.86) < 0.01 &&
+      Math.abs(snap(20) - 57.15) < 0.01 &&
+      eta(20, 60) === 0.55 && eta(3, 1) > 0.29 && eta(3, 1) < 0.30;
+    /* spaced picks: 2-min spacing never settles, eta 0.3086 */
+    const f = Math.pow(0.5, 2 / 4);
+    const effEq = f / (1 - f);
+    const equilibrium = Math.abs(0.55 - effEq * 0.1 - 0.3086) < 0.001;
+    const dw = map.slice(map.indexOf("function decayWeights"),
+      map.indexOf("function learnStep"));
+    const pins = dw.includes("learn.updates *= decay;") &&
+      dw.includes("if (learn.updates < LEARN_FORGET_EPS) learn.updates = 0;") &&
+      dw.indexOf("learn.updates *= decay;") <
+        dw.indexOf("learn.decayedAt = now;") &&
+      map.includes(
+        "return learn.updates < 3 ? 0.55 - learn.updates * 0.1 : 0.22;") &&
+      (map.match(/240000/g) ?? []).length === 1 &&
+      (map.match(/learn\.updates \+= 1;/g) ?? []).length === 2;
+    if (!tableOk || !horizons || !equilibrium || !pins)
+      violation(
+        `eta ageing drifted (table=${tableOk} horizons=${horizons} eq=${equilibrium} pins=${pins})`,
+        "learn.updates *= decay + eps snap inside decayWeights before decayedAt=now, correctStep formula unchanged, half-life literal once in MapPage.tsx (#308)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BARGE_DUCK DERIVES (wave 138, #309)", () => {
+  /* Last literal spelling of the engagement datum: duck
+     claimed the reply-wave decay identity while spelling
+     0.625, defended by pin #187 (superseded in place). */
+  it("derivation chain intact, literal absent, value anchored", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const { REPLY_DECAY } = await import("../../app/experimental/data");
+    const ok = map.includes("const BARGE_DUCK = REPLY_DECAY;") &&
+      !map.includes("const BARGE_DUCK = 0.625;") &&
+      map.includes("REPLY_DECAY, replyWave") &&
+      data.includes(
+        "export const REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies / 100;") &&
+      REPLY_DECAY === 0.625;
+    if (!ok)
+      violation(
+        "BARGE_DUCK derivation severed",
+        "const BARGE_DUCK = REPLY_DECAY imported from data.ts, never a literal, in MapPage.tsx (#309)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });
