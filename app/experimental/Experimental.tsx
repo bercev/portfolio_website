@@ -19,7 +19,7 @@ import {
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
   CITY_MASS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
-  printedSkyline, printedTowerW, skillRowW, skillSkyline, tagClass, tagRegister,
+  printedSkyline, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
 
@@ -75,8 +75,14 @@ function Skyline({ seed: seedIn, className = "", ground = false, node, heights: 
      entries (contact 4/4). Both now take the cluster's own
      width; papers 236 exact, districts join since wave 126. */
   const clusterW = PRINTED_SLOT * towers.length;
+  /* PRINTED WINDOWS KEEP THE CALENDAR (wave 135): entry
+     windows carry popLife ruin factors as CSS vars (human
+     --win-h, model --win-m, printedWinOf in data.ts);
+     districts (no node) get none and keep the %4 voice. */
+  const win = node ? printedWinOf(node) : null;
   return (
     <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true"
+      style={win ? { "--win-h": win.h, "--win-m": win.m } as CSSProperties : undefined}
       preserveAspectRatio={ground ? "xMidYMax meet" : undefined}>
       {/* cast shadow pooling under the cluster, thrown right of the
           upper-left light the globe cities use */}
@@ -123,7 +129,7 @@ function Skyline({ seed: seedIn, className = "", ground = false, node, heights: 
               return (
                 /* seeded twinkle delay from indices only — an extra
                    rand() draw would reshuffle every later window */
-                <rect key={`${r}-${c}`} className={(r + c + i) % 4 === 0 ? "sky-win sky-win-g" : "sky-win"}
+                <rect key={`${r}-${c}`} className={(r + c + i) % (node ? 2 : 4) === 0 ? "sky-win sky-win-g" : "sky-win"}
                   style={{ animationDelay: `${-((i * 7 + r * 3 + c * 5) % 9) * 0.62}s` }}
                   x={wx} y={wy} width={2.6} height={3.4} />
               );

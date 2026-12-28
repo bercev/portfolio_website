@@ -3975,7 +3975,7 @@ describe("prune the chips, negative reward, fenced gesture", () => {
     const ok =
       map.includes("function correctStep(learn: LearnState): number") &&
       map.includes("const eta = correctStep(learn);") &&
-      map.includes("function pruneStep(learn: LearnState, from: string, to: string, now: number)") &&
+      map.includes("shown: readonly string[])") && /* #300 supersedes: prune grades the shown hand, signature gains shown */
       map.includes("const delta = -correctStep(learn) * (1 - p);") &&
       map.includes("learn.weights.set(key, clamp((prev ?? 0) + delta, -0.9, 1.2));") /* #254 supersedes: prev captured before set for exact take-back */ &&
       map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
@@ -12970,7 +12970,7 @@ describe("GRADE THE SHOWN HAND (#275, wave 123, 2026-12-27)", () => {
      penalised a fourth, never-shown city -eta*p (mean -0.094 at
      eta 0.55). Pruned chips likewise re-penalised on the next
      pick. predicted now snapshots before decay/visits and
-     filters pruned keys; p still reads decayed scores.
+     filters pruned keys; p reads decayed scores over the graded set since #300.
      Failures: snapshot below visits, filter dropped, call site
      drops prunedRef, census drift. */
   it("swap census recomputed; snapshot order + filter pinned", async () => {
@@ -14386,6 +14386,249 @@ describe("BREATHING PAYS ITS FILM (#299, wave 134)", () => {
         `breathing repayment drifted (K=${k?.[1]} repaid=${k ? (Number(k[1]) * domeVol).toFixed(4) : "?"} amp=${amp?.[1]})`,
         "dome r<1 branch *(1.0 - 0.0172*sin(t*0.5)) repaying dV=0.0324 (K*0.6pi), skirt -(r-1.0)*1.7 unscaled, baseAmp 0.05*sin(t*0.5) phase-locked in Ferrofluid.ts (#299); never retune K, kill whole if jelly",
         "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("THE DENOMINATOR GRADES THE SHOWN HAND (#300, wave 135)", () => {
+  /* Wave 123 graded the shown hand but the softmax denominator
+     still summed over the whole retrieved pool (<=5) while
+     deltas land only on shown+pick: ungraded cities held mass
+     nobody could win, every pick injected net eta*p_ungraded
+     phantom weight (117/182 directed picks at rest, median
+     +0.154 at eta 0.55), forgetting the only drain. Prune had
+     the same leak against chipShares' renormalised widths;
+     second prunes overstated |delta| median 0.150. Exps now
+     live only on the graded set; pruneStep takes the shown
+     hand at commit time. Pool<=3 sources bit-identical.
+     Failures: graded filter dropped, pick excluded, shown arg
+     dropped, survivors-after-removal denominator. */
+  it("injection census recomputed; graded exps + shown prune pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string) => {
+      const scored = poolOf(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const eps = scored.slice(2).sort((a, b) =>
+        b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), eps.id];
+    };
+    const softmax = (pool: { id: string; prior: number }[],
+        set: Set<string>) => {
+      const peak = Math.max(...pool.map((c) => c.prior));
+      const exps = pool.map((c) =>
+        set.has(c.id) ? Math.exp(c.prior - peak) : 0);
+      const tot = exps.reduce((a, b) => a + b, 0);
+      return new Map(pool.map((c, i) => [c.id, exps[i] / tot]));
+    };
+    const eta = 0.55;
+    const poolSizes = NODES.map((n) => poolOf(n.id).length);
+    let picks = 0, injected = 0, poolPicks = 0, poolInjected = 0;
+    let maxNet = 0, maxGradedNet = 0, smallIdentical = true;
+    const poolNets: number[] = [], ratios: number[] = [];
+    const pruneRatios: number[] = [], secondOver: number[] = [];
+    let shownSlots = 0;
+    for (const n of NODES) {
+      const pool = poolOf(n.id);
+      const shown = predict(n.id);
+      shownSlots += shown.length;
+      const pPool = softmax(pool, new Set(pool.map((c) => c.id)));
+      const pShown = softmax(pool, new Set(shown));
+      for (const id of shown)
+        pruneRatios.push(pShown.get(id)! / pPool.get(id)!);
+      if (shown.length === 3)
+        for (const gone of shown) {
+          const survivors = shown.filter((id) => id !== gone);
+          const pTwo = softmax(pool, new Set(survivors));
+          for (const id of survivors)
+            secondOver.push(Math.abs(
+              -eta * (1 - pPool.get(id)!) + eta * (1 - pTwo.get(id)!)));
+        }
+      for (const to of ordered.map((m) => m.id)) {
+        if (to === n.id) continue;
+        picks += 1;
+        const ext = pool.some((c) => c.id === to)
+          ? pool : [...pool, { id: to, prior: 0.1 }];
+        const graded = new Set([...shown, to]);
+        const pOld = softmax(ext, new Set(ext.map((c) => c.id)));
+        const pNew = softmax(ext, graded);
+        let netOld = 0, netNew = 0;
+        for (const c of ext) {
+          const d = (p: Map<string, number>) => c.id === to
+            ? eta * (1 - p.get(c.id)!)
+            : shown.includes(c.id) ? -eta * p.get(c.id)! : 0;
+          netOld += d(pOld); netNew += d(pNew);
+          if (pool.length <= 3 && d(pOld) !== d(pNew))
+            smallIdentical = false;
+        }
+        if (netOld > 1e-12) injected += 1;
+        maxNet = Math.max(maxNet, netOld);
+        maxGradedNet = Math.max(maxGradedNet, Math.abs(netNew));
+        if (pool.some((c) => c.id === to)) {
+          poolPicks += 1;
+          if (netOld > 1e-12) poolInjected += 1;
+          poolNets.push(netOld);
+          ratios.push(pNew.get(to)! / pOld.get(to)!);
+        }
+      }
+    }
+    const upperMed = (xs: number[]) =>
+      [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const med = (xs: number[]) => {
+      const s = [...xs].sort((a, b) => a - b);
+      return s.length % 2 ? s[(s.length - 1) / 2]
+        : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+    };
+    const step = map.slice(map.indexOf("function learnStep("),
+      map.indexOf("/* PRUNE THE CHIPS"));
+    const prune = map.slice(map.indexOf("function pruneStep("),
+      map.indexOf("function chipShares("));
+    const ok =
+      poolSizes.filter((x) => x === 5).length === 9 &&
+      poolSizes.filter((x) => x === 3).length === 3 &&
+      poolSizes.filter((x) => x === 2).length === 2 &&
+      shownSlots === 40 && picks === 182 && injected === 117 &&
+      poolPicks === 58 && poolInjected === 45 &&
+      Math.abs(upperMed(poolNets) - 0.103) < 0.002 &&
+      Math.abs(maxNet - 0.206) < 0.002 && maxGradedNet < 1e-12 &&
+      Math.abs(upperMed(ratios) - 1.23) < 0.01 &&
+      Math.abs(Math.max(...ratios) - 1.60) < 0.01 &&
+      Math.abs(med(pruneRatios) - 1.48) < 0.01 &&
+      secondOver.length === 72 &&
+      Math.abs(med(secondOver) - 0.150) < 0.002 &&
+      Math.abs(Math.max(...secondOver) - 0.188) < 0.002 &&
+      smallIdentical &&
+      step.includes("pool[i].id === to || predicted.includes(pool[i].id)") &&
+      step.includes("? Math.exp(v - peak) : 0);") &&
+      step.includes("eta * (1 - p)") && step.includes("-eta * p") &&
+      prune.includes("shown: readonly string[])") &&
+      prune.includes("exps[shown.indexOf(to)]") &&
+      prune.includes("const delta = -correctStep(learn) * (1 - p);") &&
+      (map.match(/pruneStep\(learn\.current, from, to, performance\.now\(\), targets\)/g) || []).length === 1 &&
+      (map.match(/pruneStep\(/g) || []).length === 2;
+    if (!ok)
+      violation(
+        `denominator grades unshown cities (picks=${picks} injected=${injected} poolInj=${poolInjected}/${poolPicks} maxNet=${maxNet.toFixed(3)} gradedNet=${maxGradedNet} secondMed=${med(secondOver).toFixed(3)})`,
+        "exps only on graded set (pick + predicted) in learnStep, pruneStep(..., shown) with commitPrune passing targets, delta formulas unchanged in MapPage.tsx (#300)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PRINTED WINDOWS KEEP THE CALENDAR (#301, wave 135)", () => {
+  /* Index skyline windows obeyed neither hero law: voice
+     (r+c+i)%4 gave 7/56 lit azure (12.5%) against the hero's
+     50/50 human/model, 8/14 entries zero azure; lit fraction
+     calendar-blind (departed 22/45 vs live 34/65, GenPlay
+     ended 2026.67 at 83% lit, live Tutor 20%). Voice is
+     parity (27/56 azure, superset), brightness carries
+     popLife ruin at the authored present: human h=life,
+     model m=0.35+0.65*life (occH/occM forms), full ruin
+     0.62/0.753, seven live/open/finale exactly 1, hero
+     byte-identical, districts keep %4 and no vars.
+     Failures: %2 back to %4, fence dropped, h/m swapped or
+     flattened, svg vars dropped. Twinkle + printedSkyline
+     pins survive verbatim. */
+  it("window census + ruin table recomputed; voice/vars/css pinned", async () => {
+    const { NODES, PRINTED_RUIN, PRINTED_SLOT, printedSkyline,
+      printedTowerW, printedWinOf } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const popRuin = map.match(/POP_RUIN = ([\d.]+)/);
+    let lit = 0, azure2 = 0, azure4 = 0;
+    for (const n of NODES) {
+      let seed = Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7;
+      const rand = () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed / 2147483648;
+      };
+      const heights = printedSkyline(n);
+      const startX = (248 - PRINTED_SLOT * heights.length) / 2;
+      const towers = heights.map((h, i) => {
+        const tw = printedTowerW(h);
+        return { x: startX + i * PRINTED_SLOT + (PRINTED_SLOT - tw) / 2,
+          w: tw, h, tone: Math.floor(rand() * 3) };
+      });
+      towers.forEach((t, i) => {
+        const tier = t.h >= 32;
+        const tierH = tier ? t.h * 0.4 : 0;
+        const tierW = t.w * 0.66;
+        const tierX = t.x + (t.w - tierW) / 2;
+        const bodyY = 52 - t.h + tierH;
+        const rows = Math.floor((t.h - 8) / 7);
+        const cols = Math.max(1, Math.floor((t.w - 4) / 6));
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++) {
+            const isLit = rand() > 0.42;
+            const wx = t.x + 3 + c * 6;
+            const wy = 52 - t.h + 5 + r * 7;
+            if (!isLit || (tier && wy < bodyY &&
+                (wx < tierX + 1 || wx + 2.6 > tierX + tierW - 1)))
+              continue;
+            lit += 1;
+            if ((r + c + i) % 2 === 0) azure2 += 1;
+            if ((r + c + i) % 4 === 0) azure4 += 1;
+          }
+      });
+    }
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const win = (id: string, year?: number) =>
+      printedWinOf(byId.get(id)!, year);
+    const live = ["skillopt", "grokset", "education", "orchestrade",
+      "tutor", "skills", "contact"];
+    const ok =
+      lit === 56 && azure4 === 7 && azure2 === 27 &&
+      azure2 / lit > 0.4 && azure2 / lit < 0.6 &&
+      !!popRuin && Number(popRuin[1]) === PRINTED_RUIN &&
+      live.every((id) => win(id).h === 1 && win(id).m === 1) &&
+      Math.abs(win("genplay").h - 0.7323) < 0.001 &&
+      Math.abs(win("genplay").m - 0.8260) < 0.001 &&
+      Math.abs(win("ucsc-research").h - 0.6204) < 0.001 &&
+      Math.abs(win("vitae").m - 0.7533) < 0.001 &&
+      ["algoverse", "retention", "trustd", "discord"].every((id) =>
+        Math.abs(win(id).h - 0.62) < 1e-9 &&
+        Math.abs(win(id).m - 0.753) < 1e-9) &&
+      /* fence: open/finale never ruin, even past the present */
+      win("grokset", 2027.5).h === 1 && win("skills", 2027.5).h === 1 &&
+      Math.abs(win("genplay", 2027.5).h - 0.62) < 1e-9 &&
+      exp.includes("(r + c + i) % (node ? 2 : 4) === 0") &&
+      exp.includes("const win = node ? printedWinOf(node) : null;") &&
+      exp.includes('"--win-h": win.h, "--win-m": win.m') &&
+      css.includes(".idx-skyline .sky-win{fill-opacity:var(--win-h,1)}") &&
+      css.indexOf(".idx-skyline .sky-win-g{fill-opacity:var(--win-m,1)}") >
+        css.indexOf(".idx-skyline .sky-win{fill-opacity:var(--win-h,1)}") &&
+      /\.idx-skyline \.sky-win\{fill:#124d96;animation:none;opacity:1\}/.test(css);
+    if (!ok)
+      violation(
+        `printed windows drifted (lit=${lit} azure2=${azure2} azure4=${azure4} genplay=${JSON.stringify(win("genplay"))})`,
+        "voice parity for entries (%2, districts %4), printedWinOf ruin factors as --win-h/--win-m fill-opacity vars, PRINTED_RUIN=POP_RUIN=0.62, open/finale fenced in data.ts/Experimental.tsx/experimental.css (#301)",
+        "app/experimental/data.ts",
       );
   });
 });

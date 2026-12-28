@@ -493,6 +493,32 @@ export const printedSkyline = (n: MapNode): number[] =>
   contentItemsOf(n).map((len) =>
     14 + 26 * (contentHOf(len) - CONTENT_H_MIN) /
       (CONTENT_H_MAX - CONTENT_H_MIN));
+/* PRINTED WINDOWS KEEP THE CALENDAR (swarm wave 135): heights
+   went honest in wave 81 but the printed windows obeyed
+   neither hero law — voice was (r+c+i)%4 (7 of 56 lit azure,
+   12.5%, against the hero's 50/50 human/model; 8 of 14
+   entries had no azure window at all) and lit fraction was
+   calendar-blind (departed 22/45 lit vs live 34/65; GenPlay,
+   ended 2026.67, burned 83% lit while live Tutor sat at
+   20%). Voice is parity now (27/56 azure, 48.2%, a superset
+   — 20 recolor, none reverse; districts keep %4, no
+   conversation claim there) and brightness carries popLife's
+   ruin branch at the authored present: human factor is life
+   itself (occH proportional to life), model factor is
+   0.35+0.65*life (occM's exact form) — full ruin 0.62 /
+   0.753, GenPlay 0.732/0.826, seven live/open/finale
+   entries exactly 1. Zero new constants: 0.62 is POP_RUIN,
+   asserted equal in the regression check. Print is the
+   record, so the factors are authored-present static while
+   the hero ages. */
+export const PRINTED_RUIN = 0.62;
+export const printedWinOf = (n: MapNode, year = AUTHORED_PRESENT) => {
+  const u = n.open || LANE_EXCLUDED.has(n.id) ? 0
+    : Math.min(1, Math.max(0, (year - n.span[1]) / 0.5));
+  const t = u * u * (3 - 2 * u);
+  const life = 1 - (1 - PRINTED_RUIN) * t;
+  return { h: life, m: 0.35 + 0.65 * life };
+};
 /* SAME SCALE EVERY CITY (swarm wave 114): heights went absolute
    in wave 81 but the Index slot still renormalised width —
    min(34, 236/n) made a sparse entry's tower 31 wide against a

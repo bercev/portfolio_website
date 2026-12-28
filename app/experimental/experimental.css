@@ -669,6 +669,12 @@ pre.ascii .a6{color:#eef8ff;font-weight:700}
 .idx-skyline .sky-roof{fill:rgba(203,234,251,.38)}
 .idx-skyline .sky-win{fill:rgba(203,234,251,.9)}
 .idx-skyline .sky-win-g{fill:rgba(92,161,255,.55)}
+/* PRINTED WINDOWS KEEP THE CALENDAR (wave 135): ruin factors
+   from printedWinOf ride fill-opacity, composing under the
+   twinkle opacity animation instead of fighting it; g
+   carries both classes, so its rule comes second. */
+.idx-skyline .sky-win{fill-opacity:var(--win-h,1)}
+.idx-skyline .sky-win-g{fill-opacity:var(--win-m,1)}
 .idx-entry.plate .idx-skyline .sky-win{fill:rgba(238,248,255,.85)}
 .idx-entry.plate .idx-skyline .sky-win-g{fill:rgba(238,248,255,.5)}
 .idx-skyline .sky-mast{stroke:rgba(203,234,251,.55);stroke-width:1.4}

@@ -1151,8 +1151,18 @@ function learnStep(learn: LearnState, from: string | null, to: string,
      shared token of prior). Pruned chips are excluded for the
      same reason: pruneStep already took their negative update;
      grading them again on the next pick counts one judgement
-     twice. Softmax p still reads decayed scores — only set
-     membership is the shown hand. */
+     twice. THE DENOMINATOR GRADES THE SHOWN HAND TOO (wave
+     135): the softmax summed over the whole retrieved pool
+     (<=5) while deltas land only on shown+pick, so ungraded
+     pool cities held probability mass nobody could win and
+     every pick injected net eta*p_ungraded of phantom weight
+     (117 of 182 directed picks at rest, median +0.154 at eta
+     0.55 — more than one shared token of prior; forgetting
+     was the only drain). Exps now live only on the graded
+     set — cross-entropy over the hand that was dealt, plus
+     the chosen card — so deltas sum to zero pre-clamp and
+     the shown predictions pay the full judgement. Picks
+     from pool<=3 sources are bit-identical (graded = pool). */
   const predicted = from && from !== to
     ? predictTargets(from, learn)
         .filter((id) => !pruned?.has(`${from}>${id}`))
@@ -1165,7 +1175,9 @@ function learnStep(learn: LearnState, from: string | null, to: string,
   if (!pool.some((c) => c.id === to)) pool.push({ id: to, prior: 0.1 });
   const scores = pool.map((c) => scoreOf(from, c.id, c.prior, learn));
   const peak = Math.max(...scores);
-  const exps = scores.map((v) => Math.exp(v - peak));
+  const exps = scores.map((v, i) =>
+    pool[i].id === to || predicted.includes(pool[i].id)
+      ? Math.exp(v - peak) : 0);
   const total = exps.reduce((a, b) => a + b, 0);
   const eta = correctStep(learn);
   pool.forEach((c, i) => {
@@ -1183,8 +1195,13 @@ function learnStep(learn: LearnState, from: string | null, to: string,
    sideways and it tears off — the first negative signal in a
    system that only learned from positive picks. The pruned
    relation takes the mirror of the pick update: delta =
-   -correctStep * (1 - p) at the same clamp floor, so prune and
-   pick are one evaluation read both ways (LightGBM pruning:
+   -correctStep * (1 - p) over the shown hand (wave 135: p
+   over the pool broke the mirror — the chip widths already
+   renormalise over the survivors, chipShares, while the
+   gradient kept pool mass; second prunes overstated
+   |delta| by median 0.150 at eta 0.55) at the same clamp
+   floor, so prune and pick are one evaluation read both
+   ways (LightGBM pruning:
    low-gain splits out, mass redistributes over what remains).
    Survivors renormalize visibly — chip widths carry their
    softmax share of the surviving set (chipShares), order and
@@ -1204,15 +1221,19 @@ const PRUNE_COMMIT_PX = 56;
 const PRUNE_FLICK_PX = 40;
 const PRUNE_FLICK_V = 0.5;
 const PRUNE_AXIS_PX = 12;
-function pruneStep(learn: LearnState, from: string, to: string, now: number) {
+function pruneStep(learn: LearnState, from: string, to: string, now: number,
+    shown: readonly string[]) {
   decayWeights(learn, now);
   const pool = relationCandidates(from, learn);
   const hit = pool.findIndex((c) => c.id === to);
   if (hit < 0) return null;
-  const scores = pool.map((c) => scoreOf(from, c.id, c.prior, learn));
+  /* p over the shown hand at commit time (wave 135), prior
+     lookup in chipShares' exact convention */
+  const scores = shown.map((id) =>
+    scoreOf(from, id, pool.find((c) => c.id === id)?.prior ?? 0.1, learn));
   const peak = Math.max(...scores);
   const exps = scores.map((v) => Math.exp(v - peak));
-  const p = exps[hit] / exps.reduce((a, b) => a + b, 0);
+  const p = exps[shown.indexOf(to)] / exps.reduce((a, b) => a + b, 0);
   const delta = -correctStep(learn) * (1 - p);
   const key = `${from}>${to}`;
   /* TAKE IT BACK (wave 113): capture the exact pre-prune weight
@@ -9151,7 +9172,7 @@ export default function MapPage() {
       const key = `${from}>${to}`;
       const rankAlpha = fanAlphaRef.current.get(key) ??
         fanAlphas(from, targets, learn.current)[targets.indexOf(to)] ?? 0.16;
-      const undone = pruneStep(learn.current, from, to, performance.now());
+      const undone = pruneStep(learn.current, from, to, performance.now(), targets);
       setLearnState({ ...learn.current });
       if (undone) {
         const lp = { from, to, ...undone };
