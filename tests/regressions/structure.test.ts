@@ -7170,7 +7170,8 @@ describe("DIRECTED EVIDENCE arc alpha skew (wave 75)", () => {
       map.includes("(arc.dir > 0 ? t : 1 - t)") &&
       map.includes("alpha * taper * clear * neckFade * skew") &&
       (map.match(/cross: false, shared: 0, dir: 0, copres: 1/g) ?? []).length === 2 &&
-      map.includes("drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, ECHO_ALPHA");
+      /* #319 supersede: echo alpha graded by shared, exemption intent unchanged */
+      map.includes("drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, echoAlphaOf(partner.shared)");
     if (!ok)
       violation(
         "directed skew wiring drifted (derivation, drawArc factor, or exemptions)",
@@ -13790,7 +13791,8 @@ describe("PLUCK LOUDNESS IS STRETCH (#288, wave 130, 2026-12-27)", () => {
       near(fire * 0.16, 8.96) && near(max * 0.16, 22.4) &&
       bound > 0.6 && bound < 0.65 &&
       map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0,\n        pk.stretch / PLUCK_FIRE_PX);") &&
-      map.includes("0.16 * gainScale * (partner.shared / 8) * Math.pow(0.7, k) * dep.gain") &&
+      /* #319 supersede: gain denominator derived, loudness intent unchanged */
+      map.includes("0.16 * gainScale * (partner.shared / EVIDENCE_MAX_SHARED) * Math.pow(0.7, k) * dep.gain") &&
       map.includes("cv.dataset.pluckGain = gainScale.toFixed(3);") &&
       (map.match(/pluckTone\(/g) ?? []).length === 4 &&
       !map.includes("Math.sqrt(pk.stretch / PLUCK_FIRE_PX)") &&
@@ -13798,7 +13800,7 @@ describe("PLUCK LOUDNESS IS STRETCH (#288, wave 130, 2026-12-27)", () => {
     if (!ok)
       violation(
         `pluck loudness flat or clipping (gains=${gains} bound=${bound.toFixed(3)})`,
-        "firePluck gainScale = pk.stretch / PLUCK_FIRE_PX (threshold 1.000 bit-identical, max 2.500), echo peak 0.16 * gainScale * (shared/8) * 0.7^k * dep.gain, dataset.pluckGain readout (#288)",
+        "firePluck gainScale = pk.stretch / PLUCK_FIRE_PX (threshold 1.000 bit-identical, max 2.500), echo peak 0.16 * gainScale * (shared/max) * 0.7^k * dep.gain, dataset.pluckGain readout (#288)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -15511,6 +15513,89 @@ describe("PRINTED THREAD DECAYS (wave 142, #317)", () => {
         `printed thread off-decay (REPLY_DECAY=${REPLY_DECAY} h2=${h2})`,
         "h2 = 58 * REPLY_DECAY (36.25%), anchors 58/82/66 byte-identical, model never decays (#317)",
         "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("COLOPHON PACKETS LEAN (wave 143, #318)", () => {
+  /* Printed packets sat at orbit tilt, both voices leaning against
+     travel 35.5/29.8deg (past hero clamp 25.78). Hero lean law
+     derived on printed ellipse. Failures: sign flip, dirs swapped/
+     equal, tilt restored, ORBIT respelled as literals. */
+  it("leans recomputed from parsed ORBIT; hero law pinned", () => {
+    const exp = expSrc(), map = mapSrc();
+    const m = exp.match(/const ORBIT = \{ rx: ([\d.]+), ry: ([\d.]+), tilt: (-?[\d.]+) \}/);
+    const rx = Number(m?.[1]), ry = Number(m?.[2]), tilt = Number(m?.[3]);
+    const lean = (dx: number, dy: number, dir: number) => {
+      const t = (tilt * Math.PI) / 180;
+      const u = dx * Math.cos(t) + dy * Math.sin(t);
+      const v = -dx * Math.sin(t) + dy * Math.cos(t);
+      const th = Math.atan2(v / ry, u / rx);
+      const du = -rx * Math.sin(th) * dir, dv = ry * Math.cos(th) * dir;
+      const tang = Math.atan2(du * Math.sin(t) + dv * Math.cos(t),
+        du * Math.cos(t) - dv * Math.sin(t));
+      return (Math.max(-0.45, Math.min(0.45, Math.sin(tang) * 0.5)) * 180) / Math.PI;
+    };
+    const resid = (dx: number, dy: number) => {
+      const t = (tilt * Math.PI) / 180;
+      const u = dx * Math.cos(t) + dy * Math.sin(t);
+      const v = -dx * Math.sin(t) + dy * Math.cos(t);
+      const th = Math.atan2(v / ry, u / rx);
+      return Math.hypot(u - rx * Math.cos(th), v - ry * Math.sin(th));
+    };
+    const h = lean(118, -40, 1), mo = lean(-112, 42, -1);
+    const ok =
+      rx === 128 && ry === 36 && tilt === -16 &&
+      Math.abs(h - 19.52) < 0.05 && Math.abs(mo - 13.80) < 0.05 &&
+      Math.abs(h - mo - 5.72) < 0.05 &&
+      Math.abs(resid(118, -40) - 1.75) < 0.05 &&
+      Math.abs(resid(-112, 42) - 3.93) < 0.05 &&
+      Math.abs(-16 - h + 35.52) < 0.05 && Math.abs(-16 - mo + 29.80) < 0.05 &&
+      exp.includes("packetLean(118, -40, 1)") &&
+      exp.includes("packetLean(-112, 42, -1)") &&
+      exp.includes("Math.max(-0.45, Math.min(0.45, Math.sin(tang) * 0.5))") &&
+      !exp.includes("rotate(-16") &&
+      map.includes("clamp(Math.sin(tang) * 0.5, -0.45, 0.45)");
+    if (!ok)
+      violation(
+        `colophon packets off-lean (h=${h.toFixed(2)} m=${mo.toFixed(2)})`,
+        "packetLean derives hero clamp(sin(tang)*0.5,+/-0.45) on ORBIT ellipse, dirs +1/-1, no printed tilt literal (#318)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("THE ANSWER'S INK MATCHES ITS VOICE (wave 143, #319)", () => {
+  /* Gain scaled shared/max, visual alpha flat 0.45: shared-3
+     bloomed 2.67x its voice muted. Ink = gain ratio, shared-8
+     anchor exact, under 0.55 prediction ceiling. Failures: flat
+     restored, denominator spelled 8, cap raised, site missed. */
+  it("alpha table recomputed from arc census; 3 sites graded", async () => {
+    const { EVIDENCE_ARCS, EVIDENCE_MAX_SHARED } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const census = EVIDENCE_ARCS.map((a) => a.shared).sort((x, y) => y - x);
+    const alpha = (sh: number) => 0.45 * sh / EVIDENCE_MAX_SHARED;
+    const table: Record<number, number> =
+      { 8: 0.45, 6: 0.3375, 5: 0.28125, 4: 0.225, 3: 0.16875 };
+    const ok =
+      JSON.stringify(census) === JSON.stringify([8, 8, 6, 5, 4, 4, 3, 3]) &&
+      EVIDENCE_MAX_SHARED === 8 &&
+      Object.entries(table).every(([sh, a]) =>
+        Math.abs(alpha(Number(sh)) - a) < 0.0001) &&
+      alpha(8) === 0.45 && alpha(8) < 0.55 &&
+      map.includes("const ECHO_ALPHA = 0.45;") &&
+      census.filter((sh) => sh < 8).length * 2 === 12 &&
+      map.includes("const echoAlphaOf = (shared: number) =>\n  ECHO_ALPHA * shared / EVIDENCE_MAX_SHARED;") &&
+      (map.match(/echoAlphaOf\(partner\.shared\)/g) ?? []).length === 3 &&
+      !map.includes("ECHO_ALPHA * (1 -") &&
+      map.includes("partner.shared / EVIDENCE_MAX_SHARED") &&
+      !map.includes("partner.shared / 8");
+    if (!ok)
+      violation(
+        `answer ink off-voice (census=${census} max=${EVIDENCE_MAX_SHARED})`,
+        "echoAlphaOf = ECHO_ALPHA*shared/EVIDENCE_MAX_SHARED at all 3 visual sites, gain denominator derived, shared-8 = 0.45 (#319)",
+        "app/experimental/MapPage.tsx",
       );
   });
 });

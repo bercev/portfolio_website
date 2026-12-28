@@ -546,6 +546,26 @@ function Entry({ n }: { n: MapNode }) {
    instead of a bare table of counts. */
 function ColophonGlobe() {
   const cx = 160, cy = 94, R = 70;
+  /* COLOPHON PACKETS LEAN (wave 143): packets printed at the orbit
+     tilt while hero packets lean by travel —
+     clamp(sin(tang)*0.5, +/-0.45) — so both printed voices leaned
+     against travel by 35.5/29.8deg, past the hero clamp itself.
+     Derive the same law on the printed ellipse; centres are
+     declared composition. */
+  const ORBIT = { rx: 128, ry: 36, tilt: -16 };
+  const packetLean = (dx: number, dy: number, dir: 1 | -1) => {
+    const t = (ORBIT.tilt * Math.PI) / 180;
+    const u = dx * Math.cos(t) + dy * Math.sin(t);
+    const v = -dx * Math.sin(t) + dy * Math.cos(t);
+    const th = Math.atan2(v / ORBIT.ry, u / ORBIT.rx);
+    const du = -ORBIT.rx * Math.sin(th) * dir;
+    const dv = ORBIT.ry * Math.cos(th) * dir;
+    const tang = Math.atan2(
+      du * Math.sin(t) + dv * Math.cos(t),
+      du * Math.cos(t) - dv * Math.sin(t));
+    return (Math.max(-0.45, Math.min(0.45, Math.sin(tang) * 0.5))
+      * 180) / Math.PI;
+  };
   /* Same resting face as the hero's HOME view (42°W, ~15°N tilt):
      at the old 10°W centre the land dots piled into the disc's
      right half and the featured city sat off-centre, so the plate
@@ -621,7 +641,7 @@ function ColophonGlobe() {
         <defs>
           <clipPath id="col-globe-clip"><circle cx={cx} cy={cy} r={R} /></clipPath>
         </defs>
-        <ellipse className="cg-orbit" cx={cx} cy={cy} rx={128} ry={36} transform={`rotate(-16 ${cx} ${cy})`} />
+        <ellipse className="cg-orbit" cx={cx} cy={cy} rx={ORBIT.rx} ry={ORBIT.ry} transform={`rotate(${ORBIT.tilt} ${cx} ${cy})`} />
         <circle className="cg-disc" cx={cx} cy={cy} r={R} />
         <g clipPath="url(#col-globe-clip)">
           {[-52, -26, 0, 26, 52].map((a) => (
@@ -664,11 +684,11 @@ function ColophonGlobe() {
           );
         })}
         {/* orbit packets: slate glass, ice human / azure model rim + dots, as in the hero */}
-        <g transform={`translate(${cx + 118} ${cy - 40}) rotate(-16)`}>
+        <g transform={`translate(${cx + 118} ${cy - 40}) rotate(${packetLean(118, -40, 1).toFixed(2)})`}>
           <rect className="cg-packet cg-packet-h" x={-11} y={-7} width={22} height={14} rx={7} />
           <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
         </g>
-        <g transform={`translate(${cx - 112} ${cy + 42}) rotate(-16)`}>
+        <g transform={`translate(${cx - 112} ${cy + 42}) rotate(${packetLean(-112, 42, -1).toFixed(2)})`}>
           <rect className="cg-packet cg-packet-m" x={-11} y={-7} width={22} height={14} rx={7} />
           <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
         </g>

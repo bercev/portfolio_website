@@ -20,7 +20,7 @@ import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
 import { BibButton, CaseKeep, CopyLinkButton } from "./islands";
 import {
-  AUTHORED_PRESENT, AVENUES, CITY_MASS, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
+  AUTHORED_PRESENT, AVENUES, CITY_MASS, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, EVIDENCE_MAX_SHARED, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
   LINKS, LINKEDIN_HREF, NODES, THREAD_ORDER,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
   RESUME_HREF, RESULT_META, ZONES, ambientArcIndex, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
@@ -392,7 +392,7 @@ const pluckHz = (id: string, stretch: number) =>
    degree 3) a sympathetic tone sounds ECHO_STEP_MS apart at
    f1 * 2^(shared/12): the interval in semitones IS the shared-
    token count (data holds {3,4,5,6,8} — minor 3rd to minor
-   6th, no perfect fifth), gain scaled by shared/8 and decaying
+   6th, no perfect fifth), gain scaled by shared/max and decaying
    per answer. A dither pulse travels the real arc and the
    partner plaza rings on arrival, so the answer is visible
    muted. Arcless cities (trustd/retention/discord, skills/
@@ -432,6 +432,13 @@ const echoTravelMs = (shared: number) => 720 - 60 * shared;
 const echoSpanMs = (partners: { shared: number }[]) =>
   Math.max(...partners.map((p, k) => k * ECHO_STEP_MS + echoTravelMs(p.shared)));
 const ECHO_ALPHA = 0.45;
+/* THE ANSWER'S INK MATCHES ITS VOICE (wave 143): gain scaled by
+   shared/max since wave 70, visual alpha flat — muted, a shared-3
+   answer bloomed as loud as shared-8 (2.67x its voice). Ink takes
+   the gain's own ratio; shared-8 byte-identical, ceiling under
+   prediction rank-1 (0.55) preserved. */
+const echoAlphaOf = (shared: number) =>
+  ECHO_ALPHA * shared / EVIDENCE_MAX_SHARED;
 const ECHO_CEIL_HZ = 990;
 const echoPartners = (id: string) => EVIDENCE_ARCS
   .filter((a) => a.a === id || a.b === id)
@@ -4598,7 +4605,7 @@ export default function MapPage() {
         if (reduced.current) {
           if (local < 300)
             /* echo rings now — co-present by definition */
-            drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, ECHO_ALPHA * (1 - local / 300), 2, 0);
+            drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, echoAlphaOf(partner.shared) * (1 - local / 300), 2, 0);
           return;
         }
         const A = NODE_VEC[echo.from], B = NODE_VEC[partner.id];
@@ -4613,7 +4620,7 @@ export default function MapPage() {
           ctx.arc(cx + p.x * R, cy - p.y * R, 2.6 - d * 0.4,
             0, Math.PI * 2);
           ctx.fillStyle =
-            `rgba(${d === 0 ? INK : LOUD},${ECHO_ALPHA * (1 - d / 5)})`;
+            `rgba(${d === 0 ? INK : LOUD},${echoAlphaOf(partner.shared) * (1 - d / 5)})`;
           ctx.fill();
         }
         if (local >= travel) {
@@ -4624,7 +4631,7 @@ export default function MapPage() {
             ctx.arc(cx + p.x * R, cy - p.y * R,
               6 + ringAge * 16, 0, Math.PI * 2);
             ctx.strokeStyle =
-              `rgba(${LOUD},${ECHO_ALPHA * (1 - ringAge)})`;
+              `rgba(${LOUD},${echoAlphaOf(partner.shared) * (1 - ringAge)})`;
             ctx.lineWidth = 1.4;
             ctx.stroke();
           }
@@ -8413,7 +8420,7 @@ export default function MapPage() {
         voice(echoHz(f1, partner.shared),
           t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +
             k * ECHO_STEP_MS) / 1000,
-          0.16 * gainScale * (partner.shared / 8) * Math.pow(0.7, k) * dep.gain, 1,
+          0.16 * gainScale * (partner.shared / EVIDENCE_MAX_SHARED) * Math.pow(0.7, k) * dep.gain, 1,
           panOf(partner.id) * dep.pan, dep.cutoff);
       });
       const cv = canvasRef.current;
