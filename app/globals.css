@@ -2343,3 +2343,68 @@ html.dark .plain-backdrop {
 [data-plain-root] [data-effect-layer="pointer"] {
   display: none !important;
 }
+
+/* Reel 26 (#296) PAGE TRANSITION — THE WORLD DRAINS, THE NAME STAYS.
+   Cross-document view transitions: both routes opt in here (globals
+   loads everywhere), plain <a> doors (Classic / Experimental) make
+   document navigations, so leaving a page drains it like ferrofluid
+   pulled to a point at the world's centre while the next floods back
+   out of the same point; the name is the one shared element and
+   morphs between backdrop plane and hero name band instead of
+   cutting. Unsupported browsers get the plain navigation they always
+   had; reduced motion gets no animation at all. */
+@view-transition {
+  navigation: auto;
+}
+[data-hero-name-fallback] {
+  view-transition-name: berat-name;
+}
+.journey-experimental-door {
+  color: var(--muted-foreground);
+  text-decoration: none;
+  transition: opacity 150ms ease;
+}
+.journey-experimental-door:hover {
+  opacity: 0.68;
+}
+::view-transition-old(root) {
+  animation: fluid-drain 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-new(root) {
+  animation: fluid-flood 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-group(berat-name) {
+  animation-duration: 620ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes fluid-drain {
+  from {
+    clip-path: circle(125% at 50% 45%);
+    filter: blur(0) saturate(1);
+    opacity: 1;
+  }
+  to {
+    clip-path: circle(0% at 50% 45%);
+    filter: blur(6px) saturate(1.6);
+    opacity: 0.55;
+  }
+}
+@keyframes fluid-flood {
+  from {
+    clip-path: circle(0% at 50% 45%);
+    filter: blur(6px) saturate(1.6);
+    opacity: 0.55;
+  }
+  to {
+    clip-path: circle(125% at 50% 45%);
+    filter: blur(0) saturate(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(berat-name) {
+    animation: none;
+  }
+}

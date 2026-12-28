@@ -3311,3 +3311,67 @@ a.skip{padding:12px 18px}
 
 
 .brand-dot{display:block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cbeafb 0%,#6ba7ff 28%,#10152b 72%);box-shadow:0 0 10px rgba(107,167,255,.55)}
+
+/* Reel 26 (#296): the backdrop name is the shared element across the
+   Classic/Experimental page transition (globals.css owns the drain/
+   flood + group timing; this side only names the plane). */
+.globe-name{view-transition-name:berat-name}
+
+/* Reel 26 (#297) THE SEAM HANDS OFF + THE PORTRAIT CONDENSES.
+   Hero -> Index was plain scroll stacking: the fluid world now
+   recedes (scale/translate/opacity on the compositor-only `scale`
+   and `translate` properties, composing with the parallax transform
+   and the load-in opacity instead of overriding either) as the hero
+   exits, and the Index cover unclips upward into the space it
+   vacates — fluid hands off to thread, prose never hidden (clip
+   only, no opacity on text). The ASCII portrait gets the media
+   entrance: glyph bands condense faint-field-first, dense core last,
+   the way ferrofluid spikes gather — each band's range is staggered
+   by its density rank (a0..a6). Pure CSS
+   view timelines like plate-rise: unsupported browsers, reduced
+   motion, no-JS and print keep the static page byte-identical. */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .mapsec{view-timeline-name:--hero-exit}
+    .globe-layer{
+      animation:fluid-recede linear both,unslop-globe 1s ease-out backwards;
+      animation-timeline:--hero-exit,auto;
+      animation-range:exit 0% exit 100%,normal;
+    }
+    @keyframes fluid-recede{
+      from{scale:1;translate:0 0;opacity:1}
+      to{scale:.9;translate:0 7vh;opacity:.3}
+    }
+    .idx-cover{
+      animation:cover-unclip linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 70%;
+    }
+    @keyframes cover-unclip{
+      from{clip-path:inset(9% -48px -48px -48px);translate:0 34px}
+      to{clip-path:inset(-48px);translate:0 0}
+    }
+    .plate-fig{view-timeline-name:--portrait}
+    pre.ascii .a0,pre.ascii .a1,pre.ascii .a2,pre.ascii .a3,
+    pre.ascii .a4,pre.ascii .a5,pre.ascii .a6{
+      animation:band-condense linear both;
+      animation-timeline:--portrait;
+    }
+    pre.ascii .a0{animation-range:entry 0% entry 38%}
+    pre.ascii .a1{animation-range:entry 8% entry 46%}
+    pre.ascii .a2{animation-range:entry 16% entry 54%}
+    pre.ascii .a3{animation-range:entry 24% entry 62%}
+    pre.ascii .a4{animation-range:entry 32% entry 70%}
+    pre.ascii .a5{animation-range:entry 40% entry 78%}
+    pre.ascii .a6{animation-range:entry 48% entry 86%}
+    /* opacity only: 590 run spans, a per-span filter would repaint
+       the plate every scroll frame */
+    @keyframes band-condense{
+      from{opacity:0}
+      to{opacity:1}
+    }
+  }
+}
+@media print{
+  .globe-layer,.idx-cover,pre.ascii span{animation:none}
+}

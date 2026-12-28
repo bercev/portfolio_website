@@ -14222,3 +14222,90 @@ describe("THE HERO DOORS SAY WHERE THEY GO (#295, wave 133)", () => {
       );
   });
 });
+
+describe("THE WORLD DRAINS, THE NAME STAYS (#296, reel 26)", () => {
+  /* Reel 26 page transitions: route changes were hard cuts and no
+     door existed either way. Cross-document VT opt-in + drain/flood
+     in globals (loads on both routes), name shared element, one
+     plain-<a> door per nav surface (document navigation is what
+     fires it; <Link> SPA nav would not). */
+  it("VT opt-in, drain/flood, shared name, exactly-one doors pinned", () => {
+    const globals = read("app/globals.css");
+    const css = read("app/experimental/experimental.css");
+    const map = read("app/experimental/MapPage.tsx");
+    const header = read("components/sections/hero.tsx");
+    const count = (s: string, sub: string) => s.split(sub).length - 1;
+    const ok =
+      globals.includes("@view-transition") &&
+      globals.includes("navigation: auto") &&
+      count(globals, "@keyframes fluid-drain") === 1 &&
+      count(globals, "@keyframes fluid-flood") === 1 &&
+      globals.includes("::view-transition-old(root)") &&
+      globals.includes("::view-transition-new(root)") &&
+      /* drain and flood share centre + radius so the world leaves
+         and returns through the same point */
+      count(globals, "circle(125% at 50% 45%)") === 2 &&
+      count(globals, "circle(0% at 50% 45%)") === 2 &&
+      count(globals, "620ms cubic-bezier(0.22, 1, 0.36, 1)") === 2 &&
+      /* one shared name, named once per route */
+      count(globals, "view-transition-name: berat-name") === 1 &&
+      count(css, "view-transition-name:berat-name") === 1 &&
+      globals.includes("::view-transition-group(berat-name)") &&
+      /* reduced motion kills every VT animation */
+      /prefers-reduced-motion: reduce\) \{\s*::view-transition-old\(root\)/.test(globals) &&
+      /* exactly one Classic door per experimental nav surface
+         (desktop links + phone menu), plain <a>, quiet register */
+      count(map, '<a href="/" className="nav-index nav-classic">Classic</a>') === 1 &&
+      count(map, '<span className="m-label">Classic</span>') === 1 &&
+      /* exactly one Experimental door on the root masthead */
+      count(header, '<a href="/experimental" className="journey-experimental-door">Experimental</a>') === 1 &&
+      !header.includes("next/link") &&
+      globals.includes("[data-hero-name-fallback]");
+    if (!ok)
+      violation(
+        `page-transition drifted (optin=${globals.includes("navigation: auto")} drain=${count(globals, "@keyframes fluid-drain")} names=${count(globals, "view-transition-name: berat-name")}/${count(css, "view-transition-name:berat-name")} classic=${count(map, "nav-classic")} door=${count(header, "journey-experimental-door")})`,
+        "cross-document VT: @view-transition navigation:auto + fluid-drain/flood 620ms same centre/radius + berat-name named once per route + RM kill + one plain-<a> Classic door per nav surface and one Experimental door in root hero meta, fallback name band named (#296)",
+        "app/globals.css",
+      );
+  });
+});
+
+describe("THE SEAM HANDS OFF, THE PORTRAIT CONDENSES (#297, reel 26)", () => {
+  /* Reel 26 section/media: hero->Index stacked, portrait arrived
+     flat. Fluid recedes on hero exit (scale/translate compose with
+     parallax transform + load-in), cover unclips (clip only, prose
+     never hidden, -48px inset so plate shadow survives rest),
+     portrait bands condense faint-first dense-last with ranges
+     staggered by density rank. */
+  it("recede/unclip/condense ranges recomputed and pinned", () => {
+    const css = read("app/experimental/experimental.css");
+    const count = (s: string, sub: string) => s.split(sub).length - 1;
+    /* band ranges: start 8*i, end 38+8*i — monotone in density */
+    const bands = [...css.matchAll(/pre\.ascii \.a(\d)\{animation-range:entry (\d+)% entry (\d+)%\}/g)]
+      .map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+    const ok =
+      css.includes(".mapsec{view-timeline-name:--hero-exit}") &&
+      css.includes("animation:fluid-recede linear both,unslop-globe 1s ease-out backwards") &&
+      css.includes("animation-timeline:--hero-exit,auto") &&
+      css.includes("animation-range:exit 0% exit 100%,normal") &&
+      css.includes("to{scale:.9;translate:0 7vh;opacity:.3}") &&
+      css.includes("animation:cover-unclip linear both") &&
+      css.includes("from{clip-path:inset(9% -48px -48px -48px);translate:0 34px}") &&
+      css.includes("to{clip-path:inset(-48px);translate:0 0}") &&
+      /* cover carries prose: clip/translate only, never opacity */
+      !/cover-unclip\{[^}]*opacity/.test(css) &&
+      css.includes(".plate-fig{view-timeline-name:--portrait}") &&
+      count(css, "@keyframes band-condense") === 1 &&
+      bands.length === 7 &&
+      bands.every(([i, a, b]) => a === 8 * i && b === 38 + 8 * i) &&
+      /* gated: supports + no-preference + print static */
+      css.includes("@supports (animation-timeline:view())") &&
+      css.includes(".globe-layer,.idx-cover,pre.ascii span{animation:none}");
+    if (!ok)
+      violation(
+        `seam/portrait drifted (bands=${JSON.stringify(bands)} recede=${css.includes("fluid-recede")} unclip=${css.includes("cover-unclip")})`,
+        "hero exit recedes fluid (scale .9/7vh/.3, compositor props composing with parallax+load-in), cover unclips clip-only with -48px rest inset, portrait bands condense entry 8i%..38+8i% faint-first dense-last, supports/RM/print gated (#297)",
+        "app/experimental/experimental.css",
+      );
+  });
+});

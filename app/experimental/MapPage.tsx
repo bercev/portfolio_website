@@ -9403,6 +9403,12 @@ export default function MapPage() {
                 </button>
               ))}
               <a href="#index" className="nav-index">Index ↓</a>
+              {/* Reel 26 page transition: the one door to the classic
+                  root; plain <a> = document navigation, so the
+                  cross-document view transition in globals.css fires
+                  (fluid drains, name morphs). Exactly once per nav
+                  surface, same quiet register as Index. */}
+              <a href="/" className="nav-index nav-classic">Classic</a>
               <CalmButton asChild size="md" tint={0.42} className="nav-resume">
                 <a href={RESUME_HREF} target="_blank" rel="noreferrer" aria-label="Resume, opens in new tab">Resume</a>
               </CalmButton>
@@ -9445,6 +9451,9 @@ export default function MapPage() {
             ))}
             <a href="#index" onClick={() => setMenuOpen(false)}>
               <span className="m-label">Index</span>
+            </a>
+            <a href="/">
+              <span className="m-label">Classic</span>
             </a>
             <div className="m-links">
               {/* Clear glass like every other button (calm chrome):
