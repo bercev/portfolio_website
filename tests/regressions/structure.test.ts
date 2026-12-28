@@ -8811,8 +8811,8 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
         map.indexOf('className="globe-canvas"') &&
       map.includes('canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";') &&
       map.includes("if (!fluidOk) {") &&
-      map.includes('blob.addColorStop(0, "#1b2c52");') &&
-      map.includes('blob.addColorStop(1, "#04060f");') &&
+      map.includes("blob.addColorStop(0, `rgba(${Math.round(27 * dimK)},${Math.round(44 * dimK)},${Math.round(82 * dimK)},1)`);") /* #287 supersedes: dimK-scaled stops, exact at dive 0 */ &&
+      map.includes("blob.addColorStop(1, `rgba(${Math.round(4 * dimK)},${Math.round(6 * dimK)},${Math.round(15 * dimK)},1)`);") /* #287 supersedes */ &&
       map.includes("time: reduced.current ? 7.3 : now / 1000,") &&
       map.includes("magStr: fStr,") &&
       map.includes("shiftX: HOME.yaw * 0.55 - (2 / 3) * (rot.current.yaw - HOME.yaw),") /* #247 supersedes: yaw shift decreases, spikes turn WITH the world */ &&
@@ -8820,7 +8820,7 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
     if (!ok)
       violation(
         "ferrofluid world unwired: shader/fallback/reduced path dropped or dot body restored",
-        "keep Ferrofluid.ts WebGL2 cones+magnet, DPR cap 1.5, scissor, fluid canvas under 2D canvas, dataset.fluid, no-WebGL fallback blob (#1b2c52->#04060f), reduced static time 7.3, pattern shift with yaw/pitch; no dot loop/body gradient/graticule/dial (#206)",
+        "keep Ferrofluid.ts WebGL2 cones+magnet, DPR cap 1.5, scissor, fluid canvas under 2D canvas, dataset.fluid, no-WebGL fallback blob (27,44,82)->(4,6,15) dimK-scaled (#287), reduced static time 7.3, pattern shift with yaw/pitch; no dot loop/body gradient/graticule/dial (#206)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
@@ -9778,9 +9778,9 @@ describe("FALLBACK CRADLES + BREATHES IN PHASE (#221, wave 97, 2026-12-26)", () 
       fb.includes("const gx = cx + pb[i * 4] * R, gy = cy - pb[i * 4 + 1] * R;") &&
       !fb.includes("cy + pb[i * 4 + 1] * R") &&
       fb.includes("const gr = 2 * R / Math.sqrt(pb[i * 4 + 3]);") &&
-      fb.includes("g.addColorStop(0, `rgba(203,234,251,${0.09 * amp})`);") &&
-      fb.includes("g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679})`);") &&
-      fb.includes("g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183})`);") &&
+      fb.includes("g.addColorStop(0, `rgba(203,234,251,${0.09 * amp * dimK})`);") /* #287 supersedes: plinth dims with dive */ &&
+      fb.includes("g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679 * dimK})`);") /* #287 supersedes */ &&
+      fb.includes("g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183 * dimK})`);") /* #287 supersedes */ &&
       fb.includes("ctx.closePath();") &&
       fb.indexOf("ctx.closePath();") < fb.indexOf("ctx.clip();") &&
       fb.indexOf("ctx.clip();") < fb.indexOf("const blob =") &&
@@ -9795,7 +9795,7 @@ describe("FALLBACK CRADLES + BREATHES IN PHASE (#221, wave 97, 2026-12-26)", () 
     if (!ok)
       violation(
         `fallback cradles/breathes drifted (table=${JSON.stringify(table)})`,
-        "keep pole fill hoisted above if (fluidRef.current) so the fallback reads a filled poleBuf, cradle plinths as 3-stop ice gradients 0.09*amp / *0.3679 / *0.0183 to 2R/sqrt(invR2) at cy - pb*R clipped to the outline, outline on the shader wobble phases (a*3 - 0.35t / a*5 + 0.27t / a*8 - 0.5t) with t = reduced ? 7.3 : now/1000 (#221)",
+        "keep pole fill hoisted above if (fluidRef.current) so the fallback reads a filled poleBuf, cradle plinths as 3-stop ice gradients 0.09*amp*dimK / *0.3679*dimK / *0.0183*dimK (#287) to 2R/sqrt(invR2) at cy - pb*R clipped to the outline, outline on the shader wobble phases (a*3 - 0.35t / a*5 + 0.27t / a*8 - 0.5t) with t = reduced ? 7.3 : now/1000 (#221)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -13628,6 +13628,102 @@ describe("THE COURIER'S FEET TOUCH THE GROUND (#285, wave 128, 2026-12-27)", () 
       violation(
         `gait metronome again (min=${sorted[0]} med=${sorted[32]} total=${total})`,
         "gaitPhase from COURIER_CUM_ANG + leg angle*te over COURIER_STRIDE_RAD=cycle/894, gaitEnv 4t(1-t), half-stride footprints, no now*0.011 (#285)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE NO IS SILENT (#286, wave 129, 2026-12-27)", () => {
+  /* Prune (negative CORRECT step) and its exact-restore repair
+     were mute while every positive verb sounds. Turn tone =
+     pluckTone(id,0,false,false,contour,0,0.5), contour the
+     crank's ending crankContour(1,POP_RUIN)=0.9 and its inverse.
+     Calls sit after every guard: a refused no stays silent.
+     Failures: contour swapped, gain 1, call above guard,
+     echo true, stretch borrowed. */
+  it("contour/gain/pitch recomputed; calls after guards only", async () => {
+    const { CITY_MASS } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const ruin = Number(map.match(/POP_RUIN = ([\d.]+)/)?.[1]);
+    const base = Number(map.match(/const PLUCK_BASE_HZ = (\d+);/)?.[1]);
+    const fall = Math.sqrt((1 + ruin) / 2);
+    const masses = Object.values(CITY_MASS);
+    const hz = masses.map((m) => base * Math.pow(2, m));
+    const near = (a: number, b: number, e = 0.001) =>
+      Math.abs(a - b) < e;
+    const pruneAt = map.indexOf("const commitPrune");
+    const guardAt = map.indexOf(
+      "if (targets.length <= 1 || !targets.includes(to)) return false;",
+      pruneAt);
+    const callAt = map.indexOf("turnToneRef.current(to, -1);", pruneAt);
+    const applyAt = map.indexOf("const apply = () => {", pruneAt);
+    const tbAt = map.indexOf("const takeBackPrune");
+    const tbCallAt = map.indexOf("turnToneRef.current(lp.to, 1);", tbAt);
+    const tbRestoreAt = map.indexOf("learn.current.weights", tbAt);
+    const ok =
+      ruin === 0.62 && base === 196 &&
+      near(fall, 0.9) && near(1 / fall, 1.1111) &&
+      near(12 * Math.log2(fall), -1.82, 0.01) &&
+      near(Math.min(...hz), 243.4, 0.1) &&
+      near(Math.max(...hz), 392.0, 0.1) &&
+      map.includes("turnToneRef.current = (id, dir) => pluckTone(id, 0, false,") &&
+      map.includes("false, dir < 0 ? crankContour(1, POP_RUIN)") &&
+      map.includes(": crankContour(POP_RUIN, 1), 0, 0.5);") &&
+      (map.match(/turnToneRef\.current\(/g) ?? []).length === 2 &&
+      guardAt > pruneAt && callAt > guardAt && callAt < applyAt &&
+      tbCallAt > tbAt && tbCallAt < tbRestoreAt &&
+      (map.match(/pluckTone\(/g) ?? []).length === 4;
+    if (!ok)
+      violation(
+        `the no went silent or a fenced no sounds (fall=${fall} hz=${Math.min(...hz)}..${Math.max(...hz)})`,
+        "turnToneRef assignment pluckTone(id,0,false,false,dir<0?crankContour(1,POP_RUIN):crankContour(POP_RUIN,1),0,0.5); calls after commitPrune/takeBackPrune guards, before apply/restore (#286)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE FALLBACK DOESN'T DIVE (#287, wave 129, 2026-12-27)", () => {
+  /* WebGL dims the fluid 1-0.5*dive*0.45 (x0.775 full dive);
+     fallback blob/plinth/spec painted full-bright at any dive,
+     1.29x brighter descended. dimK = 1-0.225*dive in all three
+     painters, integer stops exact at dive 0. Failures: 0.45
+     double-dim, painter unscaled, dimK from raw zoom. */
+  it("dim product + stop table recomputed; all painters dimK", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const raw = read("app/experimental/MapPage.tsx");
+    const mapDim = Number(map.match(/dim: dive \* ([\d.]+)/)?.[1]);
+    const shaderDim = Number(
+      fluid.match(/1\.0 - uDim \* ([\d.]+)/)?.[1]);
+    const dimK = (dive: number) => 1 - mapDim * shaderDim * dive;
+    const stops: [number, number, number][] =
+      [[27, 44, 82], [10, 18, 38], [4, 6, 15]];
+    const scaled = (dive: number) => stops.map((rgb) =>
+      rgb.map((v) => Math.round(v * dimK(dive))));
+    const near = (a: number, b: number, e = 1e-9) => Math.abs(a - b) < e;
+    const fb = map.slice(map.indexOf("if (!fluidOk) {"));
+    const ok =
+      mapDim === 0.5 && shaderDim === 0.45 &&
+      near(mapDim * shaderDim, 0.225) &&
+      near(dimK(0), 1) && near(dimK(0.75), 0.83125) &&
+      near(dimK(1), 0.775) && near(1 / dimK(1), 1.29, 0.001) &&
+      JSON.stringify(scaled(0)) ===
+        JSON.stringify([[27, 44, 82], [10, 18, 38], [4, 6, 15]]) &&
+      JSON.stringify(scaled(1)) ===
+        JSON.stringify([[21, 34, 64], [8, 14, 29], [3, 5, 12]]) &&
+      scaled(1).every(([r, g]) => g > r) &&
+      fb.includes("const dimK = 1 - 0.225 * dive;") &&
+      (fb.match(/dimK/g) ?? []).length >= 8 &&
+      fb.includes("0.09 * amp * dimK") &&
+      fb.includes("0.09 * amp * 0.3679 * dimK") &&
+      fb.includes("0.09 * amp * 0.0183 * dimK") &&
+      fb.includes("`rgba(203,234,251,${0.35 * dimK})`") &&
+      !raw.includes("Dive\n         dim ignored") &&
+      !fb.includes('"#1b2c52"') && !fb.includes('".35)"');
+    if (!ok)
+      violation(
+        `fallback bright again at dive (mapDim=${mapDim} shaderDim=${shaderDim} scaled=${JSON.stringify(scaled(1))})`,
+        "dimK = 1 - 0.225*dive (0.5*0.45) scaling blob stops, plinth alphas and spec alpha in the fallback block (#287)",
         "app/experimental/MapPage.tsx",
       );
   });

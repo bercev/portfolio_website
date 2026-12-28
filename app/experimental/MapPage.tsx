@@ -2703,6 +2703,10 @@ export default function MapPage() {
     (id: string, stretch: number, contour: number,
      index: number, count: number) => void
   >(() => {});
+  /* THE NO IS SILENT (wave 129): prune/take-back sound via ref
+     (takeBackPrune precedes pluckTone's declaration). */
+  const turnToneRef = useRef<(id: string, dir: 1 | -1) => void>(
+    () => {});
   const interacted = useRef(false);
   const lastInteract = useRef(0);
   const hoverGlobe = useRef(false);
@@ -4137,9 +4141,11 @@ export default function MapPage() {
          centre cy - pb*R because pole coords are y-up. Sum vs
          the shader's max is a declared approximation (second
          term <= 0.0087 alpha at >= 0.3 disc separation). Dive
-         dim ignored, matching the blob. Clipped to the outline
+         dim rides dimK (wave 129), matching the fluid. Clipped
+         to the outline
          so no plinth spills past the limb. */
       const t = reduced.current ? 7.3 : now / 1000;
+      const dimK = 1 - 0.225 * dive;
       ctx.beginPath();
       for (let i = 0; i <= 72; i++) {
         const a = (i / 72) * Math.PI * 2;
@@ -4154,9 +4160,9 @@ export default function MapPage() {
       ctx.clip();
       const blob = ctx.createRadialGradient(
         cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
-      blob.addColorStop(0, "#1b2c52");
-      blob.addColorStop(0.45, "#0a1226");
-      blob.addColorStop(1, "#04060f");
+      blob.addColorStop(0, `rgba(${Math.round(27 * dimK)},${Math.round(44 * dimK)},${Math.round(82 * dimK)},1)`);
+      blob.addColorStop(0.45, `rgba(${Math.round(10 * dimK)},${Math.round(18 * dimK)},${Math.round(38 * dimK)},1)`);
+      blob.addColorStop(1, `rgba(${Math.round(4 * dimK)},${Math.round(6 * dimK)},${Math.round(15 * dimK)},1)`);
       ctx.fillStyle = blob;
       ctx.fill();
       const pb = poleBuf.current;
@@ -4166,9 +4172,9 @@ export default function MapPage() {
         const gx = cx + pb[i * 4] * R, gy = cy - pb[i * 4 + 1] * R;
         const gr = 2 * R / Math.sqrt(pb[i * 4 + 3]);
         const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
-        g.addColorStop(0, `rgba(203,234,251,${0.09 * amp})`);
-        g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679})`);
-        g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183})`);
+        g.addColorStop(0, `rgba(203,234,251,${0.09 * amp * dimK})`);
+        g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679 * dimK})`);
+        g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183 * dimK})`);
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(gx, gy, gr, 0, Math.PI * 2);
@@ -4177,7 +4183,7 @@ export default function MapPage() {
       ctx.beginPath();
       ctx.ellipse(cx - R * 0.38, cy - R * 0.48, R * 0.16, R * 0.07,
         -0.6, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(203,234,251,.35)";
+      ctx.fillStyle = `rgba(203,234,251,${0.35 * dimK})`;
       ctx.fill();
       ctx.restore();
     }
@@ -7337,6 +7343,7 @@ export default function MapPage() {
         compareRef.current || chipFlying.current ||
         (quoteRef.current.panel && quoteRef.current.source === lp.from &&
          quoteRef.current.hits.size >= 2)) return false;
+    turnToneRef.current(lp.to, 1);
     if (lp.prev === undefined) learn.current.weights.delete(lp.key);
     else learn.current.weights.set(lp.key, lp.prev);
     learn.current.updates = lp.prevUpdates;
@@ -8212,6 +8219,11 @@ export default function MapPage() {
     crankToneRef.current = (id, stretch, contour, index, count) =>
       pluckTone(id, stretch, false, false, contour,
         index * 40, 1 / Math.sqrt(count));
+    /* prune falls by the crank's own ending contour, take-back
+       rises by its inverse; half voice, never echo/bus. */
+    turnToneRef.current = (id, dir) => pluckTone(id, 0, false,
+      false, dir < 0 ? crankContour(1, POP_RUIN)
+        : crankContour(POP_RUIN, 1), 0, 0.5);
   });
   const firePluck = () => {
     const pk = pluck.current;
@@ -9032,6 +9044,7 @@ export default function MapPage() {
       .filter((tid) => !prunedRef.current.has(`${from}>${tid}`));
     /* last-chip guard: the distribution never collapses to zero */
     if (targets.length <= 1 || !targets.includes(to)) return false;
+    turnToneRef.current(to, -1);
     if (viaKeyboard) {
       /* focus the next surviving chip before this one unmounts —
          never body, never the leaving chip */
