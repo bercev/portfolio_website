@@ -111,6 +111,21 @@ const BIB_GROK = `@article{ercevik2026grokset,
   url={https://arxiv.org/abs/2602.21236}
 }`;
 
+/* ONE SCALE FOR THE FIGURE (swarm wave 136): the @GrokSet plate
+   bars had no common axis — REPLIES filled its whole track
+   (reads 100% beside its own -37.5%), wide rows disagreed on
+   scale by 5.1%. One declared axis: track = 40%, cells =
+   round(track * pct / 40); both LIKES rows byte-identical
+   anchors (8/38, 4/18), REPLIES gains its missing empty track
+   (36/38, 17/18). Same datum, one definition: REPLY_DECAY
+   derives from replies below. */
+export const ENGAGEMENT_FIG = { full: 40, likes: 8.3, replies: 37.5 } as const;
+export const figCells = (pct: number, track: number) =>
+  Math.round(track * pct / ENGAGEMENT_FIG.full);
+export const figRow = (label: string, pct: number, track: number) =>
+  `${label.padEnd(9)}${"\u2593".repeat(figCells(pct, track))}` +
+  `${"\u00b7".repeat(track - figCells(pct, track))}  \u2212${pct}%`;
+
 export const NODES: MapNode[] = [
   {
     id: "skillopt", zone: "research", idx: "01.1", kind: "Paper",
@@ -201,7 +216,7 @@ export const NODES: MapNode[] = [
       "Built an LLM agent evaluation framework for <b>SWE-bench</b> on mini-swe-agent, and a four-stage skill generation pipeline over SciCode and OfficeQA.",
       "Integrated SciCode into Harbor to evaluate the generated skill packs — the work behind the SkillOptimizer paper.",
     ],
-    tags: ["Python", "LLM Evaluation", "SWE-bench", "Benchmarking"],
+    tags: ["Python", "LLM evaluation", "SWE-bench", "Benchmarking"],
     edit: { bullet: 0, from: "a four-stage skill generation pipeline", plain: "a four-step pipeline that writes agent skills", dense: "a four-stage skill-synthesis pipeline" },
   },
   {
@@ -321,6 +336,45 @@ export const NODES: MapNode[] = [
   },
 ];
 
+/* MASS IS INK, PRINTED (swarm waves 87 + 110): one mass
+   definition for the whole page. CITY_MASS bends flicks, tunes
+   pluck pitch, dwells the courier and lags skylines; ink weight
+   = 400 + 400*mass: 400/800 are the loaded Bricolage endpoints
+   (layout.tsx), mass normalised to max 1, so @GrokSet lands
+   exactly on the blackest loaded weight, Say hello lightest at
+   525, Orchestrade anchored at 700. Pill, ghost, panel h2,
+   compare h2s, Index h3 and footer chips (wave 115) all print
+   the same --ink-w, so the
+   pill->ghost->panel morph never re-inks mid-flight or on
+   landing (wave 87 gave pill/ghost the var; panel/Index stayed
+   flat 800, a mean +181 jump on arrival). */
+export const CITY_MASS: Record<string, number> = (() => {
+  const raw = NODES.map((n) =>
+    (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
+    0.25 * (n.authors ? n.authors.split(",").length : 0));
+  const max = Math.max(...raw);
+  return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
+})();
+export const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);
+
+/* MASS PRINTS ON THE COVER AND COLOPHON (swarm wave 132): inkW
+   printed on pill/ghost/panel/compare/Index h3/footer chips, but
+   the colophon dots were binary (plate 4.6/10, rest 3.7/7, back
+   2.4 flat) — 19/26 front mass pairs tied, SkillOptimizer
+   (0.9688) the identical dot as Say hello (0.3125), NOW
+   Orchestrade indistinguishable from Retention on the back.
+   Dot AREA now proportional to mass (sqrt-mass is the hero disc
+   law), anchored at today's plate radius so @GrokSet is
+   byte-identical and nothing grows past it; skillopt 4.53 is
+   the one declared grower. Lanes/finale titles take --ink-w
+   in Experimental (cover contents were the last flat titles,
+   mean |delta| 176, contact the only over-inked). */
+export const COLOPHON_R_MAX = 4.6;
+export const colophonR = (id: string) =>
+  COLOPHON_R_MAX * Math.sqrt(CITY_MASS[id]);
+export const colophonHaloR = (id: string) =>
+  colophonR(id) * (10 / COLOPHON_R_MAX);
+
 /* THE PRESENT EXPIRES (swarm wave 94, 2026-12-26): the authored
    present 2026.99 was the whole calendar — from 2027-01-01 the NOW
    badge would claim a role that ended Dec 2026, and naively bumping
@@ -356,15 +410,16 @@ export const nowLive = (n: MapNode, present: number) =>
    frequency derived from NODES at module level (never hardcoded
    names/counts), hapax terms small and muted, the few repeated
    terms stepping up in size/weight/brightness. Normalisation is
-   case-insensitive: "LLM evaluation" / "LLM Evaluation" are one
-   term said three times, and counting them apart would invent a
-   distinction the content does not make; each entry still shows
-   its own spelling. Contact/skills tags count toward the corpus
+   case-insensitive as a guard, but one term prints one
+   spelling (wave 130: the lone capital-E variant unified to
+   the majority spelling; exact types === ci types, check
+   #289) — counting apart would invent a distinction the
+   content does not make. Contact/skills tags count toward the corpus
    even where a surface suppresses them — frequency is a property
    of the whole record, not of one rendering. One definition,
    shared by the panel (.ptags) and the Index (.idx-tags). */
 export const HAPAX_BASE = 11.5; /* hapax size, px */
-export const HAPAX_STEP = 0.18; /* size growth per extra occurrence */
+export const HAPAX_STEP = 0.18; /* ink-area growth per extra occurrence */
 
 const TAG_FREQ = new Map<string, number>();
 for (const n of NODES)
@@ -375,7 +430,14 @@ for (const n of NODES)
 
 export function tagRegister(tag: string): { count: number; fontSize: number } {
   const count = TAG_FREQ.get(tag.trim().toLowerCase()) ?? 1;
-  return { count, fontSize: HAPAX_BASE * (1 + HAPAX_STEP * (count - 1)) };
+  /* HAPAX AREA IS LINEAR (wave 125): size is the quantitative
+     channel and readers judge type magnitude by area, so area —
+     not point size — steps by HAPAX_STEP. Linear point size
+     printed Python (x4) at 9.49x a hapax term's ink (+137%
+     excess) and 17.71px, larger than the 16.5px Index prose it
+     annotates; sqrt keeps excess exactly 0.18*(count-1) and
+     Python at 14.27px. Weight/colour stay categorical rank. */
+  return { count, fontSize: HAPAX_BASE * Math.sqrt(1 + HAPAX_STEP * (count - 1)) };
 }
 
 /* Colour/weight steps live in CSS (.tag-x2/x3/x4); size is the
@@ -410,6 +472,18 @@ export const stripHtml = (h: string) => h
   .replace(/<[^>]+>/g, "")
   .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim();
 
+/* CASE IS CONTENT (wave 130): kicker uppercase is a register,
+   but arXiv/iOS carry their casing as the name and printed
+   ARXIV/IOS in Index+panel while compare/cover/BibTeX printed
+   them correctly. Tokens with a lowercase start and a later
+   capital keep their case inside the uppercase kicker; audit
+   of the 37 kicker fields: exactly arXiv + iOS, both in when;
+   titlecase (Sep, Paper) still uppercases. */
+export const caseKeepParts = (s: string) =>
+  s.split(/([A-Za-z]+)/).filter(Boolean).map((text) => ({
+    text, keep: /^[a-z]+[A-Z]/.test(text),
+  }));
+
 /* PRINTED CITY (swarm wave 81): the globe's wave-49 content
    heights lived only in MapPage while the Index skyline was
    coordinate-seed noise — the same city printed two ways, one
@@ -420,7 +494,7 @@ export const stripHtml = (h: string) => h
    renormalised per entry, so a sparse entry really is a low
    town and a paper really is a skyline. MapPage's CITIES and
    the Index Skyline both read this; seed survives only for
-   tone/windows/trees. */
+   windows/trees (tone is genre since wave 137). */
 export const CONTENT_H_MIN = 0.64;
 export const CONTENT_H_MAX = 1.14;
 export const CONTENT_LEN_CAP = 240;
@@ -434,6 +508,97 @@ export const printedSkyline = (n: MapNode): number[] =>
   contentItemsOf(n).map((len) =>
     14 + 26 * (contentHOf(len) - CONTENT_H_MIN) /
       (CONTENT_H_MAX - CONTENT_H_MIN));
+/* PRINTED TOWERS KEEP THEIR RING (wave 137): hero cities zone
+   items by genre in rings (body/tags/authors); the printed
+   flattening kept that order but diced the tone — the last
+   seeded fiction in the printed city (body/tag/author each
+   wore all three shades, 38/61 same-genre adjacencies differed).
+   Tone is genre now: body mid, tags darkest (labels recede),
+   authors lightest (people catch the light — the ordering every
+   palette already agrees on). Districts are one genre: t0. */
+export const printedToneOf = (n: MapNode, i: number): number =>
+  i < n.body.length ? 0
+  : i < n.body.length + n.tags.length ? 1 : 2;
+/* PRINTED WINDOWS KEEP THE CALENDAR (swarm wave 135): heights
+   went honest in wave 81 but the printed windows obeyed
+   neither hero law — voice was (r+c+i)%4 (7 of 56 lit azure,
+   12.5%, against the hero's 50/50 human/model; 8 of 14
+   entries had no azure window at all) and lit fraction was
+   calendar-blind (departed 22/45 lit vs live 34/65; GenPlay,
+   ended 2026.67, burned 83% lit while live Tutor sat at
+   20%). Voice is parity now (27/56 azure, 48.2%, a superset
+   — 20 recolor, none reverse; districts keep %4, no
+   conversation claim there) and brightness carries popLife's
+   ruin branch at the authored present: human factor is life
+   itself (occH proportional to life), model factor is
+   0.35+0.65*life (occM's exact form) — full ruin 0.62 /
+   0.753, GenPlay 0.732/0.826, seven live/open/finale
+   entries exactly 1. Zero new constants: 0.62 is POP_RUIN,
+   asserted equal in the regression check. Print is the
+   record, so the factors are authored-present static while
+   the hero ages. */
+export const PRINTED_RUIN = 0.62;
+export const printedWinOf = (n: MapNode, year = AUTHORED_PRESENT) => {
+  const u = n.open || LANE_EXCLUDED.has(n.id) ? 0
+    : Math.min(1, Math.max(0, (year - n.span[1]) / 0.5));
+  const t = u * u * (3 - 2 * u);
+  const life = 1 - (1 - PRINTED_RUIN) * t;
+  return { h: life, m: 0.35 + 0.65 * life };
+};
+/* SAME SCALE EVERY CITY (swarm wave 114): heights went absolute
+   in wave 81 but the Index slot still renormalised width —
+   min(34, 236/n) made a sparse entry's tower 31 wide against a
+   paper's 13.86 (2.24x fatter), so education (6 items) inked
+   more than @GrokSet (14) and every 6-item entry inked within
+   +-7% of the papers: height told the truth, width renormalised
+   it away. One slot for every city, derived from the largest
+   entry so a future longer entry rescales all cities together
+   and the scale stays common by construction. Papers evaluate
+   to today's slot exactly (236/14) — byte-identical; sparse
+   entries become the small towns their content says they are. */
+export const PRINTED_MAX_ITEMS =
+  Math.max(...NODES.map((n) => contentItemsOf(n).length));
+export const PRINTED_SLOT = 236 / PRINTED_MAX_ITEMS;
+
+/* THE STEP-BACK TAXES THE TALLEST TOWERS (swarm wave 131):
+   height/slot/shadow/districts went honest (waves 81/114/122/
+   126) but the silhouette still renormalised: towers h>=32
+   step back (tier 0.4h at 0.66w in Experimental.tsx), inking
+   0.864*w*h, while shorter towers ink the full w*h — crossing
+   the step deleted 13.6% of a tower's ink as its content grew
+   (62 taller-but-less-ink pairs; Algoverse sum-h 134.0 inked
+   more than GenPlay 143.2). Short towers now pay the same
+   tax: width scales by the derived tier area factor, centred
+   in the slot, so ink is 0.864*w*h for every tower and entry
+   ink is proportional to sum-h. Tiered towers (16 entry +
+   Python district) are byte-identical (full width, 1.5
+   offset); nothing grows — total skyline ink falls. Roof
+   slabs excluded from the area claim (declared, <=~12u2). */
+export const PRINTED_TIER_MIN = 32;
+export const PRINTED_TIER_AREA_K = 1 - 0.4 * (1 - 0.66);
+export const printedTowerW = (h: number) =>
+  (PRINTED_SLOT - 3) * (h >= PRINTED_TIER_MIN ? 1 : PRINTED_TIER_AREA_K);
+
+/* READING IS A REPLY (swarm wave 131): ANNEAL (wave 60) read
+   every entry as the same 10s while panel bodies span 14
+   (contact) to 52 (grokset/education) words, 3.7x — contact
+   fully relaxed at 2.6x its reading time, grokset crystal
+   at 69% read, and the reply wave fired on arrival, never
+   on reading. Full-read time now derives from body word
+   count anchored at the derived median (36 words = today's
+   10000ms; vitae/ucsc-research +-2.8%, no entry sits exactly
+   on the median, declared). Meta/tags/authors are labels, not
+   reading matter — body only. */
+export const READ_WORDS: Record<string, number> = Object.fromEntries(
+  NODES.map((n) => [n.id,
+    n.body.map(stripHtml).join(" ").split(/\s+/).filter(Boolean).length]));
+export const READ_REF_WORDS = (() => {
+  const s = Object.values(READ_WORDS).sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+})();
+export const readMsOf = (id: string) =>
+  10000 * (READ_WORDS[id] ?? READ_REF_WORDS) / READ_REF_WORDS;
 
 /* RESULT ROW (swarm wave 85; ungated wave 86): meta[1]
    sometimes carries a measured result ("~70% fewer merge
@@ -533,7 +698,7 @@ export function prefixFillLen(title: string, prefix: string): number {
    inflate the coefficient; the number is his finding, not a
    tuning knob). Audit: 12 cities, 17 edges, one component;
    threshold 3 fragments it 6+3+1+1+1. */
-export const REPLY_DECAY = 1 - 0.375;
+export const REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies / 100; /* wave 136: one datum, one definition; 0.625 exact */
 export const REPLY_MIN_SHARED = 2;
 export const REPLY_MAX_HOP = 3;
 export const REPLY_EXCLUDED = new Set(["skills", "contact"]);
@@ -662,6 +827,21 @@ export const SEE_ALSO: Map<string, string[]> = (() => {
     .map((x) => x.id)]));
 })();
 
+/* EVIDENCE IS INK (wave 108): SEE_ALSO keeps only neighbour
+   order — the shared counts that ordered it were discarded, so
+   a shared-8 neighbour printed in the same ink as a shared-3.
+   SHARED_OF restores the count per directed pair (16 entries
+   from the 8 arcs); evidenceT normalises it onto [0,1] across
+   the arc gate (ARC_MIN_SHARED..max) for the Index see-also
+   ink/weight ramp. No numerals printed — the ink carries it. */
+export const EVIDENCE_MAX_SHARED =
+  Math.max(...EVIDENCE_ARCS.map((a) => a.shared));
+export const SHARED_OF = new Map(EVIDENCE_ARCS.flatMap(
+  ({ a, b, shared }) =>
+    [[`${a}|${b}`, shared], [`${b}|${a}`, shared]] as const));
+export const evidenceT = (shared: number) =>
+  (shared - ARC_MIN_SHARED) / (EVIDENCE_MAX_SHARED - ARC_MIN_SHARED);
+
 /* LATENCY IS COPRESENCE (wave 91): in @GrokSet's mediated
    multi-party conversations a turn between parties never in
    the room together arrives later. Co-presence already dims
@@ -673,6 +853,28 @@ export const PULSE_V_MIN = 0.006;
 export const PULSE_V_SPAN = 0.004;
 export const pulseSpeedOf = (copres: number) =>
   PULSE_V_MIN + PULSE_V_SPAN * copres;
+
+/* TRAFFIC FOLLOWS THE EVIDENCE (swarm wave 141): every other
+   arc channel is data — stroke, dir skew, copresence dim,
+   pulse speed above — but which arc carried an ambient pulse
+   was a uniform die: shared-3 arcs overweighted 1.708x vs
+   their evidence share, shared-8 underweighted to 0.641x
+   (census {8,8,6,5,4,4,3,3}, sum 41). Ambient route choice
+   now samples proportional to shared; speed is untouched
+   (the wave-121 kill was shared-in-speed, conflating the
+   copresence latency channel — frequency is traffic volume,
+   a channel nothing else occupies). Total derived, never
+   spelled. */
+export const AMBIENT_TOTAL =
+  EVIDENCE_ARCS.reduce((sum, a) => sum + a.shared, 0);
+export const ambientArcIndex = (r: number) => {
+  let x = r * AMBIENT_TOTAL;
+  for (let i = 0; i < EVIDENCE_ARCS.length; i++) {
+    x -= EVIDENCE_ARCS[i].shared;
+    if (x < 0) return i;
+  }
+  return EVIDENCE_ARCS.length - 1;
+};
 
 /* THIRD VOICE (swarm wave 77, 2026-12-25): multi-party
    conversation is @GrokSet's thesis; PIN-THEN-COMPARE was
@@ -724,6 +926,22 @@ export function mediatorOf(a: string, b: string): string | null {
    trustd starts), so lane-mates only ever claim "never
    overlapped" — no succession arrows, no merge glyphs. */
 export const LANE_EXCLUDED = new Set(["skills", "contact"]);
+/* THE KICKER KEEPS THE SPAN (swarm wave 149): the Index kicker
+   (kind/when/role) printed flat 400 for every entry — a 2.32yr
+   degree and a 0.17yr Discord bot claimed equal duration.
+   Kicker weight now 400+300*span/max-closed-span (education
+   700, tutor 625, discord 422); open/fenced entries keep the
+   400 anchor (their spans run to the authored present, not an
+   ending — contact's 2.41 would otherwise become the max).
+   Mono advance is weight-invariant, so the phone kicker fit
+   model cannot break. Two named inversions: education kicker
+   700 > title inkW 600, tutor 625 > 550 — long quiet entries. */
+export const KICKER_MAX_SPAN = Math.max(...NODES
+  .filter((n) => !n.open && !LANE_EXCLUDED.has(n.id))
+  .map((n) => n.span[1] - n.span[0]));
+export const kickerW = (n: MapNode) =>
+  n.open || LANE_EXCLUDED.has(n.id) ? 400
+    : Math.round(400 + 300 * (n.span[1] - n.span[0]) / KICKER_MAX_SPAN);
 export const LANE_DOMAIN: [number, number] = [2024.5, 2027.0];
 export const LANES: string[][] = [];
 export const LANE_OF = new Map<string, number>();
@@ -757,6 +975,80 @@ export let LANE_MAX_AT = LANE_DOMAIN[0];
   }
 }
 
+/* THE LINE DROPS WHERE THE RECORD IS DEEPEST (swarm wave 144,
+   check #320): the lanes hover line dropped through each
+   bracket's midpoint — nobody's fact. Across the 12 hovers it
+   crossed 68 simultaneous entries of the 94 concurrent-lit;
+   wave 127 graded the ink and left the line as its documented
+   residual. Each entry's line now drops at the midpoint of its
+   own deepest plateau (longest max-count stretch inside its
+   span, half-open like CONCURRENT; tie: closest to span
+   midpoint — today every max plateau is unique, so merge/tie
+   is future-proofing, not load-bearing). Eight entries share
+   the eight-deep Jan 2026 plateau, so the hand keeps returning
+   to the same instant; trustd's whole span is its plateau and
+   its line is unchanged. Derived, never tabled. */
+export const LANE_DEEP_AT = new Map<string, number>();
+{
+  const laned = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+  const alive = (t: number) =>
+    laned.filter((m) => m.span[0] <= t && t < m.span[1]).length;
+  for (const n of laned) {
+    const pts = [...new Set([n.span[0], n.span[1],
+      ...laned.flatMap((m) => m.span)
+        .filter((t) => n.span[0] < t && t < n.span[1])])]
+      .sort((a, b) => a - b);
+    const segs = pts.slice(0, -1).map((a, i) =>
+      ({ a, b: pts[i + 1], c: alive((a + pts[i + 1]) / 2) }));
+    const maxC = Math.max(...segs.map((sg) => sg.c));
+    const plats: [number, number][] = [];
+    for (const sg of segs) {
+      if (sg.c !== maxC) continue;
+      const last = plats[plats.length - 1];
+      if (last && last[1] === sg.a) last[1] = sg.b;
+      else plats.push([sg.a, sg.b]);
+    }
+    const spanMid = (n.span[0] + n.span[1]) / 2;
+    const best = plats.sort((a, b) =>
+      (b[1] - b[0]) - (a[1] - a[0]) ||
+      Math.abs((a[0] + a[1]) / 2 - spanMid) -
+        Math.abs((b[0] + b[1]) / 2 - spanMid))[0];
+    LANE_DEEP_AT.set(n.id, (best[0] + best[1]) / 2);
+  }
+}
+
+/* A MONTH IS NOT A DEGREE (swarm wave 127, check #283): lanes
+   concurrency (wave 62) was binary — any overlap lit at full
+   ink — over overlaps spanning 0.08-1.74yr (41 undirected
+   pairs, 12 distinct lengths): hovering UC Santa Cruz lit
+   Tutor (1.74yr shared) and AI Discord Chatbot (0.08yr, one
+   month) identically, beside a midpoint now-line 5 of whose
+   12 lit entries were not simultaneous at the line. AVENUES
+   (wave 88) already grades overlap on the globe; the plate
+   was the last binary overlap surface. Absolute shared years
+   (symmetric, the relation), sqrt perceptual step, floor
+   0.34 keeps a categorical gap above the .16 non-concurrent
+   dim: 0.08yr prints .482, 1.74yr prints 1.000. Max derived,
+   never hardcoded. */
+export const OVERLAP_OF = new Map<string, number>();
+export let OVERLAP_MAX_YEARS = 0;
+{
+  const laned = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+  for (const a of laned) for (const b of laned) {
+    if (a.id === b.id) continue;
+    const ov = Math.min(a.span[1], b.span[1]) -
+      Math.max(a.span[0], b.span[0]);
+    if (ov > 0) {
+      OVERLAP_OF.set(`${a.id}|${b.id}`, ov);
+      OVERLAP_MAX_YEARS = Math.max(OVERLAP_MAX_YEARS, ov);
+    }
+  }
+}
+export const LANE_LIT_FLOOR = 0.34;
+export const laneOpacityOf = (ov: number) =>
+  LANE_LIT_FLOOR + (1 - LANE_LIT_FLOOR) *
+    Math.sqrt(ov / OVERLAP_MAX_YEARS);
+
 /* JOIN ORDER (swarm wave 66): the Index printed five zone blocks,
    so wave 56's five document genres changed register only 4 times
    in 13 steps and each block read uniform — organization hiding
@@ -774,12 +1066,47 @@ export const JOIN_ORDER: string[] = NODES
   .filter((n) => !LANE_EXCLUDED.has(n.id))
   .sort((a, b) => a.span[0] - b.span[0] || a.idx.localeCompare(b.idx))
   .map((n) => n.id);
+/* ARROWS READ THE THREAD (swarm wave 121): three orders coexisted
+   for one record — the Index/lanes read JOIN_ORDER + finale, the
+   panel arrow-walk + chip slide read idx order (11/14 displaced,
+   9/13 steps backward in span-start, chip sign a coin flip), and
+   hero pill Tab read raw array order. THREAD_ORDER is the one
+   reading order: Index print, panel walk, chip slide, pill Tab.
+   Finale derived from LANE_EXCLUDED, idx-sorted, never listed —
+   non-events pin last, no join claim. */
+export const THREAD_ORDER: string[] = [...JOIN_ORDER,
+  ...NODES.filter((n) => LANE_EXCLUDED.has(n.id))
+    .sort((a, b) => a.idx.localeCompare(b.idx)).map((n) => n.id)];
 export const JOIN_DEPTH = new Map<string, number>(JOIN_ORDER.map((id) => {
   const n = NODES.find((m) => m.id === id)!;
   const real = NODES.filter((m) => !LANE_EXCLUDED.has(m.id));
   return [id, real.filter((m) =>
     m.id !== id && m.span[0] < n.span[0] && n.span[0] < m.span[1]).length];
 }));
+
+/* BRAID WIDTH IS JOIN DEPTH (swarm wave 112): the Index braid was
+   one constant path (control amp 7, drawn width 10.5px) on all 14
+   entries, so discord — first voice, depth 0, nobody else speaking
+   — braided exactly as wide as vitae joining seven concurrent
+   threads, and the finale (no join claim at all) wore the loudest
+   width on the page. Depth printed nowhere in the Index since the
+   deslop deleted its dots. amp(d) = 1.6 + 5.4*d/maxDepth (maxDepth
+   derived = 7): drawn widths 2.40/3.56/4.71/8.19/9.34/10.50px for
+   depths 0/1/2/5/6/7 — max is today's width, so the slice only
+   narrows (calm fence); min keeps strands distinct (2.40px
+   separation vs 2.7px combined stroke). Bimodal strata read as
+   narrow early thread, wide crowded 2026, no numeral. Finale
+   returns null: no depth claim, no braid claim — parallel strands
+   in Experimental.tsx. Strong seams join equal/adjacent depths;
+   big depth jumps sit on seam-0 dissolves (wave 104). */
+export const BRAID_AMP_MIN = 1.6;
+export const BRAID_AMP_MAX = 7;
+export const JOIN_DEPTH_MAX = Math.max(...JOIN_DEPTH.values());
+export const braidAmpOf = (id: string): number | null => {
+  const d = JOIN_DEPTH.get(id);
+  return d === undefined ? null
+    : BRAID_AMP_MIN + (BRAID_AMP_MAX - BRAID_AMP_MIN) * d / JOIN_DEPTH_MAX;
+};
 
 /* TOOLBOX REVERSE INDEX (swarm wave 90): 17 skills cited nowhere
    they were used — the Toolbox listed tools, no surface said
@@ -813,6 +1140,35 @@ export const SKILL_REFS: Map<string, string[]> = (() => {
   }
   return out;
 })();
+
+/* DISTRICTS PRINT THEIR CITATIONS (wave 126): entry skylines
+   went honest in waves 81/114/122 but the three Toolbox
+   districts still ran the seeded fiction generator — 29 towers
+   for 17 skills, AI/Research (5 skills, citation sum 5) tallest
+   38.0/mean 28.7 over Tools (every skill cited, sum 7) mean
+   26.5, directly above the honest citation rows. One tower per
+   skill in list order on the printed-city 14-40 scale: floor
+   14 = listed (existence), each citation +26/SKILL_MAX_REFS
+   (max derived, Python 4 — never hardcoded), linear because
+   counts are small integers and steps should read equal.
+   Languages 40/20.5/20.5/14/14/14, AI 27/14/14/27/20.5,
+   Tools 20.5x5+27; uncited stand at the floor — present, not
+   inflated (wave 90 absence stance in elevation). */
+export const SKILL_MAX_REFS = Math.max(
+  ...SKILLS.flatMap((s) => s.items.map(
+    (i) => SKILL_REFS.get(i)?.length ?? 0)));
+export const skillSkyline = (items: string[]): number[] =>
+  items.map((i) => 14 + 26 * (SKILL_REFS.get(i)?.length ?? 0)
+    / SKILL_MAX_REFS);
+
+/* SKILL ROWS PRINT THEIR CITATIONS (swarm wave 132): towers
+   (wave 126) and ref anchors encode citation count, but the
+   scanned row type was flat 600 — Java (cited nowhere) inked
+   like Python (4 entries). Row weight 400 + 200*refs/max:
+   Python anchor 600 byte-identical, refs 2/1/0 -> 500/450/400,
+   nothing heavier, uncited present not inflated. */
+export const skillRowW = (skill: string) =>
+  400 + 200 * (SKILL_REFS.get(skill)?.length ?? 0) / SKILL_MAX_REFS;
 
 /* DEPARTURES (swarm wave 73): join order printed arrivals but
    never departures — 7 of the 12 real entries have ended
@@ -862,6 +1218,18 @@ export const departuresOf = (present: number) =>
       }),
   );
 export const DEPARTURES = departuresOf(AUTHORED_PRESENT);
+
+/* THE HANDOVER WAITS ITS GAP (wave 150): departure arrow printed
+   flat 400 whether the next role joined the same month or after
+   a two-month silence. Arrow ink ramps 700 (no wait) to the 400
+   anchor at the longest authored gap; denominator derived. */
+export const HANDOVER_MAX_GAP = Math.max(
+  ...[...DEPARTURES].filter(([, next]) => next !== null).map(([id, next]) =>
+    NODES.find((n) => n.id === next)!.span[0] -
+    NODES.find((n) => n.id === id)!.span[1]),
+);
+export const handoverW = (gapYears: number) =>
+  Math.round(400 + 300 * (1 - gapYears / HANDOVER_MAX_GAP));
 
 /* NON-SEQUITUR SEAMS (swarm wave 78): the Index braid claims one
    continuous conversation, but consecutive join-order turns often
@@ -1027,10 +1395,24 @@ export const avenueLen = (ov: number) =>
    per leg — tabu fatigue, so recently visited plazas repel
    him and the route covers the planet instead of trapping on
    the heavy cities (pure mass sampling traps: @GrokSet +
-   SkillOptimizer would take most legs). Simmed first at the
-   real cadence: TEMP 0.5 / TABU 0.85 / tau 6 legs / dist 0.35
-   visits all 14 within 25 legs, max share 13% (@GrokSet),
-   mean leg 91°. The draw is seeded (mulberry32) and the whole
+   SkillOptimizer would take most legs). THE COURIER WALKS
+   THE THREAD (swarm wave 140): the pool was every other city,
+   so 32/64 legs shared zero tokens, only 16/64 were reply
+   edges, 8/64 delivered to skills/contact (fenced out of
+   every other conversation system), and the dwell ghosts lied
+   43/64 — the chosen destination sat in the ghosted top-3 on
+   only 21/64 legs (mean p 0.052). Pool is now REPLY_GRAPH
+   neighbours minus prev (degree-1 termini fall back to their
+   one neighbour, the only reply possible): 64/64 grounded
+   legs, chosen-in-cands 63/64 (mean p 0.503), ghost arcs
+   192 -> 149 with zero zero-token arcs, backtracks 5/64 all
+   degree-1-forced (without the fence 18/64 and tutor never
+   visited). Declared losses: skills/contact never visited or
+   warmed, contact-finale delivery gone — the thread's honest
+   terminus. Simmed first at the real cadence: TEMP 0.5 /
+   TABU 0.85 / tau 6 legs / dist 0.35 visits all 12 graph
+   entries within 31 legs, max share 10/64 (@GrokSet), mean
+   leg 95.0°. The draw is seeded (mulberry32) and the whole
    64-leg cycle precomputed, so the route stays a pure function
    of the orbit clock — panel-open and reduced-motion freeze
    exactly as before, no state to leak. Each leg records its
@@ -1040,8 +1422,8 @@ export const avenueLen = (ov: number) =>
    destination mass (heavy cities hold him: 0.8 + 2.2·mass
    against fixed travel 6.4 clock units); warmth per leg is
    exp(−legsSinceVisit / tau), the legible shadow of the tabu
-   heat. Mass is passed in — CITY_MASS lives in MapPage with
-   gravity; one mass definition, never a second copy here. */
+   heat. Mass is passed in — CITY_MASS is defined once above
+   (wave 110 moved it here from MapPage); never a second copy. */
 export const COURIER_TEMP = 0.5;
 export const COURIER_TABU = 0.85;
 export const COURIER_HEAT_TAU_LEGS = 6;
@@ -1080,12 +1462,15 @@ export function courierRoute(mass: Record<string, number>): CourierLeg[] {
     (mass[b.id] ?? 0) > (mass[a.id] ?? 0) ? b : a).id;
   const legs: CourierLeg[] = [];
   let start = 0;
+  let prev: string | null = null;
   for (let i = 0; i < COURIER_LEGS; i++) {
-    const scored = NODES.filter((n) => n.id !== cur).map((n) => ({
-      id: n.id,
-      p: Math.exp((mass[n.id] ?? 0.5) / COURIER_TEMP) *
-        (1 - COURIER_TABU * Math.min(1, heat[n.id])) *
-        Math.exp(-COURIER_DIST_K * angle(cur, n.id)),
+    const nb = REPLY_GRAPH.get(cur) ?? [];
+    const pool = nb.filter((id) => id !== prev);
+    const scored = (pool.length ? pool : nb).map((id) => ({
+      id,
+      p: Math.exp((mass[id] ?? 0.5) / COURIER_TEMP) *
+        (1 - COURIER_TABU * Math.min(1, heat[id])) *
+        Math.exp(-COURIER_DIST_K * angle(cur, id)),
     }));
     const tot = scored.reduce((s, c) => s + c.p, 0);
     let r = rnd() * tot, to = scored[0].id;
@@ -1097,6 +1482,7 @@ export function courierRoute(mass: Record<string, number>): CourierLeg[] {
     legs.push({ from: cur, to, cands, start, dur,
       travelFrac: COURIER_TRAVEL / dur, warmth: {} });
     start += dur;
+    prev = cur;
     cur = to;
     for (const n of NODES) heat[n.id] *= Math.exp(-1 / COURIER_HEAT_TAU_LEGS);
     heat[cur] = 1;

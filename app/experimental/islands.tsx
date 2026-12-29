@@ -5,9 +5,20 @@
    Everything else interactive lives in MapPage. */
 import { useEffect, useRef, useState } from "react";
 import {
-  AUTHORED_PRESENT, NODES, clockYearOf, departuresOf, presentOf,
+  AUTHORED_PRESENT, NODES, caseKeepParts, clockYearOf, departuresOf,
+  handoverW, inkW, presentOf,
 } from "./data";
 import { CalmButton } from "./CalmButton";
+
+/* CASE IS CONTENT (wave 130): kicker text renders under
+   text-transform:uppercase, but arXiv/iOS carry their casing as
+   the name — case-keep tokens keep authored case inside the
+   uppercase register (data.ts caseKeepParts). */
+export function CaseKeep({ text }: { text: string }) {
+  return <>{caseKeepParts(text).map((p, i) =>
+    p.keep ? <span key={i} className="case-keep">{p.text}</span>
+            : p.text)}</>;
+}
 
 /* Copy with immediate feedback (60fps pattern): the clipboard write
    can sit pending for seconds behind a permission prompt (measured
@@ -99,8 +110,9 @@ export function DepartureLine({ id }: { id: string }) {
   return (
     <div className="idx-departure">
       {next ? (
-        <>next to join →{" "}
-          <a href={`#idx-${next.id}`}
+        <>next to join <span style={{ fontWeight: handoverW(next.span[0] - source.span[1]) }}>→</span>{" "}
+          {/* title ink (wave 146): destination mass, as its h3 */}
+          <a href={`#idx-${next.id}`} style={{ fontWeight: inkW(next.id) }}
             aria-label={`Next to join after ${source.title}: ${next.title}`}>
             {next.title}
           </a>

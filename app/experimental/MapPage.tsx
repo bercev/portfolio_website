@@ -18,13 +18,13 @@ import { CalmButton } from "./CalmButton";
 import { createFerrofluid, type Ferrofluid } from "./Ferrofluid";
 import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { canGather, gatherPage, warmLean } from "@/components/liquid-glass/glass-gather";
-import { BibButton, CopyLinkButton } from "./islands";
+import { BibButton, CaseKeep, CopyLinkButton } from "./islands";
 import {
-  AUTHORED_PRESENT, AVENUES, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
-  LINKS, LINKEDIN_HREF, NODES,
+  AUTHORED_PRESENT, AVENUES, CITY_MASS, EMAIL_HREF, ENTRY_TOKENS, EVIDENCE_ARCS, EVIDENCE_MAX_SHARED, GITHUB_HREF, JOIN_DEPTH, LANE_EXCLUDED,
+  LINKS, LINKEDIN_HREF, NODES, THREAD_ORDER,
   QUOTE_MIN_LEN, avenueLen, bearingOf, courierRoute, mediatorOf, planScaleOf,
-  RESUME_HREF, RESULT_META, ZONES, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
-  clockYearOf, contentHOf, contentItemsOf, nowLive, presentOf, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
+  RESUME_HREF, RESULT_META, ZONES, ambientArcIndex, prefixFillLen, prefixMatches, prefixNorm, pulseSpeedOf,
+  clockYearOf, contentHOf, contentItemsOf, inkW, nowLive, presentOf, readMsOf, REPLY_DECAY, replyWave, quoteMatches, spanOf, stripHtml, tagClass, transferBonus,
   tagRegister, type MapNode, type QuoteHit, type ReplyHit, type ZoneId,
 } from "./data";
 
@@ -56,10 +56,24 @@ const GATHER_SKIP = [
 ];
 const gatherSkip = (el: Element) =>
   GATHER_SKIP.some((c) => el.classList.contains(c));
-const gatherSpan = () =>
-  Math.min(320, Math.max(220, window.innerWidth * 0.55));
-/* Index order is the printed numbering, not layout order —
-   arrow-key walks and prediction relations follow it. */
+/* GATHER LEANS BY MASS (wave 142): span was mass-blind — the
+   arrival lean could not tell @GrokSet from Say hello, the last
+   material response ignoring CITY_MASS. Span scales reach AND
+   peak displacement together, so sqrt(mass) span = displaced
+   area proportional to mass (colophon area law in motion).
+   The 220 floor is a viewport floor, applied BEFORE mass: after
+   scaling it would floor 6/14 cities identical on desktop and
+   every city at 390px. Min span 220*sqrt(0.3125)=123.0 stays
+   above the vendored 120 floor; grokset (mass 1) byte-identical
+   at every width, rest/Index/RM identical. */
+const gatherSpan = (id: string) =>
+  Math.min(320, Math.max(220, window.innerWidth * 0.55)) *
+  Math.sqrt(CITY_MASS[id]);
+/* Idx order survives only where it is invisible: prediction
+   tie-breaks/priors and order-free canvas iteration. Every
+   reader-facing sequence (Index, arrow walk, chip slide, pill
+   Tab) reads THREAD_ORDER (wave 121) — re-pointing tie-breaks
+   would re-rank chips at rest, so they stay. */
 const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
 const zoneOf = (id: ZoneId) => ZONES.find((z) => z.id === id)!;
 
@@ -152,6 +166,59 @@ const grabDenoms = (px: number, py: number, pitch: number) => {
   const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);
   return { yaw: Math.max(z1, 0.5), pitch: Math.max(pz, 0.5) };
 };
+/* ZOOM KEEPS ITS POINT + CTRL-WHEEL NOTCH CAP (swarm wave
+   105): ctrl-wheel/pinch zoomed about disc centre wherever
+   the hand pointed — a city at 0.8R drifted 64.8px per
+   x1.25 dive and exited the disc entirely by zoom 1.5 —
+   and one mouse notch (dy=100) spent e^1 of log, 136% of
+   the whole 0.72-1.5 range, slamming 1 -> 1.5 in one tick
+   while keyboard +/- steps x1.25 and plain-wheel crank
+   already spends exactly one key step per notch. ZOOM_STEP
+   caps both zoom verbs at the keyboard step (notch == key
+   press); zoomAnchor rotates the surface point under the
+   cursor / pinch centroid back under it. Exact solve, not
+   linearised (linear leaves 23.4px residual at (0.8,0)
+   k=1.25; this leaves 0.00): px,py anchor in R units (py
+   up), k the ACTUAL ratio after the zoom clamp, so zoom
+   already at its bound rotates nothing. Fade w: limb
+   points have no stable surface (pz -> 0), and zoom-OUT
+   anchors only the inner disc — retreat recentres toward
+   the overview, dive keeps its point (unfaded, (0.8,0)
+   k=0.8 demands 28.6deg yaw + 35.9deg pitch to pin a point
+   the shrinking disc can no longer hold). Cursor outside
+   the disc (the 1.0-1.15R wheel gate band) centre-zooms
+   as before; keyboard/flyTo have no pointer point and are
+   untouched. Rr/Rr2 guards: on the rotation axis the
+   solve is 0/0 — a NaN here would poison yaw permanently. */
+const ZOOM_STEP = 1.25;
+const zoomAnchor = (px: number, py: number, k: number, pitch: number) => {
+  const r2 = px * px + py * py;
+  if (k === 1 || r2 >= 1) return { dyaw: 0, dpitch: 0 };
+  const pz = Math.sqrt(1 - r2), r = Math.sqrt(r2);
+  const w = Math.min(1, pz / 0.5) *
+    (k >= 1 ? 1 : clamp((0.85 - r) / 0.2, 0, 1));
+  if (!w) return { dyaw: 0, dpitch: 0 };
+  /* desired screen offset (old-R units) lerps no-anchor
+     k*p -> kept p by the fade */
+  const tx = px * (k - w * (k - 1)), ty = py * (k - w * (k - 1));
+  let qx = tx / k, qy = ty / k; /* target projected coords */
+  const qr = Math.hypot(qx, qy);
+  if (qr > 0.98) { qx *= 0.98 / qr; qy *= 0.98 / qr; }
+  const y = py * Math.cos(pitch) + pz * Math.sin(pitch);
+  const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);
+  const Rr = Math.hypot(px, z1), phi = Math.atan2(px, z1);
+  const a = Math.asin(clamp(qx / Rr, -1, 1));
+  const dyaw = Rr < 1e-9 ? 0 :
+    Math.abs(a - phi) < Math.abs(Math.PI - a - phi)
+      ? a - phi : Math.PI - a - phi; /* branch near 0 */
+  const z1n = -px * Math.sin(dyaw) + z1 * Math.cos(dyaw);
+  const Rr2 = Math.hypot(y, z1n), psi = Math.atan2(z1n, y);
+  const b = Math.acos(clamp(qy / Rr2, -1, 1));
+  const dpitch = Rr2 < 1e-9 ? 0 :
+    Math.abs(b - psi - pitch) < Math.abs(-b - psi - pitch)
+      ? b - psi - pitch : -b - psi - pitch;
+  return { dyaw, dpitch };
+};
 const releaseVel = (
   samples: { t: number; x: number; y: number }[],
   now: number, x: number, y: number, R: number,
@@ -181,23 +248,30 @@ const sheetVy = (
   const s0 = win[0];
   return (y - s0.y) / Math.max(16, now - s0.t);
 };
-const CITY_MASS: Record<string, number> = (() => {
-  const raw = NODES.map((n) =>
-    (n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +
-    0.25 * (n.authors ? n.authors.split(",").length : 0));
-  const max = Math.max(...raw);
-  return Object.fromEntries(NODES.map((n, i) => [n.id, raw[i] / max]));
-})();
-/* MASS IS INK (swarm wave 87): CITY_MASS bends flicks, tunes
-   pluck pitch, dwells the courier and lags skylines, but every
-   pill title printed uniform 700 — binary tier was the whole
-   hierarchy. Ink weight = 400 + 400*mass: 400/800 are the
-   loaded Bricolage endpoints (layout.tsx), mass normalised to
-   max 1, so @GrokSet lands exactly on the blackest loaded
-   weight, Say hello lightest at 525, Orchestrade anchored at
-   today's 700. Ghost carries the same var so the morph does
-   not re-ink mid-flight. */
-const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);
+/* HOLDING IS NOT PRUNING (swarm wave 127, check #282): the chip
+   flick reading was the last per-event EMA (vx*.6+inst*.4,
+   read stale at release) — the same 0.6px/ms hand read .384/
+   .470/.583/.600 at 30/60/120/240Hz (springs at <=60Hz, prunes
+   above; minimum pruning hand at dx48 was never@30Hz, 0.638
+   @60Hz vs the stated 0.5), and flick-hold-release pruned at
+   the stale velocity however long the hold. Third instance of
+   the releaseVel/sheetVy law, verbatim in x: timestamped
+   RELEASE_WINDOW_MS window, empty window (held still) = 0,
+   thresholds untouched, steady hand reads true velocity at
+   every rate. Declared edges: late acceleration dilutes
+   (sustained, not peak, velocity — sheetVy identical),
+   deceleration inside the window still commits (the hand did
+   flick, recently; hold >=30ms after a fast flick springs). */
+const chipVx = (
+  samples: { t: number; x: number }[], now: number, x: number,
+) => {
+  const win = samples.filter((sm) => sm.t >= now - RELEASE_WINDOW_MS);
+  if (!win.length) return 0;
+  const s0 = win[0];
+  return (x - s0.x) / Math.max(16, now - s0.t);
+};
+/* CITY_MASS + inkW live in data.ts (wave 110): pill, ghost,
+   panel/compare h2 and Index h3 share one mass definition. */
 
 /* THE COURIER SAMPLES (swarm wave 69): seeded route over the
    CITY_MASS potential with tabu fatigue — sampler + audit in
@@ -210,6 +284,25 @@ const COURIER_ROUTE = courierRoute(CITY_MASS);
 const COURIER_CYCLE =
   COURIER_ROUTE[COURIER_ROUTE.length - 1].start +
   COURIER_ROUTE[COURIER_ROUTE.length - 1].dur;
+/* THE COURIER'S FEET TOUCH THE GROUND (swarm wave 128): leg
+   travel time is constant but leg angle spans 0.614..pi rad
+   (median 1.506, total 103.800 over 64 legs), so ground speed
+   varies 5.12x — yet gait was wall-clock sin(now*0.011), a
+   1.75Hz metronome on every leg, swinging in place while the
+   panel froze his position. Gait phase now rides cumulative
+   arc length: stride = cycle/894 (894 integer cycles per
+   route cycle = seamless wrap; median-leg cadence stays
+   today's 1.75Hz exactly, extremes tell the truth 0.71/3.65Hz).
+   Footprints step half a stride — alternating feet, 19.7px
+   at R=340 on every leg, not 0.013 of te (2.7..13.9px). */
+const COURIER_LEG_ANG = COURIER_ROUTE.map((l) => {
+  const a = NODE_VEC[l.from], b = NODE_VEC[l.to];
+  return Math.acos(clamp(a.x * b.x + a.y * b.y + a.z * b.z, -1, 1));
+});
+const COURIER_CUM_ANG = COURIER_LEG_ANG.map((_, i) =>
+  COURIER_LEG_ANG.slice(0, i).reduce((sum, x) => sum + x, 0));
+const COURIER_CYCLE_ANG = COURIER_LEG_ANG.reduce((sum, x) => sum + x, 0);
+const COURIER_STRIDE_RAD = COURIER_CYCLE_ANG / 894;
 const COURIER_GHOST_ALPHA = 0.3;
 const COURIER_WARM_ALPHA = 0.16;
 
@@ -279,6 +372,15 @@ const PLUCK_MAX_PX = 140;
 const PLUCK_RADIAL_RATIO = 1.6;
 const PLUCK_DWELL_MS = 180;
 const PLUCK_BASE_HZ = 196;
+/* THE STRING VIBRATES AT ITS PITCH (swarm wave 128): the spring
+   dots oscillated at flat sin(age/55) — 345.6ms period for every
+   city — while the voice spans 344..733Hz (2.13x). Visual rate
+   now scales by pluckHz(sp.id, sp.amp)/PLUCK_VIS_REF_HZ, a
+   uniform 135.5x slow-mo of the sounded pitch; the anchor
+   (mass 0.5, stretch 56 — four real cities) is bit-identical
+   to the old form. Declared: palm-mute t0 -= 500 phase jump
+   becomes rate-dependent under x0.124 crushed amplitude. */
+const PLUCK_VIS_REF_HZ = PLUCK_BASE_HZ * 2;
 const pluckHz = (id: string, stretch: number) =>
   PLUCK_BASE_HZ * Math.pow(2, CITY_MASS[id] ?? 0.5) *
   Math.sqrt(1 + stretch / PLUCK_FIRE_PX);
@@ -290,34 +392,61 @@ const pluckHz = (id: string, stretch: number) =>
    degree 3) a sympathetic tone sounds ECHO_STEP_MS apart at
    f1 * 2^(shared/12): the interval in semitones IS the shared-
    token count (data holds {3,4,5,6,8} — minor 3rd to minor
-   6th, no perfect fifth), gain scaled by shared/8 and decaying
+   6th, no perfect fifth), gain scaled by shared/max and decaying
    per answer. A dither pulse travels the real arc and the
    partner plaza rings on arrival, so the answer is visible
    muted. Arcless cities (trustd/retention/discord, skills/
    contact) ring alone — honest islands, audible as silence.
-   Above ECHO_FOLD_HZ the answer folds down an octave (interval
-   class preserved) so a max-stretch @GrokSet pluck never goes
-   shrill. Echo fires only from firePluck — the year crank
+   Above ECHO_CEIL_HZ the answer saturates instead of folding
+   (wave 136): the fold dropped the strongest answer (shared 8)
+   a full octave at 85.7px stretch, below its source and under
+   weaker partners; the ceiling keeps the bound and the shared-
+   token ordering, interval compressing 8 to 5.19 semitones at
+   max stretch, loudness still encoding stretch (wave 130). Echo fires only from firePluck — the year crank
    reuses pluckTone and must never become a chord machine.
    Reduced motion: tones still sound (wave 39 precedent), the
    arc brightens statically instead of carrying a pulse. */
 /* BARGE-IN DUCKING (swarm wave 80): interruption is gain
    staging — a second pluck while the first rings ducks the
-   interrupted generation to the reply-wave decay 0.625
-   instead of stacking at full gain or stopping (palm mute's
-   verb). Per-generation buses; crank never ducks. */
-const BARGE_DUCK = 0.625;
+   interrupted generation to the reply-wave decay instead of
+   stacking at full gain or stopping (palm mute's verb).
+   Per-generation buses; crank never ducks. BARGE_DUCK
+   DERIVES (wave 138): it spelled the decay as a literal
+   while claiming the identity — the last hand copy of the
+   engagement datum (wave 136 #303); a datum correction
+   would have moved figure and wave but left the duck
+   stale, defended by its own pin. Value unchanged. */
+const BARGE_DUCK = REPLY_DECAY;
 const ECHO_STEP_MS = 160;
-const ECHO_TRAVEL_MS = 480;
+/* LATENCY IS AGREEMENT (wave 120): pitch, gain, arc weight and
+   answer order all encode shared tokens, but travel was flat
+   480ms — the strongest arc (shared 8) arrived as slowly as
+   the weakest (shared 3). Travel = 720 - 60*shared: shared 4
+   keeps today's 480 exactly (anchor), 8 lands in 240, 3 in
+   540. Partners sort shared-desc, so onset gaps are
+   160 + 60*deltaShared >= 160 — answers never bunch or swap.
+   echoSpanMs is the last onset (step inside it); callers guard
+   non-empty. RM onsets stay k*160 — agreement-in-time is
+   motion, fenced like motion; pitch/gain still carry it. */
+const echoTravelMs = (shared: number) => 720 - 60 * shared;
+const echoSpanMs = (partners: { shared: number }[]) =>
+  Math.max(...partners.map((p, k) => k * ECHO_STEP_MS + echoTravelMs(p.shared)));
 const ECHO_ALPHA = 0.45;
-const ECHO_FOLD_HZ = 990;
+/* THE ANSWER'S INK MATCHES ITS VOICE (wave 143): gain scaled by
+   shared/max since wave 70, visual alpha flat — muted, a shared-3
+   answer bloomed as loud as shared-8 (2.67x its voice). Ink takes
+   the gain's own ratio; shared-8 byte-identical, ceiling under
+   prediction rank-1 (0.55) preserved. */
+const echoAlphaOf = (shared: number) =>
+  ECHO_ALPHA * shared / EVIDENCE_MAX_SHARED;
+const ECHO_CEIL_HZ = 990;
 const echoPartners = (id: string) => EVIDENCE_ARCS
   .filter((a) => a.a === id || a.b === id)
   .map((a) => ({ id: a.a === id ? a.b : a.a, shared: a.shared }))
   .sort((x, y) => y.shared - x.shared || (x.id < y.id ? -1 : 1));
 const echoHz = (f1: number, shared: number) => {
   const f = f1 * Math.pow(2, shared / 12);
-  return f > ECHO_FOLD_HZ ? f / 2 : f;
+  return Math.min(f, ECHO_CEIL_HZ);
 };
 
 /* CITIES LAG THE PLANET (swarm wave 55, 2026-12-24): skylines
@@ -348,16 +477,18 @@ const lagTarget = (vy: number, vp: number, R: number, mass: number) => {
 };
 /* THE SKYLINE LEANS INTO THE FIELD (swarm wave 101): the magnet
    moved only the fluid — spikes grow and lean toward it
-   (Ferrofluid.ts mag = uMagStr*exp(-md^2*2.6)) while the cities
+   (Ferrofluid.ts mag = uMagStr*exp(-md^2*uMagK), k=2.6 at
+   rest) while the cities
    standing in that fluid stayed bolted, their only displacement
    spin lag, which knows nothing about the field. Hover beside a
    city and the spikes tilt toward your hand while the skyline
    sits rigid: inclusions that don't feel the magnet. The pull
    is the field GRADIENT, not the field — magnitude
-   g(d) = d*exp(-2.6d^2) in disc units (d = city-to-magnet
-   screen distance / R, the shader's own 2.6), direction
-   city->magnet, normalised by g's max 0.2660 at
-   d = 1/sqrt(5.2) = 0.4385. Scale is the existing lag cap
+   g(d) = d*sqrt(2k)*exp(-k*d^2+0.5) in disc units (d =
+   city-to-magnet screen distance / R, k the shader's own
+   uMagK; wave 106 generalises the k=2.6 form
+   d*exp(-2.6d^2)/0.2660, max 1 at d = 1/sqrt(2k) for any k),
+   direction city->magnet. Scale is the existing lag cap
    min(9, R*LAG_CAP_R) (5.78px at R=340, strength 1; 6.65px at
    press 1.15), times ferro strength — NOT the dwell-boosted
    fStr: dwell is spike tremble, not bulk force — times diveK,
@@ -370,14 +501,16 @@ const lagTarget = (vy: number, vp: number, R: number, mass: number) => {
    serves pointer, keyboard and two hands. Towers/streets/trees
    inherit via the lag draw (top leans 1+LAG_LEAN further);
    plaza disc, pill and hit target stay rigid — lag precedent.
-   Query armed/flash zero the ferro target, so strength and
-   pull decay together; reduced motion zeroes the lag block. */
-const MAG_GRAD_MAX = 0.2660;
+   Query armed/flash own the ferro field (wave 106), so the
+   pull reads the entropy width too — call site divides
+   strength by sqrt(k/2.6), conserving the gradient's energy
+   as the field narrows/widens; reduced motion zeroes the
+   lag block. */
 const magnetPull = (dx: number, dy: number, R: number,
-  strength: number, diveK: number) => {
+  strength: number, diveK: number, k: number) => {
   const dist = Math.hypot(dx, dy);
   const d = dist / R;
-  const g = d * Math.exp(-2.6 * d * d) / MAG_GRAD_MAX;
+  const g = d * Math.sqrt(2 * k) * Math.exp(-k * d * d + 0.5);
   const pull = Math.min(9, R * LAG_CAP_R) * strength * diveK * g;
   if (pull < 0.01) return { x: 0, y: 0 };
   return { x: dx / dist * pull, y: dy / dist * pull };
@@ -817,9 +950,11 @@ const ARCS: Arc[] = EVIDENCE_ARCS.map(({ a, b, shared }) => {
 interface LearnState {
   weights: Map<string, number>;
   visits: Map<string, number>;
+  visitsAt: number;
   updates: number;
   last: string | null;
   prev: string | null;
+  prevAt: number;
   decayedAt: number;
 }
 /* RECALL@3 (swarm wave 71, 2026-12-25): the panel finally
@@ -850,6 +985,65 @@ interface LearnState {
    becomes prunable. ERASE_DEP/answeringTargets stay learn-free
    (static inverse; prior is only a tie-break there). */
 const RECALL_POOL = 5;
+/* FORGETTING ONLY WHEN YOU SPEAK (swarm wave 132): decayWeights
+   materialised the half-life only on writes (learnStep/pruneStep);
+   every reader — scoreOf (fan/chips), queryBase (QUERY, whose
+   sampled opens never train, so its distribution froze forever),
+   the learn-union pool gate — read raw weights however old.
+   Shown/true was 2x at 4 idle minutes, 32x at 20; a +0.55 first
+   pick (prior 0.47) outranked a prior-0.80 rival forever though
+   true crossing is 176.9s, and a -0.9 prune suppressed a chip
+   all session — the dampening bubble epsilon exists to prevent,
+   re-entering through the clock. Readers now apply the same
+   factor purely (no mutation in draw/render); writers still
+   materialise, factor 1 right after a write, so take-back
+   stays bit-identical (updates ages too since wave 138).
+   Fresh session: decayedAt 0,
+   factor 1, rest byte-identical. */
+const LEARN_HALF_LIFE_MS = 240000;
+const LEARN_FORGET_EPS = 0.001;
+/* VISITS AGE TOO (swarm wave 133): learned weights forgot on
+   the half-life in every reader (wave 132) but visit counts
+   remembered the whole session. Integer ties broke wave 122's
+   guarantee today: just-met (1, seconds ago) ties older (1,
+   20 min ago), score tie-break re-offers the just-met city in
+   14/54 ordered pairs (26%) across the 9 multi-candidate
+   epsilon sources; and 3 visits in minute one lost epsilon
+   to 2 visits in minute forty forever. One age definition
+   for both clocks (half-life literal still once): visitStep materialises
+   per-visit ageing (sum of 0.5^((now-ti)/HL), O<=14), visitsOf
+   reads it purely. Crossings stale-vs-fresh: 3v2 2.34min,
+   2v1 4.00, 3v1 6.34, 5v1 9.29; one visit reaches eps at
+   39.9min, the max-weight horizon. Fresh/rest byte-identical;
+   equal counts now prefer longest-unseen, score sacrifice
+   <=0.22 (two prior tokens). */
+const ageFactor = (at: number, now = performance.now()) =>
+  at ? Math.pow(0.5, (now - at) / LEARN_HALF_LIFE_MS) : 1;
+function decayFactor(learn: LearnState, now?: number): number {
+  return ageFactor(learn.decayedAt, now);
+}
+function visitsOf(learn: LearnState | undefined, id: string,
+    now?: number): number {
+  if (!learn) return 0;
+  const v = (learn.visits.get(id) ?? 0) * ageFactor(learn.visitsAt, now);
+  return v < LEARN_FORGET_EPS ? 0 : v;
+}
+function visitStep(learn: LearnState, id: string, now: number) {
+  if (learn.visitsAt) {
+    const f = ageFactor(learn.visitsAt, now);
+    for (const [k, v] of learn.visits) {
+      const next = v * f;
+      if (next < LEARN_FORGET_EPS) learn.visits.delete(k);
+      else learn.visits.set(k, next);
+    }
+  }
+  learn.visits.set(id, (learn.visits.get(id) ?? 0) + 1);
+  learn.visitsAt = now;
+}
+function weightOf(learn: LearnState, key: string, now?: number): number {
+  const w = (learn.weights.get(key) ?? 0) * decayFactor(learn, now);
+  return Math.abs(w) < LEARN_FORGET_EPS ? 0 : w;
+}
 function relationCandidates(
   id: string, learn?: LearnState,
 ): { id: string; prior: number }[] {
@@ -879,7 +1073,8 @@ function relationCandidates(
     const have = new Set(pool.map((c) => c.id));
     for (const key of learn.weights.keys()) {
       const [from, to] = key.split(">");
-      if (from === id && to && to !== id && !have.has(to)) {
+      if (from === id && to && to !== id && !have.has(to) &&
+          Math.abs(weightOf(learn, key)) >= LEARN_FORGET_EPS) {
         pool.push({ id: to, prior: 0.1 });
         have.add(to);
       }
@@ -888,10 +1083,26 @@ function relationCandidates(
   return pool;
 }
 /* One scorer everywhere (TRANSFER, wave 82): prior + learned
-   weight + grounded-token carry from the previous city. */
+   weight + grounded-token carry from the previous city.
+   CONTEXT AGES TOO (swarm wave 140): weights (w132), visits
+   (w133) and eta (w138) all forget on the one half-life, but
+   prev — the conversation context — never did: 40 idle minutes
+   later it still flipped 12/132 rank-1s at full strength
+   (561 pool slots, 95 nonzero, max carry 0.275). The carry now
+   ages from arrival on the same clock/eps: first rank change
+   ~77s of dwell (8 flips need f*0.1375 > one 0.11 prior step,
+   f > 0.80), 4 flips plateau on trustd's exact 0.47^3 prior
+   tie at any f > 0, so the eps snap at 39.86 idle min is
+   load-bearing — ageing alone never returns the true prior.
+   Fresh arrival order-identical (chip widths move <1e-4);
+   rest prev null, byte-identical. Declared residual: a return
+   click after long idle rejuvenates ancient last (as today,
+   as training does); a lastAt clock is a separate question. */
 function scoreOf(id: string, cand: string, prior: number, learn?: LearnState): number {
-  return prior + (learn?.weights.get(`${id}>${cand}`) ?? 0) +
-    transferBonus(learn?.prev ?? null, id, cand);
+  const ctx = learn ? ageFactor(learn.prevAt) : 1;
+  return prior + (learn ? weightOf(learn, `${id}>${cand}`) : 0) +
+    (ctx < LEARN_FORGET_EPS ? 0
+      : ctx * transferBonus(learn?.prev ?? null, id, cand));
 }
 function predictTargets(id: string, learn?: LearnState): string[] {
   const scored = relationCandidates(id, learn)
@@ -901,7 +1112,7 @@ function predictTargets(id: string, learn?: LearnState): string[] {
   const top = scored.slice(0, 2);
   /* epsilon slot: least-visited remaining real relation */
   const epsilon = scored.slice(2).sort((a, b) =>
-    (learn?.visits.get(a.id) ?? 0) - (learn?.visits.get(b.id) ?? 0) ||
+    visitsOf(learn, a.id) - visitsOf(learn, b.id) ||
     b.score - a.score)[0];
   return [...top.map((c) => c.id), epsilon.id];
 }
@@ -961,10 +1172,25 @@ function correctStep(learn: LearnState): number {
 }
 function decayWeights(learn: LearnState, now: number) {
   if (learn.decayedAt) {
-    const decay = Math.pow(0.5, (now - learn.decayedAt) / 240000);
+    const decay = decayFactor(learn, now);
+    /* ETA AGES TOO (wave 138): weights and visits forgot on
+       the half-life but the step counter never did — a return
+       after 8 idle minutes met near-prior weights with eta
+       still settled (0.22 vs fresh 0.55, pick moves the
+       planet 2.0-2.5x less). updates materialises on the
+       same factor and eps: eff<3 crossings at 1.66/6.95/
+       10.95 idle min for 4/10/20 updates, exact fresh eta
+       back at 47.9/53.2/57.2 min, the weight/visit horizon
+       family. Declared: picks spaced over 1.66 min apart
+       never fully settle (2-min spacing eta 0.309 forever),
+       proportionate to weights decaying over the same gaps.
+       Fresh ladder and same-ms writes bit-identical; no
+       render path reads updates, rest identical. */
+    learn.updates *= decay;
+    if (learn.updates < LEARN_FORGET_EPS) learn.updates = 0;
     for (const [k, w] of learn.weights) {
       const next = w * decay;
-      if (Math.abs(next) < 0.001) learn.weights.delete(k);
+      if (Math.abs(next) < LEARN_FORGET_EPS) learn.weights.delete(k);
       else learn.weights.set(k, next);
     }
   }
@@ -973,17 +1199,44 @@ function decayWeights(learn: LearnState, now: number) {
 /* One gradient step, exaggerated early so the first corrections
    visibly reorder the next prediction, then settling. Weights
    decay toward the prior (half-life ~4 min) and stay clamped. */
-function learnStep(learn: LearnState, from: string | null, to: string, now: number) {
+function learnStep(learn: LearnState, from: string | null, to: string,
+    now: number, pruned?: ReadonlySet<string>) {
+  /* GRADE THE SHOWN HAND (wave 123): predicted is snapshotted
+     before decay/visits mutate the state predictTargets reads —
+     picking the epsilon chip used to increment its own visit
+     count first, evict itself from the recomputed slot (9 of 12
+     epsilon picks at rest) and penalise a fourth city that was
+     never shown (-eta*p, mean -0.094 at eta 0.55, about one
+     shared token of prior). Pruned chips are excluded for the
+     same reason: pruneStep already took their negative update;
+     grading them again on the next pick counts one judgement
+     twice. THE DENOMINATOR GRADES THE SHOWN HAND TOO (wave
+     135): the softmax summed over the whole retrieved pool
+     (<=5) while deltas land only on shown+pick, so ungraded
+     pool cities held probability mass nobody could win and
+     every pick injected net eta*p_ungraded of phantom weight
+     (117 of 182 directed picks at rest, median +0.154 at eta
+     0.55 — more than one shared token of prior; forgetting
+     was the only drain). Exps now live only on the graded
+     set — cross-entropy over the hand that was dealt, plus
+     the chosen card — so deltas sum to zero pre-clamp and
+     the shown predictions pay the full judgement. Picks
+     from pool<=3 sources are bit-identical (graded = pool). */
+  const predicted = from && from !== to
+    ? predictTargets(from, learn)
+        .filter((id) => !pruned?.has(`${from}>${id}`))
+    : [];
   decayWeights(learn, now);
-  learn.visits.set(to, (learn.visits.get(to) ?? 0) + 1);
+  visitStep(learn, to, now);
   learn.last = to;
   if (!from || from === to) return;
-  const predicted = predictTargets(from, learn);
   const pool = relationCandidates(from, learn);
   if (!pool.some((c) => c.id === to)) pool.push({ id: to, prior: 0.1 });
   const scores = pool.map((c) => scoreOf(from, c.id, c.prior, learn));
   const peak = Math.max(...scores);
-  const exps = scores.map((v) => Math.exp(v - peak));
+  const exps = scores.map((v, i) =>
+    pool[i].id === to || predicted.includes(pool[i].id)
+      ? Math.exp(v - peak) : 0);
   const total = exps.reduce((a, b) => a + b, 0);
   const eta = correctStep(learn);
   pool.forEach((c, i) => {
@@ -1001,8 +1254,13 @@ function learnStep(learn: LearnState, from: string | null, to: string, now: numb
    sideways and it tears off — the first negative signal in a
    system that only learned from positive picks. The pruned
    relation takes the mirror of the pick update: delta =
-   -correctStep * (1 - p) at the same clamp floor, so prune and
-   pick are one evaluation read both ways (LightGBM pruning:
+   -correctStep * (1 - p) over the shown hand (wave 135: p
+   over the pool broke the mirror — the chip widths already
+   renormalise over the survivors, chipShares, while the
+   gradient kept pool mass; second prunes overstated
+   |delta| by median 0.150 at eta 0.55) at the same clamp
+   floor, so prune and pick are one evaluation read both
+   ways (LightGBM pruning:
    low-gain splits out, mass redistributes over what remains).
    Survivors renormalize visibly — chip widths carry their
    softmax share of the surviving set (chipShares), order and
@@ -1022,19 +1280,39 @@ const PRUNE_COMMIT_PX = 56;
 const PRUNE_FLICK_PX = 40;
 const PRUNE_FLICK_V = 0.5;
 const PRUNE_AXIS_PX = 12;
-function pruneStep(learn: LearnState, from: string, to: string, now: number) {
+/* median chip's first-prune applied step: eta 0.55 at p=1/3
+   (wave 147) — derived, never spelled 0.3667. */
+const PRUNE_TONE_REF = 0.55 * 2 / 3;
+function pruneStep(learn: LearnState, from: string, to: string, now: number,
+    shown: readonly string[]) {
   decayWeights(learn, now);
   const pool = relationCandidates(from, learn);
   const hit = pool.findIndex((c) => c.id === to);
-  if (hit < 0) return;
-  const scores = pool.map((c) => scoreOf(from, c.id, c.prior, learn));
+  if (hit < 0) return null;
+  /* p over the shown hand at commit time (wave 135), prior
+     lookup in chipShares' exact convention */
+  const scores = shown.map((id) =>
+    scoreOf(from, id, pool.find((c) => c.id === id)?.prior ?? 0.1, learn));
   const peak = Math.max(...scores);
   const exps = scores.map((v) => Math.exp(v - peak));
-  const p = exps[hit] / exps.reduce((a, b) => a + b, 0);
+  const p = exps[shown.indexOf(to)] / exps.reduce((a, b) => a + b, 0);
   const delta = -correctStep(learn) * (1 - p);
   const key = `${from}>${to}`;
-  learn.weights.set(key, clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2));
+  /* TAKE IT BACK (wave 113): capture the exact pre-prune weight
+     (possibly absent) and eta-ladder position so the one repair
+     can restore both — exact only with zero intervening training,
+     which the clear sites in select/pinEntry/completeCompare
+     guarantee (learnStep's only call sites). */
+  const prev = learn.weights.get(key);
+  const prevUpdates = learn.updates;
+  /* THE PRUNE TONE WEIGHS ITS STEP (wave 147): return the
+     APPLIED step, not raw delta — at the -0.9 clamp a re-prune
+     moves 0.12 then 0 while raw delta still reads 0.30/0.19,
+     and the tone must not announce a step that never landed. */
+  const next = clamp((prev ?? 0) + delta, -0.9, 1.2);
+  learn.weights.set(key, next);
   learn.updates += 1;
+  return { key, prev, prevUpdates, delta: next - (prev ?? 0) };
 }
 /* Softmax share of each surviving chip over the surviving set —
    the renormalized distribution the widths draw. Same scores
@@ -1083,8 +1361,10 @@ function fanAlphas(id: string, targets: string[], learn: LearnState): number[] {
    entries actually have — differing rows azure, shared rows ice,
    missing-on-either rows omitted, nothing invented. The 6s life
    is the window to pick the second entry; once split, the bead
-   stays until bead tap / Esc / panel close. Keyboard: focus a
-   pill (or with a panel open), P pins, focus + Enter compares.
+   stays until bead tap / Esc / panel close. Keyboard: P pins;
+   type the second entry's name (<=3 chars, unique) + Enter
+   compares (NAME THE SECOND TURN, wave 111), each keystroke
+   re-arms the 6s; chips remain the <=3 predicted answers.
    Reduced motion: instant bead/split, same thresholds. */
 const PIN_HOLD_MS = 500;
 const PIN_MOVE_PX = 8;
@@ -1136,11 +1416,15 @@ const FROST_TAP_MS = 350;
    fringes remember; a fully-read city opens crystal-clear. No
    copy, no chrome — the material is the read indicator. Reduced
    motion: fringe static at the current anneal, no transition. */
+/* READING IS A REPLY (wave 131): full-read time is per-entry
+   (data.ts readMsOf, median-anchored at today's 10000ms);
+   scroll boost is half of that entry's full read, so full
+   scroll is anneal 0.75 for every entry as before and scroll
+   alone can never cross 1 — the reply needs real dwell. */
 const ANNEAL_FULL_MS = 10000;
 const ANNEAL_ALPHA = 0.18;
-const ANNEAL_SCROLL_MS = 5000;
-const annealOf = (dwellMs: number) => {
-  const t = Math.min(1, dwellMs / ANNEAL_FULL_MS);
+const annealOf = (dwellMs: number, fullMs: number = ANNEAL_FULL_MS) => {
+  const t = Math.min(1, dwellMs / fullMs);
   return 1 - (1 - t) * (1 - t);
 };
 
@@ -1303,16 +1587,25 @@ function FrostEdit({ from, text, onAccept, onKeep }: {
   );
 }
 
-/* SINTER THE POWDER (swarm wave 8, 2026-12-22): dither dots are
-   loose powder; sustained attention on a city (600ms hover/focus
-   dwell or a PIN hold) fuses grains under it into a solid disc
-   with midnight grain-boundary hairlines, azure hot cooling to
-   ice, sphere-anchored, capped, relaxing to powder in ~3min.
-   Ferrofluid pool + droplets deleted; spikes stay. No new discs
-   panel/menu-open (heating disc finishes under pin/descent);
-   drag cancels; reduced motion: no disc. */
+/* THE FLUID REMEMBERS ATTENTION (swarm wave 145, 2026-12-28;
+   sinter state machine from wave 8): sustained attention on a
+   city (600ms hover/focus dwell or a PIN hold) fuses the fluid
+   plaza under it — the pole cradle amp deepens from its mass
+   value toward full fusion (spike factor 1-0.62*amp, so the
+   dwelt plaza flattens and glossies in the spiky sea), capped
+   at 4 places, relaxing over ~3min after the hand leaves. The
+   dot body and its fused-disc draw were deleted with the
+   ferrofluid world (2026-12-26) and the heating state ran on
+   with zero consumers, burning rAF frames to heat nothing;
+   wave 145 re-couples it to the pole buffer that replaced the
+   disc (pole sigma 0.144-0.196 already brackets the old disc
+   radius, so amp is the coupling, not width). @GrokSet's plaza
+   is already fully fused by mass (amp 1.000) — attention
+   saturates there honestly; contact moves most (0.622 -> 1).
+   No new discs panel/menu-open (heating disc finishes under
+   pin/descent); drag cancels; reduced motion: no disc. */
 const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;
-const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;
+const SINTER_MAX = 4, SINTER_RELAX_MS = 180000;
 interface SinterDisc { heat: number; born: number; lastHeat: number; relaxMs: number }
 /* SAY IT BACK (swarm wave 50, 2026-12-24): quotation is core
    conversation machinery and @GrokSet is a corpus of people
@@ -1540,8 +1833,10 @@ function payStrength(
    No input box, no copy, no chrome; empty prefix = zero DOM
    change. Fences: form targets, modifiers, panel/menu/pin/
    compare/QUERY/insertion active, hero off-screen; while the
-   prefix is non-empty q/b/p/+/- are literal chars, while empty
-   they keep their verbs. Matcher + audit in data.ts. */
+   prefix is non-empty b/p/+/- are literal chars, while empty
+   they keep their verbs; q is always the QUERY verb (wave 107:
+   no title contains q, the prefix becomes the prior).
+   Matcher + audit in data.ts. */
 const PREFIX_REFUSE_MS = 240, PREFIX_REFUSE_PX = 2;
 const PREFIX_BEAD_Z = 0.37; /* pill readable above, bead below */
 const prefixTitle = (title: string, prefix: string) => {
@@ -1559,11 +1854,48 @@ const QUERY_TOUCH_LIFT_PX = 56;
 const QUERY_BASE_MIN = -0.9, QUERY_BASE_MAX = 1.2;
 const QUERY_ARROW_PX = 26;
 function queryBase(learn: LearnState, id: string): number {
-  return clamp([...learn.weights]
-    .filter(([k]) => k.endsWith(`>${id}`))
-    .reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);
+  return clamp([...learn.weights.keys()]
+    .filter((k) => k.endsWith(`>${id}`))
+    .reduce((a, k) => a + weightOf(learn, k), 0),
+    QUERY_BASE_MIN, QUERY_BASE_MAX);
 }
 interface QueryEntry { id: string; x: number; y: number; base: number }
+/* PREFIX IS THE PRIOR (swarm wave 107): arming QUERY used to
+   discard the typed prefix, so a unique typed match on the far
+   side had p=0 exactly and an in-pool singleton far from the aim
+   lost to a non-match next to it. The prefix is now latched as
+   the prior at arm: its ids join the pool (front hemisphere
+   union prior, deduped) and each prior id's base logit gains
+   QUERY_K_DIST — exactly one full-disc distance term, outside
+   queryBase's [-0.9,1.2] clamp, so a typed match at the limb
+   ties a non-match at the aim and aim still breaks ties among
+   matches. Far-side entries (z<=0.05, reachable only via the
+   prior union) take the limb-bead position at their true
+   bearing (wave 63 bead geometry) instead of a through-planet
+   projection. One helper builds entries for draw and commit,
+   so fan, fluid and sample read the same distribution (wave
+   106 invariant). Empty prefix: prior null, bonus 0, entries
+   byte-identical to before. Cancel restores the prefix;
+   sampled opens still never train. */
+function queryPoolEntries(
+  pool: string[],
+  prior: { prefix: string; ids: string[] } | null,
+  learn: LearnState, cx: number, cy: number, R: number,
+  project: (v: Vec) => Vec,
+): QueryEntry[] {
+  const priorIds = prior ? new Set(prior.ids) : null;
+  return pool.map((id) => {
+    const pr = project(NODE_VEC[id]);
+    const base = queryBase(learn, id) +
+      (priorIds?.has(id) ? QUERY_K_DIST : 0);
+    if (pr.z > 0.05)
+      return { id, x: cx + pr.x * R, y: cy - pr.y * R, base };
+    const ul = Math.hypot(pr.x, pr.y);
+    const ux = ul > 1e-4 ? pr.x / ul : 0;
+    const uy = ul > 1e-4 ? -pr.y / ul : -1;
+    return { id, x: cx + ux * R * 0.995, y: cy + uy * R * 0.995, base };
+  });
+}
 /* THROW HOT (swarm wave 75): temp is the spin temperature latched
    at QUERY candidate creation — catch the planet mid-throw and the
    distribution samples hotter, T = QUERY_TEMP*(1+temp), up to 1.70
@@ -1580,6 +1912,29 @@ function queryDistribution(
   const exps = logits.map((l) => Math.exp(l - peak));
   const total = exps.reduce((a, b) => a + b, 0);
   return pool.map((c, i) => ({ id: c.id, p: exps[i] / total }));
+}
+/* QUERY ENTROPY + FLASH COLLAPSES (swarm wave 106): armed/flash
+   used to zero the ferro target, so the fluid decayed x0.945 a
+   frame under the fan and the sqrt(p/maxP) arcs hid absolute
+   confidence — a near-uniform fan and a certain one drew the
+   same winner arc. Now the distribution's normalised entropy
+   h = H(p)/ln(max(2,n)) shapes the magnet itself, energy-
+   conservingly: ratio = QUERY_ENTROPY_F^(1-2h), width
+   k = 2.6*ratio, target s0*ratio, so the Gaussian integral
+   str*pi/k holds at s0*pi/2.6 — certain (h=0) is a tall narrow
+   spike (ratio 1.5, k 3.9), uniform (h=1) a low wide swell
+   (ratio 2/3, k 1.733), h=0.5 is today's field exactly. Flash
+   collapses h to 0 (the sample is certain) and the loser arcs/
+   dots fade x(1-prog) across the flash instead of holding full
+   alpha to the panel. Pure: ps + flash in, {h,k,ratio} out. */
+const QUERY_ENTROPY_F = 1.5;
+function queryField(ps: number[], flash: boolean):
+    { h: number; k: number; ratio: number } {
+  const h = flash ? 0
+    : -ps.reduce((a, p) => p > 0 ? a + p * Math.log(p) : a, 0) /
+      Math.log(Math.max(2, ps.length));
+  const ratio = Math.pow(QUERY_ENTROPY_F, 1 - 2 * h);
+  return { h, k: 2.6 * ratio, ratio };
 }
 
 /* Dither-dot sphere surface: fibonacci distribution, his dot identity
@@ -1710,7 +2065,12 @@ const AO_RADIUS = 0.09, AO_K = 10, AO_ALPHA = 0.75;
    Softness is penumbra, not blur: tower shadows draw as three
    taps (offsets wall*1.25/1.55/1.9, scales 1/1.07/1.16,
    alphas 0.20/0.11/0.05) widening with distance from the
-   caster. Every city shadow is gated by incident light,
+   caster. Every surface cast shadow is gated by incident
+   light via incidentOf (cities and, since wave 146, the
+   courier — his shadow printed full 0.32 on the night side
+   where the city law says mean 0.51 and a tenth of the disc
+   none; exempt: planet ground shadow on paper, orbit packet,
+   dome contact occlusion),
    clamp(cp.z*1.4) * clamp(0.25 + cp·L), so shadows die at
    the terminator instead of printing on the night side, and
    the penumbra spread widens x(1 + 0.6*(1-incident)) as the
@@ -1726,6 +2086,9 @@ const SUN_SHADOW = (() => {
   return { x: sx / sl, y: sy / sl };
 })();
 const SHADOW_ALPHA = 0.5;
+const incidentOf = (v: Vec) => clamp(v.z * 1.4, 0, 1) *
+  clamp(0.25 + v.x * LIGHT_DIR.x + v.y * LIGHT_DIR.y
+    + v.z * LIGHT_DIR.z, 0, 1);
 /* SUBSURFACE SCATTERING (reel 24 #6, 2026-12-23): the
    terminator was a screen-space gradient — drag the globe
    and the night stayed glued to the screen while relief,
@@ -2016,6 +2379,16 @@ const humanOcc = (solar: number) =>
   (1 - SOLAR_NOON_DIP * sstep(SOLAR_NOON_LO, SOLAR_NOON_HI, solar));
 const beaconI = (solar: number) =>
   Math.exp(-((solar / SOLAR_BEACON_W) ** 2));
+/* THE LAMPS KEEP LOCAL TIME (swarm wave 144, check #321):
+   street lamps burned at full alpha at noon and in ruins while
+   windows/beacons obeyed solar+life. Night mirror of the occM
+   life form over the same dawn band: live night = 1 exact
+   (byte-identical), live noon = 0.35 floor so the lit-side
+   street plan still reads. Multiplied OUTSIDE the Nolli min at
+   both lamp sites, or descent would resurrect noon lamps. */
+const lampK = (solar: number, life: number) =>
+  (0.35 + 0.65 * (1 - sstep(SOLAR_DAWN_LO, SOLAR_DAWN_HI, solar))) *
+  (0.35 + 0.65 * life);
 /* one window cell: voice from a deterministic hash of the cell
    (fixed 50/50 ice human / azure model), threshold is the
    cell's existing window hash. Returns 0 unlit, 1 human, 2 model. */
@@ -2476,7 +2849,7 @@ export default function MapPage() {
     downX: number; downY: number }>(
     { id: null, charge: 0, target: 0, timer: 0, pointerId: -1,
       downX: 0, downY: 0 });
-  const cityScreen = useRef(new Map<string, { x: number; y: number }>());
+  const cityScreen = useRef(new Map<string, { x: number; y: number; z: number }>());
   const anim = useRef(0);
   /* INTERRUPTION KEEPS ITS PROSODY (wave 100): the live flight,
      so a retarget inherits its velocity instead of restarting
@@ -2510,6 +2883,10 @@ export default function MapPage() {
     (id: string, stretch: number, contour: number,
      index: number, count: number) => void
   >(() => {});
+  /* THE NO IS SILENT (wave 129): prune/take-back sound via ref
+     (takeBackPrune precedes pluckTone's declaration). */
+  const turnToneRef = useRef<(id: string, dir: 1 | -1, gainScale: number) => void>(
+    () => {});
   const interacted = useRef(false);
   const lastInteract = useRef(0);
   const hoverGlobe = useRef(false);
@@ -2613,10 +2990,28 @@ export default function MapPage() {
     source: string | null; panel: boolean;
     hits: ReadonlyMap<string, QuoteHit>;
   }>({ source: null, panel: false, hits: new Map() });
+  /* THE QUOTE IS A TURN, IT TRAVELS (swarm wave 149): quoting a
+     bullet rang the matched cities in place, but the turn itself
+     never travelled — 73/100 quote hits sit on no authored arc,
+     so most matches had no path at all. Each NEW hit now gets one
+     ice pulse source->hit on a synthetic arc (predict precedent),
+     speed from span co-presence (never fallback 0: that would
+     slow 85/100 hits to the 167-frame floor), gain n/maxN so a
+     5-token match arrives louder than a 1-token one. Dedupe vs
+     the previous quote is load-bearing against the 250ms
+     selectionchange debounce re-firing on drag-extend. Finale
+     hits travel like any node. spawnPulse is out of scope here,
+     so the spawner rides a ref assigned beside burstRef. RM:
+     spawnPulse returns, rings stay static. Rest byte-identical. */
+  const quotePulseRef = useRef<(source: string,
+    hits: ReadonlyMap<string, QuoteHit>, prevSource: string | null,
+    prevHits: ReadonlyMap<string, QuoteHit>) => void>(() => {});
   const setQuote = useCallback(
     (source: string | null, hits: ReadonlyMap<string, QuoteHit>,
      panel = false) => {
+      const prev = quoteRef.current;
       quoteRef.current = { source, panel, hits };
+      if (source) quotePulseRef.current(source, hits, prev.source, prev.hits);
       setQuoteHits(hits);
       setQuoteSrc(source ? { id: source, panel } : null);
     }, []);
@@ -2639,21 +3034,41 @@ export default function MapPage() {
      motion accrues silently — the fringe stays static at the
      anneal it opened with until a discrete scroll/reopen. */
   const annealDwell = useRef(new Map<string, number>());
+  /* READING IS A REPLY (wave 131): first full read per city
+     per session re-fires the reply wave once — reading, not
+     opening, is what the planet answers. Visual only (no
+     unsolicited sound), never trains (exposure/reading is
+     not preference, wave 122), reduced motion does not
+     re-fire (fringe clearing is its channel). */
+  const readRepliedRef = useRef(new Set<string>());
   const [anneal, setAnneal] = useState(0);
   useEffect(() => {
     if (!selected) return;
-    setAnneal(annealOf(annealDwell.current.get(selected) ?? 0));
+    const fullMs = readMsOf(selected);
+    setAnneal(annealOf(annealDwell.current.get(selected) ?? 0, fullMs));
     let last = performance.now();
     const tick = setInterval(() => {
       const now = performance.now();
       const dt = Math.min(1000, now - last);
       last = now;
       if (document.hidden) return;
-      const dwell = Math.min(ANNEAL_FULL_MS,
+      const dwell = Math.min(fullMs,
         (annealDwell.current.get(selected) ?? 0) + dt);
       annealDwell.current.set(selected, dwell);
-      if (!reduced.current) setAnneal(annealOf(dwell));
-      if (dwell >= ANNEAL_FULL_MS) clearInterval(tick);
+      if (!reduced.current) setAnneal(annealOf(dwell, fullMs));
+      if (dwell >= fullMs) {
+        if (!readRepliedRef.current.has(selected) && !reduced.current) {
+          readRepliedRef.current.add(selected);
+          replyWaveRef.current = {
+            source: selected, start: performance.now(),
+            hits: replyWave(selected),
+          };
+          if (canvasRef.current)
+            canvasRef.current.dataset.readReply = selected;
+          kickRef.current();
+        }
+        clearInterval(tick);
+      }
     }, 120);
     return () => clearInterval(tick);
   }, [selected]);
@@ -2664,9 +3079,9 @@ export default function MapPage() {
     const range = el.scrollHeight - el.clientHeight;
     if (range <= 0) return;
     const dwell = Math.max(annealDwell.current.get(id) ?? 0,
-      (el.scrollTop / range) * ANNEAL_SCROLL_MS);
+      (el.scrollTop / range) * readMsOf(id) / 2);
     annealDwell.current.set(id, dwell);
-    setAnneal(annealOf(dwell));
+    setAnneal(annealOf(dwell, readMsOf(id)));
   }, []);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   /* Focus restore (Escape / keyboard close) lands back on the
@@ -2828,7 +3243,7 @@ export default function MapPage() {
      prediction rank alphas toward equal, release re-sharpens.
      Neither is ever displayed as a number. */
   const [learnState, setLearnState] = useState<LearnState>(() => ({
-    weights: new Map(), visits: new Map(), updates: 0, last: null, prev: null, decayedAt: 0,
+    weights: new Map(), visits: new Map(), visitsAt: 0, updates: 0, last: null, prev: null, prevAt: 0, decayedAt: 0,
   }));
   const learn = useRef(learnState);
   const spinTemp = useRef(0);
@@ -2843,7 +3258,8 @@ export default function MapPage() {
     pointerId: null as number | null, key: false, touch: false,
     downX: 0, downY: 0, downAt: 0, timer: 0,
     qx: 0, qy: 0, rawX: 0, rawY: 0, temp: 0,
-    pool: [] as string[], flashId: null as string | null,
+    pool: [] as string[], flashId: null as string | null, flashAt: 0,
+    prior: null as { prefix: string; ids: string[] } | null,
   });
   /* A committed chip unmounts (its entry is now open); focus lands
      on the new first chip so keyboard walks keep their place. */
@@ -2858,12 +3274,34 @@ export default function MapPage() {
     { id: string; dx: number; phase: "drag" | "fly" } | null>(null);
   const chipGesture = useRef<{
     id: string; pointerId: number; x0: number; y0: number;
-    axis: "pending" | "x" | "y"; lastX: number; lastT: number; vx: number;
+    axis: "pending" | "x" | "y"; samples: { t: number; x: number }[];
   } | null>(null);
   const suppressChipClick = useRef(false);
   const chipFlying = useRef(false);
   const pruneTimer = useRef(0);
   const pruneAnim = useRef<{ key: string; from: number; start: number } | null>(null);
+  /* TAKE IT BACK (wave 113): prune was the only learned signal
+     with no repair turn — a mis-swipe wrote -0.37 weight that
+     only decayed (240s half-life) while every sibling verb
+     repairs. One level: hold a surviving chip (PIN_HOLD_MS) or
+     press u to restore the exact pre-prune weight + eta ladder
+     and re-admit the chip. Any intervening training/selection
+     kills it (select/pinEntry/completeCompare clear), so the
+     restore is exact, never a rewind over newer writes. No new
+     chrome: SR label suffix + restored live text only. */
+  const [lastPrune, setLastPrune] = useState<{
+    from: string; to: string; key: string;
+    prev: number | undefined; prevUpdates: number; delta: number;
+  } | null>(null);
+  const lastPruneRef = useRef(lastPrune);
+  const [restored, setRestored] = useState<string | null>(null);
+  const takeBackTimer = useRef(0);
+  const clearTakeBack = useCallback(() => {
+    window.clearTimeout(takeBackTimer.current);
+    lastPruneRef.current = null;
+    setLastPrune(null);
+    setRestored(null);
+  }, []);
   /* wave 93: actual shown fan alpha per pid>tid, written in draw,
      read by commitPrune so the wither starts from what was shown */
   const fanAlphaRef = useRef(new Map<string, number>());
@@ -2882,13 +3320,18 @@ export default function MapPage() {
      candidate understanding (the other honest phrasing offered,
      taste untouched), next activation resolves back to the full
      turn exactly. Any select() clears it. */
-  const [repair, setRepair] = useState<{ id: string; stage: 1 | 2 | 3 } | null>(null);
+  /* stage 0 = resolved marker (wave 109): the live span reads
+     the title back once; null = never repaired this opening */
+  const [repair, setRepair] = useState<{ id: string; stage: 0 | 1 | 2 | 3 } | null>(null);
   const editedRef = useRef<ReadonlySet<string>>(new Set());
   /* PIN, THEN COMPARE (swarm wave 7): pinned entry + optional
      second entry; pinHoldId is the city currently filling its
      bead under a stationary press. Refs mirror for handlers. */
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string | null>(null);
+  /* bead countdown epoch: re-arming the 6s (typing, wave 111)
+     restarts the bead's pin-life animation to match the timer */
+  const [pinEpoch, setPinEpoch] = useState(0);
   const [pinHoldId, setPinHoldId] = useState<string | null>(null);
   const pinnedRef = useRef<string | null>(null);
   const compareRef = useRef<string | null>(null);
@@ -2937,7 +3380,7 @@ export default function MapPage() {
         if (canGather())
           warmLean(
             { x: r.left + r.width / 2, y: r.top + r.height / 2 },
-            { span: gatherSpan(), skip: gatherSkip },
+            { span: gatherSpan(hover), skip: gatherSkip },
           );
       } catch { /* no lean available: arrival is unchanged */ }
     }, 200);
@@ -3017,12 +3460,12 @@ export default function MapPage() {
     };
   }, [selected]);
 
-  const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean }[]>([]);
+  const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean; flip: boolean; gain?: number }[]>([]);
   const pointer = useRef({ x: -9999, y: -9999, t: 0 });
   /* Ferrofluid state: strength eases toward its target with a liquid
      lag (and overshoots slightly on the way back), velocity smears the
      spikes tangentially while dragging. */
-  const ferro = useRef({ strength: 0, target: 0, vx: 0, vy: 0, x: -9999, y: -9999 });
+  const ferro = useRef({ strength: 0, target: 0, vx: 0, vy: 0, x: -9999, y: -9999, k: 2.6 });
   /* FOCUS IS A MAGNET TOO (wave 99): keyboard focus flies the
      city dead centre but the signature material stayed flat —
      ferro.x/y/target were pointer-only. focusMagRef names the
@@ -3251,11 +3694,15 @@ export default function MapPage() {
       .filter((id): id is string => !!id);
     /* CONDITION ON A PREFIX: while typing, the candidate set is
        the keep-set — matches stay full, everything else recedes
-       (pills, cities, arcs together); hover cannot steal it */
+       (pills, cities, arcs together); hover cannot steal it.
+       Naming the second compare turn (wave 111), the pinned
+       first turn stays in the keep-set too: it is held, not a
+       bystander, even when the prefix no longer matches it. */
     const prefixIds = prefixRef.current
       ? prefixMatches(prefixRef.current) : null;
     const focusKeep = prefixIds
-      ? new Set(prefixIds)
+      ? new Set(pinnedRef.current && !compareRef.current
+          ? [...prefixIds, pinnedRef.current] : prefixIds)
       : focusIds.length
         ? new Set(focusIds.flatMap((id) => [id, ...LINKS.flatMap(([a, b]) =>
             a === id ? [b] : b === id ? [a] : [])]))
@@ -3308,6 +3755,50 @@ export default function MapPage() {
       const f = clamp((d + 24) / 36, 0, 1);
       return f * f * (3 - 2 * f);
     };
+    /* QUERY ENTROPY FIELD (wave 106): while armed/flash, draw
+       owns the ferro field at the aim point — distribution
+       computed once here (fan below reuses it), entropy sets
+       width k and target s0*ratio energy-conservingly (see
+       queryField). s0 is the pointer press law at the aim
+       point's centre distance (x1.15, the held press). k eases
+       1-0.86^frameK toward the field width; idle/candidate
+       ease back to 2.6 and snap exact under 0.001, so rest is
+       byte-identical. Selected/reduced zero the target (never
+       stack on the plaza; reduced desired k 2.6 snapped).
+       dataset.queryEntropy is the readout, armed/flash only. */
+    const queryLive = query.current.phase === "armed" ||
+      query.current.phase === "flash";
+    let queryEntries: QueryEntry[] | null = null;
+    let queryDist: { id: string; p: number }[] | null = null;
+    let queryFlashProg = 0;
+    if (queryLive) {
+      const q = query.current;
+      const entries: QueryEntry[] = queryPoolEntries(
+        q.pool, q.prior, learn.current, cx, cy, R, project);
+      const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
+      queryEntries = entries; queryDist = dist;
+      const field = queryField(dist.map((d) => d.p),
+        q.phase === "flash");
+      const f = ferro.current;
+      f.x = q.qx; f.y = q.qy;
+      const s0 = clamp(1.25 -
+        Math.hypot(q.qx - cx, q.qy - cy) / (R * 1.18), 0, 1) * 1.15;
+      f.target = reduced.current || selectedRef.current ? 0
+        : s0 * field.ratio;
+      const desiredK = reduced.current ? 2.6 : field.k;
+      if (reduced.current) f.k = desiredK;
+      else f.k += (desiredK - f.k) * (1 - Math.pow(0.86, frameK));
+      canvas.dataset.queryEntropy = field.h.toFixed(3);
+      queryFlashProg = q.phase === "flash" && !reduced.current
+        ? clamp((now - q.flashAt) / QUERY_FLASH_MS, 0, 1) : 0;
+    } else {
+      const f = ferro.current;
+      if (reduced.current) f.k = 2.6;
+      else {
+        f.k += (2.6 - f.k) * (1 - Math.pow(0.86, frameK));
+        if (Math.abs(f.k - 2.6) < 0.001) f.k = 2.6;
+      }
+    }
     /* FOCUS MAGNET (wave 99): draw owns ferro.target while the
        ref is set — desired rides the focused city's projection
        in through its 700ms focus flight (recomputed per draw,
@@ -3318,9 +3809,10 @@ export default function MapPage() {
        arrives as the city rotates in; settled centre = 1.00,
        the same rise a centred cursor gives. No 1.15 press
        boost, no dwell bonus. Zero under selected (never stack
-       on the re-magnetized plaza, #224), query armed/flash,
-       or reduced motion. */
-    if (focusMagRef.current) {
+       on the re-magnetized plaza, #224) or reduced motion;
+       skipped entirely while query armed/flash — the entropy
+       field above owns ferro then (wave 106). */
+    if (focusMagRef.current && !queryLive) {
       if (reduced.current) ferro.current.target = 0;
       else {
         const p = project(NODE_VEC[focusMagRef.current]);
@@ -3333,9 +3825,7 @@ export default function MapPage() {
           f.y += (dy - f.y) * ease;
         }
         const d = Math.hypot(p.x, p.y) * R;
-        f.target = selectedRef.current ||
-            query.current.phase === "armed" ||
-            query.current.phase === "flash" ? 0
+        f.target = selectedRef.current ? 0
           : clamp(1.25 - d / (R * 1.18), 0, 1) *
             clamp(p.z * 2.2, 0, 1);
       }
@@ -3343,7 +3833,8 @@ export default function MapPage() {
     /* dwell: hold the magnet still and the spikes grow + tremble;
        gated off under the focus magnet — pointer stillness must
        not misattribute its +35% to the keyboard field */
-    const dwellF = reduced.current || focusMagRef.current ? 0
+    const dwellF = reduced.current || focusMagRef.current ||
+        queryLive ? 0
       : clamp((now - dwell.current.since - 350) / 1400, 0, 1) *
         (now - pointer.current.t < 2600 ? 1 : 0);
     const fStr = reduced.current ? 0 : ferro.current.strength * (1 + 0.35 * dwellF);
@@ -3364,6 +3855,45 @@ export default function MapPage() {
       canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";
     }
     const fluidOk = !!fluidRef.current && !fluidLost.current;
+    /* sinter heating (wave 145: above the pole fill, its consumer;
+       it sat after render() when the consumer was the 2D dot pass):
+       attention only; relaxation timestamp-derived (snap on wake,
+       idle-stop safe) */
+    const sn = sinter.current;
+    const sdt = Math.min(250, Math.max(0, now - sn.last)); sn.last = now;
+    let src: string | null = null, heatAt = 0;
+    if (!reduced.current) { const hold = holdRef.current;
+      if (hold && !selectedRef.current) { src = hold.id; heatAt = hold.since + SINTER_HOLD_MS; }
+      else if (hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0) {
+        src = hoverRef.current; heatAt = predict.current.since + SINTER_DWELL_MS;
+      } else if (sn.active && sn.discs.has(sn.active) &&
+          (pinnedRef.current === sn.active || selectedRef.current === sn.active)) { src = sn.active; heatAt = sn.heatAt; }
+    }
+    sn.active = src; if (src) sn.heatAt = heatAt;
+    if (src && now >= heatAt) {
+      let disc = sn.discs.get(src);
+      if (!disc) {
+        disc = { heat: 0, born: now, lastHeat: now, relaxMs: SINTER_RELAX_MS };
+        sn.discs.set(src, disc);
+        if (sn.discs.size > SINTER_MAX) { /* oldest relaxes first */
+          let oldest: SinterDisc | null = null;
+          for (const [id, d] of sn.discs)
+            if (id !== src && (!oldest || d.born < oldest.born)) oldest = d;
+          if (oldest) oldest.relaxMs = Math.min(oldest.relaxMs, now - oldest.lastHeat + 4000); }
+      }
+      disc.heat = clamp(disc.heat + sdt / SINTER_RAMP_MS, 0, 1); disc.lastHeat = now; disc.relaxMs = SINTER_RELAX_MS;
+    }
+    const sinterEff = new Map<string, number>(); sn.busy = false;
+    for (const [id, disc] of sn.discs) {
+      const age = now - disc.lastHeat;
+      const eff = disc.heat * (age < 15000 ? 1 : clamp(1 - (age - 15000) / Math.max(1, disc.relaxMs - 15000), 0, 1));
+      if (eff < 0.02 && id !== src) { sn.discs.delete(id); continue; }
+      const heating = id === src && now >= heatAt;
+      if (heating && disc.heat < 1) sn.busy = true;
+      sinterEff.set(id, eff);
+    }
+
+
     /* fill poles unconditionally, hoisted above the fluid guard
        (wave 97 FALLBACK CRADLES): cradles are structure, so
        reduced motion keeps them and the no-WebGL / context-lost
@@ -3393,10 +3923,22 @@ export default function MapPage() {
          dims 0.090 -> 0.034 under the sheet for free —
          declared, consistent. Hover never re-magnetizes:
          attention that has not committed keeps its cradle. */
-      pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *
+      /* fusion first, selected re-magnetize after (wave 145):
+         eff lerps amp from its mass value to the zfade ceiling;
+         eff 0 (rest, reduced motion) is bit-identical */
+      const zfade = clamp(p.z * 2.2, 0, 1);
+      const amp0 = zfade * (0.45 + 0.55 * m);
+      const eff = sinterEff.get(n.id) ?? 0;
+      pb[i * 4 + 2] = (amp0 + (zfade - amp0) * eff) *
         (selectedRef.current === n.id ? 1 - 0.62 * dive : 1);
       pb[i * 4 + 3] = 58 - 32 * m;
     });
+    /* verification readout (wave 145), written only on change;
+       empty at rest so the rest DOM is identical */
+    const sinterReadout = [...sinterEff].filter(([, e]) => e > 0.02)
+      .map(([id, e]) => `${id}:${e.toFixed(2)}`).join(",");
+    if (canvas.dataset.sinter !== sinterReadout)
+      canvas.dataset.sinter = sinterReadout;
     if (fluidRef.current) {
       const stretchK = reduced.current ? 0 : 1;
       /* exchange splash (wave 104): decayed strength, exact 0
@@ -3408,10 +3950,19 @@ export default function MapPage() {
         time: reduced.current ? 7.3 : now / 1000,
         magX: (fX - cx) / R, magY: -(fY - cy) / R,
         magStr: fStr,
+        magK: ferro.current.k,
         stretchX: clamp(vel.current.yaw * 14, -0.5, 0.5) * stretchK,
         stretchY: clamp(-vel.current.pitch * 14, -0.5, 0.5) * stretchK,
-        shiftX: rot.current.yaw * 0.55,
-        shiftY: rot.current.pitch * 0.45,
+        /* the fluid turns with the world (wave 109): pattern is a
+           function of q = p + uShift, so spike feature velocity is
+           -d(shift)/d(angle); project() cities move +z per yaw rad
+           and -z per pitch rad, so yaw shift must DECREASE with yaw
+           (it increased: spikes counter-rotated, 52.7px shear per
+           0.1 rad at R340). 2/3 = E[z] over the disc, the RMS-slip
+           minimum (yaw 1.239 -> 0.236, pitch 0.320 -> 0.236);
+           HOME-anchored so rest shift (0.407, 0.117) is exact. */
+        shiftX: HOME.yaw * 0.55 - (2 / 3) * (rot.current.yaw - HOME.yaw),
+        shiftY: HOME.pitch * 0.45 + (2 / 3) * (rot.current.pitch - HOME.pitch),
         dim: dive * 0.5,
         /* viscosity is the calendar (wave 97): authored
            denominator, never presentRef — a live present past
@@ -3424,43 +3975,9 @@ export default function MapPage() {
            order without stillness); reduced/focus gates are
            dwellF's own, keyboard dwell does not order, declared */
         order: dwellF,
-        pay: [pay?.x ?? 0, pay?.y ?? 0, payStr],
+        pay: [pay?.x ?? 0, pay?.y ?? 0, payStr, pay ? now - pay.at : 0],
         poles: poleBuf.current,
       });
-    }
-
-    /* sinter heating: attention only; relaxation timestamp-derived (snap on wake, idle-stop safe) */
-    const sn = sinter.current;
-    const sdt = Math.min(250, Math.max(0, now - sn.last)); sn.last = now;
-    let src: string | null = null, heatAt = 0;
-    if (!reduced.current) { const hold = holdRef.current;
-      if (hold && !selectedRef.current) { src = hold.id; heatAt = hold.since + SINTER_HOLD_MS; }
-      else if (hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0) {
-        src = hoverRef.current; heatAt = predict.current.since + SINTER_DWELL_MS;
-      } else if (sn.active && sn.discs.has(sn.active) &&
-          (pinnedRef.current === sn.active || selectedRef.current === sn.active)) { src = sn.active; heatAt = sn.heatAt; }
-    }
-    sn.active = src; if (src) sn.heatAt = heatAt;
-    if (src && now >= heatAt) {
-      let disc = sn.discs.get(src);
-      if (!disc) {
-        disc = { heat: 0, born: now, lastHeat: now, relaxMs: SINTER_RELAX_MS };
-        sn.discs.set(src, disc);
-        if (sn.discs.size > SINTER_MAX) { /* oldest relaxes first */
-          let oldest: SinterDisc | null = null;
-          for (const [id, d] of sn.discs)
-            if (id !== src && (!oldest || d.born < oldest.born)) oldest = d;
-          if (oldest) oldest.relaxMs = Math.min(oldest.relaxMs, now - oldest.lastHeat + 4000); }
-      }
-      disc.heat = clamp(disc.heat + sdt / SINTER_RAMP_MS, 0, 1); disc.lastHeat = now; disc.relaxMs = SINTER_RELAX_MS;
-    }
-    const fused: { v: Vec; eff: number; temp: number }[] = []; sn.busy = false;
-    for (const [id, disc] of sn.discs) {
-      const age = now - disc.lastHeat;
-      const eff = disc.heat * (age < 15000 ? 1 : clamp(1 - (age - 15000) / Math.max(1, disc.relaxMs - 15000), 0, 1));
-      if (eff < 0.02 && id !== src) { sn.discs.delete(id); continue; }
-      const heating = id === src && now >= heatAt;
-      if (heating && disc.heat < 1) sn.busy = true;       fused.push({ v: NODE_VEC[id], eff, temp: heating ? clamp(disc.heat * 1.4, 0, 1) : clamp(1 - age / 1200, 0, 1) });
     }
 
     /* emissive registry (reel 24 #11): emitters push screen-space
@@ -3611,9 +4128,12 @@ export default function MapPage() {
         const sc = (0.72 + 0.4 * Math.max(0, pos.depth)) * (w < 760 ? 0.8 : 1);
         const ahead = orbitPoint(t + 0.05);
         const tang = Math.atan2(ahead.y - pos.y, ahead.x - pos.x);
+        /* packet lean, named so the shadow can counter-rotate
+           against it (wave 141) */
+        const prot = clamp(Math.sin(tang) * 0.5, -0.45, 0.45);
         ctx.save();
         ctx.translate(px2, py2);
-        ctx.rotate(clamp(Math.sin(tang) * 0.5, -0.45, 0.45));
+        ctx.rotate(prot);
         ctx.scale(sc, sc);
         /* human packet brightness tracks its momentum: quiet
            after exchanges, bright when encouraged (wave 9) */
@@ -3633,7 +4153,14 @@ export default function MapPage() {
            voice's Malus transmission through the yaw analyzer. */
         /* cast shadow along SUN_SHADOW (reel 24 #5): an offset
            fill of the bubble path, no shadowBlur pass — the
-           blur fell straight down, a fourth shadow direction */
+           blur fell straight down, a fourth shadow direction.
+           Counter-rotated by the packet lean (wave 141, the
+           satellite-gradient law #304): the offset sat inside
+           the rotate, so screen direction was 54.011deg + prot
+           (mean error 12.15deg, max lateral 1.12px) — the last
+           consumer breaking "every cast shadow is
+           k * SUN_SHADOW" in screen space. Magnitude 3.1 and
+           silhouette rotation unchanged. */
         const bubble = (ox: number, oy: number) => {
           ctx.beginPath();
           ctx.roundRect(-15 + ox, -9.5 + oy, 30, 19, 8.5);
@@ -3641,7 +4168,8 @@ export default function MapPage() {
           ctx.lineTo(5.5 + ox, 8.5 + oy);
           ctx.closePath();
         };
-        bubble(3.1 * SUN_SHADOW.x, 3.1 * SUN_SHADOW.y);
+        const shA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - prot;
+        bubble(3.1 * Math.cos(shA), 3.1 * Math.sin(shA));
         ctx.fillStyle = "rgba(6,11,26,.22)";
         ctx.fill();
         bubble(0, 0);
@@ -3733,9 +4261,29 @@ export default function MapPage() {
       const sc = (0.8 + 0.5 * Math.max(0, depth)) * (w < 760 ? 0.82 : 1) * 0.74;
       ctx.save();
       ctx.translate(sx, sy);
-      /* bus aimed at the planet centre (dish side toward the
-         surface), clamped so it leans rather than cartwheels */
-      ctx.rotate(clamp(Math.atan2(-(cx - sx), cy - sy), -0.45, 0.45));
+      /* THE LEAN NEVER SNAPS (wave 139): bus leans toward the
+         planet centre, saturating +-0.45. Screen offset is one
+         fixed line, so an atan2 aim is bang-bang (+60/-120deg
+         clamped) and snapped 51.57deg in one frame at the centre
+         crossing; lean is instead odd and continuous in sd.x,
+         zero over the disc centre (screen aim undefined there,
+         upright is the honest pose), saturated wherever
+         |cos u| >= 1/4 — the ramp spans the inner quarter of the
+         orbit radius (|offset| <= 0.355R), 83.9% of the orbit
+         byte-identical, parked/RM frame included */
+      const rot = 0.45 * clamp(sd.x / (SAT_E1[0] / 4), -1, 1);
+      ctx.rotate(rot);
+      /* SATELLITE GRADIENTS OBEY THE SUN (wave 137): the panel/bus
+         linear gradients were the only fixed-axis shading left on
+         the site — every shadow, city face and fluid term obeys
+         LIGHT_DIR/SUN_SHADOW, but these axes sat in the rotating
+         frame, 47.3deg/28.9deg off-sun at the parked lean (rot
+         saturates +-0.45, sweeping through 0 at the centre
+         crossing since wave 139). Counter-rotate the
+         gradient axis onto SUN_SHADOW; stops, axis lengths and
+         centres unchanged, so mean colour is preserved exactly. */
+      const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;
+      const sunX = Math.cos(sunA), sunY = Math.sin(sunA);
       ctx.scale(sc, sc);
       ctx.globalAlpha = (front ? 0.97 : 0.42) * panelFade(sx, 34 * sc) *
         cornerFade(sx, sy, 34 * sc) * edgeFade(sx, 34 * sc);
@@ -3750,7 +4298,9 @@ export default function MapPage() {
         const px = sgn > 0 ? 9 : -31;
         ctx.beginPath(); ctx.moveTo(sgn * 5, 0); ctx.lineTo(sgn * 10, 0);
         ctx.strokeStyle = `rgba(${INK},.85)`; ctx.lineWidth = 2; ctx.stroke();
-        const grad = ctx.createLinearGradient(px, -7, px + 22, 7);
+        const grad = ctx.createLinearGradient(
+          px + 11 - Math.hypot(11, 7) * sunX, -Math.hypot(11, 7) * sunY,
+          px + 11 + Math.hypot(11, 7) * sunX, Math.hypot(11, 7) * sunY);
         grad.addColorStop(0, "#3f517a");
         grad.addColorStop(0.55, "#2b3b5e");
         grad.addColorStop(1, "#1c2844");
@@ -3771,7 +4321,9 @@ export default function MapPage() {
          LOUD torso, #48). Gradient + softer keyline keep the body
          separated from the wings; azure stays on the window band
          and beacon only. */
-      const bus = ctx.createLinearGradient(-6.5, -8, 6.5, 8);
+      const bus = ctx.createLinearGradient(
+        -Math.hypot(6.5, 8) * sunX, -Math.hypot(6.5, 8) * sunY,
+        Math.hypot(6.5, 8) * sunX, Math.hypot(6.5, 8) * sunY);
       bus.addColorStop(0, "#8ba3c9");
       bus.addColorStop(0.55, "#5d739c");
       bus.addColorStop(1, "#3c4e73");
@@ -3797,7 +4349,7 @@ export default function MapPage() {
       ctx.beginPath(); ctx.arc(0, -13.4, 2.3, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${LOUD},${blink})`; ctx.fill();
       ctx.restore();
-      if (front) emit(sx, sy - 13.4 * sc, 15 * sc, LOUD,
+      if (front) emit(sx + 13.4 * Math.sin(rot) * sc, sy - 13.4 * Math.cos(rot) * sc, 15 * sc, LOUD,
         0.6 * blink * panelFade(sx, 34 * sc) * cornerFade(sx, sy, 34 * sc) * edgeFade(sx, 34 * sc));
       /* DOWNLINK WINDOW (wave 72): packets only on a real pass —
          dish to plaza, strength s from swath depth. Fenced to
@@ -3807,7 +4359,7 @@ export default function MapPage() {
       if (front && downlink && !selectedRef.current && !focusWithin.current) {
         const { s, x: tx, y: ty } = downlink;
         const fade = panelFade(tx, 0) * cornerFade(tx, ty, 0) * edgeFade(tx, 0);
-        const dishX = sx, dishY = sy + 17.4 * sc;
+        const dishX = sx - 17.4 * Math.sin(rot) * sc, dishY = sy + 17.4 * Math.cos(rot) * sc;
         for (let k = 0; k < DOWNLINK_PACKETS; k++) {
           const ph = reduced.current ? k / DOWNLINK_PACKETS
             : (now / 900 + k / DOWNLINK_PACKETS) % 1;
@@ -3859,9 +4411,11 @@ export default function MapPage() {
          centre cy - pb*R because pole coords are y-up. Sum vs
          the shader's max is a declared approximation (second
          term <= 0.0087 alpha at >= 0.3 disc separation). Dive
-         dim ignored, matching the blob. Clipped to the outline
+         dim rides dimK (wave 129), matching the fluid. Clipped
+         to the outline
          so no plinth spills past the limb. */
       const t = reduced.current ? 7.3 : now / 1000;
+      const dimK = 1 - 0.225 * dive;
       ctx.beginPath();
       for (let i = 0; i <= 72; i++) {
         const a = (i / 72) * Math.PI * 2;
@@ -3875,10 +4429,10 @@ export default function MapPage() {
       ctx.save();
       ctx.clip();
       const blob = ctx.createRadialGradient(
-        cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R * 1.05);
-      blob.addColorStop(0, "#1b2c52");
-      blob.addColorStop(0.45, "#0a1226");
-      blob.addColorStop(1, "#04060f");
+        cx - R * 0.312, cy - R * 0.43, R * 0.1, cx, cy, R * 1.05);
+      blob.addColorStop(0, `rgba(${Math.round(27 * dimK)},${Math.round(44 * dimK)},${Math.round(82 * dimK)},1)`);
+      blob.addColorStop(0.45, `rgba(${Math.round(10 * dimK)},${Math.round(18 * dimK)},${Math.round(38 * dimK)},1)`);
+      blob.addColorStop(1, `rgba(${Math.round(4 * dimK)},${Math.round(6 * dimK)},${Math.round(15 * dimK)},1)`);
       ctx.fillStyle = blob;
       ctx.fill();
       const pb = poleBuf.current;
@@ -3888,18 +4442,18 @@ export default function MapPage() {
         const gx = cx + pb[i * 4] * R, gy = cy - pb[i * 4 + 1] * R;
         const gr = 2 * R / Math.sqrt(pb[i * 4 + 3]);
         const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
-        g.addColorStop(0, `rgba(203,234,251,${0.09 * amp})`);
-        g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679})`);
-        g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183})`);
+        g.addColorStop(0, `rgba(203,234,251,${0.09 * amp * dimK})`);
+        g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679 * dimK})`);
+        g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183 * dimK})`);
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.arc(gx, gy, gr, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.beginPath();
-      ctx.ellipse(cx - R * 0.38, cy - R * 0.48, R * 0.16, R * 0.07,
+      ctx.ellipse(cx - R * 0.36, cy - R * 0.495, R * 0.16, R * 0.07,
         -0.6, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(203,234,251,.35)";
+      ctx.fillStyle = `rgba(203,234,251,${0.35 * dimK})`;
       ctx.fill();
       ctx.restore();
     }
@@ -4109,8 +4663,7 @@ export default function MapPage() {
     if (pluckEcho.current) {
       const echo = pluckEcho.current;
       const age = performance.now() - echo.t0;
-      const total = ECHO_STEP_MS * Math.max(0, echo.partners.length - 1) +
-        ECHO_TRAVEL_MS + 420;
+      const total = echoSpanMs(echo.partners) + 420;
       if (age > total) pluckEcho.current = null;
       else echo.partners.forEach((partner, k) => {
         const local = age - k * ECHO_STEP_MS;
@@ -4122,11 +4675,12 @@ export default function MapPage() {
         if (reduced.current) {
           if (local < 300)
             /* echo rings now — co-present by definition */
-            drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, ECHO_ALPHA * (1 - local / 300), 2, 0);
+            drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, echoAlphaOf(partner.shared) * (1 - local / 300), 2, 0);
           return;
         }
         const A = NODE_VEC[echo.from], B = NODE_VEC[partner.id];
-        const head = clamp(local / ECHO_TRAVEL_MS, 0, 1);
+        const travel = echoTravelMs(partner.shared);
+        const head = clamp(local / travel, 0, 1);
         for (let d = 0; d < 5; d++) {
           const t = head - d * 0.045;
           if (t < 0 || t > 1) continue;
@@ -4136,18 +4690,18 @@ export default function MapPage() {
           ctx.arc(cx + p.x * R, cy - p.y * R, 2.6 - d * 0.4,
             0, Math.PI * 2);
           ctx.fillStyle =
-            `rgba(${d === 0 ? INK : LOUD},${ECHO_ALPHA * (1 - d / 5)})`;
+            `rgba(${d === 0 ? INK : LOUD},${echoAlphaOf(partner.shared) * (1 - d / 5)})`;
           ctx.fill();
         }
-        if (local >= ECHO_TRAVEL_MS) {
-          const ringAge = (local - ECHO_TRAVEL_MS) / 420;
+        if (local >= travel) {
+          const ringAge = (local - travel) / 420;
           const p = project(B);
           if (ringAge < 1 && p.z > 0.05) {
             ctx.beginPath();
             ctx.arc(cx + p.x * R, cy - p.y * R,
               6 + ringAge * 16, 0, Math.PI * 2);
             ctx.strokeStyle =
-              `rgba(${LOUD},${ECHO_ALPHA * (1 - ringAge)})`;
+              `rgba(${LOUD},${echoAlphaOf(partner.shared) * (1 - ringAge)})`;
             ctx.lineWidth = 1.4;
             ctx.stroke();
           }
@@ -4231,7 +4785,7 @@ export default function MapPage() {
           predict.current.lastPulse = now;
           pulses.current.push({
             arc: { id: `predict>${survivors[0]}`, a: pid, b: survivors[0], cross: false, shared: 0, dir: 0, copres: 1 },
-            t: 0, v: 0.007, loud: true,
+            t: 0, v: 0.007, loud: true, flip: false,
           });
         }
       }
@@ -4242,16 +4796,16 @@ export default function MapPage() {
     for (const p of pulses.current) {
       p.t += p.v * frameK;
       for (let k = 0; k < 5; k++) {
-        const tt = p.loud ? p.t - k * 0.014 : 1 - p.t + k * 0.014;
+        const tt = p.flip ? 1 - p.t + k * 0.014 : p.t - k * 0.014;
         if (tt < 0 || tt > 1) continue;
         const v = arcPoint(NODE_VEC[p.arc.a], NODE_VEC[p.arc.b], tt);
         const pr = project(v);
         if (pr.z <= 0) continue;
-        const fade = (1 - k / 5) * 0.95;
+        const fade = (1 - k / 5) * 0.95 * (p.gain ?? 1);
         if (k === 0) {
           /* emissive head (reel 24 #11): the painted halo disc is
              deleted; the registry blooms the head instead */
-          emit(cx + pr.x * R, cy - pr.y * R, 16, p.loud ? LOUD : INK, 0.8);
+          emit(cx + pr.x * R, cy - pr.y * R, 16, p.loud ? LOUD : INK, 0.8 * (p.gain ?? 1));
         }
         ctx.beginPath();
         ctx.arc(cx + pr.x * R, cy - pr.y * R, k === 0 ? 3.6 : 2.4, 0, Math.PI * 2);
@@ -4260,7 +4814,7 @@ export default function MapPage() {
         if (k === 0) {
           ctx.beginPath();
           ctx.arc(cx + pr.x * R, cy - pr.y * R, 1.5, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(238,248,255,.95)";
+          ctx.fillStyle = `rgba(238,248,255,${0.95 * (p.gain ?? 1)})`;
           ctx.fill();
         }
       }
@@ -4305,9 +4859,7 @@ export default function MapPage() {
          where the sun actually falls — full on the day side,
          dying across the terminator, gone on the night side
          where city windows carry the read instead */
-      const incident = clamp(cp.z * 1.4, 0, 1) *
-        clamp(0.25 + cp.x * LIGHT_DIR.x + cp.y * LIGHT_DIR.y
-          + cp.z * LIGHT_DIR.z, 0, 1);
+      const incident = incidentOf(cp);
       /* local time (wave 33): solar in [-1,1] from the rotated
          city vector; human occupancy follows it, model occupancy
          never does. Beacon intensity rides the same solar. */
@@ -4321,6 +4873,7 @@ export default function MapPage() {
       const occH = humanOcc(solar) * life * polGain(pol.human);
       const occM = MODEL_OCC * (0.35 + 0.65 * life) * polGain(pol.model);
       const beacon = beaconI(solar) * life;
+      const lamp = lampK(solar, life);
       /* NOLLI: only the descended city inverts, on the dive ramp */
       const nolli = selectedRef.current === n.id ? dive : 0;
       const streetK = 1 + NOLLI_STREET * nolli;
@@ -4430,7 +4983,7 @@ export default function MapPage() {
               const lampFlick = reduced.current ? 1
                 : 0.72 + 0.28 * Math.sin(now * 0.0016 + (lx + ly) * 23 + i * 1.7);
               ctx.beginPath(); ctx.arc(lx, ly, 1.7 / pr, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick})`; ctx.fill();
+              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick * lamp})`; ctx.fill();
             }
           }
           ctx.strokeStyle = `rgba(220,242,255,${0.45 * fade})`;
@@ -4463,7 +5016,7 @@ export default function MapPage() {
               const lampFlick = reduced.current ? 1
                 : 0.72 + 0.28 * Math.sin(now * 0.0016 + ai * 1.7 + rr * 23);
               ctx.beginPath(); ctx.arc(ca * rr, sa * rr, 1.7 / pr, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick})`; ctx.fill();
+              ctx.fillStyle = `rgba(203,234,251,${Math.min(1, 0.5 * streetK) * fade * lampFlick * lamp})`; ctx.fill();
             }
           });
         }
@@ -4762,10 +5315,10 @@ export default function MapPage() {
                SE rim, contact shadow under the SE edge. */
             const dr = wpx * 0.32;
             ctx.beginPath();
-            ctx.arc(tx + dr * 0.16, ty + dr * 0.2, dr * 0.98, 0, Math.PI * 2);
+            ctx.arc(tx + dr * 0.151, ty + dr * 0.207, dr * 0.98, 0, Math.PI * 2);
             ctx.fillStyle = `rgba(5,9,20,${0.22 * alpha})`; ctx.fill();
             const dg = ctx.createRadialGradient(
-              tx - dr * 0.38, ty - dr * 0.38, dr * 0.08,
+              tx - dr * 0.316, ty - dr * 0.435, dr * 0.08,
               tx, ty, dr);
             dg.addColorStop(0, `rgba(220,242,255,${alpha})`);
             dg.addColorStop(0.45, `rgba(${LOUD},${alpha})`);
@@ -4880,7 +5433,7 @@ export default function MapPage() {
               const dx = cxp + qx * 0.2, dy = cyp + qy * 0.2 - dep * 0.3;
               const dr = wpx * 0.42;
               const dg = ctx.createRadialGradient(
-                dx - dr * 0.38, dy - dr * 0.55, dr * 0.08,
+                dx - dr * 0.393, dy - dr * 0.541, dr * 0.08,
                 dx, dy, dr);
               dg.addColorStop(0, `rgba(220,242,255,${alpha})`);
               dg.addColorStop(0.45, `rgba(${LOUD},${alpha})`);
@@ -5017,16 +5570,19 @@ export default function MapPage() {
        open / reduced-motion exactly like the packets. */
     {
       /* phase offset parks him in clear disc in the load /
-         reduced-motion frame (SkillOptimizer -> UCSC Research
-         sampled leg, x .35 y -.18 z 1.05 at home, mid-travel):
+         reduced-motion frame (UCSC Research -> @GrokSet thread
+         leg, x .32 y -.18 z .99 at home, travel .71):
          frozen there under reduced motion — the same treatment
          the satellite phase already had. Regression #25
          projects this frame from the sampled route and keeps
-         it clear. Route itself: wave 69 sampler in data.ts —
-         legs drawn from the CITY_MASS potential with tabu
-         fatigue, dwell ∝ destination mass, seeded so the
-         walker stays a pure function of the orbit clock. */
-      const wt = orbit.current.ang * 9 + 348;
+         it clear (offset retuned 348 -> 377 in wave 140 when
+         the route learned to walk the thread; bounds never
+         moved). Route itself: wave 69 sampler in data.ts,
+         pool = REPLY_GRAPH neighbours since wave 140 — legs
+         drawn from the CITY_MASS potential with tabu fatigue,
+         dwell ∝ destination mass, seeded so the walker stays
+         a pure function of the orbit clock. */
+      const wt = orbit.current.ang * 9 + 377;
       const ct = ((wt % COURIER_CYCLE) + COURIER_CYCLE) % COURIER_CYCLE;
       let legIdx = COURIER_ROUTE.length - 1;
       for (let i = 0; i < COURIER_ROUTE.length; i++) {
@@ -5041,12 +5597,37 @@ export default function MapPage() {
       const travel = clamp(local / cleg.travelFrac, 0, 1);
       const te = travel * travel * (3 - 2 * travel);
       const walking = travel > 0.001 && travel < 0.999 && !reduced.current;
+      /* gait phase from arc length travelled (wave 128): pure
+         function of the orbit clock, so limbs freeze with his
+         position panel-open; gaitEnv = speed/peak = 4t(1-t)
+         (dte/dt = 6t(1-t), peak 1.5) so swing dies at the
+         ease ends where ground speed does */
+      const gaitPhase = (COURIER_CUM_ANG[legIdx] +
+        COURIER_LEG_ANG[legIdx] * te) / COURIER_STRIDE_RAD * Math.PI * 2;
+      const gaitEnv = clamp(4 * travel * (1 - travel), 0, 1);
       if (!reduced.current) {
         /* warmth: plazas he visited recently cool visibly —
            the tabu heat's legible shadow, alpha capped under
-           any selection read */
+           any selection read. WARMTH ARRIVES WITH HIM (wave
+           124): the leg snapshot counts the destination as
+           arrived (warmth exactly 1.0 on 64/64 legs), so for
+           the ~76% of each leg spent travelling the brightest
+           ring was a plaza he had not reached — true
+           pre-arrival warmth mean 0.233, 42/64 legs below the
+           0.3 draw threshold, origin (where he stands) never
+           brightest; anticipation already has its honest
+           channel in the dwell candidate ghosts below. Blend
+           the previous leg's snapshot into this leg's by the
+           travel ease te: departure origin 1.0 / destination
+           true warmth, arrival and dwell byte-identical to
+           the snapshot, cooling finally continuous motion
+           instead of a step at leg boundaries. RM gated out
+           above, panel freeze holds te, no new state. */
+        const pleg = COURIER_ROUTE[
+          (legIdx + COURIER_ROUTE.length - 1) % COURIER_ROUTE.length];
         for (const n of ORDERED) {
-          const warm = cleg.warmth[n.id] ?? 0;
+          const warm = (pleg.warmth[n.id] ?? 0) +
+            ((cleg.warmth[n.id] ?? 0) - (pleg.warmth[n.id] ?? 0)) * te;
           if (warm < 0.3) continue;
           const pp = project(NODE_VEC[n.id]);
           if (pp.z <= 0.1) continue;
@@ -5095,7 +5676,7 @@ export default function MapPage() {
       }
       /* footprints along the route just travelled */
       for (let k = 1; k <= 11; k++) {
-        const ft = te - k * 0.013;
+        const ft = te - k * (COURIER_STRIDE_RAD / 2) / COURIER_LEG_ANG[legIdx];
         if (ft <= 0) break;
         const fp = project(arcPoint(A, B, ft));
         if (fp.z <= 0.05) continue;
@@ -5140,22 +5721,25 @@ export default function MapPage() {
            engraved/glass system around him does not scale up its
            linework that way, and neither should he. */
         const H = clamp(R * 0.108, 27, 48) * (0.55 + 0.45 * wp.z);
-        const bob = walking ? Math.abs(Math.sin(now * 0.011)) * H * 0.05 : 0;
+        const bob = walking ? Math.abs(Math.sin(gaitPhase)) * H * 0.05 * gaitEnv : 0;
         const P = (r: number, u: number) => [
           fx + rx2 * r * H + ux * (u * H + bob),
           fy + ry2 * r * H + uy * (u * H + bob),
         ] as const;
         const fadeW = clamp((wp.z - 0.04) / 0.18, 0, 1) * panelFade(fx, H * 0.55) *
           edgeFade(fx, H * 0.55);
-        /* shadow along SUN_SHADOW (reel 24 #5) */
+        /* shadow along SUN_SHADOW (reel 24 #5), strength by
+           incident light (wave 146): alpha only, the penumbra
+           ellipse is his ground-contact read */
+        const incidentW = incidentOf(wp);
         ctx.save();
         ctx.translate(fx + H * 0.15 * SUN_SHADOW.x, fy + H * 0.15 * SUN_SHADOW.y);
         ctx.rotate(Math.atan2(ry2, rx2));
         ctx.scale(1, 0.34);
         ctx.beginPath(); ctx.arc(0, 0, H * 0.34, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(5,9,20,${0.32 * fadeW})`; ctx.fill();
+        ctx.fillStyle = `rgba(5,9,20,${0.32 * fadeW * incidentW})`; ctx.fill();
         ctx.restore();
-        const swing = walking ? Math.sin(now * 0.011) : 0;
+        const swing = walking ? Math.sin(gaitPhase) * gaitEnv : 0;
         ctx.lineCap = "round";
         const hip = P(0, 0.42), neck = P(face * 0.05, 0.74);
         const hand = P(face * (0.3 - swing * 0.08), 0.56);
@@ -5218,7 +5802,7 @@ export default function MapPage() {
         ctx.lineWidth = Math.max(3.8, H * 0.2); ctx.stroke();
         /* azure scarf trailing from the neck — the loud colour as
            a small moving accent, not the whole body */
-        const scarf = P(face * -0.2, 0.66 + (walking ? Math.sin(now * 0.011 + 1.2) * 0.03 : 0));
+        const scarf = P(face * -0.2, 0.66 + (walking ? Math.sin(gaitPhase + 1.2) * 0.03 : 0));
         ctx.beginPath(); ctx.moveTo(neck[0], neck[1]); ctx.lineTo(scarf[0], scarf[1]);
         ctx.strokeStyle = `rgba(${LOUD},${0.9 * fadeW})`;
         ctx.lineWidth = Math.max(2, H * 0.07); ctx.stroke();
@@ -5327,12 +5911,10 @@ export default function MapPage() {
         ctx.beginPath(); ctx.arc(q.qx, q.qy, 38, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = `rgba(${INK},0.95)`;
         ctx.beginPath(); ctx.arc(q.qx, q.qy, 3, 0, Math.PI * 2); ctx.fill();
-        const entries: QueryEntry[] = q.pool.map((id) => {
-          const pr = project(NODE_VEC[id]);
-          return { id, x: cx + pr.x * R, y: cy - pr.y * R,
-            base: queryBase(learn.current, id) };
-        });
-        const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
+        /* entries/dist from the entropy field block above —
+           one distribution per frame, fan and fluid agree */
+        const entries = queryEntries ?? [];
+        const dist = queryDist ?? [];
         const maxP = Math.max(...dist.map((d) => d.p), 0.001);
         dist.forEach((d, i) => {
           const e = entries[i];
@@ -5344,12 +5926,15 @@ export default function MapPage() {
           const cpy = my - lift + (my - cy) / R * lift * 0.4;
           ctx.beginPath(); ctx.moveTo(q.qx, q.qy);
           ctx.quadraticCurveTo(cpx, cpy, e.x, e.y - 8);
+          /* flash collapses (wave 106): losers fade x(1-prog)
+             across the flash, winner unchanged; armed prog 0 */
+          const loserK = win ? 1 : 1 - queryFlashProg;
           ctx.strokeStyle = win ? `rgba(${INK},0.98)`
-            : `rgba(${INK},${(0.14 + 0.84 * disp).toFixed(3)})`;
+            : `rgba(${INK},${((0.14 + 0.84 * disp) * loserK).toFixed(3)})`;
           ctx.lineWidth = win ? 3.6 : 1.1 + 3.0 * disp;
           ctx.stroke();
           ctx.fillStyle = win ? `rgba(${INK},1)`
-            : `rgba(${INK},${0.35 + 0.65 * disp})`;
+            : `rgba(${INK},${(0.35 + 0.65 * disp) * loserK})`;
           ctx.beginPath();
           ctx.arc(e.x, e.y - 8, win ? 6.5 : 2.6 + 4.6 * disp, 0, Math.PI * 2);
           ctx.fill();
@@ -5436,10 +6021,11 @@ export default function MapPage() {
         else {
           const decay = Math.exp(-age / 240);
           const len = sp.amp;
+          const visRate = pluckHz(sp.id, sp.amp) / PLUCK_VIS_REF_HZ;
           for (let d = 6; d < len; d += 7) {
             const t = d / len;
             const off = Math.sin(t * Math.PI) *
-              Math.sin(age / 55) * len * 0.16 * decay;
+              Math.sin(age / 55 * visRate) * len * 0.16 * decay;
             ctx.beginPath();
             ctx.arc(sp.ax + sp.ux * d - sp.uy * off,
               sp.ay + sp.uy * d + sp.ux * off, 1.5, 0, Math.PI * 2);
@@ -5480,7 +6066,7 @@ export default function MapPage() {
       if (!el) continue;
       const p = project(NODE_VEC[n.id]);
       const sx = cx + p.x * R, sy = cy - p.y * R;
-      cityScreen.current.set(n.id, { x: sx, y: sy });
+      cityScreen.current.set(n.id, { x: sx, y: sy, z: p.z });
       const ux = p.x, uy = -p.y;
       const ul = Math.hypot(ux, uy);
       /* phone: pills sit further out toward the limb and render
@@ -6405,7 +6991,9 @@ export default function MapPage() {
           const p = project(NODE_VEC[n.id]);
           const mp = magnetPull(ferro.current.x - (cx + p.x * R),
             ferro.current.y - (cy - p.y * R), R,
-            ferro.current.strength, diveK);
+            ferro.current.strength /
+              Math.sqrt(ferro.current.k / 2.6),
+            diveK, ferro.current.k);
           t.x += mp.x; t.y += mp.y;
           if (!t.x && !t.y && !cur.x && !cur.y && !cur.vx && !cur.vy)
             continue;
@@ -6439,8 +7027,12 @@ export default function MapPage() {
       if (!reduced.current) {
         const f = ferro.current;
         /* focus magnet owns the target while set — the pointer
-           stale rule must not kill the field mid-tab-tour */
+           stale rule must not kill the field mid-tab-tour; the
+           query entropy field likewise while armed/flash
+           (wave 106: a long aim must not decay under the fan) */
         const stale = !focusMagRef.current &&
+          query.current.phase !== "armed" &&
+          query.current.phase !== "flash" &&
           performance.now() - pointer.current.t > 2600;
         const target = stale ? 0 : f.target;
         f.strength += (target - f.strength) *
@@ -6567,19 +7159,50 @@ export default function MapPage() {
     return () => ro.disconnect();
   }, []);
 
-  const spawnPulse = useCallback((arc?: Arc, loud?: boolean) => {
+  /* TRAFFIC FOLLOWS THE EVIDENCE, REPLIES LAND AT THE
+     ANSWERING END (swarm wave 141): ambient route samples
+     proportional to shared (data.ts ambientArcIndex), and
+     travel direction follows the arc's dir — toward the
+     later-joining end the strand skew already prints —
+     instead of voice-coupled array order (model wrong-end
+     on 4/8 arcs). Voice stays a coin: who speaks is chance,
+     the engagement datum is replies received, not turn
+     share. Tie arcs (dir 0, same-month starts) keep the
+     coin — honest absence of order. Burst passes explicit
+     flips preserving the open-exchange exactly. */
+  const spawnPulse = useCallback((arc?: Arc, loud?: boolean, flip?: boolean, gain?: number) => {
     if (reduced.current) return;
-    const a = arc || ARCS[Math.floor(Math.random() * ARCS.length)];
-    pulses.current.push({ arc: a, t: 0, v: pulseSpeedOf(a.copres), loud: loud ?? Math.random() > 0.5 });
+    const a = arc || ARCS[ambientArcIndex(Math.random())];
+    pulses.current.push({ arc: a, t: 0, v: pulseSpeedOf(a.copres),
+      gain: gain ?? 1,
+      loud: loud ?? Math.random() > 0.5,
+      flip: flip ?? (a.dir < 0 ? true : a.dir > 0 ? false : Math.random() > 0.5) });
     kick();
   }, [kick]);
 
   const burst = useCallback((id: string) => {
     for (const arc of ARCS) {
-      if (arc.a === id || arc.b === id) { spawnPulse(arc, true); spawnPulse(arc, false); }
+      if (arc.a === id || arc.b === id) { spawnPulse(arc, true, false); spawnPulse(arc, false, true); }
     }
   }, [spawnPulse]);
-  useEffect(() => { burstRef.current = burst; }, [burst]);
+  const quotePulse = useCallback((source: string,
+    hits: ReadonlyMap<string, QuoteHit>, prevSource: string | null,
+    prevHits: ReadonlyMap<string, QuoteHit>) => {
+    const maxN = Math.max(1, ...[...hits.values()].map((h) => h.n));
+    for (const [hit, h] of hits) {
+      if (prevSource === source && prevHits.has(hit)) continue;
+      const a = byId[source], b = byId[hit];
+      if (!a || !b) continue;
+      const overlap = Math.max(0,
+        Math.min(a.span[1], b.span[1]) - Math.max(a.span[0], b.span[0]));
+      const copres = Math.max(0, Math.min(1, overlap /
+        Math.min(a.span[1] - a.span[0], b.span[1] - b.span[0])));
+      spawnPulse({ id: `quote>${hit}`, a: source, b: hit, cross: false,
+        shared: h.n, dir: 0, copres }, false, false, h.n / maxN);
+    }
+  }, [spawnPulse]);
+  useEffect(() => { burstRef.current = burst; quotePulseRef.current = quotePulse; },
+    [burst, quotePulse]);
 
   /* ---------- camera flights ---------- */
   const flyTo = useCallback((yaw: number, pitch: number, zoom: number, dur = 1150, dive = false) => {
@@ -6661,6 +7284,29 @@ export default function MapPage() {
     flyTo(HOME.yaw, HOME.pitch, HOME.zoom, dur);
   }, [flyTo]);
 
+  /* EXPOSURE IS NOT PREFERENCE (wave 122): grounding is exposure
+     bookkeeping, shared by every arrival that showed the entry —
+     select() and completeCompare() alike. It used to live inline
+     in select(), so a sampled city grounded instantly while
+     compare's second entry (the most deliberate pick on the page)
+     never grounded and re-introduced itself at full ceremony. */
+  const groundEntry = useCallback((id: string) => {
+    if (id !== ELIDE_NEVER) {
+      /* Sliding window: delete+add refreshes a revisit to the
+         newest slot; evict oldest (insertion order) past cap. */
+      const next = new Set(groundedRef.current);
+      next.delete(id);
+      next.add(id);
+      while (next.size > RECALL_POOL) {
+        const oldest = next.values().next().value;
+        if (oldest === undefined) break;
+        next.delete(oldest);
+      }
+      groundedRef.current = next;
+      setGrounded(next);
+    }
+  }, []);
+
   const select = useCallback((
     id: string | null, move = true, dir: -1 | 0 | 1 = 0,
     origin?: { x: number; y: number; w: number; h: number },
@@ -6668,6 +7314,7 @@ export default function MapPage() {
   ) => {
     setPanelDir(dir);
     setRepair(null);
+    clearTakeBack(); /* any selection/training kills the undo (w113) */
     setPrefixBoth(""); /* completion consumes the prefix */
     setInsert(null); /* any selection resolves/lapses insertion */
     lastInteract.current = performance.now();
@@ -6700,12 +7347,14 @@ export default function MapPage() {
       chipGesture.current = null;
       pruneAnim.current = null;
       prunedRef.current = new Set();
-      /* no pin persistence across panel close (wave 7 fence) */
+      /* no pin persistence across panel close (wave 7 fence);
+         a half-named second turn dies with the pin (wave 111) */
       window.clearTimeout(pinTimer.current);
       pinnedRef.current = null;
       compareRef.current = null;
       setPinnedId(null);
       setCompareId(null);
+      setPrefixBoth("");
       window.setTimeout(() => {
         if (!selectedRef.current) setPruned(new Set());
       }, 650);
@@ -6742,17 +7391,24 @@ export default function MapPage() {
        chosen relation up, unchosen predictions down. Deep-link
        opens are not a choice and train nothing. QUERY sampled
        opens never train either: choice trains, sampling does
-       not — weights/visits/updates stay byte-identical, only
-       learn.last moves so the next prediction has a context. */
+       not — weights/updates stay byte-identical. But exposure
+       is not preference (wave 122): a sampled/deep-linked
+       arrival showed the entry and grounds below, so it counts
+       as visited — otherwise the epsilon slot re-offers a
+       just-met, elided city as its exploration pick. */
     const transferFrom = selectedRef.current ?? learn.current.last;
     if (deepLinkOpen.current || sampled) {
       learn.current.prev = learn.current.last;
+      learn.current.prevAt = performance.now();
       learn.current.last = id;
+      visitStep(learn.current, id, performance.now());
+      setLearnState({ ...learn.current });
     } else {
-      learnStep(learn.current, transferFrom, id, performance.now());
+      learnStep(learn.current, transferFrom, id, performance.now(), prunedRef.current);
       /* prev set AFTER learnStep: its internal predictTargets(from)
          must see prev-of-from, the distribution actually shown */
       learn.current.prev = transferFrom;
+      learn.current.prevAt = performance.now();
       setLearnState({ ...learn.current });
     }
     /* pill -> panel header continuity on a fresh open (desktop;
@@ -6769,20 +7425,7 @@ export default function MapPage() {
        (DOM class on the server-rendered entry, print restores). */
     const revisit = groundedRef.current.has(id);
     setPanelElided(revisit);
-    if (id !== ELIDE_NEVER) {
-      /* Sliding window: delete+add refreshes a revisit to the
-         newest slot; evict oldest (insertion order) past cap. */
-      const next = new Set(groundedRef.current);
-      next.delete(id);
-      next.add(id);
-      while (next.size > RECALL_POOL) {
-        const oldest = next.values().next().value;
-        if (oldest === undefined) break;
-        next.delete(oldest);
-      }
-      groundedRef.current = next;
-      setGrounded(next);
-    }
+    groundEntry(id);
     setSelected(id);
     selectedRef.current = id;
     /* REPLIES DIE OUT: the opened city answers, and the answer
@@ -6825,7 +7468,7 @@ export default function MapPage() {
             gatherPage(
               { x: origin.x + origin.w / 2, y: origin.y + origin.h / 2 },
               {
-                span: gatherSpan(),
+                span: gatherSpan(id),
                 skip: gatherSkip,
                 keep: panelRef.current ?? undefined,
               },
@@ -6833,7 +7476,7 @@ export default function MapPage() {
         } catch { /* graceful fallback: current arrival */ }
       });
     }
-  }, [burst, flyTo, kick, panelHeadRect, setPrefixBoth, spawnGhost, setInsert]);
+  }, [burst, flyTo, kick, panelHeadRect, setPrefixBoth, spawnGhost, setInsert, clearTakeBack, groundEntry]);
 
   /* ---------- QUERY THE PLANET (swarm wave 11) ---------- */
   const queryAim = useCallback((x: number, y: number, touch: boolean) => {
@@ -6846,13 +7489,20 @@ export default function MapPage() {
   }, [geom]);
   const cancelQuery = useCallback(() => {
     window.clearTimeout(query.current.timer);
+    /* PREFIX IS THE PRIOR (wave 107): a discarded query hands
+       the typed prefix back — unless a panel/menu now owns the
+       screen, where restoring would condition behind it */
+    if (query.current.prior && !selectedRef.current &&
+        !menuOpenRef.current)
+      setPrefixBoth(query.current.prior.prefix);
+    query.current.prior = null;
     query.current.phase = "idle";
     query.current.pointerId = null;
     query.current.key = false;
     query.current.pool = [];
     query.current.flashId = null;
     kick();
-  }, [kick]);
+  }, [kick, setPrefixBoth]);
   const armQuery = useCallback(() => {
     const q = query.current;
     if (q.phase !== "candidate" || selectedRef.current ||
@@ -6860,10 +7510,20 @@ export default function MapPage() {
       cancelQuery();
       return;
     }
-    /* pool frozen at arm: front hemisphere only */
+    /* PREFIX IS THE PRIOR (wave 107): latch the typed prefix
+       before QUERY owns the distribution, so its matches join
+       the pool and carry the prior logit (queryPoolEntries) */
+    q.prior = prefixRef.current
+      ? { prefix: prefixRef.current,
+          ids: prefixMatches(prefixRef.current) }
+      : null;
+    /* pool frozen at arm: front hemisphere union prior ids */
     const pool = ORDERED
       .filter((n) => project(NODE_VEC[n.id]).z > 0.05)
       .map((n) => n.id);
+    if (q.prior)
+      for (const id of q.prior.ids)
+        if (!pool.includes(id)) pool.push(id);
     if (pool.length < 2) { cancelQuery(); return; }
     q.pool = pool;
     q.phase = "armed";
@@ -6883,17 +7543,15 @@ export default function MapPage() {
     if (q.phase !== "armed") return;
     if (selectedRef.current || menuOpenRef.current) { cancelQuery(); return; }
     const { cx, cy, R } = geom();
-    const entries: QueryEntry[] = q.pool.map((id) => {
-      const pr = project(NODE_VEC[id]);
-      return { id, x: cx + pr.x * R, y: cy - pr.y * R,
-        base: queryBase(learn.current, id) };
-    });
+    const entries: QueryEntry[] = queryPoolEntries(
+      q.pool, q.prior, learn.current, cx, cy, R, project);
     const dist = queryDistribution(entries, q.qx, q.qy, R, q.temp);
     let r = Math.random();
     let pick = dist[dist.length - 1].id;
     for (const d of dist) { r -= d.p; if (r <= 0) { pick = d.id; break; } }
     q.phase = "flash";
     q.flashId = pick;
+    q.flashAt = performance.now();
     q.pointerId = null;
     q.key = false;
     kick();
@@ -6903,6 +7561,7 @@ export default function MapPage() {
       query.current.phase = "idle";
       query.current.pool = [];
       query.current.flashId = null;
+      query.current.prior = null; /* completion consumes the prior */
       /* prune-clear inheritance: the sampled commit reopens the
          field — exclusion clears, negative weights persist */
       prunedRef.current = new Set();
@@ -6920,41 +7579,104 @@ export default function MapPage() {
     compareRef.current = null;
     setPinnedId(null);
     setCompareId(null);
+    setPrefixBoth(""); /* a half-named second turn dies (wave 111) */
     kick();
-  }, [kick]);
+  }, [kick, setPrefixBoth]);
   const armPinExpiry = useCallback((id: string) => {
     window.clearTimeout(pinTimer.current);
+    setPinEpoch((n) => n + 1); /* bead countdown restarts too */
+    /* THE BEAD LISTENS (wave 125): formulation is engagement.
+       Naming keystrokes (wave 111) and any globe pointerup re-arm
+       the 6s, but parked focus/hover on the compare candidates —
+       where the second turn is actually chosen, keyboard/SR
+       especially — did not: the bead died mid-choice and Enter
+       silently changed verb (compare -> open, same chip node;
+       exact rest census: mean 14.5 label words, 4/14 pins need
+       >6s for the labels alone at 150wpm). While a chip holds
+       focus or (hover-capable) hover, expiry defers a full life
+       and the bead refills with it. Chip-scoped, not pill/panel:
+       pill focus pre-exists a P-pin, so deferring on it would
+       defeat naive-pin self-expiry. */
+    const tick = () => {
+      if (pinnedRef.current !== id || compareRef.current) return;
+      const ae = document.activeElement;
+      const engaged =
+        (ae instanceof HTMLElement && ae.closest(".pchips")) ||
+        (window.matchMedia("(hover: hover)").matches &&
+          document.querySelector(".pchip:hover"));
+      if (engaged) {
+        setPinEpoch((n) => n + 1);
+        pinTimer.current = window.setTimeout(tick, PIN_LIFE_MS);
+        return;
+      }
+      clearPin();
+    };
     /* 6s to pick the second entry, then the bead self-expires */
-    pinTimer.current = window.setTimeout(() => {
-      if (pinnedRef.current === id && !compareRef.current) clearPin();
-    }, PIN_LIFE_MS);
+    pinTimer.current = window.setTimeout(tick, PIN_LIFE_MS);
   }, [clearPin]);
   const pinEntry = useCallback((id: string) => {
+    clearTakeBack();
     pinnedRef.current = id;
     compareRef.current = null;
     setPinnedId(id);
     setCompareId(null);
+    setPrefixBoth(""); /* a fresh pin starts unnamed (wave 111) */
     armPinExpiry(id);
     if (selectedRef.current !== id) select(id);
     else kick();
-  }, [armPinExpiry, kick, select]);
+  }, [armPinExpiry, kick, select, setPrefixBoth, clearTakeBack]);
   const completeCompare = useCallback((id: string) => {
     const pinned = pinnedRef.current;
     /* compare requires a second DISTINCT tap — the pinned city
        itself unpins (pill click), it never compares to itself */
     if (!pinned || id === pinned) return false;
+    clearTakeBack();
     window.clearTimeout(pinTimer.current);
     compareRef.current = id;
     setCompareId(id);
+    setPrefixBoth(""); /* the name is answered (wave 111) */
     /* a committed second pick trains the scorer like any pick */
-    learnStep(learn.current, pinned, id, performance.now());
+    learnStep(learn.current, pinned, id, performance.now(), prunedRef.current);
     learn.current.prev = pinned;
+    learn.current.prevAt = performance.now();
     setLearnState({ ...learn.current });
+    groundEntry(id); /* shown side-by-side = met (wave 122) */
     burst(id);
     lastInteract.current = performance.now();
     kick();
     return true;
-  }, [burst, kick]);
+  }, [burst, kick, setPrefixBoth, clearTakeBack, groundEntry]);
+  const takeBackPrune = useCallback((viaKeyboard: boolean) => {
+    const lp = lastPruneRef.current;
+    if (!lp || selectedRef.current !== lp.from || pinnedRef.current ||
+        compareRef.current || chipFlying.current ||
+        (quoteRef.current.panel && quoteRef.current.source === lp.from &&
+         quoteRef.current.hits.size >= 2)) return false;
+    turnToneRef.current(lp.to, 1,
+      0.5 * Math.abs(lp.delta) / PRUNE_TONE_REF);
+    if (lp.prev === undefined) learn.current.weights.delete(lp.key);
+    else learn.current.weights.set(lp.key, lp.prev);
+    learn.current.updates = lp.prevUpdates;
+    const next = new Set(prunedRef.current);
+    next.delete(lp.key);
+    prunedRef.current = next;
+    setPruned(next);
+    pruneAnim.current = null;
+    setLearnState({ ...learn.current });
+    lastPruneRef.current = null;
+    setLastPrune(null);
+    setRestored(byId[lp.to].title);
+    lastInteract.current = performance.now();
+    kick();
+    if (viaKeyboard) {
+      const title = byId[lp.to].title;
+      requestAnimationFrame(() =>
+        panelRef.current
+          ?.querySelector<HTMLElement>(`.pchip[title="${title}"]`)
+          ?.focus({ preventScroll: true }));
+    }
+    return true;
+  }, [kick]);
   const cancelHold = useCallback(() => {
     if (!holdRef.current) return;
     window.clearTimeout(holdRef.current.timer);
@@ -7210,6 +7932,20 @@ export default function MapPage() {
     }
     kick();
   }, [kick]);
+  /* HUH? IS A KEY (swarm wave 109): one funnel for pill
+     re-activation, the ? key, and the phone title tap.
+     Hoisted above the keyboard effect; stable setters only. */
+  const advanceRepair = useCallback((id: string) => {
+    /* a live EDIT proposal is dismissed by the repair, never
+       judged by it: taste and decided stay untouched */
+    setProposalId(null);
+    setRepair((r) => {
+      if (!r || r.id !== id || r.stage === 0) return { id, stage: 1 as const };
+      if (r.stage === 1) return { id, stage: 2 as const };
+      if (r.stage === 2) return { id, stage: 3 as const };
+      return { id, stage: 0 as const };
+    });
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -7239,12 +7975,106 @@ export default function MapPage() {
           document.getElementById("map-menu-btn")?.focus({ preventScroll: true });
         setMenuOpen(false);
       }
+      /* HUH? IS A KEY (wave 109): ? repairs the open turn —
+         the notation the UI already prints. Fences mirror
+         pill re-click (pinned unpins, compare has no repair
+         body); before the prefix branch, which requires no
+         selection, so ? is never stolen from conditioning. */
+      else if (e.key === "?" && !e.repeat && selectedRef.current &&
+               !pinnedRef.current && !compareRef.current && !menuOpenRef.current) {
+        e.preventDefault();
+        advanceRepair(selectedRef.current);
+      }
+      /* TAKE IT BACK (wave 113): u restores the pruned chip.
+         Fences keep u literal where it names (pinned naming,
+         hero prefix — both require the states fenced out here)
+         and dead while pin/compare/menu/QUERY/insertion own
+         the turn. */
+      else if (/^[u]$/i.test(e.key) && !e.repeat && selectedRef.current &&
+               !pinnedRef.current && !compareRef.current &&
+               !menuOpenRef.current && query.current.phase === "idle" &&
+               !prefixRef.current && !insertionRef.current &&
+               !t.isContentEditable &&
+               lastPruneRef.current?.from === selectedRef.current) {
+        e.preventDefault();
+        takeBackPrune(true);
+      }
+      /* NAME THE SECOND TURN (wave 111): while pinned, typing
+         names the answering entry with the hero's prefix
+         machinery — all 13 second turns reachable in <=3
+         chars, not just the <=3 predicted chips inside the
+         panel Tab trap. Each keystroke, accepted or refused,
+         re-arms the 6s: naming is engagement, the bead lives
+         while you speak. p with an empty prefix keeps its
+         unpin verb (no title starts with p); once naming, p/b
+         are literal (SkillOptimizer/Toolbox need them) and q
+         refuses (no title contains q; QUERY is fenced off
+         while pinned anyway). Enter/Backspace/space are only
+         claimed mid-name, so a focused chip/close button
+         keeps its native activation at rest. */
+      else if (pinnedRef.current && !compareRef.current &&
+               !menuOpenRef.current && query.current.phase === "idle" &&
+               !t.isContentEditable &&
+               (e.key === "Backspace" || e.key === "Enter"
+                 ? !!prefixRef.current
+                 : prefixRef.current
+                   ? e.key.length === 1
+                   : /^[a-z@]$/i.test(e.key) && !/^[p]$/i.test(e.key))) {
+        const cur = prefixRef.current;
+        const pinned = pinnedRef.current;
+        if (e.key === "Backspace") {
+          e.preventDefault();
+          setPrefixBoth(cur.slice(0, -1));
+          armPinExpiry(pinned);
+          lastInteract.current = performance.now();
+          kick();
+        } else if (e.key === "Enter") {
+          e.preventDefault(); /* focused chip/close must not also fire */
+          const ids = prefixMatches(cur)
+            .filter((id) => id !== pinned);
+          if (!ids.length) {
+            /* a restored hero prefix can name only the pinned
+               entry — refuse like any dead keystroke */
+            prefixRefuse.current = {
+              ids: new Set(prefixMatches(cur)),
+              start: performance.now(),
+            };
+            armPinExpiry(pinned);
+            kick();
+          } else {
+            const front = ids.reduce((a, b) =>
+              project(NODE_VEC[b]).z > project(NODE_VEC[a]).z ? b : a);
+            setPrefixBoth("");
+            completeCompare(front);
+          }
+        } else {
+          const cand = cur + e.key.toLowerCase();
+          e.preventDefault(); /* space never scrolls/activates */
+          if (prefixNorm(cand) &&
+              prefixMatches(cand).some((id) => id !== pinned)) {
+            setPrefixBoth(cand);
+          } else if (cur) {
+            /* refused: only the pinned entry (or nothing) would
+               survive — shake the candidates, never unpin */
+            prefixRefuse.current = {
+              ids: new Set(prefixMatches(cur)),
+              start: performance.now(),
+            };
+          }
+          /* empty prefix + no name starts here (b/q/x/@): no
+             candidates to shake, but the keystroke still speaks */
+          armPinExpiry(pinned);
+          lastInteract.current = performance.now();
+          kick();
+        }
+      }
       /* CONDITION ON A PREFIX (wave 63): typing narrows the
          candidate set in place. Fences first — form targets
          returned above; panel/menu/pin/compare/QUERY/insertion
          and an off-screen hero never condition. While the
          prefix is non-empty every printable char is literal
-         (q/b/p/+/- included: refused shake, never a verb);
+         (b/p/+/- included: refused shake, never a verb; q
+         excepted since wave 107 — QUERY verb, prefix is prior);
          while empty q/b/p keep their verbs and a letter with
          no match (x) does nothing at all. */
       else if ((prefixRef.current || /^[a-z@ ]$/i.test(e.key)) &&
@@ -7257,8 +8087,14 @@ export default function MapPage() {
                  window.innerHeight * 0.35 &&
                (e.key === "Backspace" || e.key === "Enter" ||
                 e.key.length === 1) &&
-               (prefixRef.current ||
-                !/^[qbp]$/i.test(e.key))) {
+               /* PREFIX IS THE PRIOR (wave 107): q is never a
+                  literal char — no title contains q at any
+                  position, so it always refused; it falls
+                  through to the Q-hold verb and the typed
+                  prefix becomes the prior. b/p stay literal. */
+               (prefixRef.current
+                ? !/^[q]$/i.test(e.key)
+                : !/^[qbp]$/i.test(e.key))) {
         const cur = prefixRef.current;
         if (e.key === "Backspace") {
           if (cur) {
@@ -7328,7 +8164,8 @@ export default function MapPage() {
           phase: "candidate", pointerId: null, key: true, touch: false,
           downX: cx, downY: cy, downAt: e.timeStamp, timer: 0,
           qx: cx, qy: cy, rawX: cx, rawY: cy,
-          temp: spinTemp.current, pool: [], flashId: null,
+          temp: spinTemp.current, pool: [], flashId: null, flashAt: 0,
+          prior: null,
         };
         query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
         kick();
@@ -7402,10 +8239,15 @@ export default function MapPage() {
            had no keyboard scroll at all. Focus stays where it is
            (close button), so repeated walks keep working. */
         if (selectedRef.current) {
-          const i = ORDERED.findIndex((n) => n.id === selectedRef.current);
+          /* Pin/compare/menu own the turn: arrows here used to walk
+             to a third entry and select() silently destroyed the
+             pin+compare, or walk the panel behind the open menu.
+             Every other verb is fenced the same way (wave 121). */
+          if (pinnedRef.current || compareRef.current || menuOpenRef.current) return;
+          const i = THREAD_ORDER.indexOf(selectedRef.current);
           if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const dir = e.key === "ArrowRight" ? 1 : -1;
-            select(ORDERED[(i + dir + ORDERED.length) % ORDERED.length].id, true, dir);
+            select(THREAD_ORDER[(i + dir + THREAD_ORDER.length) % THREAD_ORDER.length], true, dir);
           } else {
             panelRef.current?.querySelector<HTMLElement>(".panel-scroll")
               ?.scrollBy({ top: e.key === "ArrowDown" ? 140 : -140, behavior: reduced.current ? "auto" : "smooth" });
@@ -7427,7 +8269,7 @@ export default function MapPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [flyTo, goHome, select, restorePillFocus, clearPin, pinEntry, encourage,
     armQuery, cancelQuery, crankTo, draw, geom, kick, project, queryAim,
-    setInsert, setPrefixBoth]);
+    setInsert, setPrefixBoth, advanceRepair, armPinExpiry, completeCompare, takeBackPrune]);
   useEffect(() => {
     const onKeyUp = (e: KeyboardEvent) => {
       /* ERASE keyboard release lives globally: focus can move
@@ -7478,7 +8320,17 @@ export default function MapPage() {
       if (e.ctrlKey) {
         cancelAnimationFrame(anim.current);
         flightRef.current = null;
-        rot.current.zoom = clamp(rot.current.zoom * Math.exp(-dy * 0.01), 0.72, 1.5);
+        /* ZOOM KEEPS ITS POINT (wave 105): notch capped at the
+           keyboard step, anchor k from the CLAMPED zoom (geom
+           R already includes z0); flight-cancel unchanged */
+        const z0 = rot.current.zoom;
+        rot.current.zoom = clamp(z0 * Math.exp(clamp(-dy * 0.01,
+          -Math.log(ZOOM_STEP), Math.log(ZOOM_STEP))), 0.72, 1.5);
+        const anch = zoomAnchor((e.clientX - r.left - cx) / R,
+          (cy - (e.clientY - r.top)) / R,
+          rot.current.zoom / z0, rot.current.pitch);
+        rot.current.yaw += anch.dyaw;
+        rot.current.pitch = clamp(rot.current.pitch + anch.dpitch, -1.15, 1.15);
       } else {
         const from = crank.current.year;
         crankTo(clamp(from + dy * CRANK_RATE, POP_T0, presentRef.current));
@@ -7501,7 +8353,8 @@ export default function MapPage() {
      250ms; schedule only while running. The first legit pluck
      inside a gesture resumes in ms and sounds unchanged. */
   const pluckTone = (id: string, stretch: number, echo = false,
-    bus = false, contour = 1, delayMs = 0, gainScale = 1) => {
+    bus = false, contour = 1, delayMs = 0, gainScale = 1,
+    depth = false) => {
     try {
       pluckAudio.current ??= new AudioContext();
       const ac = pluckAudio.current;
@@ -7511,7 +8364,7 @@ export default function MapPage() {
           if (ac.state === "running" &&
               performance.now() - calledAt <= 250)
             pluckTone(id, stretch, echo, bus, contour,
-              delayMs, gainScale);
+              delayMs, gainScale, depth);
         }).catch(() => { /* stays silent, never queues */ });
         return;
       }
@@ -7545,9 +8398,22 @@ export default function MapPage() {
         }
         gen = ac.createGain();
         gen.connect(ac.destination);
-        const stagger = echo
-          ? (ECHO_STEP_MS * Math.max(0, echoPartners(id).length - 1)) / 1000
-          : 0;
+        /* ANSWER SOUNDS BEFORE IT ARRIVES (wave 118): the echo
+           voice sounded at pulse departure (k*160ms) while the
+           plaza ring blooms on arrival (k*160+480) — by then the
+           1.2s exp decay left 5.5-8% of peak, the ring blooming
+           into near-silence, panned (w116) from a city the eye
+           saw nothing reach. Onset now lands with the ring;
+           stagger/ringing windows carry the travel too, else a
+           pluck in the tail prunes a still-ringing answer and
+           the last 480ms is unmutable. Reduced motion keeps
+           immediate sound (static brighten ends local<300).
+           Declared residual: pan sampled at fire, planet turns
+           during the 480ms. Rest/non-echo byte-identical. */
+        const partners = echo ? echoPartners(id) : [];
+        const stagger = partners.length && !reduced.current
+          ? echoSpanMs(partners) / 1000
+          : partners.length ? (ECHO_STEP_MS * (partners.length - 1)) / 1000 : 0;
         live.push({ gain: gen, until: t + 1.2 + stagger, id });
         pluckBuses.current = live;
         const cv = canvasRef.current;
@@ -7558,13 +8424,69 @@ export default function MapPage() {
           else delete cv.dataset.pluckDuck;
         }
       }
+      /* ANSWER FROM WHERE IT STANDS (wave 116): every channel of
+         the pluck was spatial except the ear — pitch (mass),
+         interval (shared tokens), timing, ducking, but all 14
+         cities sounded dead centre. Voices now pan to the city's
+         projected side, pan = 0.8 * unit-disc x from cityScreen
+         (written every draw, zoom-scaled, so the ratio is exact
+         at any zoom and the room rotates with the planet; static
+         longitude would freeze it). Cap 0.8: equal-power far-ear
+         gain 0.156, one earbud still hears every voice; L^2+R^2
+         conserved, mono fold-down only quiets (-1.05dB at the
+         HOME extreme), no makeup gain. Graph gain -> panner ->
+         bus, so palm-mute/barge-in staging is unchanged; pan is
+         computed here, inside the running branch, so a deferred
+         tone pans from where the city stands when it sounds.
+         Echo partners answer from their own side; the crank and
+         keyboard pluck ride the same call. No panner support =
+         today's exact graph. Rest frame byte-identical. */
+      const panOf = (pid: string) => {
+        const cs = cityScreen.current.get(pid);
+        if (!cs) return 0;
+        const { cx, R } = geom();
+        return clamp(0.8 * (cs.x - cx) / R, -0.8, 0.8);
+      };
       const voice = (freq: number, start: number, peak: number,
-        glide = 1) => {
+        glide = 1, pan = 0, cutoff = 0) => {
         const gain = ac.createGain();
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(peak, start + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
-        gain.connect(gen ?? ac.destination);
+        /* FAR SIDE SOUNDS THROUGH THE PLANET (wave 119): the
+           ring blooms only p.z>0.05 and dots skip z<=-0.02, but
+           the echo voice ignored depth — 5 of 8 arcs answer from
+           behind the planet at full gain, panned +-0.8, from a
+           city the eye cannot see (w118's flaw on the far
+           hemisphere). Occlusion t=(0.05-z)/1.05 clamped: front
+           (z>=0.05) is today's exact graph/gain/pan; antipode
+           gain x0.32 (-9.8dB), pan x0.35 (through the body, not
+           beside it), lowpass 500Hz (3000 at the limb, so the
+           filter fades in with the occlusion, no step). Source,
+           crank and keyboard voices pass cutoff 0 — unchanged.
+           NO SOUNDS THROUGH THE PLANET (wave 148): the turn tone
+           voices the chip TARGET city, which may stand behind
+           the planet (21/40 rest chip slots at cos<0.05 from the
+           selected city, worst -0.9282) — it joins the echo
+           under this law via depth=true; front targets take
+           dep={1,1,0} exact, so wave 147's step-size table is
+           bit-identical on the front hemisphere.
+           Reduced motion keeps it: depth is information, not
+           motion. Rest byte-identical (no voices at rest). */
+        let head: AudioNode = gain;
+        if (cutoff > 0 && typeof ac.createBiquadFilter === "function") {
+          const lp = ac.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = cutoff;
+          gain.connect(lp);
+          head = lp;
+        }
+        if (typeof ac.createStereoPanner === "function") {
+          const panner = ac.createStereoPanner();
+          panner.pan.value = pan;
+          head.connect(panner);
+          panner.connect(gen ?? ac.destination);
+        } else head.connect(gen ?? ac.destination);
         for (const [type, mul, g] of [["sine", 1, 1], ["triangle", 2, 0.35]] as const) {
           const osc = ac.createOscillator();
           osc.type = type;
@@ -7579,17 +8501,37 @@ export default function MapPage() {
           osc.start(start); osc.stop(start + 1.25);
         }
       };
+      const depthOf = (pid: string) => {
+        const z = cityScreen.current.get(pid)?.z ?? 1;
+        const tOcc = clamp((0.05 - z) / 1.05, 0, 1);
+        return {
+          gain: 1 - 0.68 * tOcc,
+          pan: 1 - 0.65 * tOcc,
+          cutoff: tOcc > 0 ? 3000 - 2500 * tOcc : 0,
+        };
+      };
+      const dep = depth ? depthOf(id) : { gain: 1, pan: 1, cutoff: 0 };
       const f1 = pluckHz(id, stretch);
-      voice(f1, t, 0.16 * gainScale, contour);
+      voice(f1, t, 0.16 * gainScale * dep.gain, contour,
+        panOf(id) * dep.pan, dep.cutoff);
       /* SECOND PLUCK: evidence partners answer at shared-semitone
          intervals; only firePluck passes echo, never the crank */
       if (echo) echoPartners(id).forEach((partner, k) => {
+        const edep = depthOf(partner.id);
         voice(echoHz(f1, partner.shared),
-          t + (k * ECHO_STEP_MS) / 1000,
-          0.16 * (partner.shared / 8) * Math.pow(0.7, k));
+          t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +
+            k * ECHO_STEP_MS) / 1000,
+          0.16 * gainScale * (partner.shared / EVIDENCE_MAX_SHARED) * Math.pow(0.7, k) * edep.gain, 1,
+          panOf(partner.id) * edep.pan, edep.cutoff);
       });
       const cv = canvasRef.current;
-      if (cv) cv.dataset.pluckHz = f1.toFixed(1);
+      if (cv) {
+        cv.dataset.pluckHz = f1.toFixed(1);
+        cv.dataset.pluckGain = (gainScale * dep.gain).toFixed(3);
+        cv.dataset.pluckPan = `${id}:${(panOf(id) * dep.pan).toFixed(2)}` +
+          (echo ? echoPartners(id).map((partner) =>
+            `,${partner.id}:${panOf(partner.id).toFixed(2)}`).join("") : "");
+      }
     } catch { /* audio unavailable: the string still snaps */ }
   };
   /* crank contour rides the 5th pluckTone param — echo/bus
@@ -7598,6 +8540,15 @@ export default function MapPage() {
     crankToneRef.current = (id, stretch, contour, index, count) =>
       pluckTone(id, stretch, false, false, contour,
         index * 40, 1 / Math.sqrt(count));
+    /* prune falls by the crank's own ending contour, take-back
+       rises by its inverse; never echo/bus. Voice weighs the
+       applied step (wave 147): gain 0.5*|applied|/PRUNE_TONE_REF
+       where the ref is the median chip's first-prune step
+       (eta 0.55, p=1/3) — that anchor keeps today's flat 0.5
+       exact, range 0.141-0.560 across eta/p, ceiling 0.75. */
+    turnToneRef.current = (id, dir, gainScale) => pluckTone(id, 0,
+      false, false, dir < 0 ? crankContour(1, POP_RUIN)
+        : crankContour(POP_RUIN, 1), 0, gainScale, true);
   });
   const firePluck = () => {
     const pk = pluck.current;
@@ -7618,9 +8569,17 @@ export default function MapPage() {
       ringingRef.current = {
         id: pk.id,
         until: performance.now() + 1200 +
-          ECHO_STEP_MS * Math.max(0, partners.length - 1),
+          (partners.length && !reduced.current ? echoSpanMs(partners)
+            : ECHO_STEP_MS * Math.max(0, partners.length - 1)),
       };
-      pluckTone(pk.id, pk.stretch, true, true);
+      /* PLUCK LOUDNESS (wave 130): pitch + spring amplitude scale
+         with stretch (8.96->22.4px) but peak was flat 0.16 — max
+         pull carries 6.25x the energy (+7.96dB) unheard. Radiated
+         pressure is linear in displacement: gainScale =
+         stretch/PLUCK_FIRE_PX, threshold release bit-identical,
+         echo scaled by the same factor so evidence ratios hold. */
+      pluckTone(pk.id, pk.stretch, true, true, 1, 0,
+        pk.stretch / PLUCK_FIRE_PX);
     }
     kick();
   };
@@ -7808,7 +8767,8 @@ export default function MapPage() {
             phase: "candidate", pointerId: e.pointerId, key: false, touch,
             downX: x, downY: y, downAt: e.timeStamp, timer: 0,
             qx: aim.x, qy: aim.y, rawX: x, rawY: y,
-            temp: spinTemp.current, pool: [], flashId: null,
+            temp: spinTemp.current, pool: [], flashId: null, flashAt: 0,
+            prior: null,
           };
           query.current.timer = window.setTimeout(armQuery, QUERY_ARM_MS);
         }
@@ -7877,8 +8837,10 @@ export default function MapPage() {
       f.x = nx; f.y = ny;
       const { cx, cy, R } = geom();
       const dCentre = Math.hypot(nx - cx, ny - cy);
-      f.target = reduced.current || query.current.phase === "armed" ||
-          query.current.phase === "flash" ? 0
+      /* armed/flash: draw's entropy field overwrites x/y/target
+         after this write (wave 106) — the two-hands centroid
+         must not leak into the query field */
+      f.target = reduced.current ? 0
         : clamp(1.25 - dCentre / (R * 1.18), 0, 1) *
           (twoHand ? 0.9 + 0.25 * clamp(sep / R, 0, 1)
             : pointers.current.size ? 1.15 : 1);
@@ -7975,9 +8937,24 @@ export default function MapPage() {
           if (Math.max(dd, dcx) >= CRANK_LATCH_PX)
             pm.mode = dd >= dcx ? "pinch" : "crank";
         }
-        if (pm.mode === "pinch")
-          rot.current.zoom = clamp(rot.current.zoom * (d / lastPinch.current), 0.72, 1.5);
-        else if (pm.mode === "crank" &&
+        if (pm.mode === "pinch") {
+          /* ZOOM KEEPS ITS POINT (wave 105): per-event ratio
+             capped at the keyboard step (lastPinch still takes
+             raw d below — capped travel dropped, never banked),
+             anchor at the finger centroid, k from clamped zoom */
+          const z0 = rot.current.zoom;
+          rot.current.zoom = clamp(z0 * clamp(d / lastPinch.current,
+            1 / ZOOM_STEP, ZOOM_STEP), 0.72, 1.5);
+          const pinchRect = viewRef.current?.getBoundingClientRect();
+          if (pinchRect) {
+            const g = geom();
+            const anch = zoomAnchor((cx - pinchRect.left - g.cx) / g.R,
+              (g.cy - ((a.y + b.y) / 2 - pinchRect.top)) / g.R,
+              rot.current.zoom / z0, rot.current.pitch);
+            rot.current.yaw += anch.dyaw;
+            rot.current.pitch = clamp(rot.current.pitch + anch.dpitch, -1.15, 1.15);
+          }
+        } else if (pm.mode === "crank" &&
                  !selectedRef.current && !menuOpenRef.current)
           crankTo(crank.current.year + (cx - pm.lastCx) * CRANK_TOUCH_RATE);
         pm.lastCx = cx;
@@ -8213,6 +9190,7 @@ export default function MapPage() {
   const sheetDrag = useRef<{
     id: number; y0: number; dy: number; baseRaw: number;
     samples: { t: number; y: number }[]; h: number;
+    title: boolean; t0: number;
   } | null>(null);
   const sheetAnim = useRef(0);
   /* THE SHEET REMEMBERS WHERE YOUR HAND CAUGHT IT (swarm wave
@@ -8300,6 +9278,7 @@ export default function MapPage() {
       id: e.pointerId, y0: e.clientY, dy: baseRaw, baseRaw,
       samples: [{ t: performance.now(), y: e.clientY }],
       h: el.offsetHeight,
+      title: !!t.closest(".map-panel h2"), t0: performance.now(),
     };
     lastInteract.current = performance.now();
   };
@@ -8335,6 +9314,13 @@ export default function MapPage() {
       springSheet(from, 0, vy, () => {
         if (el) el.style.transition = "";
       });
+      /* HUH? IS A KEY (wave 109): a still, quick tap on the
+         sheet title repairs the turn — the pill is under
+         the sheet on phone. Drag-dismiss above wins. */
+      const dt = performance.now() - s.t0;
+      if (s.title && Math.abs(s.dy - s.baseRaw) <= 6 && dt < BACK_TAP_MS &&
+          !pinnedRef.current && !compareRef.current && selectedRef.current)
+        advanceRepair(selectedRef.current);
     }
   };
 
@@ -8372,7 +9358,18 @@ export default function MapPage() {
     quoteRef.current.source !== null &&
     quoteRef.current.source === selectedRef.current &&
     quoteRef.current.hits.size >= 2;
-  const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean) => {
+  /* chip engagement holds the pin (wave 125): entry refills the
+     bead visibly, departure grants a full fresh life to act
+     elsewhere; guard-no-op outside compare-candidate mode */
+  const holdPin = () => {
+    if (pinnedRef.current && !compareRef.current)
+      armPinExpiry(pinnedRef.current);
+  };
+  /* THE CHIP FLIES FROM WHERE YOU THREW IT (wave 150): fly target
+     was fixed dir*190, so travel shrank with throw strength,
+     hung at 190, flew backwards past it. fromDx anchors travel
+     at flat dir*190 from the release point; keyboard defaults 0. */
+  const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean, fromDx = 0) => {
     const from = selectedRef.current;
     /* while pinned the footer is compare candidates, not TOP-K:
        prune is fenced off until unpin; same fence while the
@@ -8396,8 +9393,20 @@ export default function MapPage() {
       const key = `${from}>${to}`;
       const rankAlpha = fanAlphaRef.current.get(key) ??
         fanAlphas(from, targets, learn.current)[targets.indexOf(to)] ?? 0.16;
-      pruneStep(learn.current, from, to, performance.now());
+      const undone = pruneStep(learn.current, from, to, performance.now(), targets);
+      /* tone at landing, weighing the applied step (wave 147);
+         an apply that early-returned or was refused stays
+         silent — extending wave 129's silent no to the
+         deferred gesture path. */
+      if (undone) turnToneRef.current(to, -1,
+        0.5 * Math.abs(undone.delta) / PRUNE_TONE_REF);
       setLearnState({ ...learn.current });
+      if (undone) {
+        const lp = { from, to, ...undone };
+        lastPruneRef.current = lp;
+        setLastPrune(lp);
+        setRestored(null);
+      }
       const next = new Set(prunedRef.current);
       next.add(key);
       prunedRef.current = next;
@@ -8410,7 +9419,7 @@ export default function MapPage() {
     };
     if (reduced.current) { apply(); return true; }
     chipFlying.current = true;
-    setChipDrag({ id: to, dx: dir * 190, phase: "fly" });
+    setChipDrag({ id: to, dx: fromDx + dir * 190, phase: "fly" });
     window.clearTimeout(pruneTimer.current);
     pruneTimer.current = window.setTimeout(apply, 190);
     return true;
@@ -8427,14 +9436,39 @@ export default function MapPage() {
     suppressChipClick.current = false;
     chipGesture.current = {
       id: tid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY,
-      axis: "pending", lastX: e.clientX, lastT: e.timeStamp, vx: 0,
+      axis: "pending", samples: [{ t: e.timeStamp, x: e.clientX }],
     };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+    /* TAKE IT BACK hold (wave 113): stationary hold on a
+       surviving chip restores the pruned one — PIN_HOLD_MS /
+       PIN_MOVE_PX are the pin gesture's own constants, and
+       movement cancels at 8px, before the 12px axis lock, so
+       swipe-prune and sheet scroll/dismiss always win first. */
+    window.clearTimeout(takeBackTimer.current);
+    if (lastPruneRef.current?.from === selectedRef.current &&
+        !quoteAnswering()) {
+      takeBackTimer.current = window.setTimeout(() => {
+        if (takeBackPrune(false)) {
+          suppressChipClick.current = true;
+          chipGesture.current = null;
+          setChipDrag(null);
+        }
+      }, PIN_HOLD_MS);
+    }
   };
   const onChipMove = (e: React.PointerEvent) => {
     const g = chipGesture.current;
     if (!g || g.pointerId !== e.pointerId) return;
+    /* sample before the axis lock (wave 127): pending samples
+       exist when axis locks x, and a hold-then-flick ages the
+       down-seed out of the window so only the flick reads */
+    g.samples.push({ t: e.timeStamp, x: e.clientX });
+    while (g.samples.length &&
+        g.samples[0].t < e.timeStamp - RELEASE_WINDOW_MS)
+      g.samples.shift();
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (Math.hypot(dx, dy) >= PIN_MOVE_PX)
+      window.clearTimeout(takeBackTimer.current);
     if (g.axis === "pending" &&
         Math.max(Math.abs(dx), Math.abs(dy)) >= PRUNE_AXIS_PX) {
       /* axis lock inside the first 12px: vertical-first belongs
@@ -8443,26 +9477,25 @@ export default function MapPage() {
       if (g.axis === "y") { setChipDrag(null); return; }
     }
     if (g.axis !== "x") return;
-    const dt = Math.max(1, e.timeStamp - g.lastT);
-    g.vx = g.vx * 0.6 + ((e.clientX - g.lastX) / dt) * 0.4;
-    g.lastX = e.clientX;
-    g.lastT = e.timeStamp;
     setChipDrag({ id: g.id, dx, phase: "drag" });
   };
   const onChipUp = (e: React.PointerEvent) => {
+    window.clearTimeout(takeBackTimer.current);
     const g = chipGesture.current;
     if (!g || g.pointerId !== e.pointerId) return;
     chipGesture.current = null;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (Math.max(Math.abs(dx), Math.abs(dy)) >= 8)
       suppressChipClick.current = true;
+    const vx = chipVx(g.samples, e.timeStamp, e.clientX);
     const commit = g.axis === "x" &&
       (Math.abs(dx) >= PRUNE_COMMIT_PX ||
-        (Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(g.vx) >= PRUNE_FLICK_V));
-    if (!commit || !commitPrune(g.id, dx >= 0 ? 1 : -1, false))
+        (Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(vx) >= PRUNE_FLICK_V));
+    if (!commit || !commitPrune(g.id, dx >= 0 ? 1 : -1, false, dx))
       setChipDrag(null); /* springs back unpruned (incl. last chip) */
   };
   const onChipCancel = (e: React.PointerEvent) => {
+    window.clearTimeout(takeBackTimer.current);
     const g = chipGesture.current;
     if (!g || g.pointerId !== e.pointerId) return;
     chipGesture.current = null;
@@ -8489,7 +9522,7 @@ export default function MapPage() {
   }, [hover, selected]);
 
   const sel = selected ? byId[selected] : exitId ? byId[exitId] : null;
-  const selIdx = sel ? ORDERED.indexOf(sel) : -1;
+  const selIdx = sel ? THREAD_ORDER.indexOf(sel.id) : -1;
   /* FOOTING STACK: hover/focus speaks first, the open city
      holds footing after; nobody addressed = registered. */
   const footNode = hover ? byId[hover] : sel;
@@ -8515,17 +9548,25 @@ export default function MapPage() {
     setProposalId(null);
   };
   const repairStage = repair && sel && repair.id === sel.id ? repair.stage : 0;
-  const advanceRepair = (id: string) => {
-    /* a live EDIT proposal is dismissed by the repair, never
-       judged by it: taste and decided stay untouched */
-    setProposalId(null);
-    setRepair((r) => {
-      if (!r || r.id !== id) return { id, stage: 1 as const };
-      if (r.stage === 1) return { id, stage: 2 as const };
-      if (r.stage === 2) return { id, stage: 3 as const };
-      return null;
-    });
-  };
+  /* HUH? IS A KEY (wave 109): the repair grammar spoken.
+     cur/candidate computed exactly as the panel body below;
+     stage 0 reads the title back only after a resolve
+     (repair marker present), never on first opening. The
+     span carries no role=status: it sits inside the
+     aria-live aside, and a nested live region can announce
+     twice — the outer region announces this text mutation. */
+  const repairEd = sel?.edit;
+  const repairDecided = sel ? editDecided.get(sel.id) : undefined;
+  const repairCur = repairEd
+    ? repairDecided === "plain" || repairDecided === "dense"
+      ? repairEd[repairDecided] : repairEd.from
+    : "";
+  const repairLive = !sel ? ""
+    : repairStage === 1 ? `${sel.title}?`
+    : repairStage === 2 ? repairCur
+    : repairStage === 3
+      ? repairEd ? (repairCur === repairEd.plain ? repairEd.from : repairEd.plain) : ""
+    : repair?.id === sel.id ? sel.title : "";
   /* THE ANSWERING TURN (wave 51): a live quote from the open
      panel with >= 2 hits replaces the prediction with the
      answering cities (shared-token count = flexGrow); Index
@@ -8610,8 +9651,14 @@ export default function MapPage() {
                 </button>
               ))}
               <a href="#index" className="nav-index">Index ↓</a>
+              {/* Reel 26 page transition: the one door to the classic
+                  root; plain <a> = document navigation, so the
+                  cross-document view transition in globals.css fires
+                  (fluid drains, name morphs). Exactly once per nav
+                  surface, same quiet register as Index. */}
+              <a href="/" className="nav-index nav-classic">Classic</a>
               <CalmButton asChild size="md" tint={0.42} className="nav-resume">
-                <a href={RESUME_HREF} target="_blank" rel="noreferrer">Resume</a>
+                <a href={RESUME_HREF} target="_blank" rel="noreferrer" aria-label="Resume, opens in new tab">Resume</a>
               </CalmButton>
             </div>
             {/* pale glass like the Resume beside it — the solid ink
@@ -8653,6 +9700,9 @@ export default function MapPage() {
             <a href="#index" onClick={() => setMenuOpen(false)}>
               <span className="m-label">Index</span>
             </a>
+            <a href="/">
+              <span className="m-label">Classic</span>
+            </a>
             <div className="m-links">
               {/* Clear glass like every other button (calm chrome):
                   these three were the last flat-filled pills in the
@@ -8662,9 +9712,9 @@ export default function MapPage() {
                   calm cap), not panel .56: the sheet sits over the
                   hero stats/cities and at .56 "+40% 4.0" ghosted
                   legibly inside the LinkedIn button at 768. */}
-              <CalmButton asChild size="md" tint={0.68}><a href={GITHUB_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>GitHub ↗</a></CalmButton>
-              <CalmButton asChild size="md" tint={0.68}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>LinkedIn ↗</a></CalmButton>
-              <CalmButton asChild size="md" tint={0.68}><a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email ↗</a></CalmButton>
+              <CalmButton asChild size="md" tint={0.68}><a href={GITHUB_HREF} target="_blank" rel="noreferrer" aria-label="GitHub, opens in new tab" onClick={() => setMenuOpen(false)}>GitHub <span aria-hidden="true">↗</span></a></CalmButton>
+              <CalmButton asChild size="md" tint={0.68}><a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" aria-label="LinkedIn, opens in new tab" onClick={() => setMenuOpen(false)}>LinkedIn <span aria-hidden="true">↗</span></a></CalmButton>
+              <CalmButton asChild size="md" tint={0.68}><a href={EMAIL_HREF} onClick={() => setMenuOpen(false)}>Email <span aria-hidden="true">↗</span></a></CalmButton>
             </div>
           </GlassCard>
         )}
@@ -8684,7 +9734,7 @@ export default function MapPage() {
         <canvas ref={fluidCanvasRef} className="fluid-canvas" aria-hidden="true" />
         <canvas ref={canvasRef} className="globe-canvas" aria-hidden="true" />
 
-        {NODES.map((n) => (
+        {THREAD_ORDER.map((id) => byId[id]).map((n) => (
           <button
             key={n.id}
             ref={(el) => { if (el) labelRefs.current.set(n.id, el); }}
@@ -8694,6 +9744,7 @@ export default function MapPage() {
             className={`globe-node tier${n.tier}${n.plate ? " plate" : ""}${grounded.has(n.id) ? " grounded" : ""}${selected === n.id ? " sel" : ""}${pinHoldId === n.id ? " pinning" : ""}${pinnedId === n.id ? " pinned" : ""}${pinnedId === n.id && compareId ? " comparing" : ""}${dimNodes && !dimNodes.has(n.id) ? (selected ? " dim" : " dim-soft") : prefixSet && !prefixSet.has(n.id) ? " dim-soft" : ""}${prefixSet?.has(n.id) ? " prefix-hit" : ""}${insertion?.includes(n.id) ? " insertion" : insertion ? " insertion-dim" : ""}${quoteHits.has(n.id) ? " quote-hit" : ""}`}
             aria-label={`${n.title} — ${n.kind}, ${n.when}${selected === n.id ? ". Activate again to hear it again" : ""}${quoteHits.has(n.id) ? `. Shares the word ${quoteHits.get(n.id)?.token} with the quoted text` : ""}`}
             aria-pressed={selected === n.id}
+            aria-keyshortcuts={selected === n.id ? "?" : undefined}
             onClick={(e) => {
               /* drag release, not a tap (mistake #36); keyboard
                  clicks (detail 0) are never suppressed */
@@ -8798,10 +9849,10 @@ export default function MapPage() {
               }
             }}
           >
-            <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && <span className="repair-q" aria-hidden="true">?</span>}</span>
+            <span className="gn-title">{prefixSet?.has(n.id) ? prefixTitle(n.title, prefix) : n.title}{repair?.id === n.id && repair.stage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</span>
             {nowLive(n, present) && <span className="gn-now">NOW</span>}
             {(pinHoldId === n.id || pinnedId === n.id) && (
-              <span className="pin-bead" aria-hidden="true" />
+              <span key={pinEpoch} className="pin-bead" aria-hidden="true" />
             )}
           </button>
         ))}
@@ -8865,7 +9916,9 @@ export default function MapPage() {
         onPointerCancel={onSheetCancel}
       >
         {sel && (
-          <GlassCard live tint={0.68} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
+          <GlassCard live tint={0.56} blur={22} optics={{ borderAlpha: 0.1, outlineAlpha: 0.04, refraction: 1.35 }} className="panel-card">
+            <span className="repair-live">{repairLive}</span>
+            <span className="repair-live">{restored ? `${restored} restored` : ""}</span>
             <AnnealFringe anneal={anneal} />
             <div className="bend-fringe" aria-hidden="true" />
             <div className="sheet-grab" aria-hidden="true"><i /></div>
@@ -8891,8 +9944,8 @@ export default function MapPage() {
               <div className="pcmp"
                 aria-label={`${sel.title} and ${byId[compareId].title}`}>
                 <div className="pcmp-head">
-                  <span><h2>{sel.title}</h2></span>
-                  <span><h2>{byId[compareId].title}</h2></span>
+                  <span><h2 style={{ "--ink-w": inkW(sel.id) } as React.CSSProperties}>{sel.title}</h2></span>
+                  <span><h2 style={{ "--ink-w": inkW(compareId) } as React.CSSProperties}>{byId[compareId].title}</h2></span>
                 </div>
                 {compareRows(sel, byId[compareId]).map((r, i) => (
                   <div key={i} className={`pcmp-row ${r.same ? "same" : "diff"}`}>
@@ -8909,7 +9962,7 @@ export default function MapPage() {
                 348px row) until the copy-link reserve (#100)
                 cut the row to 216px — 10 of 14 kickers wrapped,
                 every second line opening on a stranded separator
-                ("01.2 · PAPER" / "· ARXIV · FEBRUARY 2026" at
+                ("01.2 · PAPER" / "· arXiv · FEBRUARY 2026" at
                 1440). Segments stay whole (#38/#89): the first
                 when segment carries no separator, later ones
                 keep theirs inside the seg span. */}
@@ -8920,9 +9973,9 @@ export default function MapPage() {
               <span className="pk-when">
                 {sel.when.split(" · ").map((seg, i) =>
                   i === 0 ? (
-                    <span key={seg} className="seg">{seg}</span>
+                    <span key={seg} className="seg"><CaseKeep text={seg} /></span>
                   ) : (
-                    <span key={seg}> <span className="seg">· {seg}</span></span>
+                    <span key={seg}> <span className="seg">· <CaseKeep text={seg} /></span></span>
                   ),
                 )}
               </span>
@@ -8946,7 +9999,7 @@ export default function MapPage() {
                 </span>
               ) : null}
             </div>
-            <h2>{sel.title}{repairStage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</h2>
+            <h2 style={{ "--ink-w": inkW(sel.id) } as React.CSSProperties}>{sel.title}{repairStage > 0 && <span className="repair-q" aria-hidden="true">?</span>}</h2>
             {sel.authors && (
               <p className="pauthors" dangerouslySetInnerHTML={{ __html: sel.authors }} />
             )}
@@ -9024,7 +10077,7 @@ export default function MapPage() {
               <div className={`plinks${sel.id === "contact" ? " plinks-contact" : ""}`}>
                 {sel.link && (
                   <CalmButton asChild size="lg" tint={0.42} className="font-semibold">
-                    <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer">
+                    <a href={sel.link.href} target={sel.link.href.startsWith("mailto") ? undefined : "_blank"} rel="noreferrer" aria-label={sel.link.href.startsWith("mailto") ? undefined : `${sel.link.label} on ${new URL(sel.link.href).hostname.replace(/^www\./, "")}, opens in new tab`}>
                       {sel.link.label}
                     </a>
                   </CalmButton>
@@ -9035,10 +10088,10 @@ export default function MapPage() {
                     {/* no Resume here: it lives once, in the nav
                         above the panel (calm chrome #19) */}
                     <CalmButton asChild size="md" tint={0.42}>
-                      <a href={GITHUB_HREF} target="_blank" rel="noreferrer">GitHub</a>
+                      <a href={GITHUB_HREF} target="_blank" rel="noreferrer" aria-label="GitHub, opens in new tab">GitHub</a>
                     </CalmButton>
                     <CalmButton asChild size="md" tint={0.42}>
-                      <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer">LinkedIn</a>
+                      <a href={LINKEDIN_HREF} target="_blank" rel="noreferrer" aria-label="LinkedIn, opens in new tab">LinkedIn</a>
                     </CalmButton>
                   </>
                 )}
@@ -9066,8 +10119,15 @@ export default function MapPage() {
                         ? `Compare ${sel.title} with ${n.title} instead of ${byId[compareId].title}`
                         : pinnedId
                           ? `Compare ${byId[pinnedId].title} with ${n.title}`
-                          : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`}
+                          : `Open ${n.title}. Swipe sideways or press Delete to prune this prediction.${lastPrune && lastPrune.from === sel.id ? ` Press U or hold to restore ${byId[lastPrune.to].title}.` : ""}`}
+                    /* FOOTER KEEPS ITS MASS (wave 115): the chip is a
+                       morph origin (click spawns the ghost from this
+                       rect) but printed flat 600 while pill/ghost/h2
+                       print inkW — 21/40 rest slots re-inked mid-
+                       flight, @GrokSet +200. Title takes the same
+                       --ink-w; action buttons stay flat (not titles). */
                     style={{
+                      "--ink-w": inkW(tid),
                       flexGrow: chipShare[i] ?? 1,
                       ...(chipDrag?.id === tid ? {
                         transform: `translateX(${chipDrag.dx}px)`,
@@ -9076,11 +10136,15 @@ export default function MapPage() {
                           ? "transform .19s ease-in, opacity .19s ease-in"
                           : "none",
                       } : null),
-                    }}
+                    } as React.CSSProperties}
                     onPointerDown={onChipDown(tid)}
                     onPointerMove={onChipMove}
                     onPointerUp={onChipUp}
                     onPointerCancel={onChipCancel}
+                    onFocus={holdPin}
+                    onPointerEnter={holdPin}
+                    onBlur={holdPin}
+                    onPointerLeave={holdPin}
                     onKeyDown={(e) => {
                       if (pinnedRef.current || quoteAnswering()) return;
                       if (e.key === "Delete" || e.key === "Backspace") {
@@ -9105,11 +10169,13 @@ export default function MapPage() {
                           { x: r.left, y: r.top, w: r.width, h: r.height },
                           panelHeadRect());
                       }
-                      select(tid, true, ORDERED.indexOf(n) >= selIdx ? 1 : -1);
+                      select(tid, true, THREAD_ORDER.indexOf(tid) >= selIdx ? 1 : -1);
                     }}
                   >
                     <span className="pchip-title">{n.title}</span>
-                    <span className={`pchip-bar rank${i}`} aria-hidden="true"><i /></span>
+                    <span className="pchip-bar" aria-hidden="true"
+                      style={{ "--bar-w": (chipShare[i] ?? 1) /
+                        Math.max(...chipShare, 1e-9) } as React.CSSProperties}><i /></span>
                   </button>
                 );
               })}

@@ -36,11 +36,19 @@
   --card:rgba(25,36,64,.94); --card-hi:#1e2c52;
   --sans:var(--font-grotesk),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  /* Reel 25 (@zeeuiux, 2026-12-26): 8-point spacing grid
+     (4px half-step) + four-size UI type scale. Display type
+     (backdrop name, panel/Index titles, genre registers) is
+     exempt by design — hierarchy, not UI chrome. New UI
+     spacing/type uses these tokens, never ad-hoc px. */
+  --space-1:4px; --space-2:8px; --space-3:16px; --space-4:24px;
+  --space-5:32px; --space-6:40px; --space-7:48px; --space-8:64px;
+  --text-micro:11px; --text-ui:14px; --text-body:16px; --text-lead:21px;
 }
 /* background on html too, so overscroll matches the ground. */
 html{scroll-behavior:smooth;scrollbar-color:#7e8ab5 var(--bg);background:var(--bg)}
 html:has(:focus-visible){scroll-behavior:auto}
-body{font-family:var(--sans);background:var(--bg);color:var(--body);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
+body{font-family:var(--sans);background:var(--bg);color:var(--body);font-size:var(--text-body);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
 a:not([data-glass-host]){color:var(--accent);text-decoration:none}
 /* Selection is the human voice inverted: ice ground, midnight ink.
    White on the old light-blue ground measured ~2.6:1 — selected
@@ -203,17 +211,17 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .map-panel .panel-scroll{user-select:text;-webkit-user-select:text}
 
 /* chrome: nav / rail / coords / dock / minimap */
-.map-nav{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));z-index:20}
+.map-nav{position:absolute;top:var(--space-3);left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - var(--space-5)));z-index:20}
 .map-nav .navshell{border-radius:18px}
-.map-nav nav{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 10px 0 22px}
-.map-nav .brand{font-family:var(--sans);font-weight:800;color:var(--ink);font-size:16.5px;background:none;border:0;cursor:pointer;padding-block:9px;white-space:nowrap}
-.map-nav .links{display:flex;gap:24px;align-items:center}
+.map-nav nav{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 var(--space-2) 0 var(--space-4)}
+.map-nav .brand{font-family:var(--sans);font-weight:800;color:var(--ink);font-size:var(--text-body);background:none;border:0;cursor:pointer;padding-block:9px;white-space:nowrap}
+.map-nav .links{display:flex;gap:var(--space-4);align-items:center}
 .map-nav .links button,.map-nav .links a.nav-index{
   font-family:var(--sans);background:none;border:0;cursor:pointer;
   color:var(--body);font-size:15px;padding-block:10px;transition:color .18s ease;white-space:nowrap}
 .map-nav .links button:hover,.map-nav .links a.nav-index:hover{color:var(--ink)}
 .map-nav .links button.active{color:var(--ink);text-shadow:.35px 0 0 currentColor,-.35px 0 0 currentColor}
-.map-nav .lnum{font-family:var(--mono);font-size:11.5px;color:var(--accent)}
+.map-nav .lnum{font-family:var(--mono);font-size:var(--text-micro);color:var(--accent)}
 .map-nav .links a.nav-resume{color:var(--ink)}
 .menu-btn{display:none;min-width:44px;min-height:44px;font-size:18px;cursor:pointer;align-items:center;justify-content:center}
 .m-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;border-radius:16px;padding:10px;display:flex;flex-direction:column}
@@ -232,11 +240,25 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    538px at 1440x900) — a repeated next-click landed where the button
    had been, on the globe, and closed the panel. Anchored to the foot
    like the phone sheet, the footer never moves; the card grows up. */
-.map-panel{position:absolute;z-index:30;bottom:22px;right:22px;width:min(410px,calc(100vw - 44px));
+.map-panel{position:absolute;z-index:30;bottom:var(--space-4);right:var(--space-4);width:min(410px,calc(100vw - var(--space-7)));
   opacity:0;transform:translateX(26px);pointer-events:none;
   transition:opacity .38s cubic-bezier(.2,.8,.2,1),transform .38s cubic-bezier(.2,.8,.2,1)}
 .map-panel.open{opacity:1;transform:none;pointer-events:auto}
-.map-panel .panel-card[class]{background-color:rgba(25,36,64,.97) !important;box-shadow:0 24px 60px rgba(6,11,26,.28)}
+/* PANEL SLAB CASTS ITS SUN (wave 106): the panel was the one surface
+   that escaped every material law — tint 0.68 at the calm cap stacked
+   on a .70 CSS face = 0.904 composite opacity (his 2026-12-17 specced
+   panel 0.56, more transparent, frost carries readability), and its
+   shadow fell straight down while reel-24's one sun casts every other
+   shadow along SUN_SHADOW (0.588,0.810), ratio 1.38. Face is the
+   single .45 rule in the calm-chrome block below (composite with
+   tint 0.56 = 0.758); the cast is a two-tap penumbra on the sun
+   vector, lengthening as --dive lands (hovering -> landed, landing
+   tap keeps today's 24px y-extent and .28 alpha), inset NW highlight
+   matching the pills. Blur radii fixed; --dive writes gated in JS. */
+.map-panel .panel-card[class]{box-shadow:
+  calc(10.5px + 6.9px*var(--dive,0)) calc(14.4px + 9.6px*var(--dive,0)) 60px rgba(6,11,26,calc(.20 + .08*var(--dive,0))),
+  calc(3.1px + 2.1px*var(--dive,0)) calc(4.3px + 2.9px*var(--dive,0)) 14px rgba(3,6,16,.22),
+  inset 1px 1px 0 rgba(203,234,251,.12)}
 /* max-height cap keeps the grown card's top below the nav
    (bottom 22 + cap 100dvh-102 -> top >= 80px, nav bottom 70) and
    absorbs the near-fit overflow the old top-anchored cap scrolled
@@ -254,7 +276,7 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    counted as scrollable content. Padding, cap and overflow live
    on the inner .panel-scroll; the host is just the glass face */
 .panel-card{border-radius:22px}
-.panel-scroll{border-radius:22px;padding:24px 30px 0;max-height:calc(100dvh - 102px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
+.panel-scroll{border-radius:22px;padding:var(--space-4) var(--space-5) 0;max-height:calc(100dvh - 102px);overflow-y:auto;overflow-x:hidden;overflow-x:clip}
 .map-panel .panel-scroll{position:relative;z-index:1}
 /* ANNEAL THE PANEL (wave 60): birefringence fringe overlay — above
    the glass face, behind the text (panel-scroll z-index 1), never
@@ -279,19 +301,19 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    WORKSHOP", ~185px) and longest top row with its copy-link
    reserve ("04.1 · EDUCATION" ~109px + 132px) both fit the
    250px row at 320, so neither row ever wraps or ellipsizes. */
-.map-panel .pk{display:flex;flex-direction:column;gap:2px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.map-panel .pk{display:flex;flex-direction:column;gap:2px;font-family:var(--mono);font-size:var(--text-micro);letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
 .map-panel .pk-top{padding-right:132px;white-space:nowrap}
 .map-panel .pk-when{white-space:nowrap}
 .map-panel .pk b{color:var(--ink)}
 .map-panel .pk .seg{white-space:nowrap}
-.map-panel h2{font-size:35px;font-weight:800;line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
-.map-panel .pauthors{font-size:14px;color:var(--muted);margin-top:12px;line-height:1.6}
+.map-panel h2{font-size:35px;font-weight:var(--ink-w,800);line-height:1.05;margin-top:10px;color:var(--ink);letter-spacing:-.015em;text-wrap:balance}
+.map-panel .pauthors{font-size:var(--text-ui);color:var(--muted);margin-top:12px;line-height:1.6}
 .map-panel .pauthors b{color:var(--ink)}
-.map-panel .pb{margin-top:16px;font-size:16px;line-height:1.62;color:var(--body);list-style:none}
+.map-panel .pb{margin-top:var(--space-3);font-size:var(--text-body);line-height:1.62;color:var(--body);list-style:none}
 /* hanging dash markers: list-style:none killed the ::marker, leaving the
    body indented 18px with nothing in the gutter — a ragged left edge
    against the title, authors and tags. The dash sits in that gutter. */
-.map-panel .pb li{position:relative;margin:0 0 10px 20px}
+.map-panel .pb li{position:relative;margin:0 0 var(--space-2) 20px}
 .map-panel .pb li::before{content:"";position:absolute;left:-20px;top:.72em;width:11px;height:2px;
   background:var(--structure);border-radius:1px}
 .map-panel .pb b{color:var(--ink)}
@@ -299,8 +321,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 /* HAPAX register (wave 35): tags are type, not chips — no border,
    pill face or capsule on either surface. Almost every term occurs
    once, so hapax terms sit small and muted; the few repeated terms
-   step up (size derived in data.ts tagRegister, colour/weight here)
-   and carry a superscript count. Middots separate, baselines align. */
+   step up (size derived in data.ts tagRegister, colour/weight here).
+   Middots separate, baselines align. */
 .tagreg{font-family:var(--mono);font-size:11.5px;line-height:1.9}
 .tagreg .tag{color:var(--muted);line-height:1.35;white-space:nowrap}
 .tagreg .tag + .tag::before{content:"·";margin:0 .6em;font-size:11.5px;
@@ -308,7 +330,6 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .tagreg .tag-x2{color:var(--body);font-weight:550}
 .tagreg .tag-x3{color:#cbeafb;font-weight:650}
 .tagreg .tag-x4{color:var(--loud-hi);font-weight:750}
-.tagreg .tag sup{font-size:.62em;font-weight:600;margin-left:.18em;opacity:.65}
 /* actions pinned inside the sticky footer (see MapPage): no top
    margin — the footer's own padding sets the gap — and a bottom
    margin so the meta row reads as a separate register */
@@ -347,8 +368,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    button even with a steep ramp, because the chip's top sits 2px
    above the footer edge and its text is BEHIND the footer face,
    not in the ramp (measured 1440x900, regression #15). */
-.map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:22px -30px 0;
-  padding:14px 30px 24px;border-top:1px solid var(--line);background:#222a49;
+.map-panel .pfoot{position:sticky;bottom:0;z-index:2;margin:var(--space-4) calc(-1 * var(--space-5)) 0;
+  padding:var(--space-3) var(--space-5) var(--space-4);border-top:1px solid var(--line);background:#222a49;
   box-shadow:inset 0 1px 0 rgba(203,234,251,.13)}
 /* scroll cue: long entries overflow the sheet (phone especially —
    @GrokSet's third bullet sheared mid-sentence at the footer edge
@@ -416,18 +437,21 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
    sheet scroll/dismiss. 44px floor like every chrome control. */
 .map-panel .pchips:has(>.pchip:nth-child(3)) .pchip{max-width:45%}
 .map-panel .pchip{flex:1 1 auto;min-width:0;min-height:44px;display:flex;flex-direction:column;
-  touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   justify-content:center;gap:6px;text-align:left;font:inherit;font-size:11.5px;font-weight:600;
   letter-spacing:0;color:var(--muted);cursor:pointer;padding:8px 9px;
   border:1px solid var(--line);border-radius:14px;background:none;transition:.2s}
 .map-panel .pchip:hover{color:var(--ink);border-color:var(--ink)}
-.map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--ink-w,600)}
 .map-panel .pchip-bar{display:block;height:3px;border-radius:999px;
   background:rgba(203,234,251,.14);overflow:hidden}
 .map-panel .pchip-bar i{display:block;height:100%;border-radius:999px;background:var(--loud-hi)}
-.map-panel .pchip-bar.rank0 i{width:100%}
-.map-panel .pchip-bar.rank1 i{width:55%;opacity:.65}
-.map-panel .pchip-bar.rank2 i{width:30%;opacity:.4}
+/* BAR PRINTS ITS MARGIN (wave 118): rank widths 100/55/30 +
+   opacity invented a confident ranking — mean |bar-share/peak|
+   .220 over 40 rest slots, 7/7 exact ties printed unequal,
+   rank-2 ink .12 vs true rel never below .527. Width is now
+   share/peak (the w93 fan law), opacity flat; ties equal. */
+.map-panel .pchip-bar i{width:calc(var(--bar-w,1)*100%)}
 /* PIN, THEN COMPARE (swarm wave 7): the bead is the only new
    object and it lives inside the existing pill — solid ice,
    azure rim, fills over the 500ms stationary hold, then spends
@@ -502,8 +526,8 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
     radial-gradient(circle,rgba(203,234,251,.05) 1.2px,transparent 1.35px) 0 0/26px 26px,
     linear-gradient(180deg,#0d1228,var(--bg) 22%,#0c1024);
   background-blend-mode:overlay,normal,normal,normal,normal,normal,normal,normal,normal}
-.idx-wrap{max-width:1180px;margin:0 auto;padding:0 28px 40px}
-.idx-cover{display:grid;grid-template-columns:1fr 384px;gap:52px;padding-top:34px;align-items:start}
+.idx-wrap{max-width:1180px;margin:0 auto;padding:0 var(--space-5) var(--space-6)}
+.idx-cover{display:grid;grid-template-columns:1fr 384px;gap:var(--space-7);padding-top:var(--space-5);align-items:start}
 /* grid items default to min-content width: the ASCII figure's unbreakable
    pre forced the single phone column to 390px inside a 354px track,
    pushing the whole cover 18px off the right edge */
@@ -556,11 +580,13 @@ button[data-glass-host]:not([data-glass-ready]):not([class*=" bg-[#"]){color:var
 .fig-head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:12px}
 .fig-head b{color:var(--accent);font-weight:500}
 pre.ascii{font-family:var(--mono);font-size:9px;line-height:1.04;letter-spacing:0;white-space:pre;color:var(--body);overflow:hidden}
-pre.ascii .a0{color:rgba(203,234,251,.24)}
-pre.ascii .a1{color:rgba(203,234,251,.5)}
-pre.ascii .a2{color:rgba(203,234,251,.72);font-weight:700}
-pre.ascii .a3{color:rgba(110,171,255,.95);font-weight:700}
-pre.ascii .a4{color:#eef8ff;font-weight:700}
+pre.ascii .a0{color:rgba(203,234,251,.07)}
+pre.ascii .a1{color:rgba(203,234,251,.139)}
+pre.ascii .a2{color:rgba(203,234,251,.34)}
+pre.ascii .a3{color:rgba(203,234,251,.482)}
+pre.ascii .a4{color:rgba(203,234,251,.82);font-weight:700}
+pre.ascii .a5{color:rgba(110,171,255,.95);font-weight:700}
+pre.ascii .a6{color:#eef8ff;font-weight:700}
 /* Balanced wrap: the cover caption ran one word past the plate
    width at desktop, stranding "64 columns." alone against the
    corner bracket (orphan family, mistake #29 second surface).
@@ -577,7 +603,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-finale a{display:grid;grid-template-columns:1fr auto 16px;gap:12px;align-items:baseline;
   padding:8px 10px;border-radius:10px;color:var(--muted);transition:background .2s,color .2s}
 .idx-finale a:hover{background:rgba(203,234,251,.05);color:var(--ink)}
-.idx-finale b{color:var(--ink);font-size:14.5px;font-weight:600;letter-spacing:-.01em;
+.idx-finale b{color:var(--ink);font-size:14.5px;font-weight:var(--ink-w,600);letter-spacing:-.01em;
   display:flex;align-items:baseline;gap:12px;min-width:0}
 .idx-finale b::after{content:"";flex:1;min-width:24px;
   border-bottom:1px dotted rgba(203,234,251,.38);transform:translateY(-3px)}
@@ -596,11 +622,11 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-lanes svg{display:block;width:100%;height:auto;max-width:560px;margin:0 auto}
 .idx-lanes a{transition:opacity .25s}
 .idx-lanes path{stroke:rgba(203,234,251,.4);stroke-width:2;transition:stroke .25s}
-.idx-lanes text{font-family:var(--mono);font-size:10.5px;fill:var(--muted)}
+.idx-lanes text{font-family:var(--mono);font-size:10.5px;fill:var(--muted);font-weight:var(--ink-w,400)}
 .idx-lanes .lane-t1 path{stroke:rgba(107,167,255,.66);stroke-width:2.4}
 .idx-lanes .lane-t1 text{fill:var(--loud-hi)}
 .idx-lanes .lane-now-seg path{stroke:var(--loud-hi);stroke-width:3}
-.idx-lanes .lane-now-seg text{fill:var(--ink);font-weight:700}
+.idx-lanes .lane-now-seg text{fill:var(--ink)}
 .idx-lanes .lane-now{stroke:rgba(107,167,255,.55);stroke-width:1;opacity:0;transition:opacity .25s}
 .idx-lanes a:hover .lane-now,.idx-lanes a:focus-visible .lane-now{opacity:1}
 .idx-lanes a:hover path,.idx-lanes a:focus-visible path{stroke:var(--ink)}
@@ -630,8 +656,8 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
    print block remaps --line/--line2 to greys). */
 .idx-entry.seam-0{border-bottom:1px dashed var(--line2);margin-bottom:18px}
 .idx-entry.seam-1{border-bottom-color:color-mix(in srgb,var(--line) 45%,transparent)}
-.idx-entry.seam-strong{border-bottom:3px double var(--line2)}
-.idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,.55)}
+.idx-entry.seam-strong{border-bottom:3px double color-mix(in srgb,var(--line2) calc(55% + 45%*var(--seam-t,1)),transparent)}
+.idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,calc(.55*(.55 + .45*var(--seam-t,1))))}
 .idx-ghost{position:absolute;right:18px;top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:flex-end;gap:8px;
   pointer-events:none;user-select:none}
@@ -643,6 +669,12 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-skyline .sky-roof{fill:rgba(203,234,251,.38)}
 .idx-skyline .sky-win{fill:rgba(203,234,251,.9)}
 .idx-skyline .sky-win-g{fill:rgba(92,161,255,.55)}
+/* PRINTED WINDOWS KEEP THE CALENDAR (wave 135): ruin factors
+   from printedWinOf ride fill-opacity, composing under the
+   twinkle opacity animation instead of fighting it; g
+   carries both classes, so its rule comes second. */
+.idx-skyline .sky-win{fill-opacity:var(--win-h,1)}
+.idx-skyline .sky-win-g{fill-opacity:var(--win-m,1)}
 .idx-entry.plate .idx-skyline .sky-win{fill:rgba(238,248,255,.85)}
 .idx-entry.plate .idx-skyline .sky-win-g{fill:rgba(238,248,255,.5)}
 .idx-skyline .sky-mast{stroke:rgba(203,234,251,.55);stroke-width:1.4}
@@ -739,12 +771,13 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   -webkit-mask-image:linear-gradient(to bottom,transparent 6px,#000 34px,#000 calc(100% - 34px),rgba(0,0,0,.45) calc(100% - 6px));
   mask-image:linear-gradient(to bottom,transparent 6px,#000 34px,#000 calc(100% - 34px),rgba(0,0,0,.45) calc(100% - 6px))}
 @media (max-width:920px){.idx-strand,.idx-strand-dot{display:none}}
-.idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:800;letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
+.idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:var(--ink-w,800);letter-spacing:-.015em;line-height:1.1;color:var(--ink)}
 .now-chip{display:inline-block;vertical-align:middle;margin-left:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
   color:var(--loud-hi);background:rgba(29,107,198,.22);
   border:1px solid rgba(107,167,255,.5);border-radius:999px;padding:4px 11px;font-weight:700}
 .idx-when{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-top:8px}
 .idx-when .seg{white-space:nowrap}
+.case-keep{text-transform:none}
 /* DEPARTURES (wave 73): quieter than the kicker — smaller, dim,
    lowercase — the thread continuing, not a headline. Link takes
    the contents grammar (muted title, ink hover). */
@@ -755,11 +788,40 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 /* SEE ALSO (wave 88): departure grammar cloned — same mono
    line under the departure line. Refs nowrap, wrap only
    between refs; <=560 titles hide (idx-only, one line at
-   390); print always full titles. */
+   390); print always full titles.
+   EVIDENCE IS INK (wave 108): the anchor's --ev-t (shared
+   count normalised over the arc gate, data.ts evidenceT)
+   ramps ink muted->ink and weight 400->700, so a shared-8
+   neighbour prints darker/heavier than a shared-3 — the
+   count in the ink, never a numeral. Hover saturates to
+   full ink (the shared-8 end of the ramp) + underline. */
 .idx-seealso{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--dim);margin-top:6px}
-.idx-seealso a{color:var(--muted);transition:color .2s;white-space:nowrap}
-.idx-seealso a:hover{color:var(--ink)}
+.idx-seealso a{color:color-mix(in srgb,var(--ink) calc(var(--ev-t)*100%),var(--muted));
+  font-weight:calc(400 + 300*var(--ev-t));transition:color .2s;white-space:nowrap}
+.idx-seealso a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){.idx-seealso a{transition:none}}
+/* Plate: the see-also/departure lines were the last dim-ice
+   text on the azure plate (label + separators at --dim,
+   anchors at --muted) — lift to the plate's .96 ice, the
+   anchor alpha carrying --ev-a (.88 at the gate, 1 at
+   shared-8) so the ramp survives on the loud ground. */
+.idx-entry.plate .idx-seealso,.idx-entry.plate .idx-departure{color:rgba(238,248,255,.96)}
+.idx-entry.plate .idx-seealso a{color:rgba(238,248,255,var(--ev-a))}
+.idx-entry.plate .idx-seealso a:hover{color:rgba(238,248,255,.96)}
+.idx-entry.plate .idx-departure a{color:rgba(238,248,255,.96)}
+/* Print: the blanket a{color:var(--accent)!important} would
+   flatten the ramp to one azure — re-assert the mix (print
+   tokens make it a grey ramp, weight already carries over);
+   the plate prints white, so its .96-ice label goes dim. */
+@media print{
+  .idx-seealso a{color:color-mix(in srgb,var(--ink) calc(var(--ev-t)*100%),var(--muted)) !important}
+  .idx-entry.plate .idx-seealso,.idx-entry.plate .idx-departure{color:var(--dim)}
+}
+/* Forced colors: links take LinkText (weight ramp remains);
+   plate selector included so it outranks the plate rule. */
+@media (forced-colors:active){
+  .idx-seealso a,.idx-entry.plate .idx-seealso a{color:LinkText}
+}
 .idx-authors{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:656px}
 .idx-authors b{color:var(--ink)}
 /* pretty wrap on reading prose: greedy left single-word last
@@ -889,7 +951,6 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
 .idx-entry.plate .idx-authors b,.idx-entry.plate .idx-main p b{color:#ffffff}
 .idx-entry.plate .tagreg .tag{color:rgba(238,248,255,.96)}
 .idx-entry.plate .tagreg .tag-rep{color:#ffffff}
-.idx-entry.plate .tagreg .tag sup{opacity:.85}
 /* plate buttons: the glass layer snapshots its backdrop at mount,
    when the plate is still below the fold — Paper/BibTeX carried a
    frozen midnight snapshot and read as near-black solid pills on
@@ -922,7 +983,7 @@ pre.ascii .a4{color:#eef8ff;font-weight:700}
   letter-spacing:.02em;color:var(--dim);font-weight:400}
 .sk-refs a{color:var(--muted);white-space:nowrap}
 .sk-refs a:hover{color:var(--ink)}
-.idx-close{padding:96px 0 30px;display:grid;grid-template-columns:1fr 384px;gap:52px;align-items:start}
+.idx-close{padding:96px 0 var(--space-5);display:grid;grid-template-columns:1fr 384px;gap:var(--space-7);align-items:start}
 .idx-close>*{min-width:0}
 .idx-colophon{border:1px solid var(--line2);background:var(--bg2);padding:16px 16px 6px;margin-top:14px;box-shadow:0 14px 36px rgba(6,11,26,.14)}
 /* colophon as the closing plate: same printer's crop marks as Fig. 00
@@ -1141,7 +1202,11 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
      midnight face + hairline rim carry the surface. */
   [data-glass-host] > canvas{display:none !important}
   [data-glass-host][class],[data-glass-host][data-glass-ready][class]{
-    background-color:#182344 !important;border:1px solid var(--line2);backdrop-filter:none !important;-webkit-backdrop-filter:none !important}.node,.map-coords{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}
+    background-color:#182344 !important;border:1px solid var(--line2);backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  /* panel face rule is 0-3-0 !important (wave 106): re-assert opaque
+     at higher specificity or the panel stays translucent for exactly
+     the users who asked for no transparency */
+  .mapsec .map-panel .panel-card[class]{background-color:#182344 !important}.node,.map-coords{background:#1e2c52;backdrop-filter:none;-webkit-backdrop-filter:none}
   .dither{opacity:.2}
 }
 
@@ -1152,6 +1217,7 @@ footer{border-top:1px solid var(--line);padding:24px 28px;color:var(--muted);fon
   [data-glass-host],[data-glass-host][data-glass-ready]{
     background:Canvas !important;color:CanvasText !important;border:1px solid CanvasText !important;
     box-shadow:none !important;backdrop-filter:none !important}
+  .mapsec .map-panel .panel-card[class]{background:Canvas !important;box-shadow:none !important}
   a[data-glass-host],button[data-glass-host]{border-color:ButtonText !important}.node,.map-coords,a.skip{
     background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}.node .nt,.hero-stats b{color:CanvasText;background:none;-webkit-text-fill-color:CanvasText}
   .node.plate{background:Canvas;color:CanvasText}
@@ -1979,6 +2045,39 @@ footer{border-top:0}
   .idx-thread{width:276px}
 }
 
+/* THE MARGIN APPARATUS (wave 105): at >=1101 the tag register
+   leaves the prose column and takes the rail under the skyline —
+   apparatus in the margin, skyline as the plate's figure, tags
+   its caption-register under a hairline. Geometry is the ghost's
+   own box, not new spacing: ghost right:18px, skyline 276x64
+   centred, so its bottom edge is entry-centre + 32px (the 32px
+   below is that half-height, pinned to the rule above). Tags
+   live in .idx-main (prose at x=40, entry right padding 14), so
+   right:var(--space-1) lands their right edge at entryW-18,
+   flush with the skyline's, and width:276 flushes the left
+   edges too. top:50% is .idx-main's centre, which is the
+   entry's centre (sole in-flow child, 38px padding top/bottom).
+   Prose/links cap at 656px (ends x=696); rail left edge is
+   743 at the 1101 boundary — 47px clear, growing with width.
+   Plate fenced out (its ghost carries thread+skyline, taller
+   than the rail budget; specimen vs spread); skills/contact
+   render no .idx-tags. Screen fence: print/phone/no-JS keep
+   tags under the prose byte-identical. Forced-colors hides
+   the ghost, so the rail restores to static flow (margin-top
+   re-pins the 20px cascade value the rail zeroed) — tags
+   never float alone in a margin whose figure was removed. */
+@media screen and (min-width:1101px){
+  .idx-entry:not(.plate) .idx-tags{
+    position:absolute;right:var(--space-1);width:276px;
+    top:calc(50% + 32px + var(--space-3));
+    margin:0;padding-top:var(--space-2);
+    border-top:1px solid var(--line)}
+}
+@media (forced-colors:active){
+  .idx-entry:not(.plate) .idx-tags{position:static;width:auto;
+    margin-top:20px;border-top:0;padding-top:0}
+}
+
 /* Index cover leader dots: contents and link rows floated their
    right-hand values (entry counts, arrows) across ~300px of dead
    paper with nothing joining label to value — the colophon plate
@@ -1994,10 +2093,11 @@ footer{border-top:0}
    as one dotted field with a blob in it instead of a profile on
    paper. Background falls back, face bands carry more weight so
    hair/face/shoulder model against the dot field. */
-pre.ascii .a0{color:rgba(203,234,251,.13)}
-pre.ascii .a1{color:rgba(203,234,251,.42)}
-pre.ascii .a2{color:rgba(203,234,251,.82)}
-pre.ascii .a3{color:rgba(110,171,255,.95)}
+pre.ascii .a0{color:rgba(203,234,251,.07)}
+pre.ascii .a1{color:rgba(203,234,251,.139)}
+pre.ascii .a2{color:rgba(203,234,251,.34)}
+pre.ascii .a3{color:rgba(203,234,251,.482)}
+pre.ascii .a4{color:rgba(203,234,251,.82)}
 
 /* Toolbox districts fill their columns: the seeded skylines capped
    at 248px inside ~300px columns, ending short of the header count
@@ -2226,7 +2326,7 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
   border-color:rgba(203,234,251,.07);
 }
 [data-glass-host][class]{border-color:rgba(203,234,251,.08)}
-.map-panel .panel-card[class]{background-color:rgba(25,36,64,.70) !important}
+.map-panel .panel-card[class]{background-color:rgba(25,36,64,.45) !important}
 /* Pill face legibility (2026-12-21): the calm .78/.72 face over
    the bright north limb let the 90°W graticule label and the
    city towers print through SkillOptimizer's pill, washing its
@@ -2472,11 +2572,13 @@ pre.ascii .a3{color:rgba(110,171,255,.95)}
     border:1px solid #999999 !important;box-shadow:none !important}
   .fig-head,.fig-head b,.plate-fig figcaption,.col-globe-fig figcaption{color:#555555}
   pre.ascii{color:#333333}
-  pre.ascii .a0{color:#c9d4e8}
-  pre.ascii .a1{color:#8fa3c8}
-  pre.ascii .a2{color:#4a6396}
-  pre.ascii .a3{color:#1d6bc6}
-  pre.ascii .a4{color:#10152b}
+  pre.ascii .a0{color:#dbe4f2}
+  pre.ascii .a1{color:#c6d2e7}
+  pre.ascii .a2{color:#a9bce0}
+  pre.ascii .a3{color:#7b90b5}
+  pre.ascii .a4{color:#4a6396}
+  pre.ascii .a5{color:#1d6bc6}
+  pre.ascii .a6{color:#10152b}
   .idx-finale a b::after,.idx-linkrows a b::after{border-bottom-color:#bbbbbb}
   .idx-entry.plate{background:#ffffff !important;background-image:none !important;
     color:#333333;border:1.5px solid #124d96;box-shadow:none}
@@ -3201,6 +3303,13 @@ a.skip{padding:12px 18px}
 .map-panel .repair-src{color:var(--loud-hi);text-decoration:underline;
   text-decoration-color:rgba(107,167,255,.6);text-underline-offset:3px}
 .map-panel .repair-cand{color:var(--loud-hi)}
+/* HUH? IS A KEY (wave 109): spoken repair stages, clipped
+   like .frost-key; announced via the aside's aria-live */
+.map-panel .repair-live{position:absolute;width:1px;height:1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0;padding:0}
+@media (forced-colors:active){
+  .repair-q,.map-panel .repair-src,.map-panel .repair-cand{color:Highlight}
+}
 @media (prefers-reduced-motion:reduce){
   .panel-body.repair-1>*{animation:none}
   .panel-body .pb li,.panel-body .pauthors,.panel-body .ptags,.panel-body .pk{transition:none}
@@ -3208,3 +3317,67 @@ a.skip{padding:12px 18px}
 
 
 .brand-dot{display:block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cbeafb 0%,#6ba7ff 28%,#10152b 72%);box-shadow:0 0 10px rgba(107,167,255,.55)}
+
+/* Reel 26 (#296): the backdrop name is the shared element across the
+   Classic/Experimental page transition (globals.css owns the drain/
+   flood + group timing; this side only names the plane). */
+.globe-name{view-transition-name:berat-name}
+
+/* Reel 26 (#297) THE SEAM HANDS OFF + THE PORTRAIT CONDENSES.
+   Hero -> Index was plain scroll stacking: the fluid world now
+   recedes (scale/translate/opacity on the compositor-only `scale`
+   and `translate` properties, composing with the parallax transform
+   and the load-in opacity instead of overriding either) as the hero
+   exits, and the Index cover unclips upward into the space it
+   vacates — fluid hands off to thread, prose never hidden (clip
+   only, no opacity on text). The ASCII portrait gets the media
+   entrance: glyph bands condense faint-field-first, dense core last,
+   the way ferrofluid spikes gather — each band's range is staggered
+   by its density rank (a0..a6). Pure CSS
+   view timelines like plate-rise: unsupported browsers, reduced
+   motion, no-JS and print keep the static page byte-identical. */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .mapsec{view-timeline-name:--hero-exit}
+    .globe-layer{
+      animation:fluid-recede linear both,unslop-globe 1s ease-out backwards;
+      animation-timeline:--hero-exit,auto;
+      animation-range:exit 0% exit 100%,normal;
+    }
+    @keyframes fluid-recede{
+      from{scale:1;translate:0 0;opacity:1}
+      to{scale:.9;translate:0 7vh;opacity:.3}
+    }
+    .idx-cover{
+      animation:cover-unclip linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 70%;
+    }
+    @keyframes cover-unclip{
+      from{clip-path:inset(9% -48px -48px -48px);translate:0 34px}
+      to{clip-path:inset(-48px);translate:0 0}
+    }
+    .plate-fig{view-timeline-name:--portrait}
+    pre.ascii .a0,pre.ascii .a1,pre.ascii .a2,pre.ascii .a3,
+    pre.ascii .a4,pre.ascii .a5,pre.ascii .a6{
+      animation:band-condense linear both;
+      animation-timeline:--portrait;
+    }
+    pre.ascii .a0{animation-range:entry 0% entry 38%}
+    pre.ascii .a1{animation-range:entry 8% entry 46%}
+    pre.ascii .a2{animation-range:entry 16% entry 54%}
+    pre.ascii .a3{animation-range:entry 24% entry 62%}
+    pre.ascii .a4{animation-range:entry 32% entry 70%}
+    pre.ascii .a5{animation-range:entry 40% entry 78%}
+    pre.ascii .a6{animation-range:entry 48% entry 86%}
+    /* opacity only: 590 run spans, a per-span filter would repaint
+       the plate every scroll frame */
+    @keyframes band-condense{
+      from{opacity:0}
+      to{opacity:1}
+    }
+  }
+}
+@media print{
+  .globe-layer,.idx-cover,pre.ascii span{animation:none}
+}

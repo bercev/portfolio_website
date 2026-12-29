@@ -4,19 +4,23 @@
    captions, the azure @GrokSet plate — which doubles as the
    accessible / no-JS / print path through everything on the globe.
    Content comes from ./data, shared with the map nodes. */
+import type { CSSProperties } from "react";
 import MapPage from "./MapPage";
-import { BibButton, DepartureLine, NowChip } from "./islands";
+import { BibButton, CaseKeep, DepartureLine, NowChip } from "./islands";
 // Direct file imports, not the barrel: across the server/client boundary
 // the barrel's re-exports defeat tree-shaking and pulled every glass
 // component into the page chunk (136KB -> 260KB raw).
 import { CalmButton } from "./CalmButton";
 import {
   CONCURRENT, EMAIL, EMAIL_HREF, GITHUB_HREF,
-  JOIN_ORDER,
-  LANE_DOMAIN, LANE_EXCLUDED, LANE_MAX_AT, LANE_MAX_CONCURRENT,
-  LANE_OF, LANES, LINKS,
+  JOIN_ORDER, braidAmpOf,
+  LANE_DEEP_AT, LANE_DOMAIN, LANE_EXCLUDED, LANE_OF, LANES, LINKS,
+  OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
-  RESUME_HREF, RESULT_META, SEE_ALSO, SKILLS, SKILL_REFS, printedSkyline, tagClass, tagRegister, type MapNode,
+  RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
+  CITY_MASS, ENGAGEMENT_FIG, EVIDENCE_MAX_SHARED, REPLY_DECAY, figRow, PRINTED_MAX_ITEMS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW, kickerW,
+  printedSkyline, printedToneOf, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
+  type MapNode,
 } from "./data";
 
 /* The entry's city as a skyline strip, flattened into the Index's
@@ -28,56 +32,75 @@ import {
    contact 3), heights absolute 14-40 from printedSkyline in
    data.ts, never renormalised: a sparse entry is a low town, a
    paper is a skyline, the beacon stands on the longest item.
-   Seed survives only for tone/windows/trees. District skylines
-   (Toolbox skill groups, no node) keep the seeded path. */
-function Skyline({ seed: seedIn, className = "", ground = false, node }:
-  { seed: number; className?: string; ground?: boolean; node?: MapNode }) {
+   Seed survives only for windows/trees; tone is genre (wave
+   137, printedToneOf). DISTRICTS PRINT
+   THEIR CITATIONS (wave 126): Toolbox districts pass
+   skillSkyline heights (one tower per skill, citation counts)
+   on the same slot — the seeded fiction generator is deleted,
+   every skyline on the page is absolute, nothing renormalises. */
+function Skyline({ seed: seedIn, className = "", ground = false, node, heights: heightsIn }:
+  { seed: number; className?: string; ground?: boolean; node?: MapNode;
+    heights?: number[] }) {
   let seed = seedIn;
   const rand = () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
     return seed / 2147483648;
   };
   const towers: { x: number; w: number; h: number; tone: number }[] = [];
-  if (node) {
-    const heights = printedSkyline(node);
-    const slot = Math.min(34, 236 / heights.length);
-    const startX = (248 - slot * heights.length) / 2;
-    heights.forEach((h, i) => {
-      towers.push({ x: startX + i * slot + 1.5, w: slot - 3, h,
-        tone: Math.floor(rand() * 3) });
-    });
-  } else {
-    let x = 6;
-    while (x < 226) {
-      const w = 12 + rand() * 16;
-      towers.push({ x, w, h: 14 + rand() * 34, tone: Math.floor(rand() * 3) });
-      x += w + 3 + rand() * 6;
-    }
-  }
+  const heights = heightsIn ?? printedSkyline(node!);
+  /* SAME SCALE EVERY CITY (wave 114): one slot for all entries
+     (PRINTED_SLOT in data.ts) — width no longer renormalises
+     what absolute heights say. Districts share it since wave
+     126 (clusters 101.1/84.3/101.1, education's own width). */
+  const slot = PRINTED_SLOT;
+  const startX = (248 - slot * heights.length) / 2;
+  heights.forEach((h, i) => {
+    /* STEP-BACK TAX (wave 131): short towers narrow by the
+       tier area factor and centre in their slot; tiered
+       towers keep full width at the old 1.5 offset exactly. */
+    rand(); /* consumed: windows/trees keep their seeded sequence */
+    const tw = printedTowerW(h);
+    towers.push({ x: startX + i * slot + (slot - tw) / 2, w: tw, h,
+      tone: node ? printedToneOf(node, i) : 0 });
+  });
   const tallest = towers.reduce((a, b) => (b.h > a.h ? b : a), towers[0]);
-  /* Beacon headroom: tower heights run to 48 in a 58-tall viewBox
-     with the ground at 52, so the mast (top 44-h) and beacon
-     (cy 42.5-h, r 2.6) sat above the box — 13 of 14 entry
-     skylines shipped with the beacon clipped clean off, only a
-     mast stub showing. Normalise heights so the tallest roof
-     leaves room for mast + beacon (h <= 39 puts the beacon top
-     at y 0.9); the target varies 36-39 by seed so skylines do
-     not all stamp at one tallest height, and relative shape
-     is preserved. */
-  /* node skylines are absolute (printed city): hs 1, heights
-     stand as content made them — renormalising would make
-     every entry stamp at the same tallest roof again */
-  const capH = 36 + (seedIn % 4);
-  if (tallest.h > capH) {
-    const hs = node ? 1 : capH / tallest.h;
-    for (const t of towers) t.h *= hs;
-  }
+  /* Beacon headroom: heights are absolute 14-40 (printed city
+     wave 81, districts wave 126) in a 58-tall viewBox, ground
+     52 — mast top 44-h, beacon cy 43.5-h r 2.6, so h=40 puts
+     the beacon top at y 0.9, inside the box. The seeded
+     renormalisation that once capped districts at 36-39 is
+     deleted with the fiction generator; nothing renormalises. */
+  /* SHADOW + TREES FIT THEIR TOWN (wave 122): width went honest
+     in wave 114 but the cast shadow stayed 236 wide for every
+     entry — contact's 50.6-wide town cast a 4.67x shadow, and
+     the fixed plaza trees stood in empty fields in 12 of 14
+     entries (contact 4/4). Both now take the cluster's own
+     width; papers 236 exact, districts join since wave 126. */
+  const clusterW = PRINTED_SLOT * towers.length;
+  /* THE PLAZA FITS ITS TOWN, COUNT INCLUDED (wave 139): wave
+     122 scaled tree positions to cluster width but every
+     skyline still planted 4 trees — contact's 50.6-wide town
+     wore 64% canopy against the papers' 15%. Count
+     now scales with content at the papers' own density
+     (4 trees per PRINTED_MAX_ITEMS towers, derived); survivors
+     keep their ti-indexed seed bits, so papers are
+     byte-identical and no tree moves or resizes. */
+  const treeCount = Math.max(1,
+    Math.round(towers.length / (PRINTED_MAX_ITEMS / 4)));
+  const treeIdx = treeCount >= 4 ? [0, 1, 2, 3]
+    : treeCount === 2 ? [1, 2] : [1];
+  /* PRINTED WINDOWS KEEP THE CALENDAR (wave 135): entry
+     windows carry popLife ruin factors as CSS vars (human
+     --win-h, model --win-m, printedWinOf in data.ts);
+     districts (no node) get none and keep the %4 voice. */
+  const win = node ? printedWinOf(node) : null;
   return (
     <svg className={`idx-skyline ${className}`} viewBox="0 0 248 58" aria-hidden="true"
+      style={win ? { "--win-h": win.h, "--win-m": win.m } as CSSProperties : undefined}
       preserveAspectRatio={ground ? "xMidYMax meet" : undefined}>
       {/* cast shadow pooling under the cluster, thrown right of the
           upper-left light the globe cities use */}
-      <ellipse className="sky-shadow" cx={130} cy={53.6} rx={118} ry={2.4} />
+      <ellipse className="sky-shadow" cx={130} cy={53.6} rx={clusterW / 2} ry={2.4} />
       {towers.map((t, i) => {
         /* modelled like the globe towers, not flat slabs: taller
            towers step back to a narrower upper tier, the right
@@ -120,7 +143,7 @@ function Skyline({ seed: seedIn, className = "", ground = false, node }:
               return (
                 /* seeded twinkle delay from indices only — an extra
                    rand() draw would reshuffle every later window */
-                <rect key={`${r}-${c}`} className={(r + c + i) % 4 === 0 ? "sky-win sky-win-g" : "sky-win"}
+                <rect key={`${r}-${c}`} className={(r + c + i) % (node ? 2 : 4) === 0 ? "sky-win sky-win-g" : "sky-win"}
                   style={{ animationDelay: `${-((i * 7 + r * 3 + c * 5) % 9) * 0.62}s` }}
                   x={wx} y={wy} width={2.6} height={3.4} />
               );
@@ -135,12 +158,23 @@ function Skyline({ seed: seedIn, className = "", ground = false, node }:
           attention the way the globe beacon does */}
       <circle className="sky-beacon-halo" cx={tallest.x + tallest.w / 2} cy={43.5 - tallest.h} r={2.6} />
       <circle className="sky-beacon" cx={tallest.x + tallest.w / 2} cy={43.5 - tallest.h} r={2.6} />
-      <line className="sky-ground" x1={0} y1={52.6} x2={248} y2={52.6} />
+      {/* THE GROUND RULE FITS ITS TOWN (wave 147): shadow and
+          trees fit clusterW since w122/w139 but the ground line
+          stayed full 248 — contact's 50.6-wide town stood on a
+          4.90x rule, 79.6% of it grounding nothing (14/16 towns
+          2.45-4.90x). Width clusterW+12 centred on town centre
+          124; the 12 is the papers' own margin (248-236, 6/side)
+          so papers stay 0-248 exact. x2's 130 is 124+6, NOT the
+          shadow's sun-thrown cx=130 — do not align them. */}
+      <line className="sky-ground" x1={118 - clusterW / 2} y1={52.6}
+        x2={130 + clusterW / 2} y2={52.6} />
       {/* plaza trees: clustered canopy, not one saturated
           lollipop circle per trunk — three overlapping muted
           blobs at seeded sizes read as foliage against the
           sandstone, a single perfect disc read as a map pin */}
-      {[28, 96, 168, 228].map((tx, ti) => {
+      {treeIdx.map((ti) => {
+        const tx0 = [28, 96, 168, 228][ti];
+        const tx = 124 + (tx0 - 124) * (clusterW / 236);
         const cx = tx + ((seed >> (ti * 3)) % 5);
         const s = 0.85 + ((seed >> (ti * 5 + 1)) % 4) * 0.14;
         return (
@@ -161,20 +195,48 @@ function Skyline({ seed: seedIn, className = "", ground = false, node }:
    escapes its specimen box and braids down the Index gutter —
    ice human, azure model, crossing through every entry, knotting
    at each entry border so segments join into one conversation.
-   Entries with a real cross-link (LINKS) wear a double-ring node:
-   the braid jumps there, the way the globe arcs do. Static,
+   Entries with a real cross-link (LINKS) wear a double-ring node
+   whose area grades the shared evidence (wave 145): the braid
+   jumps there, the way the globe arcs do. Static,
    aria-hidden, no JS; the plate thread already teaches the
    language, so no legend and no copy. */
 function Strand({ id }: { id: string }) {
-  const linked = LINKS.some(([a, b]) => a === id || b === id);
+  /* STRAND RING GRADES ITS EVIDENCE (wave 145): the ring was
+     binary r=4.6 while every other evidence mark grades the
+     shared count — the shared-5 pair (ucsc-research, skillopt)
+     wore the shared-8 ring, a 1.6x area overstatement. Ring
+     AREA now proportional to shared, anchored at 4.6 for the
+     max (shared-8 rings byte-identical, shared-5 r=3.64).
+     Not evidenceT: that ramp vanishes at the arc gate, right
+     for ink, wrong for a ring whose existence asserts the link. */
+  const partner = LINKS.find(([a, b]) => a === id || b === id);
+  const shared = partner
+    ? SHARED_OF.get(`${id}|${partner[0] === id ? partner[1] : partner[0]}`)
+    : undefined;
+  /* BRAID WIDTH IS JOIN DEPTH (wave 112): control amplitude from
+     braidAmpOf — vitae (depth 7, amp 7) reproduces the old constant
+     path byte-identically; finale (null) runs uncrossed parallel
+     strands at discord's separation, sides continuing orchestrade's
+     exit geometry (human right). Zero CSS change: phone/print/
+     forced-colors fences inherited. */
+  const amp = braidAmpOf(id);
+  const fmt = (x: number) => String(Math.round(x * 100) / 100);
+  const braid = (sign: 1 | -1) => amp === null ? "" :
+    `M9 0 C${fmt(9 + sign * amp)} 8 ${fmt(9 + sign * amp)} 17 9 25 ` +
+    `C${fmt(9 - sign * amp)} 33 ${fmt(9 - sign * amp)} 42 9 50 ` +
+    `C${fmt(9 + sign * amp)} 58 ${fmt(9 + sign * amp)} 67 9 75 ` +
+    `C${fmt(9 - sign * amp)} 83 ${fmt(9 - sign * amp)} 92 9 100`;
+  const dH = amp === null ? "M10.2 0 L10.2 100" : braid(1);
+  const dM = amp === null ? "M7.8 0 L7.8 100" : braid(-1);
   return (
     <svg className="idx-strand" aria-hidden="true" viewBox="0 0 18 100"
       preserveAspectRatio="none">
       <path className="strand-h" fill="none" vectorEffect="non-scaling-stroke"
-        d="M9 0 C16 8 16 17 9 25 C2 33 2 42 9 50 C16 58 16 67 9 75 C2 83 2 92 9 100" />
+        d={dH} />
       <path className="strand-m" fill="none" vectorEffect="non-scaling-stroke"
-        d="M9 0 C2 8 2 17 9 25 C16 33 16 42 9 50 C2 58 2 67 9 75 C16 83 16 92 9 100" />
-      {linked && <circle className="strand-link" cx="9" cy="50" r="4.6"
+        d={dM} />
+      {shared !== undefined && <circle className="strand-link" cx="9" cy="50"
+        r={fmt(4.6 * Math.sqrt(shared / EVIDENCE_MAX_SHARED))}
         vectorEffect="non-scaling-stroke" />}
     </svg>
   );
@@ -201,6 +263,15 @@ function Entry({ n }: { n: MapNode }) {
     : seam >= SEAM_STRONG_MIN ? " seam-strong" : " seam-1";
   return (
     <article className={`idx-entry genre-${n.zone}${n.plate ? " plate" : ""}${n.id === "skills" ? " skills" : ""}${seamClass}`} id={`idx-${n.id}`}
+      style={{ "--ink-w": inkW(n.id),
+        /* SEAMS GRADE THEIR INK (wave 122): the three strong
+           seams span shared 5/6/8 and printed one ink while the
+           anchors inside those entries grade the same number
+           (wave 108) and the arrival echo grades it again
+           (wave 121). --seam-t carries evidenceT strong-only;
+           t=1 (the plate) reproduces today exactly. */
+        ...(seam !== undefined && seam >= SEAM_STRONG_MIN
+          ? { "--seam-t": evidenceT(seam) } : {}) } as CSSProperties}
       aria-labelledby={`idx-title-${n.id}`}>
       <Strand id={n.id} />
       <span className="idx-strand-dot" aria-hidden="true" />
@@ -222,15 +293,15 @@ function Entry({ n }: { n: MapNode }) {
             The kind/when separator is its own span so the
             narrow band can drop it; later when segments keep
             theirs inside the seg span (#89). */}
-        <div className="idx-when">
+        <div className="idx-when" style={{ fontWeight: kickerW(n) }}>
           <span className="seg">{n.kind}</span>
           <span className="idx-when-rest">
             <span className="idx-sep"> · </span>
             {n.when.split(" · ").map((seg, i) =>
               i === 0 ? (
-                <span key={seg} className="seg">{seg}</span>
+                <span key={seg} className="seg"><CaseKeep text={seg} /></span>
               ) : (
-                <span key={seg}> <span className="seg">· {seg}</span></span>
+                <span key={seg}> <span className="seg">· <CaseKeep text={seg} /></span></span>
               ),
             )}
           </span>
@@ -285,16 +356,21 @@ function Entry({ n }: { n: MapNode }) {
             text is a bare title, indistinguishable in a links
             list from the same title as lane/skill-ref/
             departure — aria-label carries the relation the
-            printed line already states, visible text untouched. */}
+            printed line already states, visible text untouched.
+            EVIDENCE IS INK (wave 108): --ev-t/--ev-a carry the
+            arc's shared count into the anchor's ink and weight
+            (CSS ramp) — still no numerals, order plus ink. */}
         {SEE_ALSO.has(n.id) && (
           <div className="idx-seealso">
             see also{" "}
             {SEE_ALSO.get(n.id)!.map((id, i) => {
               const m = NODES.find((x) => x.id === id)!;
+              const t = evidenceT(SHARED_OF.get(`${n.id}|${m.id}`)!);
               return (
                 <span key={id}>
                   {i > 0 && " · "}
                   <a href={`#idx-${m.id}`}
+                    style={{ "--ev-t": t, "--ev-a": 0.88 + 0.12 * t } as CSSProperties}
                     aria-label={`See also ${m.title}`}>{m.title}</a>
                 </span>
               );
@@ -311,16 +387,17 @@ function Entry({ n }: { n: MapNode }) {
             {SKILLS.map((s, ci) => (
               <div key={s.head} className="idx-skillcol">
                 {/* Each skill group is a district of the Toolbox city:
-                    its own seeded skyline over ruled, numbered rows —
-                    the plain three-column list was the one Index entry
-                    with no city on it. */}
+                    its skyline prints its citations (wave 126) over
+                    the ruled rows — one tower per skill. */}
                 <Skyline className="skill-skyline" ground
+                  heights={skillSkyline(s.items)}
                   seed={[...s.head].reduce((a, c) => a + c.charCodeAt(0) * 31, 7) + ci * 977} />
                 <h4>{s.head}</h4>
                 <ul>
                   {s.items.map((i) => (
                     <li key={i}>
-                      <span className="sk-name">{i}</span>
+                      <span className="sk-name"
+                        style={{ fontWeight: skillRowW(i) }}>{i}</span>
                       {/* TOOLBOX REVERSE INDEX (wave 90): where the
                           skill's tag actually worked, titles as
                           #idx- anchors (SEE ALSO grammar, no label
@@ -336,6 +413,7 @@ function Entry({ n }: { n: MapNode }) {
                               <span key={id}>
                                 {k > 0 && " · "}
                                 <a href={`#idx-${m.id}`}
+                                  style={{ fontWeight: inkW(m.id) }}
                                   aria-label={`${m.title}, where ${i} was used`}>{m.title}</a>
                               </span>
                             );
@@ -390,15 +468,12 @@ function Entry({ n }: { n: MapNode }) {
         )}
         {n.plate && (
           <figure className="idx-fig">
-            <pre className="fig-wide" aria-hidden="true">{`LIKES    ▓▓▓▓▓▓▓▓······························  −8.3%
-REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
-            {/* narrow rendering: the 54-char line is 414px at 12.5px
-                mono vs a 254px plate at 360 — the −8.3%/−37.5%
-                labels sat off-plate behind overflow-x:auto. Same
-                ratio (8.3/37.5 ≈ 4/18 cells), labels on-plate. */}
-            <pre className="fig-narrow" aria-hidden="true">{`LIKES    ▓▓▓▓··············  −8.3%
-REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre>
-            <figcaption>Grok posts vs. comparison, engagement difference</figcaption>
+            <pre className="fig-wide" aria-hidden="true">{figRow("LIKES", ENGAGEMENT_FIG.likes, 38) + "\n" + figRow("REPLIES", ENGAGEMENT_FIG.replies, 38)}</pre>
+            {/* narrow rendering: same one-scale law (wave 136,
+                track = 40%), 18 cells so labels stay on-plate
+                at 360; LIKES anchor identical, REPLIES 17/18. */}
+            <pre className="fig-narrow" aria-hidden="true">{figRow("LIKES", ENGAGEMENT_FIG.likes, 18) + "\n" + figRow("REPLIES", ENGAGEMENT_FIG.replies, 18)}</pre>
+            <figcaption>Grok posts vs. comparison, engagement difference (track = 40%)</figcaption>
           </figure>
         )}
         {/* Contact's tags named the same GitHub/LinkedIn the buttons
@@ -472,7 +547,12 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
             <span className="th-cap">human · model — 182K conversations</span>
             <span className="th-b h" style={{ width: "58%" }}><i /><span className="th-lines"><b style={{ width: "86%" }} /><b style={{ width: "52%" }} /></span></span>
             <span className="th-b m" style={{ width: "82%" }}><i /><span className="th-lines"><b style={{ width: "92%" }} /><b style={{ width: "64%" }} /></span></span>
-            <span className="th-b h" style={{ width: "44%" }}><i /><span className="th-lines"><b style={{ width: "78%" }} /></span></span>
+            {/* PRINTED THREAD DECAYS (wave 142): second human turn
+                was 44% — a 0.759 retention nobody measured, beside
+                the figure that measured 0.625. Only the human turn
+                decays: replies TO Grok dampen, the model keeps
+                talking (66% anchor untouched). */}
+            <span className="th-b h" style={{ width: `${58 * REPLY_DECAY}%` }}><i /><span className="th-lines"><b style={{ width: "78%" }} /></span></span>
             <span className="th-b m" style={{ width: "66%" }}><i /><span className="th-lines"><b style={{ width: "84%" }} /><b style={{ width: "44%" }} /></span></span>
           </div>
         )}
@@ -489,6 +569,26 @@ REPLIES  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  −37.5%`}</pre
    instead of a bare table of counts. */
 function ColophonGlobe() {
   const cx = 160, cy = 94, R = 70;
+  /* COLOPHON PACKETS LEAN (wave 143): packets printed at the orbit
+     tilt while hero packets lean by travel —
+     clamp(sin(tang)*0.5, +/-0.45) — so both printed voices leaned
+     against travel by 35.5/29.8deg, past the hero clamp itself.
+     Derive the same law on the printed ellipse; centres are
+     declared composition. */
+  const ORBIT = { rx: 128, ry: 36, tilt: -16 };
+  const packetLean = (dx: number, dy: number, dir: 1 | -1) => {
+    const t = (ORBIT.tilt * Math.PI) / 180;
+    const u = dx * Math.cos(t) + dy * Math.sin(t);
+    const v = -dx * Math.sin(t) + dy * Math.cos(t);
+    const th = Math.atan2(v / ORBIT.ry, u / ORBIT.rx);
+    const du = -ORBIT.rx * Math.sin(th) * dir;
+    const dv = ORBIT.ry * Math.cos(th) * dir;
+    const tang = Math.atan2(
+      du * Math.sin(t) + dv * Math.cos(t),
+      du * Math.cos(t) - dv * Math.sin(t));
+    return (Math.max(-0.45, Math.min(0.45, Math.sin(tang) * 0.5))
+      * 180) / Math.PI;
+  };
   /* Same resting face as the hero's HOME view (42°W, ~15°N tilt):
      at the old 10°W centre the land dots piled into the disc's
      right half and the featured city sat off-centre, so the plate
@@ -564,7 +664,7 @@ function ColophonGlobe() {
         <defs>
           <clipPath id="col-globe-clip"><circle cx={cx} cy={cy} r={R} /></clipPath>
         </defs>
-        <ellipse className="cg-orbit" cx={cx} cy={cy} rx={128} ry={36} transform={`rotate(-16 ${cx} ${cy})`} />
+        <ellipse className="cg-orbit" cx={cx} cy={cy} rx={ORBIT.rx} ry={ORBIT.ry} transform={`rotate(${ORBIT.tilt} ${cx} ${cy})`} />
         <circle className="cg-disc" cx={cx} cy={cy} r={R} />
         <g clipPath="url(#col-globe-clip)">
           {[-52, -26, 0, 26, 52].map((a) => (
@@ -588,22 +688,30 @@ function ColophonGlobe() {
         <circle className="cg-limb" cx={cx} cy={cy} r={R} />
         {NODES.map((n) => {
           const p = proj(n.lat, n.lon);
+          /* MASS PRINTS (wave 132): front area ~ mass anchored
+             at the plate; back hollow radius scales to the
+             heaviest back-face city (derived, today Orchestrade
+             2.4 byte-identical). Loud fill stays categorical. */
+          const backMax = Math.max(...NODES
+            .filter((m) => proj(m.lat, m.lon).z <= -0.05)
+            .map((m) => CITY_MASS[m.id]));
           return p.z > -0.05 ? (
             <g key={n.id}>
-              <circle className="cg-halo" cx={p.x} cy={p.y} r={n.plate ? 10 : 7} />
+              <circle className="cg-halo" cx={p.x} cy={p.y} r={colophonHaloR(n.id)} />
               <circle className={n.plate || n.now ? "cg-city cg-city-loud" : "cg-city"}
-                cx={p.x} cy={p.y} r={n.plate ? 4.6 : 3.7} opacity={0.55 + Math.max(0, p.z) * 0.45} />
+                cx={p.x} cy={p.y} r={colophonR(n.id)} opacity={0.55 + Math.max(0, p.z) * 0.45} />
             </g>
           ) : (
-            <circle key={n.id} className="cg-city-back" cx={p.x} cy={p.y} r={2.4} />
+            <circle key={n.id} className="cg-city-back" cx={p.x} cy={p.y}
+              r={2.4 * Math.sqrt(CITY_MASS[n.id] / backMax)} />
           );
         })}
         {/* orbit packets: slate glass, ice human / azure model rim + dots, as in the hero */}
-        <g transform={`translate(${cx + 118} ${cy - 40}) rotate(-16)`}>
+        <g transform={`translate(${cx + 118} ${cy - 40}) rotate(${packetLean(118, -40, 1).toFixed(2)})`}>
           <rect className="cg-packet cg-packet-h" x={-11} y={-7} width={22} height={14} rx={7} />
           <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
         </g>
-        <g transform={`translate(${cx - 112} ${cy + 42}) rotate(-16)`}>
+        <g transform={`translate(${cx - 112} ${cy + 42}) rotate(${packetLean(-112, 42, -1).toFixed(2)})`}>
           <rect className="cg-packet cg-packet-m" x={-11} y={-7} width={22} height={14} rx={7} />
           <circle className="cg-packet-dot" cx={-4.5} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={0} cy={0} r={1.7} /><circle className="cg-packet-dot" cx={4.5} cy={0} r={1.7} />
         </g>
@@ -620,7 +728,8 @@ function ColophonGlobe() {
    so no duration claim in copy), labels alternating above/below
    within a lane so short segments never collide at 390. Hover or
    focus dims everything not concurrent with the entry and drops
-   a now-line through its midpoint: generated :has() rules, zero
+   a line where the record is deepest inside its span (wave 144,
+   LANE_DEEP_AT): generated :has() rules, zero
    JS, anchors are the existing #idx- entries. */
 const LANE_W = 352;
 const LANE_ROW = 36;
@@ -629,9 +738,6 @@ function LanesPlate() {
   const [t0, t1] = LANE_DOMAIN;
   const x = (t: number) => 3 + ((t - t0) / (t1 - t0)) * (LANE_W - 6);
   const byId = new Map(NODES.map((n) => [n.id, n]));
-  const month = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL",
-    "AUG", "SEP", "OCT", "NOV", "DEC"][
-    Math.min(11, Math.floor((LANE_MAX_AT % 1) * 12))];
   /* label layout per lane: prefer above, flip below on overlap,
      nudge right past a same-side neighbour, clamp to the plate */
   const placed = new Map<string, { lx: number; above: boolean }>();
@@ -650,17 +756,42 @@ function LanesPlate() {
     }
   }
   const H = LANES.length * LANE_ROW + 22;
+  /* THE YEAR TICK KNOWS THE CROWD (wave 148): the three year
+     ticks printed flat 400 while the record they axis is not
+     flat — alive at Jan 1 (half-open spans, LANE_EXCLUDED
+     fenced): 2025: 2, 2026: 8 (= LANES.length, the plate
+     maximum, eight-deep), 2027: 0. Tick ink 400+400*alive/
+     LANES.length -> {500, 800, 400}; 2027 is the byte-
+     identical anchor, 2026 inks like a plate-maximum title
+     because that January is when the record runs deepest. */
+  const aliveAt = (yr: number) => NODES.filter((n) =>
+    !LANE_EXCLUDED.has(n.id) && n.span[0] <= yr && yr < n.span[1]).length;
   const dimCss = LANES.flat().map((id) =>
     `.idx-lanes:has(a[data-id="${id}"]:hover) a:not([data-conc~="${id}"]),` +
     `.idx-lanes:has(a[data-id="${id}"]:focus-visible) a:not([data-conc~="${id}"]){opacity:.16}`,
-  ).join("");
+  ).join("") +
+  /* A MONTH IS NOT A DEGREE (wave 127): concurrent ink grades
+     by shared years (laneOpacityOf) — one grouped rule per
+     distinct opacity, hover + focus-visible twins; the dim
+     rule never matches a concurrent target, self stays 1 */
+  [...[...OVERLAP_OF].reduce((groups, [key, ov]) => {
+    const [a, b] = key.split("|");
+    const op = laneOpacityOf(ov).toFixed(3);
+    const sels = groups.get(op) ?? [];
+    sels.push(`.idx-lanes:has(a[data-id="${a}"]:hover) a[data-id="${b}"]`,
+      `.idx-lanes:has(a[data-id="${a}"]:focus-visible) a[data-id="${b}"]`);
+    groups.set(op, sels);
+    return groups;
+  }, new Map<string, string[]>())]
+    .map(([op, sels]) => `${sels.join(",")}{opacity:${op}}`).join("");
   return (
     <figure className="idx-lanes">
       <style>{dimCss}</style>
       <svg viewBox={`0 0 ${LANE_W} ${H}`} role="group"
         aria-label="Index entries as eight concurrent lanes">
         {[2025, 2026, 2027].map((yr) => (
-          <g key={yr} className="lane-tick">
+          <g key={yr} className="lane-tick"
+            style={{ "--ink-w": 400 + 400 * aliveAt(yr) / LANES.length } as CSSProperties}>
             <line x1={x(yr)} x2={x(yr)} y1={H - 18} y2={H - 13} />
             <text x={yr === 2027 ? LANE_W : x(yr)} y={H - 2}
               textAnchor={yr === 2027 ? "end" : "middle"}>{yr}</text>
@@ -684,9 +815,10 @@ function LanesPlate() {
             <a key={id} href={`#idx-${id}`} data-id={id}
               aria-label={`${n.title}, ${n.kind}, ${n.when}`}
               data-conc={[...(CONCURRENT.get(id) ?? [])].join(" ")}
+              style={{ "--ink-w": inkW(id) } as CSSProperties}
               className={n.now ? "lane-now-seg" : n.tier === 1 ? "lane-t1" : "lane-t2"}>
               <title>{n.title}</title>
-              <line className="lane-now" x1={(x1 + x2) / 2} x2={(x1 + x2) / 2}
+              <line className="lane-now" x1={x(LANE_DEEP_AT.get(id)!)} x2={x(LANE_DEEP_AT.get(id)!)}
                 y1={0} y2={LANES.length * LANE_ROW} />
               <path fill="none"
                 d={`M${x1} ${by - 4} V${by + 4} M${x1} ${by} H${x2} M${x2} ${by - 4} V${by + 4}`} />
@@ -717,11 +849,22 @@ function IndexSection() {
      no-JS :target works (better without JS, like the tick).
      Phone <=920 hides strand dots, so it gets the lanes echo
      plus the existing tick — declared, no invented surface. */
-  const echoCss = `@media screen{${[...SEE_ALSO].map(([id, ns]) =>
-    `.idx-wrap:has(#idx-${id}:target) :is(${ns.map((n) => `#idx-${n}`).join(",")}) .idx-strand-dot{background:var(--ink);box-shadow:0 0 0 4px rgba(107,167,255,.28)}` +
-    `.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id="${n}"]`).join(",")}) path{stroke:var(--ink)}` +
-    `.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id="${n}"]`).join(",")}) text{fill:var(--ink);font-weight:700}`,
-  ).join("")}}`;
+  /* ARRIVAL ECHO GRADES ITS EVIDENCE (swarm wave 121): every
+     neighbour echoed at full ink regardless of shared count —
+     12 of 16 directed echoes printed strength they did not earn
+     (algoverse echoed shared 8/4/3 identically) while its own
+     see-also anchors graded the same numbers. Per-neighbour
+     rules now grade by evidenceT: t=1 reproduces the old echo
+     exactly (ink 100%, shadow .28, weight 700), t=0 prints 45%
+     ink, shadow .12, weight 400 — ring + lift still carry it. */
+  const echoCss = `@media screen{${[...SEE_ALSO].flatMap(([id, ns]) =>
+    ns.map((n) => {
+      const t = evidenceT(SHARED_OF.get(`${id}|${n}`)!);
+      const ink = `color-mix(in srgb,var(--ink) ${45 + 55 * t}%,var(--muted))`;
+      return `.idx-wrap:has(#idx-${id}:target) #idx-${n} .idx-strand-dot{background:${ink};box-shadow:0 0 0 4px rgba(107,167,255,${(0.12 + 0.16 * t).toFixed(3)})}` +
+        `.idx-wrap:has(#idx-${id}:target) .idx-lanes a[data-id="${n}"] path{stroke:${ink}}` +
+        `.idx-wrap:has(#idx-${id}:target) .idx-lanes a[data-id="${n}"] text{fill:${ink};font-weight:${400 + 300 * t}}`;
+    })).join("")}}`;
   return (
     <section id="index" aria-label="Index of papers, roles, and projects">
       <style>{echoCss}</style>
@@ -746,7 +889,7 @@ function IndexSection() {
             <p className="idx-about">
               I write software first. And I study how large language models
               behave <em>in the wild</em> — not in a lab, not in a benchmark.
-              Across millions of real conversations, where people say what
+              Across a million real posts, where people say what
               they actually mean. Currently a Software Developer Intern at
               Orchestrade; before that, AI systems at GenPlay AI,
               agent-evaluation research at UC Santa Cruz, and two papers
@@ -772,15 +915,20 @@ function IndexSection() {
             <figure className="plate-fig">
               {/* tonal bands: one flat ink made the profile read as a
                   blob — background glyphs fade, dense glyphs carry.
-                  Five bands, not three: # and @ shared the darkest
-                  ink, so the hair/face mass flattened into one
-                  silhouette with no modelling inside it. */}
-              <pre className="ascii" aria-hidden="true">{PORTRAIT.split(/([·:]+|[-=]+|\++|#+|@+)/).map((run, i) =>
-                !run ? null : /^[·:]+$/.test(run) ? <span key={i} className="a0">{run}</span>
-                : /^[-=]+$/.test(run) ? <span key={i} className="a1">{run}</span>
-                : /^\++$/.test(run) ? <span key={i} className="a2">{run}</span>
-                : /^#+$/.test(run) ? <span key={i} className="a3">{run}</span>
-                : /^@+$/.test(run) ? <span key={i} className="a4">{run}</span>
+                  Seven bands, one per glyph (wave 117): five bands
+                  flattened 935/1675 cells — : denser than ·, =
+                  denser than -, same ink. Split alphas conserve each
+                  old band's count-weighted mean ink exactly
+                  (.1299~.13, .4199~.42): modelling gained,
+                  brightness not manufactured. */}
+              <pre className="ascii" aria-hidden="true">{PORTRAIT.split(/([·]+|[:]+|[-]+|[=]+|\++|#+|@+)/).map((run, i) =>
+                !run ? null : /^[·]+$/.test(run) ? <span key={i} className="a0">{run}</span>
+                : /^[:]+$/.test(run) ? <span key={i} className="a1">{run}</span>
+                : /^[-]+$/.test(run) ? <span key={i} className="a2">{run}</span>
+                : /^[=]+$/.test(run) ? <span key={i} className="a3">{run}</span>
+                : /^\++$/.test(run) ? <span key={i} className="a4">{run}</span>
+                : /^#+$/.test(run) ? <span key={i} className="a5">{run}</span>
+                : /^@+$/.test(run) ? <span key={i} className="a6">{run}</span>
                 : run)}</pre>
             </figure>
             {/* ONE TABLE OF TITLES (wave 76): the coverage contents
@@ -796,7 +944,8 @@ function IndexSection() {
                 {["skills", "contact"].map((id) => {
                   const n = NODES.find((x) => x.id === id)!;
                   return (
-                    <a key={id} href={`#idx-${id}`}>
+                    <a key={id} href={`#idx-${id}`}
+                      style={{ "--ink-w": inkW(id) } as CSSProperties}>
                       <b>{n.title}</b>
                       <small>{n.kind}</small>
                       <i aria-hidden="true">↓</i>
@@ -816,7 +965,7 @@ function IndexSection() {
             the current role lands as the latest turn. Toolbox +
             Say hello pin as finale (non-events, no join claim). */}
         <div className="idx-thread-list">
-          {[...JOIN_ORDER, "skills", "contact"].map((id) => (
+          {THREAD_ORDER.map((id) => (
             <Entry key={id} n={NODES.find((n) => n.id === id)!} />
           ))}
         </div>

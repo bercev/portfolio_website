@@ -62,6 +62,10 @@ Rules:
   coordinates, meta. Kickers uppercase, .04–.14em tracking
   (.04 only for the phone Index entry kicker, so kind + date
   fits one line at 360px), 10.5–12.5px.
+- **Four-size UI type scale (reel 25, 2026-12-26):**
+  `--text-micro` 11px, `--text-ui` 14px, `--text-body` 16px,
+  `--text-lead` 21px — UI chrome uses these, no fifth size
+  (check #237). Display type below is hierarchy, exempt.
 - Scale in use: backdrop name / Index name
   `clamp(64px, 9vw, 124px)` (closing `clamp(52px, 9.4vw, 132px)`);
   panel title 35px/800 (29px phone); role line
@@ -75,12 +79,18 @@ Rules:
 - Hero is one viewport (`100dvh`): globe dead centre, name as a
   backdrop plane behind the planet, one nav, quiet corner cards,
   one quiet text-link row. Calm hero is the bar.
-- Index column `max-width: 1180px`, padding `0 28px 40px`
-  (18px sides ≤760px). Prose caps end before the ghost numeral
+- **8-point spacing grid (reel 25, 2026-12-26):** `--space-1..8`
+  = 4/8/16/24/32/40/48/64px (4px half-step); new UI spacing
+  uses tokens, never ad-hoc px (check #237). Geometry-pinned
+  surfaces (phone gutter, strand lane) keep measured values.
+- Index column `max-width: 1180px`, padding
+  `0 var(--space-5) var(--space-6)` (18px sides ≤760px,
+  gutter geometry). Prose caps end before the ghost numeral
   gutter (check #17).
-- Panel: desktop card `min(410px, 100vw - 44px)`, bottom 22px
-  (footer never moves on a chip walk), right 22px,
-  inner padding 30px; phone bottom sheet inset
+- Panel: desktop card `min(410px, 100vw - var(--space-7))`,
+  bottom/right `var(--space-4)` (footer never moves on a chip
+  walk), inner padding `var(--space-4) var(--space-5)`;
+  phone bottom sheet inset
   12px sides / 14px bottom, padding 22px.
 - Radius: pills/chips `999px`; panel card 22px; plates 16–18px;
   menu rows 10px. Nothing sharper than 10px on a surface.

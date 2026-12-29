@@ -1145,20 +1145,21 @@ describe("index prose clears the skyline column (wave 93 supersede)", () => {
        the beacon clipped clean off. Heights normalise to a
        tallest of 39, putting the beacon top at y 0.9. */
     const src = stripComments(read("app/experimental/Experimental.tsx"));
-    const cap = src.match(/const capH = (\d+) \+ \(seedIn % (\d+)\);\s*if \(tallest\.h > capH\) \{\s*const hs = node \? 1 : capH \/ tallest\.h;/); /* #189: node skylines absolute, district keeps cap */
+    /* capH pin superseded wave 126 (#281 DISTRICTS): seeded
+       district generator + renormalisation deleted; every
+       skyline absolute 14-40, beacon bound is the scale max */
     const beacon = src.match(/className="sky-beacon"[^>]*cy=\{([\d.]+) - tallest\.h\} r=\{([\d.]+)\}/);
-    if (!cap || !beacon)
+    if (src.includes("capH") || !beacon)
       violation(
-        "skyline height normalisation or beacon geometry unparsable",
-        "keep capH = 36 + (seedIn % 4) normalisation (district skylines; node skylines absolute per #189) and sky-beacon cy={43.5 - tallest.h} r={2.6} in Experimental.tsx",
+        "skyline renormalisation returned or beacon geometry unparsable",
+        "no capH renormalisation (wave 126 #281: districts print citations, absolute 14-40) and sky-beacon cy={43.5 - tallest.h} r={2.6} in Experimental.tsx",
         "app/experimental/Experimental.tsx",
       );
-    const maxCap = parseInt(cap![1]) + parseInt(cap![2]) - 1;
-    const top = parseFloat(beacon![1]) - maxCap - parseFloat(beacon![2]);
+    const top = parseFloat(beacon![1]) - 40 - parseFloat(beacon![2]);
     if (top < 0)
       violation(
         `skyline beacon top at y ${top.toFixed(1)} — clipped above the 58-tall viewBox`,
-        "cap district tallest tower at 39 max so beacon cy 43.5-39=4.5 minus r 2.6 stays inside the viewBox (43.5 also clears printed-city absolute heights to 40: top y 0.9)",
+        "absolute heights cap at 40 so beacon cy 43.5-40=3.5 minus r 2.6 = top y 0.9 stays inside the viewBox (#281)",
         "app/experimental/Experimental.tsx",
       );
   });
@@ -1775,7 +1776,7 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
        the ghost header target must be measured from the rendered
        height, not the old fixed y:112. */
     const anchor =
-      /\.map-panel\{position:absolute;z-index:30;bottom:22px;right:22px/.test(css) &&
+      /\.map-panel\{position:absolute;z-index:30;bottom:var\(--space-4\);right:var\(--space-4\)/.test(css) &&
       /window\.innerHeight - 22 - h \+ 30/.test(src);
     /* Second surface (2026-12-19): walking prev/next swapped
        entries of very different heights (@GrokSet sheet 688px ->
@@ -1790,7 +1791,7 @@ describe("panel continuity: sheet drag, exit render, pill ghost", () => {
     if (!sheet || !exit || !ghost || !resize || !anchor)
       violation(
         "panel continuity regressed — phone sheet lost its drag physics, close pops instantly, pill no longer travels into the panel, prev/next height teleports between entries, or the desktop footer moves under a repeated next-click",
-        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>88 or flick vy>.45, springSheet dismiss), exitId render through close, pendingGhost pill->measured panelHeadRect, the panelHFrom height FLIP (460ms cubic-bezier(.32,.72,0,1), reduced-motion exempt), and the bottom:22px desktop panel anchor in MapPage.tsx + experimental.css",
+        "restore sheet-grab drag (rubber-band pow .72, dismiss dy>88 or flick vy>.45, springSheet dismiss), exitId render through close, pendingGhost pill->measured panelHeadRect, the panelHFrom height FLIP (460ms cubic-bezier(.32,.72,0,1), reduced-motion exempt), and the bottom:--space-4 (24px) desktop panel anchor in MapPage.tsx + experimental.css",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -1980,10 +1981,12 @@ describe("panel and menu keep keyboard focus", () => {
       /getElementById\("map-menu-btn"\)\?\.focus/.test(src) &&
       /* Second surface (2026-12-20): with the panel open, arrows
          rotated the globe behind the card and the entry body had
-         no keyboard scroll. Left/Right walk ORDERED like the
-         footer prev/next, Up/Down scroll .panel-scroll. */
-      /if \(selectedRef\.current\) \{\s*const i = ORDERED\.findIndex/.test(src) &&
-      /select\(ORDERED\[\(i \+ dir \+ ORDERED\.length\) % ORDERED\.length\]\.id, true, dir\)/.test(src) &&
+         no keyboard scroll. Left/Right walk the entry order,
+         Up/Down scroll .panel-scroll. Wave 121 supersede: the
+         walk reads THREAD_ORDER (idx order displaced 11/14, 9/13
+         steps backward) and pin/compare/menu fence it. */
+      /if \(selectedRef\.current\) \{\s*if \(pinnedRef\.current \|\| compareRef\.current \|\| menuOpenRef\.current\) return;\s*const i = THREAD_ORDER\.indexOf\(selectedRef\.current\);/.test(src) &&
+      /select\(THREAD_ORDER\[\(i \+ dir \+ THREAD_ORDER\.length\) % THREAD_ORDER\.length\], true, dir\)/.test(src) &&
       /querySelector<HTMLElement>\("\.panel-scroll"\)\s*\?\.scrollBy/.test(src) &&
       /* Third surface (2026-12-20): +/-/0 zoom/home keys were
          global while arrows were .mapsec-scoped — "-" in the
@@ -2085,7 +2088,7 @@ describe("wheel zoom releases the page scroll at its limits", () => {
     const ok =
       /e\.deltaMode === 1 \? 33 : e\.deltaMode === 2 \? r\.height : 1/.test(src) &&
       /!e\.ctrlKey &&\s*\(\(dy > 0 && crank\.current\.year >= presentRef\.current - 0\.001\) \|\|\s*\(dy < 0 && crank\.current\.year <= POP_T0 \+ 0\.001\)\)\) return;/ /* #215: release at live present */.test(src) &&
-      /Math\.exp\(-dy \* 0\.01\)/.test(src); /* #33 pin superseded by #157 crank form */
+      /Math\.exp\(clamp\(-dy \* 0\.01,\s*-Math\.log\(ZOOM_STEP\), Math\.log\(ZOOM_STEP\)\)\)/.test(src); /* #33 pin superseded by #157 crank form, #238 notch cap */
     if (!ok)
       violation(
         "wheel over the globe traps the page scroll at the zoom floor (or Firefox line-mode deltaY zooms ~30x too slowly)",
@@ -2358,7 +2361,7 @@ describe("fluid silhouette carries the world shape (was coastline ink)", () => {
       fluid.includes("float wob = 0.045 * sin(ang * 3.0 + t * 0.35)") &&
       fluid.includes("+ 0.035 * sin(ang * 5.0 - t * 0.27)") &&
       fluid.includes("+ 0.02 * sin(ang * 8.0 + t * 0.5);") &&
-      fluid.includes("px *= 1.0 - wob * smoothstep(0.4, 1.0, length(px));") &&
+      fluid.includes("p *= 1.0 - wob * smoothstep(0.4, 1.0, length(p));") /* #243 supersedes: warp() extracted, anchors warp with surface */ &&
       fluid.includes("float attach = exp(-max(0.0, r - 1.03) * 6.0);") &&
       fluid.includes("float cov = smoothstep(-0.02, 0.03, h);") &&
       fluid.includes("if (cov <= 0.001){ o = vec4(0.0); return; }") &&
@@ -2382,7 +2385,7 @@ describe("plan city lamps live; windows follow local time", () => {
     const ok =
       !/planFlick/.test(src) &&
       /const lampFlick = reduced\.current \? 1/.test(src) &&
-      /rgba\(203,234,251,\$\{Math\.min\(1, 0\.5 \* streetK\) \* fade \* lampFlick\}\)/.test(src) /* #148 supersedes: lamps take Nolli street light on descent */;
+      /rgba\(203,234,251,\$\{Math\.min\(1, 0\.5 \* streetK\) \* fade \* lampFlick \* lamp\}\)/.test(src) /* #321 supersedes: lamps keep local time, outside the Nolli min */;
     if (!ok)
       violation(
         "avenue lamps went back to flat alpha, or plan-window flicker returned",
@@ -2535,17 +2538,18 @@ describe("ferrofluid cones are liquid spikes, not shards (shader)", () => {
      magnet-grown amplitude, rim zone stronger than centre. */
   it("cone radius/exponent, jitter, magnet amplitude pinned", () => {
     const fluid = fluidSrc();
-    const cone = fluid.match(/pow\(max\(0\.0, 1\.0 - d \/ ([\d.]+)\), ([\d.]+)\)/);
+    const cone = fluid.match(/pow\(max\(0\.0, 1\.0 - d \/ ([\d.]+)\), expo\)/);
     const ok =
-      !!cone && parseFloat(cone[1]) === 0.72 && parseFloat(cone[2]) === 2.3 &&
+      !!cone && parseFloat(cone[1]) === 0.72 &&
+      fluid.includes("float expo = 2.3 * (1.0 + 0.22 * fld);") /* #253 supersedes: exponent sharpens with field, 2.3 at rest */ &&
       fluid.includes("vec2 seed = c + 0.5 + 0.58 * (1.0 - 0.75 * ord) * (hash2(c) - 0.5);") /* #231 supersedes: jitter orders under dwell, 0.58 at ord=0 */ &&
       fluid.includes("h += cone * cone;") &&
       fluid.includes("return sqrt(h);") &&
-      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #222 cone scale viscosity; #231 ord reaches c1 */ &&
-      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
-      fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #211 base suppressed by city pole, magnet untaxed; #222 base is viscosity */ &&
-      fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
-      fluid.includes("vec2 q = p + uShift - (uMag - p) * mag * 0.22;");
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, mag, tip1);") /* #222 cone scale viscosity; #231 ord reaches c1 */ &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, mag, tip2);") /* #231 ord reaches c2 */ &&
+      fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") /* #249 supersedes: baseAmp + folded spikeField, magnet counted once */ &&
+      fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") /* #240 supersedes: query entropy width, 2.6 at rest */ &&
+      fluid.includes("vec2 q = p + uShift - (gMag - p) * mag * 0.22;") /* #243 supersedes: lean anchor is warped gMag */;
     if (!ok)
       violation(
         "shader cones back to faceted shards or magnet stopped growing/leaning spikes",
@@ -2896,8 +2900,9 @@ describe("ferrofluid body is dark liquid, not bright bowties (shader)", () => {
       fluid.includes("vec3 env = mix(vec3(0.004, 0.005, 0.012), vec3(0.035, 0.065, 0.13), envBand);") &&
       fluid.includes("col += vec3(0.80, 0.90, 1.0) * spec;") &&
       fluid.includes("col += vec3(0.20, 0.38, 0.80) * fres * 0.5;") &&
-      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);") &&
-      fluid.includes("tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);") &&
+      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10 * dif / 0.641);") && /* tip floor sun-gated, superseded in place by #298 (wave 134) */
+      /* tip pin superseded in place by #259 (wave 115): taxed form */
+      fluid.includes("tip = max(tip1, tip2 * 0.7) * min(1.6, clamp(zone, 0.0, 1.6)") &&
       !map.includes("poolR") &&
       noDotBody(map);
     if (!ok)
@@ -2982,16 +2987,20 @@ describe("panel glass tint kills the refraction streak", () => {
      surface at 1440/1024/820, competing with the prose (#68 second
      surface). Tint .68, the calm cap (#19), keeps the liquid rim
      without a readable streak. */
-  it("panel-card GlassCard tint 0.68", () => {
+  /* #241 supersession (wave 106): tint 0.68 stacked on the .70 CSS
+     face was 0.904 composite — the panel escaped his 2026-12-17
+     specced 0.56; face is now .45 (composite 0.758) and frost blur
+     22 carries readability. Pin flipped in place, named. */
+  it("panel-card GlassCard tint 0.56 (#241 supersedes 0.68 pin)", () => {
     const src = stripComments(read("app/experimental/MapPage.tsx"));
     const panel = src.slice(src.indexOf('className="panel-card"') - 200);
     const ok =
-      panel.slice(0, 260).includes("tint={0.68}") &&
-      !panel.slice(0, 260).includes("tint={0.56}");
+      panel.slice(0, 260).includes("tint={0.56}") &&
+      !panel.slice(0, 260).includes("tint={0.68}");
     if (!ok)
       violation(
-        "bright disc streaks refract through the panel prose again",
-        "keep the .panel-card GlassCard at tint={0.68} in MapPage.tsx",
+        "panel composite opacity creeping back toward the 0.904 slab",
+        "keep the .panel-card GlassCard at tint={0.56} in MapPage.tsx (#241)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -3037,7 +3046,8 @@ describe("phone sheet chips fit their thirds", () => {
       css.includes(".map-panel .pchip{flex:1 1 auto;min-width:0;min-height:44px") &&
       css.includes("touch-action:pan-y") &&
       css.includes(".map-panel .pchips:has(>.pchip:nth-child(3)) .pchip{max-width:45%}") &&
-      css.includes(".map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}");
+      /* title pin superseded in place by #258 (wave 115): + mass ink */
+      css.includes(".map-panel .pchip-title{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--ink-w,600)}");
     if (!ok)
       violation(
         "phone sheet chips overflowing the footer or losing the 44px floor",
@@ -3129,12 +3139,12 @@ describe("desktop panel cap reclaims the dead band", () => {
   it("base .panel-scroll cap is 100dvh-102 with 24px top padding", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok = css.includes(
-      ".panel-scroll{border-radius:22px;padding:24px 30px 0;max-height:calc(100dvh - 102px)",
+      ".panel-scroll{border-radius:22px;padding:var(--space-4) var(--space-5) 0;max-height:calc(100dvh - 102px)",
     );
     if (!ok)
       violation(
         "desktop panel dead band back — near-fit entry shears its tag chips again",
-        "keep base .panel-scroll padding:24px 30px 0 and max-height:calc(100dvh - 102px) in experimental.css",
+        "keep base .panel-scroll padding:var(--space-4) var(--space-5) 0 (8pt grid, reel 25) and max-height:calc(100dvh - 102px) in experimental.css",
         "app/experimental/experimental.css",
       );
   });
@@ -3372,8 +3382,8 @@ describe("kicker separator rides with its segment", () => {
       map.includes('<span className="seg">{sel.kind}</span>') &&
       !map.includes("· {sel.kind}") &&
       !map.includes("<b>{sel.idx}</b>") &&
-      map.includes('<span key={seg}> <span className="seg">· {seg}</span></span>') &&
-      exp.includes('<span key={seg}> <span className="seg">· {seg}</span></span>') &&
+      map.includes('<span key={seg}> <span className="seg">· <CaseKeep text={seg} /></span></span>') /* wave 130 supersede: case-keep tokens (#289) */ &&
+      exp.includes('<span key={seg}> <span className="seg">· <CaseKeep text={seg} /></span></span>') &&
       !map.includes('> · <span className="seg">') &&
       !exp.includes('> · <span className="seg">');
     if (!ok)
@@ -3678,7 +3688,7 @@ describe("panel kicker is two deliberate rows", () => {
   /* Mistake #105 (2026-12-21): the copy-link reserve (#100) cut
      the one-line kicker row from 348px to 216px at desktop, so
      10 of 14 kickers wrapped with the second line opening on a
-     stranded separator ("01.2 · PAPER" / "· ARXIV · FEBRUARY
+     stranded separator ("01.2 · PAPER" / "· arXiv · FEBRUARY
      2026" at 1440; #89's dangling separator, other end). */
   it("pk splits idx/kind and when rows, neither wraps", () => {
     const map = read("app/experimental/MapPage.tsx");
@@ -3686,7 +3696,7 @@ describe("panel kicker is two deliberate rows", () => {
     const ok =
       map.includes('<span className="pk-top">') &&
       map.includes('<span className="pk-when">') &&
-      map.includes('<span key={seg} className="seg">{seg}</span>') &&
+      map.includes('<span key={seg} className="seg"><CaseKeep text={seg} /></span>') /* wave 130 supersede: case-keep tokens (#289) */ &&
       css.includes(".map-panel .pk{display:flex;flex-direction:column;gap:2px") &&
       css.includes(".map-panel .pk-top{padding-right:132px;white-space:nowrap}") &&
       css.includes(".map-panel .pk-when{white-space:nowrap}") &&
@@ -3759,7 +3769,8 @@ describe("index strand braid stays in the gutter", () => {
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
       page.includes('<svg className="idx-strand" aria-hidden="true"') &&
-      page.includes("LINKS.some(([a, b]) => a === id || b === id)") &&
+      /* #323 supersedes: binary linked -> partner lookup grading ring area */
+      page.includes("const partner = LINKS.find(([a, b]) => a === id || b === id);") &&
       css.includes(".idx-strand{position:absolute;left:14px;top:0;width:18px;height:100%;") &&
       css.includes("pointer-events:none;opacity:.8") &&
       css.includes(".idx-strand .strand-h{stroke:rgba(203,234,251,.35);stroke-width:1.2}") &&
@@ -3793,16 +3804,15 @@ describe("top-k chips replace prev/next, rank only", () => {
       map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
       !map.includes("prevNode") && !map.includes("nextNode") &&
       !map.includes('className="pnav"') && !css.includes(".pnav") &&
-      chipJsx.includes("`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.`") &&
-      chipJsx.includes("pchip-bar rank${i}") &&
+      chipJsx.includes("`Open ${n.title}. Swipe sideways or press Delete to prune this prediction.") /* #254 supersedes: SR-only restore suffix may follow while an undo is live */ &&
+      chipJsx.includes('className="pchip-bar"') /* #265 supersedes rank bar: width is share/peak */ &&
       !chipJsx.includes("%") && !/logit|p\(next\)|T\s*=/.test(chipJsx) &&
-      css.includes(".map-panel .pchip-bar.rank0 i{width:100%}") &&
-      css.includes(".map-panel .pchip-bar.rank1 i{width:55%;opacity:.65}") &&
-      css.includes(".map-panel .pchip-bar.rank2 i{width:30%;opacity:.4}");
+      css.includes(".map-panel .pchip-bar i{width:calc(var(--bar-w,1)*100%)}") /* #265 supersedes 100/55/30 rank widths */ &&
+      !css.includes(".pchip-bar.rank");
     if (!ok)
       violation(
         "panel footer prev/next restored, chips detached from predictTargets, or a numeric readout in the chips",
-        "keep TOP-K chips = predictTargets(sel.id, learnState) with title + rank bar (100/55/30) only, no prev/next footer, no %/logit/T readout in MapPage.tsx + experimental.css",
+        "keep TOP-K chips = predictTargets(sel.id, learnState) with title + margin bar (share/peak, #265) only, no prev/next footer, no %/logit/T readout in MapPage.tsx + experimental.css",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -3817,14 +3827,15 @@ describe("planet learns session-only, clamped, epsilon third", () => {
   it("learnStep gradient + clamp + decay + epsilon, no storage", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
-      map.includes("function learnStep(learn: LearnState, from: string | null, to: string, now: number)") &&
+      map.includes("function learnStep(learn: LearnState, from: string | null, to: string,") /* wave 123 supersede (#275): pruned arg */ &&
       map.includes("const delta = c.id === to ? eta * (1 - p)") &&
       map.includes("predicted.includes(c.id) ? -eta * p : 0") &&
       map.includes("clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2)") &&
-      map.includes("Math.pow(0.5, (now - learn.decayedAt) / 240000)") &&
+      map.includes("const LEARN_HALF_LIFE_MS = 240000;") /* wave 132 supersede (#292): named constant, decayFactor is the one definition */ &&
+      map.includes("Math.pow(0.5, (now - at) / LEARN_HALF_LIFE_MS)") /* wave 133 supersede (#294): ageFactor one definition for weights+visits */ &&
       map.includes("/* epsilon slot: least-visited remaining real relation */") &&
       map.includes("const transferFrom = selectedRef.current ?? learn.current.last;") && /* #190 supersede */
-      map.includes("learnStep(learn.current, transferFrom, id, performance.now());") &&
+      map.includes("learnStep(learn.current, transferFrom, id, performance.now(), prunedRef.current);") /* wave 123 supersede (#275): pruned set passed */ &&
       !map.includes("localStorage") && !map.includes("sessionStorage");
     if (!ok)
       violation(
@@ -3965,9 +3976,10 @@ describe("prune the chips, negative reward, fenced gesture", () => {
     const ok =
       map.includes("function correctStep(learn: LearnState): number") &&
       map.includes("const eta = correctStep(learn);") &&
-      map.includes("function pruneStep(learn: LearnState, from: string, to: string, now: number)") &&
+      map.includes("shown: readonly string[])") && /* #300 supersedes: prune grades the shown hand, signature gains shown */
       map.includes("const delta = -correctStep(learn) * (1 - p);") &&
-      map.includes("learn.weights.set(key, clamp((learn.weights.get(key) ?? 0) + delta, -0.9, 1.2));") &&
+      map.includes("const next = clamp((prev ?? 0) + delta, -0.9, 1.2);") /* #254 supersedes; wave 147 (#326): next captured for applied delta */ &&
+      map.includes("learn.weights.set(key, next);") &&
       map.includes(".filter((tid) => !pruned.has(`${sel.id}>${tid}`))") &&
       map.includes("function chipShares(id: string, targets: string[], learn: LearnState): number[]") &&
       map.includes("flexGrow: chipShare[i] ?? 1,") &&
@@ -3994,7 +4006,7 @@ describe("prune the chips, negative reward, fenced gesture", () => {
       map.includes("const PRUNE_AXIS_PX = 12;") &&
       map.includes("g.axis = Math.abs(dy) > Math.abs(dx) ? \"y\" : \"x\";") &&
       map.includes("Math.abs(dx) >= PRUNE_COMMIT_PX") &&
-      map.includes("Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(g.vx) >= PRUNE_FLICK_V") &&
+      map.includes("Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(vx) >= PRUNE_FLICK_V") /* #282 superseded: windowed chipVx, was stale EMA g.vx */ &&
       map.includes("if (suppressChipClick.current) {") &&
       map.includes("if (chipFlying.current) { suppressChipClick.current = true; return; }") &&
       map.includes('e.key === "Delete" || e.key === "Backspace"') &&
@@ -4079,7 +4091,8 @@ describe("pin then compare, stationary hold, footer replaced", () => {
       map.includes("}, PIN_HOLD_MS);") &&
       map.includes(
         "Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= PIN_MOVE_PX") &&
-      map.includes("}, PIN_LIFE_MS);") &&
+      /* wave 125 supersede (#278): tick form, engagement deferral */
+      map.includes("pinTimer.current = window.setTimeout(tick, PIN_LIFE_MS);") &&
       map.includes("if (!pinned || id === pinned) return false;") &&
       map.includes("if (pinnedRef.current === n.id) { clearPin(); return; }") &&
       map.includes("if (pinnedRef.current && completeCompare(n.id)) return;") &&
@@ -4126,7 +4139,10 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
       map.includes("const SINTER_DWELL_MS = 600, SINTER_HOLD_MS = 250, SINTER_RAMP_MS = 1150;") &&
-      map.includes("const SINTER_RADIUS = 0.17, SINTER_MAX = 4, SINTER_RELAX_MS = 180000;") &&
+      /* #322 supersedes: SINTER_RADIUS deleted w145 (dead disc
+         radius; pole sigma brackets it), cap/relax unchanged */
+      map.includes("const SINTER_MAX = 4, SINTER_RELAX_MS = 180000;") &&
+      !map.includes("SINTER_RADIUS") &&
       map.includes("if (!reduced.current) { const hold = holdRef.current;") &&
       map.includes("src = hold.id; heatAt = hold.since + SINTER_HOLD_MS;") &&
       map.includes("hoverRef.current && !selectedRef.current && !menuOpenRef.current && pointers.current.size === 0") &&
@@ -4151,7 +4167,7 @@ describe("sinter the powder, dwell-fused discs, pool deleted", () => {
       /* 2026-12-26 (#206): grain-boundary dot cells deleted with
          the dot body; heating state + relax remain, fluid is the
          surface now */
-      !map.includes("const cosEdge = Math.cos(SINTER_RADIUS") &&
+      !map.includes("const cosEdge = Math.cos(") && /* #322: disc draw stays deleted */
       map.includes("const eff = disc.heat * (age < 15000 ? 1 :") &&
       map.includes("if (eff < 0.02 && id !== src) { sn.discs.delete(id); continue; }") &&
       !/sinter|fused disc|powder/i.test(render);
@@ -4245,7 +4261,7 @@ describe("fluid canvas under 2D canvas, drag stretch only (was dither tide)", ()
     const render = map.slice(map.indexOf('className={`map-view'));
     const ok =
       fluid.includes("uniform vec2 uStretch;") &&
-      fluid.includes("px = sd * along * (1.0 - sl * 0.35) + perp * (1.0 + sl * 0.18);") &&
+      fluid.includes("p = sd * along * aw * n + perp * pw * n;") /* #251 supersedes: incompressible warp, coefficients retained */ &&
       map.includes("stretchX: clamp(vel.current.yaw * 14, -0.5, 0.5) * stretchK,") &&
       map.includes("stretchY: clamp(-vel.current.pitch * 14, -0.5, 0.5) * stretchK,") &&
       map.includes("const stretchK = reduced.current ? 0 : 1;") &&
@@ -4286,8 +4302,9 @@ describe("query the planet, sampled opens never train", () => {
       map.includes("const QUERY_BASE_MIN = -0.9, QUERY_BASE_MAX = 1.2;") &&
       !map.includes("shakeFeed") && !map.includes("ShakeState") &&
       !map.includes("SHAKE_") && !map.includes("sampleEntry") &&
-      map.includes(".filter(([k]) => k.endsWith(`>${id}`))") &&
-      map.includes(".reduce((a, [, w]) => a + w, 0), QUERY_BASE_MIN, QUERY_BASE_MAX);") &&
+      map.includes(".filter((k) => k.endsWith(`>${id}`))") /* wave 132 supersede (#292): queryBase reads decayed weightOf, not raw */ &&
+      map.includes(".reduce((a, k) => a + weightOf(learn, k), 0),") &&
+      map.includes("QUERY_BASE_MIN, QUERY_BASE_MAX);") &&
       map.includes("(c.base - QUERY_K_DIST * Math.hypot(c.x - qx, c.y - qy) / R) /") &&
       map.includes("(QUERY_TEMP * (1 + temp))") && /* wave 75 supersede */
       !/tier === 1 \? 0\.85|WEIGHTS/.test(map) &&
@@ -4297,7 +4314,9 @@ describe("query the planet, sampled opens never train", () => {
       map.includes("rawDist > R * QUERY_DISCARD_R && qDist >= R * 0.97") &&
       map.includes("learn.current.prev = learn.current.last;") && /* #190 supersede: sampled sets prev+last, trains nothing */
       !sampledPath.includes("learnStep") &&
-      !sampledPath.includes("visits") &&
+      /* wave 122 supersede (#273): sampled/deep-linked arrivals
+         count as visited (exposure), still train nothing */
+      sampledPath.includes("visitStep(learn.current, id,") /* wave 133 supersede (#294): visitStep materialises ageing */ &&
       map.includes("prunedRef.current = new Set();\n      setPruned(new Set());\n      pruneAnim.current = null;\n      select(pick, true, 0, undefined, true);") &&
       map.includes("select(pick, true, 0, undefined, true);") &&
       map.includes("prune-clear inheritance: the sampled commit reopens the") &&
@@ -4412,7 +4431,8 @@ describe("normal-mapped fluid relief, height-gradient normals (reel 24 #2)", () 
       fluid.includes("float e = 0.010;") &&
       fluid.includes("float hx = height(px + vec2(e, 0.0), t, tx);") &&
       fluid.includes("float hy = height(px + vec2(0.0, e), t, ty);") &&
-      fluid.includes("vec3 n = normalize(vec3(-(hx - h) / e * 0.16, -(hy - h) / e * 0.16, 1.0));") &&
+      fluid.includes("vec2 grad = vec2((hx - h) / e, (hy - h) / e);") /* wave 116 supersede: grad vector + stretch Jacobian (#261) */ &&
+      fluid.includes("vec3 n = normalize(vec3(-grad * 0.16, 1.0));") &&
       fluid.includes("float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9") &&
       fluid.includes("float dif = max(dot(n, L), 0.0);") &&
       noDotBody(mapSrc());
@@ -4437,9 +4457,9 @@ describe("roughness split, sharp glint + soft sheen (reel 24 #3)", () => {
     const fluid = fluidSrc();
     const ok =
       fluid.includes("float spec = pow(max(dot(n, normalize(L + V)), 0.0), 340.0) * 2.2;") &&
-      fluid.includes("float spec2 = pow(max(dot(n, normalize(L2 + V)), 0.0), 90.0) * 0.35;") &&
-      fluid.includes("vec3 L = normalize(vec3(-0.45, 0.65, 0.75));") &&
-      fluid.includes("vec3 L2 = normalize(vec3(0.7, -0.25, 0.55));") &&
+      /* SE sun + spec2 deleted, superseded in place by #298 (wave 134 ONE SUN) */
+      !fluid.includes("spec2") && !/\bL2\b/.test(fluid) &&
+      fluid.includes("vec3 L = normalize(vec3(-0.451, 0.621, 0.641));") &&
       fluid.includes("float envBand = smoothstep(-0.6, 0.9, Rr.y);") &&
       noDotBody(mapSrc());
     /* numeric: sharp lobe falls far faster off-axis than sheen */
@@ -4448,7 +4468,7 @@ describe("roughness split, sharp glint + soft sheen (reel 24 #3)", () => {
     if (!(ok && numeric))
       violation(
         "fluid glint broadened into sheen, or dot roughness map restored",
-        "keep spec pow340 x2.2 + spec2 pow90 x0.35, lights L(-0.45,0.65,0.75)/L2(0.7,-0.25,0.55), envBand smoothstep(-0.6,0.9) in Ferrofluid.ts (#206)",
+        "keep spec pow340 x2.2, one sun L(-0.451,0.621,0.641)=LIGHT_DIR, no SE sun/spec2, envBand smoothstep(-0.6,0.9) in Ferrofluid.ts (#206, superseded #298)",
         "app/experimental/Ferrofluid.ts",
       );
   });
@@ -4457,11 +4477,14 @@ describe("roughness split, sharp glint + soft sheen (reel 24 #3)", () => {
 describe("ambient occlusion, fluid valleys sink (reel 24 #4)", () => {
   /* Superseded 2026-12-26 (#206): per-dot AO deleted with the dot
      body. Occlusion is valley AO on the heightfield: low height
-     darkens, crests stay open, coverage cuts outside the body. */
+     darkens, crests stay open, coverage cuts outside the body.
+     Wave 138 (#307) supersedes the AO argument/range pins:
+     AO reads height above the dome film, not raw h (radius
+     fiction); coverage pins survive verbatim. */
   it("valley AO factor + coverage cut pinned, crests open", () => {
     const fluid = fluidSrc();
     const ok =
-      fluid.includes("col *= 0.38 + 0.62 * smoothstep(-0.05, 0.6, h);") &&
+      fluid.includes("col *= 0.38 + 0.62 * smoothstep(-0.10, 0.20, h - domeM);") &&
       fluid.includes("float cov = smoothstep(-0.02, 0.03, h);") &&
       fluid.includes("if (cov <= 0.001){ o = vec4(0.0); return; }") &&
       noDotBody(mapSrc());
@@ -4469,13 +4492,13 @@ describe("ambient occlusion, fluid valleys sink (reel 24 #4)", () => {
       const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
       return t * t * (3 - 2 * t);
     };
-    const ao = (h: number) => 0.38 + 0.62 * sstep(-0.05, 0.6, h);
-    const numeric = Math.abs(ao(-0.05) - 0.38) < 1e-9 &&
-      Math.abs(ao(0.6) - 1) < 1e-9 && ao(0.1) > ao(-0.05) && ao(0.6) > ao(0.1);
+    const ao = (hd: number) => 0.38 + 0.62 * sstep(-0.10, 0.20, hd);
+    const numeric = Math.abs(ao(-0.10) - 0.38) < 1e-9 &&
+      Math.abs(ao(0.20) - 1) < 1e-9 && ao(0) > ao(-0.10) && ao(0.20) > ao(0);
     if (!(ok && numeric))
       violation(
         "fluid valley AO flattened, or dot AO restored",
-        "keep col *= 0.38+0.62*smoothstep(-0.05,0.6,h) valley AO + coverage cut in Ferrofluid.ts; no dot body (#206)",
+        "keep col *= 0.38+0.62*smoothstep(-0.10,0.20,h-domeM) valley AO + coverage cut in Ferrofluid.ts; no dot body (#206, superseded #307)",
         "app/experimental/Ferrofluid.ts",
       );
   });
@@ -4489,19 +4512,19 @@ describe("soft directional light, one sun + cast shadows (reel 24 #5)", () => {
     const fluid = fluidSrc();
     const map = mapSrc();
     const ok =
-      fluid.includes("vec3 L = normalize(vec3(-0.45, 0.65, 0.75));") &&
+      fluid.includes("vec3 L = normalize(vec3(-0.451, 0.621, 0.641));") && /* superseded in place by #298 (wave 134) */
       fluid.includes("float dif = max(dot(n, L), 0.0);") &&
       fluid.includes("col *= 1.0 - uDim * 0.45;") &&
       map.includes("const SUN_SHADOW = (() => {") &&
-      map.includes("bubble(3.1 * SUN_SHADOW.x, 3.1 * SUN_SHADOW.y);") &&
+      map.includes("bubble(3.1 * Math.cos(shA), 3.1 * Math.sin(shA));") && /* superseded in place by #315 (wave 141): counter-rotated packet shadow */
       !map.includes("ctx.shadowBlur") &&
       noDotBody(map);
-    const len = Math.hypot(-0.45, 0.65, 0.75);
-    const numeric = len > 1 && Math.abs(-0.45 / len - -0.415) < 0.01;
+    const len = Math.hypot(-0.451, 0.621, 0.641);
+    const numeric = Math.abs(len - 1) < 0.001 && Math.abs(0.621 / 0.451 - 1.3769) < 0.001;
     if (!(ok && numeric))
       violation(
         "second sun / shadowBlur crept in, or dot penumbra restored",
-        "keep shader L(-0.45,0.65,0.75) normalized, dif clamp, uDim x0.45 body dim in Ferrofluid.ts, SUN_SHADOW cast shadows + no shadowBlur in MapPage.tsx (#206)",
+        "keep shader L=LIGHT_DIR(-0.451,0.621,0.641), dif clamp, uDim x0.45 body dim in Ferrofluid.ts, SUN_SHADOW cast shadows + no shadowBlur in MapPage.tsx (#206, superseded #298)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
@@ -4516,20 +4539,20 @@ describe("tip glow past the terminator, no painted gradient (reel 24 #6)", () =>
     const fluid = fluidSrc();
     const map = mapSrc();
     const ok =
-      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10);") &&
+      fluid.includes("col += vec3(0.55, 0.75, 1.0) * tip * (spec * 0.9 + 0.10 * dif / 0.641);") && /* superseded in place by #298 (wave 134) */
       fluid.includes("env += vec3(0.45, 0.65, 0.85) * pow(max(Rr.y, 0.0), 10.0) * 0.55;") &&
       fluid.includes("tip = max(tip, smoothstep(0.5, 0.95, cone));") &&
       !map.includes("term.addColorStop") &&
       !map.includes("limbShade") &&
       noDotBody(map);
     /* numeric: tip glow is spec-gated, floor stays faint */
-    const glow = (tip: number, spec: number) => tip * (spec * 0.9 + 0.10);
-    const numeric = glow(1, 0) === 0.1 && glow(1, 1) > glow(1, 0) * 9 &&
-      glow(0, 1) === 0;
+    const glow = (tip: number, spec: number, dif: number) => tip * (spec * 0.9 + 0.10 * dif / 0.641);
+    const numeric = Math.abs(glow(1, 0, 0.641) - 0.1) < 1e-12 && glow(1, 0, 0) === 0 &&
+      glow(1, 1, 0.641) > glow(1, 0, 0.641) * 9 && glow(0, 1, 1) === 0;
     if (!(ok && numeric))
       violation(
         "painted terminator/limb gradient restored, or tip glow ungated",
-        "keep tip glow vec3(0.55,0.75,1.0)*tip*(spec*0.9+0.10) + ice env streak in Ferrofluid.ts; no term/limbShade gradients or dot body in MapPage.tsx (#206)",
+        "keep tip glow vec3(0.55,0.75,1.0)*tip*(spec*0.9+0.10*dif/0.641) sun-gated floor + ice env streak in Ferrofluid.ts; no term/limbShade gradients or dot body in MapPage.tsx (#206, superseded #298)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
@@ -4571,7 +4594,7 @@ describe("env reflection, fluid mirrors the sky (reel 24 #7)", () => {
       fluid.includes("vec3 Rr = reflect(-V, n);") &&
       fluid.includes("float envBand = smoothstep(-0.6, 0.9, Rr.y);") &&
       fluid.includes("env += vec3(0.11, 0.42, 0.78)") &&
-      fluid.includes("* pow(max(dot(Rr, normalize(vec3(-0.4, 0.5, 0.4))), 0.0), 14.0) * 0.8;") &&
+      fluid.includes("* pow(max(dot(Rr, normalize(vec3(-0.451, 0.621, 0.641))), 0.0), 14.0) * 0.8;") && /* env sun superseded in place by #298 (wave 134) */
       !map.includes("spec.addColorStop") &&
       !map.includes("poolR") &&
       noDotBody(map);
@@ -4660,7 +4683,8 @@ describe("emissive bloom, registry composite", () => {
       map.includes("Math.round(w / 4)") &&
       map.includes("Math.round(w / 8)") &&
       map.includes("if (front) emit(px2, py2") &&
-      map.includes("if (front) emit(sx, sy - 13.4 * sc") &&
+      /* wave 137 #305 supersedes: beacon glow rides the lean */
+      map.includes("if (front) emit(sx + 13.4 * Math.sin(rot) * sc, sy - 13.4 * Math.cos(rot) * sc") &&
       map.includes("emit(cx + pr.x * R, cy - pr.y * R, 16") &&
       map.includes("emit(tx, ty, 15") &&
       map.includes("emit(axx, ayy - ah, 15") &&
@@ -4839,7 +4863,7 @@ describe("GRAVITY CAPTURE, cities bend the flick", () => {
       map.includes("const GRAV_ESCAPE_VEL = 0.013;") &&
       map.includes("const GRAV_Z_MIN = 0.15;") &&
       map.includes("const GRAV_MAX_FRAMES = 150;") &&
-      map.includes("(n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +") &&
+      read("app/experimental/data.ts").includes("(n.tier === 1 ? 3 : 1) + 0.5 * n.tags.length + 0.5 * n.body.length +") /* #248 supersedes: CITY_MASS defined in data.ts */ &&
       map.includes("torque -= GRAV_G * CITY_MASS[n.id] * pr.x * g;") &&
       map.includes("decay = 0.88 + GRAV_THIN * well;") &&
       map.includes('grav.current.mode === "capture" ||') &&
@@ -4959,7 +4983,10 @@ describe("HAPAX, tags are a frequency register not chips", () => {
       });
     const css = stripComments(read("app/experimental/experimental.css"));
     const chipBox = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter((m) => /\.tagreg|\.ptags|\.idx-tags/.test(m[1]))
+      /* #239: margin-rail apparatus rule (hairline + space-2) is
+         not a chip box; every other tag rule stays box-free */
+      .filter((m) => /\.tagreg|\.ptags|\.idx-tags/.test(m[1]) &&
+        !m[1].includes(".idx-entry:not(.plate) .idx-tags"))
       .some((m) =>
         /border\s*:\s*(?!0\b|none)/.test(m[2]) ||
         /border-radius/.test(m[2]) ||
@@ -4988,7 +5015,8 @@ describe("HAPAX, tags are a frequency register not chips", () => {
       counts.filter((c) => c === 1).length >= 35 &&
       JSON.stringify(repeated) === JSON.stringify([2, 3, 4]);
     /* every rendered tag agrees with the recount; size strictly
-       grows with count, hapax at base, x4 more than 1.5x base */
+       grows with count, hapax at base (wave 125 supersede #279:
+       area steps by HAPAX_STEP, x4/base is sqrt(1.54)=1.241) */
     const sizeByCount = new Map<number, number>();
     let agree = true;
     for (const n of NODES)
@@ -5002,7 +5030,7 @@ describe("HAPAX, tags are a frequency register not chips", () => {
       HAPAX_STEP > 0 &&
       sizes[0] === HAPAX_BASE &&
       sizes.every((s, i) => i === 0 || s > sizes[i - 1]) &&
-      sizes[3] / sizes[0] > 1.5;
+      Math.abs((sizes[3] / sizes[0]) ** 2 - (1 + HAPAX_STEP * 3)) < 1e-9;
     if (!(pins && surfaces && !chipBox && steps && corpus && agree && scale))
       violation(
         `hapax register drifted (pins=${pins}, surfaces=${surfaces}, chipBox=${chipBox}, steps=${steps}, corpus=${corpus}, agree=${agree}, scale=${scale} sizes=${sizes.join("/")})`,
@@ -5282,7 +5310,7 @@ describe("SAY IT AGAIN, repair initiation on the open city", () => {
     const css = read("app/experimental/experimental.css");
     const { NODES } = await import("../../app/experimental/data");
     const pins =
-      src.includes("const advanceRepair = (id: string) => {") &&
+      src.includes("const advanceRepair = useCallback((id: string) => {") /* #246 supersedes: hoisted above keyboard effect */ &&
       src.includes("if (selectedRef.current === n.id) { advanceRepair(n.id); return; }") &&
       src.includes("setRepair(null);") &&
       src.includes('className="repair-src"') &&
@@ -6097,12 +6125,12 @@ describe("ANNEAL THE PANEL, stressed glass remembers reading", () => {
     const pins =
       src.includes("const ANNEAL_FULL_MS = 10000;") &&
       src.includes("const ANNEAL_ALPHA = 0.18;") &&
-      src.includes("const ANNEAL_SCROLL_MS = 5000;") &&
+      !src.includes("ANNEAL_SCROLL_MS") /* wave 131 supersede: scroll boost is readMsOf(id)/2 (#291) */ &&
       src.includes("return 1 - (1 - t) * (1 - t);") &&
       src.includes("annealDwell.current.get(selected)") &&
       src.includes("if (document.hidden) return;") &&
-      src.includes("if (!reduced.current) setAnneal(annealOf(dwell));") &&
-      src.includes("(el.scrollTop / range) * ANNEAL_SCROLL_MS") &&
+      src.includes("if (!reduced.current) setAnneal(annealOf(dwell, fullMs));") /* wave 131 supersede: per-entry fullMs (#291) */ &&
+      src.includes("(el.scrollTop / range) * readMsOf(id) / 2") /* wave 131 supersede: half of entry full read (#291) */ &&
       src.includes('className="anneal-fringe" aria-hidden="true"') &&
       src.includes("style={{ opacity: 1 - anneal }}") &&
       src.includes("if (anneal >= 1) return null;") &&
@@ -6124,7 +6152,7 @@ describe("ANNEAL THE PANEL, stressed glass remembers reading", () => {
     if (!pins || !paletteOk || !curveOk)
       violation(
         `anneal-the-panel drifted (pins=${pins} palette=${paletteOk} curve=${curveOk})`,
-        "keep ANNEAL_FULL_MS 10000 / ANNEAL_ALPHA 0.18 / ANNEAL_SCROLL_MS 5000, ease-out annealOf, per-city annealDwell memory, hidden-pause, reduced-motion static, fringe pointer-events:none + screen blend + z-index 0 behind panel-scroll text in MapPage.tsx/experimental.css",
+        "keep ANNEAL_FULL_MS 10000 anchor / ANNEAL_ALPHA 0.18, ease-out annealOf(dwell, fullMs), scroll boost readMsOf(id)/2 (wave 131), per-city annealDwell memory, hidden-pause, reduced-motion static, fringe pointer-events:none + screen blend + z-index 0 behind panel-scroll text in MapPage.tsx/experimental.css",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6143,7 +6171,7 @@ describe("THE REPLIES DIE OUT, 37.5% fewer replies as physics", () => {
     const { REPLY_DECAY, REPLY_MIN_SHARED, REPLY_MAX_HOP, REPLY_EXCLUDED,
       REPLY_GRAPH, replyWave } = await import("../../app/experimental/data");
     const pins =
-      data.includes("export const REPLY_DECAY = 1 - 0.375;") &&
+      data.includes("export const REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies / 100;") && /* wave 136 supersede: one datum (#303) */
       src.includes("const REPLY_MS = 1600;") &&
       src.includes("const REPLY_STAGGER_MS = 140;") &&
       src.includes("hits: replyWave(id)") &&
@@ -6176,7 +6204,7 @@ describe("THE REPLIES DIE OUT, 37.5% fewer replies as physics", () => {
     if (!pins || !graphOk || !waveOk)
       violation(
         `replies-die-out drifted (pins=${pins} graph=${graphOk} wave=${waveOk} edges=${edges} seen=${seen.size})`,
-        "keep REPLY_DECAY = 1 - 0.375 (his finding, never tune), REPLY_MIN_SHARED 2 + LINKS, skills/contact excluded, 12 cities / 17 edges / one component, hops capped at 3, panel-open trigger + reduced-motion static rings in data.ts/MapPage.tsx",
+        "keep REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies/100 = 0.625 (his finding, never tune), REPLY_MIN_SHARED 2 + LINKS, skills/contact excluded, 12 cities / 17 edges / one component, hops capped at 3, panel-open trigger + reduced-motion static rings in data.ts/MapPage.tsx",
         "app/experimental/data.ts",
       );
   });
@@ -6241,7 +6269,7 @@ describe("CONDITION ON A PREFIX, typing narrows the candidate set", () => {
       src.includes("!selectedRef.current && !pinnedRef.current") &&
       src.includes("!compareRef.current && !menuOpenRef.current") &&
       src.includes("!insertionRef.current") &&
-      src.includes("!/^[qbp]$/i.test(e.key)") &&
+      src.includes("prefixRef.current\n                ? !/^[q]$/i.test(e.key)\n                : !/^[qbp]$/i.test(e.key)") /* #242 supersedes: q is the QUERY verb even mid-prefix (no title contains q), b/p literal */ &&
       src.includes("!prefixRef.current") &&
       src.includes('e.key === "Backspace"') &&
       src.includes('e.key === "Enter"') &&
@@ -6258,7 +6286,7 @@ describe("CONDITION ON A PREFIX, typing narrows the candidate set", () => {
     if (!pins)
       violation(
         `prefix conditioning drifted (pins=${pins})`,
-        "keep form/modifier/panel/menu/pin/compare/QUERY/insertion fences, q/b/p literal while prefix non-empty, far-side limb bead at PREFIX_BEAD_Z with dataset readout deleted at rest, 2px refused shake, gn-fill/prefix-hit CSS, and no <input> in MapPage.tsx",
+        "keep form/modifier/panel/menu/pin/compare/QUERY/insertion fences, b/p literal while prefix non-empty and q always the QUERY verb (#242), far-side limb bead at PREFIX_BEAD_Z with dataset readout deleted at rest, 2px refused shake, gn-fill/prefix-hit CSS, and no <input> in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6430,7 +6458,10 @@ describe("JOIN ORDER, Index prints as one thread (wave 66)", () => {
     const exp = read("app/experimental/Experimental.tsx");
     const css = stripComments(read("app/experimental/experimental.css"));
     const ok =
-      exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
+      /* wave 121 supersede: one THREAD_ORDER source, finale
+         derived in data.ts, inline literal deleted */
+      exp.includes("{THREAD_ORDER.map((id) => (") &&
+      !exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
       exp.includes('className="idx-thread-list"') &&
       /* 2026-12-26 deslop (#206): depth dots + printed idx
          deleted; wave 93 deleted the empty idx-num spacer too */
@@ -6548,7 +6579,11 @@ describe("THE COURIER SAMPLES, seeded route over mass (wave 69)", () => {
      freeze breaks), candidate ghosts or warmth rings creeping
      over the evidence arcs / into a selection read, dwell
      flattening back to fixed. */
-  it("route covers all 14, no trap, dwell scales with mass, deterministic", async () => {
+  it("route covers all 12 graph entries, no trap, dwell scales with mass, deterministic", async () => {
+    /* wave 140 (#313) supersedes in place: pool is REPLY_GRAPH
+       neighbours, so visits 14->12, legsToAll 32->31, cands
+       exactly-3 -> 1..3 sorted, dwell contact -> retention
+       (contact is never a destination; old clause would throw). */
     const { NODES, COURIER_TEMP, COURIER_TABU, courierRoute } =
       await import("../../app/experimental/data");
     const raw = NODES.map((n) => (n.tier === 1 ? 3 : 1) +
@@ -6564,7 +6599,7 @@ describe("THE COURIER SAMPLES, seeded route over mass (wave 69)", () => {
     let legsToAll = Infinity;
     route.forEach((l, i) => {
       seen.add(l.to);
-      if (seen.size === 14 && legsToAll === Infinity) legsToAll = i + 1;
+      if (seen.size === 12 && legsToAll === Infinity) legsToAll = i + 1;
     });
     const maxShare = Math.max(...visits.values()) / route.length;
     const dwell = (id: string) =>
@@ -6573,18 +6608,18 @@ describe("THE COURIER SAMPLES, seeded route over mass (wave 69)", () => {
         route.find((l) => l.to === id)!.dur;
     const ok =
       COURIER_TEMP === 0.5 && COURIER_TABU === 0.85 &&
-      route.length === 64 && visits.size === 14 &&
-      legsToAll <= 32 && maxShare <= 0.25 &&
+      route.length === 64 && visits.size === 12 &&
+      legsToAll <= 31 && maxShare <= 0.25 &&
       route.every((l, i) => l.from !== l.to &&
         (i === 0 || route[i - 1].to === l.from) &&
-        l.cands.length === 3 &&
-        l.cands[0].p >= l.cands[1].p && l.cands[1].p >= l.cands[2].p) &&
-      dwell("grokset") > dwell("contact") + 1 &&
+        l.cands.length >= 1 && l.cands.length <= 3 &&
+        l.cands.every((c, j) => j === 0 || l.cands[j - 1].p >= c.p)) &&
+      dwell("grokset") > dwell("retention") + 1 &&
       JSON.stringify(route) === JSON.stringify(again);
     if (!ok)
       violation(
         `courier sampler drifted (legsToAll=${legsToAll} maxShare=${maxShare.toFixed(2)} visits=${visits.size})`,
-        "keep COURIER_TEMP 0.5 / COURIER_TABU 0.85 tabu-fatigue sampler in data.ts courierRoute (seeded, precomputed 64-leg cycle, dwell 0.8+2.2*mass): all 14 visited within 32 legs, max share <=25%, top-3 candidates per leg, deterministic across calls",
+        "keep COURIER_TEMP 0.5 / COURIER_TABU 0.85 tabu-fatigue sampler in data.ts courierRoute (seeded, precomputed 64-leg cycle, dwell 0.8+2.2*mass): all 12 graph entries visited within 31 legs, max share <=25%, 1-3 candidates per leg, deterministic across calls (wave 140 #313)",
         "app/experimental/data.ts",
       );
   });
@@ -6614,7 +6649,7 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
      year-crossings triggering echo chords, degree creep turning
      answers into a fan, unfolded answer going shrill, echo
      alpha creeping over prediction rank-1. */
-  it("evidence intervals are real: 8 arcs, shared 3-8, degree <=3, >=5 distinct, fold caps worst case", async () => {
+  it("evidence intervals are real: 8 arcs, shared 3-8, degree <=3, >=5 distinct, ceiling caps worst case" /* wave 136 supersede: fold -> saturate (#302) */, async () => {
     const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
     const degree = new Map<string, number>();
     for (const a of EVIDENCE_ARCS) {
@@ -6625,7 +6660,7 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
     /* worst answer: mass 1, max stretch 140, widest interval */
     const f1 = 196 * 2 * Math.sqrt(1 + 140 / 56);
     const raw = f1 * Math.pow(2, Math.max(...distinct) / 12);
-    const folded = raw > 990 ? raw / 2 : raw;
+    const folded = Math.min(raw, 990); /* wave 136 supersede (#302) */
     const ok =
       EVIDENCE_ARCS.length === 8 &&
       EVIDENCE_ARCS.every((a) => a.shared >= 3 && a.shared <= 8) &&
@@ -6645,16 +6680,16 @@ describe("SECOND PLUCK TUNED BY EVIDENCE (wave 70)", () => {
     const alpha = src.match(/ECHO_ALPHA = ([\d.]+)/);
     const ok =
       src.includes("const f = f1 * Math.pow(2, shared / 12);") &&
-      src.includes("return f > ECHO_FOLD_HZ ? f / 2 : f;") &&
-      src.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
-      src.split("pluckTone(pk.id, pk.stretch, true, true);").length === 2 &&
+      src.includes("return Math.min(f, ECHO_CEIL_HZ);") && /* wave 136 supersede (#302) */
+      src.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */) &&
+      src.split("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */).length === 2 &&
       src.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       src.includes("dataset.pluckEcho") &&
       !!alpha && parseFloat(alpha[1]) <= 0.45;
     if (!ok)
       violation(
         "second-pluck wiring drifted (interval formula, echo call site, or alpha cap)",
-        "keep echoHz = f1 * 2^(shared/12) folded above ECHO_FOLD_HZ, echo passed only by firePluck (crank contour is the third arg, echo still only from firePluck), ECHO_ALPHA <= 0.45 under prediction rank-1",
+        "keep echoHz = f1 * 2^(shared/12) saturated at ECHO_CEIL_HZ, never folded, echo passed only by firePluck (crank contour is the third arg, echo still only from firePluck), ECHO_ALPHA <= 0.45 under prediction rank-1",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -6895,7 +6930,9 @@ describe("DEPARTURES, next to join (wave 73)", () => {
        pins move to departuresOf(present) + the DepartureLine
        island (islands.tsx) — the authored table above survives
        via the DEPARTURES alias, and #223 covers the 2027
-       table this pin could not see. Strictly stronger. */
+       table this pin could not see. Strictly stronger.
+       Wave 150 supersession, named: "next to join →" pin moves
+       to the handoverW arrow span (#333); label unchanged. */
     const data = read("app/experimental/data.ts");
     const page = read("app/experimental/Experimental.tsx");
     const islands = read("app/experimental/islands.tsx");
@@ -6907,7 +6944,7 @@ describe("DEPARTURES, next to join (wave 73)", () => {
       data.includes("n.span[1] < present") &&
       !data.includes("n.span[1] < 2026.99") &&
       islands.includes('className="idx-departure"') &&
-      islands.includes("next to join →") &&
+      islands.includes("next to join ") && islands.includes("handoverW(next.span[0] - source.span[1])") &&
       islands.includes('"last departure"') &&
       islands.includes("href={`#idx-${next.id}`}") &&
       page.includes("{!LANE_EXCLUDED.has(n.id) && <DepartureLine id={n.id} />}") &&
@@ -7140,7 +7177,8 @@ describe("DIRECTED EVIDENCE arc alpha skew (wave 75)", () => {
       map.includes("(arc.dir > 0 ? t : 1 - t)") &&
       map.includes("alpha * taper * clear * neckFade * skew") &&
       (map.match(/cross: false, shared: 0, dir: 0, copres: 1/g) ?? []).length === 2 &&
-      map.includes("drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, ECHO_ALPHA");
+      /* #319 supersede: echo alpha graded by shared, exemption intent unchanged */
+      map.includes("drawArc({ ...arc, dir: 0, copres: 1 }, LOUD, echoAlphaOf(partner.shared)");
     if (!ok)
       violation(
         "directed skew wiring drifted (derivation, drawArc factor, or exemptions)",
@@ -7245,7 +7283,11 @@ describe("TWO-FINGER CRANK, touch gets the calendar (#179)", () => {
     const ok =
       src.includes("const CRANK_LATCH_PX = 12;") &&
       two.includes("const cx = (a.x + b.x) / 2;") &&
-      !two.includes("(a.y + b.y)") && !/cy0|lastCy/.test(two) &&
+      /* #238: centroid-y exists once, as the pinch zoom anchor;
+         crank still reads centroid-x only */
+      (two.match(/\(a\.y \+ b\.y\) \/ 2/g) ?? []).length === 1 &&
+      two.includes("zoomAnchor((cx - pinchRect.left - g.cx) / g.R,") &&
+      !/cy0|lastCy/.test(two) &&
       two.includes("Math.max(dd, dcx) >= CRANK_LATCH_PX") &&
       two.includes('pm.mode = dd >= dcx ? "pinch" : "crank";') &&
       (two.match(/rot\.current\.zoom =/g) ?? []).length === 1 &&
@@ -7420,8 +7462,10 @@ describe("NON-SEQUITUR SEAMS join-order borders (#182)", () => {
       exp.includes('seam >= SEAM_STRONG_MIN ? " seam-strong" : " seam-1"') &&
       css.includes(".idx-entry.seam-0{border-bottom:1px dashed var(--line2);margin-bottom:18px}") &&
       css.includes(".idx-entry.seam-1{border-bottom-color:color-mix(in srgb,var(--line) 45%,transparent)}") &&
-      css.includes(".idx-entry.seam-strong{border-bottom:3px double var(--line2)}") &&
-      css.includes(".idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,.55)}");
+      /* wave 122 supersede (#272): strong seams grade alpha by
+         --seam-t, t=1 reproduces the flat ink exactly */
+      css.includes(".idx-entry.seam-strong{border-bottom:3px double color-mix(in srgb,var(--line2) calc(55% + 45%*var(--seam-t,1)),transparent)}") &&
+      css.includes(".idx-entry.plate.seam-strong{border-bottom-color:rgba(238,248,255,calc(.55*(.55 + .45*var(--seam-t,1))))}");
     if (!ok)
       violation(
         "seam wiring drifted (class derivation or border/gap rules)",
@@ -7446,8 +7490,8 @@ describe("PALM MUTE ocean damp (#183)", () => {
          pluckBuses, reset-to-1 deleted, mute ramps all (#187) */
       map.includes("const pluckBuses = useRef<") &&
       map.includes("gen.connect(ac.destination);") &&
-      map.includes("gain.connect(gen ?? ac.destination);") &&
-      map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
+      map.includes("panner.connect(gen ?? ac.destination);") /* wave 116 supersede: gain->panner->bus, gain.connect is fallback only (#260) */ &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */) &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
       !map.includes("gain.setValueAtTime(1, t)") &&
       map.includes("g.gain.gain.linearRampToValueAtTime(0, t + 0.08);") &&
@@ -7465,7 +7509,7 @@ describe("PALM MUTE ocean damp (#183)", () => {
         "app/experimental/MapPage.tsx",
       );
   });
-  it("ring window exact: 1200 + 160*(partners-1), degree <= 3", async () => {
+  it("ring window exact: 1200 + echoSpanMs (max 2060), degree <= 3 (#264, wave 120 supersedes)", async () => {
     const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
     const map = read("app/experimental/MapPage.tsx");
     const degree = new Map<string, number>();
@@ -7474,15 +7518,22 @@ describe("PALM MUTE ocean damp (#183)", () => {
       degree.set(arc.b, (degree.get(arc.b) ?? 0) + 1);
     }
     const maxDegree = Math.max(...degree.values());
+    /* wave 120: span = max onset, algoverse 860 (8,4,3 partners),
+       so the window max is 1200+860=2060, was 2000 */
+    const spanOf = (id: string) => Math.max(...EVIDENCE_ARCS
+      .filter((a) => a.a === id || a.b === id)
+      .map((a) => a.shared).sort((x, y) => y - x)
+      .map((sh, k) => k * 160 + 720 - 60 * sh));
+    const maxSpan = Math.max(...[...degree.keys()].map(spanOf));
     const ok =
-      maxDegree <= 3 &&
-      1200 + 160 * Math.max(0, maxDegree - 1) <= 1520 &&
+      maxDegree <= 3 && maxSpan === 860 && 1200 + maxSpan === 2060 &&
       map.includes("until: performance.now() + 1200 +") &&
-      map.includes("ECHO_STEP_MS * Math.max(0, partners.length - 1),");
+      map.includes("(partners.length && !reduced.current ? echoSpanMs(partners)") &&
+      map.includes(": ECHO_STEP_MS * Math.max(0, partners.length - 1)),");
     if (!ok)
       violation(
         `palm mute ring window drifted (maxDegree=${maxDegree})`,
-        "ringingRef.until = now + 1200 + ECHO_STEP_MS*max(0,partners-1) in firePluck, echo degree <= 3",
+        "ringingRef.until = now + 1200 + echoSpanMs (non-RM) / step-only (RM) in firePluck (#264, wave 120), echo degree <= 3, max window 2060",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7660,7 +7711,7 @@ describe("OVERLAP BRACKETS + figure sequence (#185)", () => {
       !exp.includes('className="idx-bracket"') &&
       figs.length === 0 &&
       !exp.includes("PLATE 1 / 1") &&
-      exp.includes("<figcaption>Grok posts vs. comparison, engagement difference</figcaption>") &&
+      exp.includes("<figcaption>Grok posts vs. comparison, engagement difference (track = 40%)</figcaption>") && /* wave 136 supersede: caption gains axis, still no numeral (#303) */
       !exp.includes("<figcaption>Self-portrait, in profile.");
     if (!ok)
       violation(
@@ -7747,7 +7798,7 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
   it("wiring: fresh gain per fire, duck 0.625, mute-all, crank free", () => {
     const map = read("app/experimental/MapPage.tsx");
     const ok =
-      map.includes("const BARGE_DUCK = 0.625;") &&
+      map.includes("const BARGE_DUCK = REPLY_DECAY;") /* wave 138 supersede: duck derives from the engagement datum, never literal (#309) */ &&
       map.includes("gen = ac.createGain();") &&
       map.includes("live.push({ gain: gen, until: t + 1.2 + stagger, id });") &&
       map.includes("g.gain.gain.linearRampToValueAtTime(BARGE_DUCK, t + 0.06);") &&
@@ -7758,13 +7809,13 @@ describe("BARGE-IN DUCKING per-generation buses (#187)", () => {
       map.includes("pluckBuses.current = [];") &&
       map.includes("cv.dataset.pluckDuck =") &&
       map.includes("delete cv.dataset.pluckDuck;") &&
-      map.includes("gain.connect(gen ?? ac.destination);") &&
+      map.includes("panner.connect(gen ?? ac.destination);") /* wave 116 supersede: gain->panner->bus, gain.connect is fallback only (#260) */ &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") /* wave 99 supersede: temporal index/count args (#225) */ &&
-      map.includes("pluckTone(pk.id, pk.stretch, true, true);");
+      map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */);
     if (!ok)
       violation(
         "barge-in ducking wiring drifted (generations/duck/mute-all/crank)",
-        "keep per-generation pluckBuses: fresh gain per bus fire, previous live generations ramp to BARGE_DUCK 0.625 over 60ms, no reset-to-1, cap 4, mutePluck ramps ALL generations, echo on the new bus only, crank destination-routed (contour third arg, echo/bus false) never ducked, dataset.pluckDuck readout in MapPage.tsx",
+        "keep per-generation pluckBuses: fresh gain per bus fire, previous live generations ramp to BARGE_DUCK = REPLY_DECAY derived (never literal, #309) over 60ms, no reset-to-1, cap 4, mutePluck ramps ALL generations, echo on the new bus only, crank destination-routed (contour third arg, echo/bus false) never ducked, dataset.pluckDuck readout in MapPage.tsx",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -7872,9 +7923,12 @@ describe("PRINTED CITY index skyline from real content (#189)", () => {
     const data = read("app/experimental/data.ts");
     const wiring =
       exp.includes("node?: MapNode") &&
-      exp.includes("const heights = printedSkyline(node);") &&
-      exp.includes("const slot = Math.min(34, 236 / heights.length);") &&
-      exp.includes("const hs = node ? 1 : capH / tallest.h;") &&
+      exp.includes("const heights = heightsIn ?? printedSkyline(node!);") && /* superseded wave 126 (#281): districts pass heights */
+      /* slot pin superseded wave 114 (#256 SAME SCALE): one
+         PRINTED_SLOT for every city, width renormalisation gone */
+      exp.includes("const slot = PRINTED_SLOT;") &&
+      !exp.includes("236 / heights.length") &&
+      !exp.includes("capH") && /* superseded wave 126 (#281): renormalisation deleted */
       exp.includes("node={n} />") &&
       map.includes("contentHOf, contentItemsOf,") &&
       !map.includes("const CONTENT_H_MIN") &&
@@ -7883,7 +7937,7 @@ describe("PRINTED CITY index skyline from real content (#189)", () => {
     if (!(ok && wiring))
       violation(
         `printed city drifted (counts=${JSON.stringify(counts)} maxH=${Math.max(...allH).toFixed(1)} wiring=${wiring})`,
-        "keep one tower per content item via printedSkyline in data.ts (papers 14, retention 4, contact 3, skills 8), absolute heights 14-40 never renormalised (node hs=1), slot min(34,236/count), node prop on entry Skyline, CONTENT_* single-defined in data.ts with MapPage importing contentHOf/contentItemsOf",
+        "keep one tower per content item via printedSkyline in data.ts (papers 14, retention 4, contact 3, skills 8), absolute heights 14-40 never renormalised (node hs=1), one PRINTED_SLOT for every city (#256, supersedes slot min(34,236/count)), node prop on entry Skyline, CONTENT_* single-defined in data.ts with MapPage importing contentHOf/contentItemsOf",
         "app/experimental/data.ts + Experimental.tsx + MapPage.tsx",
       );
   });
@@ -7944,7 +7998,10 @@ describe("TRANSFER order-2 prediction (#190)", () => {
     const map = read("app/experimental/MapPage.tsx");
     const wiring =
       (map.match(/scoreOf\(/g) ?? []).length === 5 &&
-      map.includes("transferBonus(learn?.prev ?? null, id, cand)") &&
+      /* wave 140 (#312): wiring string survives inside the
+         ctx/eps wrapper; ageing pinned by #312, census here
+         is the f=1 table and stands verbatim. */
+      map.includes("ctx * transferBonus(learn?.prev ?? null, id, cand)") &&
       map.includes("prev: string | null;") &&
       map.indexOf("learnStep(learn.current, transferFrom, id") <
         map.indexOf("learn.current.prev = transferFrom;") &&
@@ -8140,9 +8197,9 @@ describe("CRANK PROSODY, founding rises ending falls (#195)", () => {
       map.includes("if (edge >= presentRef.current) return;") && /* #215 */
       map.includes("if (n.open && k === 1) return;") && /* #215: open endings silent, foundings sound */
       map.includes("dataset.crankContour") &&
-      map.includes("voice(f1, t, 0.16 * gainScale, contour);") /* wave 99 supersede: crank gainScale (#225) */ &&
+      map.includes("voice(f1, t, 0.16 * gainScale * dep.gain, contour,\n        panOf(id) * dep.pan, dep.cutoff);") /* wave 148 supersede: turn tone under depth law (#328), front dep identity */ /* wave 116 supersede: pan arg (#260) */ /* wave 99 supersede: crank gainScale (#225) */ &&
       map.includes("pluckTone(id, stretch, false, false, contour,\n        index * 40, 1 / Math.sqrt(count))") &&
-      map.includes("pluckTone(pk.id, pk.stretch, true, true);") &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0," /* wave 130 supersede: loudness gainScale arg (#288) */) &&
       !map.includes("voice(echoHz(f1, partner.shared),\n          t + (k * ECHO_STEP_MS) / 1000,\n          0.16 * (partner.shared / 8) * Math.pow(0.7, k), contour)");
     if (!ok)
       violation(
@@ -8467,7 +8524,7 @@ describe("MASS IS INK (#201)", () => {
       Math.min(...Object.values(table)) >= 400 &&
       Math.max(...Object.values(table)) === 800 &&
       monotonic &&
-      map.includes("const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);") &&
+      read("app/experimental/data.ts").includes("export const inkW = (id: string) => Math.round(400 + 400 * CITY_MASS[id]);") /* #248 supersedes: definition moved to data.ts so server Index prints it */ &&
       map.includes('style={{ "--ink-w": inkW(n.id) } as React.CSSProperties}') &&
       map.includes("inkW: inkW(id)") &&
       map.includes('"--ink-w": ghost.inkW') &&
@@ -8477,7 +8534,7 @@ describe("MASS IS INK (#201)", () => {
     if (!ok)
       violation(
         `mass ink drifted (table=${JSON.stringify(table)} monotonic=${monotonic})`,
-        "keep inkW = 400 + 400*CITY_MASS in MapPage.tsx (grokset 800, skillopt 788, orchestrade 700, skills 650, contact 525, monotonic in mass, within loaded 400-800), pill + ghost --ink-w var, gn-title/pg-title font-weight var(--ink-w,700), tier sizes unchanged",
+        "keep inkW = 400 + 400*CITY_MASS in data.ts (#248 moved it from MapPage.tsx) (grokset 800, skillopt 788, orchestrade 700, skills 650, contact 525, monotonic in mass, within loaded 400-800), pill + ghost --ink-w var, gn-title/pg-title font-weight var(--ink-w,700), tier sizes unchanged",
         "app/experimental/MapPage.tsx + experimental.css",
       );
   });
@@ -8767,7 +8824,7 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
       exists("app/experimental/Ferrofluid.ts") &&
       fluid.includes('canvas.getContext("webgl2"') &&
       fluid.includes("if (!gl) return null;") &&
-      fluid.includes("float cones(vec2 p, float s, float t, float ord, out float tip){") /* #231 supersedes: ord parameter */ &&
+      fluid.includes("float cones(vec2 p, float s, float t, float ord, float fld, out float tip){") /* #253 supersedes: fld parameter */ &&
       fluid.includes("uniform vec2 uMag;") &&
       fluid.includes("const dpr = Math.min(1.5, window.devicePixelRatio || 1);") &&
       fluid.includes("gl!.enable(gl!.SCISSOR_TEST);") &&
@@ -8775,16 +8832,16 @@ describe("FERROFLUID WORLD + DESLOP LAW (#206, 2026-12-26)", () => {
         map.indexOf('className="globe-canvas"') &&
       map.includes('canvas.dataset.fluid = fluidRef.current ? "webgl" : "fallback";') &&
       map.includes("if (!fluidOk) {") &&
-      map.includes('blob.addColorStop(0, "#1b2c52");') &&
-      map.includes('blob.addColorStop(1, "#04060f");') &&
+      map.includes("blob.addColorStop(0, `rgba(${Math.round(27 * dimK)},${Math.round(44 * dimK)},${Math.round(82 * dimK)},1)`);") /* #287 supersedes: dimK-scaled stops, exact at dive 0 */ &&
+      map.includes("blob.addColorStop(1, `rgba(${Math.round(4 * dimK)},${Math.round(6 * dimK)},${Math.round(15 * dimK)},1)`);") /* #287 supersedes */ &&
       map.includes("time: reduced.current ? 7.3 : now / 1000,") &&
       map.includes("magStr: fStr,") &&
-      map.includes("shiftX: rot.current.yaw * 0.55,") &&
+      map.includes("shiftX: HOME.yaw * 0.55 - (2 / 3) * (rot.current.yaw - HOME.yaw),") /* #247 supersedes: yaw shift decreases, spikes turn WITH the world */ &&
       noDotBody(map);
     if (!ok)
       violation(
         "ferrofluid world unwired: shader/fallback/reduced path dropped or dot body restored",
-        "keep Ferrofluid.ts WebGL2 cones+magnet, DPR cap 1.5, scissor, fluid canvas under 2D canvas, dataset.fluid, no-WebGL fallback blob (#1b2c52->#04060f), reduced static time 7.3, pattern shift with yaw/pitch; no dot loop/body gradient/graticule/dial (#206)",
+        "keep Ferrofluid.ts WebGL2 cones+magnet, DPR cap 1.5, scissor, fluid canvas under 2D canvas, dataset.fluid, no-WebGL fallback blob (27,44,82)->(4,6,15) dimK-scaled (#287), reduced static time 7.3, pattern shift with yaw/pitch; no dot loop/body gradient/graticule/dial (#206)",
         "app/experimental/Ferrofluid.ts + MapPage.tsx",
       );
   });
@@ -9114,10 +9171,10 @@ describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
         contact: { amp: 0.622, spike: 0.614, lift: 0.056, invR2: 48, r1e: 0.144 },
       }) &&
       fluid.includes("uniform vec4 uPoles[14];") &&
-      fluid.includes("pole = max(pole, uPoles[i].z * exp(-dot(pd, pd) * uPoles[i].w));") &&
+      fluid.includes("pole = max(pole, uPoles[i].z * exp(-u));") /* #245 supersedes: u factored out for the meniscus ring */ &&
       !fluid.includes("pole += uPoles[i].z") &&
-      fluid.includes("float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") /* #222 supersedes: base 0.42 is the uVisc=1 endpoint */ &&
-      fluid.includes("+ 0.5 * mag;") &&
+      fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") /* #249 supersedes: baseAmp, field folded */ &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
       fluid.includes("float h = dome + pole * 0.09 +") &&
       fluid.includes("gl!.uniform4fv(uPoles, f.poles);") &&
       fluid.includes('uPoles = U("uPoles[0]");') &&
@@ -9126,7 +9183,8 @@ describe("CITY POLES + PREMULTIPLY/GRAIN (#211, wave 92, 2026-12-26)", () => {
       !fluid.includes("vec4(col, cov)") &&
       map.includes("const poleBuf = useRef(new Float32Array(56));") &&
       map.includes("const m = CITY_MASS[n.id];") &&
-      map.includes("pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *") /* #224 supersedes: selected plaza decays amp by (1 - 0.62 * dive) */ &&
+      map.includes("const amp0 = zfade * (0.45 + 0.55 * m);") /* #322 supersedes #224 form: amp0 named, eff lerps to zfade, selected decay after */ &&
+      map.includes("pb[i * 4 + 2] = (amp0 + (zfade - amp0) * eff) *") &&
       map.includes("(selectedRef.current === n.id ? 1 - 0.62 * dive : 1);") &&
       map.includes("pb[i * 4 + 3] = 58 - 32 * m;") &&
       map.includes("poles: poleBuf.current,");
@@ -9668,7 +9726,8 @@ describe("THE NON-VISUAL INDEX HAS THE SAME STRUCTURE + TAB READS THE THREAD (#2
       exp.includes("const lane = LANE_OF.get(id)!;") &&
       exp.includes("LANE_OF, LANES,") &&
       !exp.includes("LANES.map((ids, lane)") &&
-      exp.includes("[...JOIN_ORDER, \"skills\", \"contact\"]") &&
+      /* wave 121 supersede: entries print THREAD_ORDER (#270) */
+      exp.includes("{THREAD_ORDER.map((id) => (") &&
       exp.includes('aria-labelledby={`idx-title-${n.id}`}') &&
       exp.includes('<h3 id={`idx-title-${n.id}`}>');
     if (!ok)
@@ -9741,9 +9800,9 @@ describe("FALLBACK CRADLES + BREATHES IN PHASE (#221, wave 97, 2026-12-26)", () 
       fb.includes("const gx = cx + pb[i * 4] * R, gy = cy - pb[i * 4 + 1] * R;") &&
       !fb.includes("cy + pb[i * 4 + 1] * R") &&
       fb.includes("const gr = 2 * R / Math.sqrt(pb[i * 4 + 3]);") &&
-      fb.includes("g.addColorStop(0, `rgba(203,234,251,${0.09 * amp})`);") &&
-      fb.includes("g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679})`);") &&
-      fb.includes("g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183})`);") &&
+      fb.includes("g.addColorStop(0, `rgba(203,234,251,${0.09 * amp * dimK})`);") /* #287 supersedes: plinth dims with dive */ &&
+      fb.includes("g.addColorStop(0.5, `rgba(203,234,251,${0.09 * amp * 0.3679 * dimK})`);") /* #287 supersedes */ &&
+      fb.includes("g.addColorStop(1, `rgba(203,234,251,${0.09 * amp * 0.0183 * dimK})`);") /* #287 supersedes */ &&
       fb.includes("ctx.closePath();") &&
       fb.indexOf("ctx.closePath();") < fb.indexOf("ctx.clip();") &&
       fb.indexOf("ctx.clip();") < fb.indexOf("const blob =") &&
@@ -9758,7 +9817,7 @@ describe("FALLBACK CRADLES + BREATHES IN PHASE (#221, wave 97, 2026-12-26)", () 
     if (!ok)
       violation(
         `fallback cradles/breathes drifted (table=${JSON.stringify(table)})`,
-        "keep pole fill hoisted above if (fluidRef.current) so the fallback reads a filled poleBuf, cradle plinths as 3-stop ice gradients 0.09*amp / *0.3679 / *0.0183 to 2R/sqrt(invR2) at cy - pb*R clipped to the outline, outline on the shader wobble phases (a*3 - 0.35t / a*5 + 0.27t / a*8 - 0.5t) with t = reduced ? 7.3 : now/1000 (#221)",
+        "keep pole fill hoisted above if (fluidRef.current) so the fallback reads a filled poleBuf, cradle plinths as 3-stop ice gradients 0.09*amp*dimK / *0.3679*dimK / *0.0183*dimK (#287) to 2R/sqrt(invR2) at cy - pb*R clipped to the outline, outline on the shader wobble phases (a*3 - 0.35t / a*5 + 0.27t / a*8 - 0.5t) with t = reduced ? 7.3 : now/1000 (#221)",
         "app/experimental/MapPage.tsx",
       );
   });
@@ -9819,12 +9878,12 @@ describe("VISCOSITY IS THE CALENDAR (#222, wave 97, 2026-12-26)", () => {
       fluid.includes("uVisc: WebGLUniformLocation | null = null,") /* #231 supersedes: uOrder declaration follows */ &&
       fluid.includes('uVisc = U("uVisc");') &&
       fluid.includes("gl!.uniform1f(uVisc, f.visc);") &&
-      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") /* #231 supersedes in place */ &&
-      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") /* #231 ord reaches c2 */ &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, mag, tip1);") /* #231 supersedes in place */ &&
+      fluid.includes("float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, mag, tip2);") /* #231 ord reaches c2 */ &&
       (fluid.match(/mix\(4\.3, 5\.2, uVisc\)/g) ?? []).length === 2 &&
       fluid.includes(
-        "float spikeAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole)") &&
-      fluid.includes("+ 0.5 * mag;") &&
+        "float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") /* #249 supersedes */ &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
       !fluid.includes("mix(5.2, 4.3, uVisc)") &&
       !fluid.includes("mix(0.42, 0.30, uVisc)");
     if (!ok)
@@ -9972,8 +10031,8 @@ describe("THE SELECTED PLAZA RE-MAGNETIZES (#224, wave 98, 2026-12-26)", () => {
         { m: 0.3125, dive: 1, amp: 0.2363, factor: 0.8535, lift: 0.0213 },
       ]) &&
       // selected fence + decay, exact form, inside the pole fill
-      fill.includes(
-        "pb[i * 4 + 2] = clamp(p.z * 2.2, 0, 1) * (0.45 + 0.55 * m) *") &&
+      /* #322 supersedes form: fusion lerp first, selected decay after */
+      fill.includes("pb[i * 4 + 2] = (amp0 + (zfade - amp0) * eff) *") &&
       fill.includes("(selectedRef.current === n.id ? 1 - 0.62 * dive : 1);") &&
       !fill.includes("hover") &&
       // dive is the zoom clamp, defined before the fill reads it
@@ -10058,7 +10117,7 @@ describe("THE CRANK DOESN'T QUEUE OR CLIP (#225, wave 99, 2026-12-26)", () => {
       map.includes("performance.now() - calledAt <= 250") &&
       map.includes('ac.state === "running" &&') &&
       gate < map.indexOf("const t = ac.currentTime + delayMs / 1000;") &&
-      map.indexOf("voice(f1, t, 0.16 * gainScale, contour);") <
+      map.indexOf("voice(f1, t, 0.16 * gainScale * dep.gain, contour,") /* wave 116 supersede (#260) */ <
         map.indexOf("cv.dataset.pluckHz = f1.toFixed(1);") &&
       gate < map.indexOf("cv.dataset.pluckHz = f1.toFixed(1);") &&
       !raw.includes("created lazily inside the release gesture only") &&
@@ -10068,7 +10127,7 @@ describe("THE CRANK DOESN'T QUEUE OR CLIP (#225, wave 99, 2026-12-26)", () => {
         "hits.sort((a, b) => to > from ? a.edge - b.edge : b.edge - a.edge);") &&
       map.includes("crankToneRef.current(h.id, 24, h.ratio, i, hits.length);") &&
       map.includes("index * 40, 1 / Math.sqrt(count)") &&
-      map.includes("voice(f1, t, 0.16 * gainScale, contour);");
+      map.includes("voice(f1, t, 0.16 * gainScale * dep.gain, contour,\n        panOf(id) * dep.pan, dep.cutoff);") /* wave 148 supersede: turn tone under depth law (#328), front dep identity */ /* wave 116 supersede: pan arg (#260) */;
     if (!ok)
       violation(
         `crank queue/clip drifted (edges=${edges.length} windows=${[0.12, 0.3, 0.6, 1.2].map(windowMax)})`,
@@ -10108,7 +10167,7 @@ describe("FOCUS IS A MAGNET TOO (#226, wave 99, 2026-12-26)", () => {
     // R = 1: distance law from the pointer block x z-fade
     const strength = (d: number, z: number) =>
       +(clamp(1.25 - d / 1.18, 0, 1) * clamp(z * 2.2, 0, 1)).toFixed(4);
-    const blockStart = map.indexOf("if (focusMagRef.current) {");
+    const blockStart = map.indexOf("if (focusMagRef.current && !queryLive) {"); /* #240 supersedes: query entropy field owns ferro while armed/flash, focus block skipped */
     const block = map.slice(blockStart,
       map.indexOf("const dwellF =", blockStart));
     const ok =
@@ -10137,17 +10196,16 @@ describe("FOCUS IS A MAGNET TOO (#226, wave 99, 2026-12-26)", () => {
       block.includes("clamp(1.25 - d / (R * 1.18), 0, 1) *") &&
       block.includes("clamp(p.z * 2.2, 0, 1)") &&
       block.includes("if (reduced.current) ferro.current.target = 0;") &&
-      block.includes("f.target = selectedRef.current ||") &&
-      block.includes('query.current.phase === "armed"') &&
-      block.includes('query.current.phase === "flash" ? 0') &&
+      block.includes("f.target = selectedRef.current ? 0") /* #240: armed/flash zero moved to the queryLive skip above */ &&
       !block.includes("1.15") &&
       // dwell + stale gates
-      map.includes("const dwellF = reduced.current || focusMagRef.current ? 0") &&
+      map.includes("const dwellF = reduced.current || focusMagRef.current ||") /* #240: + queryLive gate */ &&
+      map.includes("queryLive ? 0") &&
       map.includes("const stale = !focusMagRef.current &&") &&
       // pointermove clears before its own target write
       map.indexOf("focusMagRef.current = null;") >= 0 &&
       map.indexOf("focusMagRef.current = null;") <
-        map.indexOf("f.target = reduced.current || query.current.phase");
+        map.indexOf("f.target = reduced.current ? 0"); /* #240: pointermove query-zero removed, draw overwrites armed/flash */
     if (!ok)
       violation(
         `focus magnet drifted (table=${[strength(0, 1), strength(1, 0), strength(0.5, 1), strength(1.475, 1)]})`,
@@ -10263,7 +10321,7 @@ describe("INTERRUPTION KEEPS ITS PROSODY (#227, wave 100, 2026-12-26)", () => {
       map.split("flightRef.current = null;").length - 1 === 4 &&
       near("query.current.timer = window.setTimeout(armQuery", 400)
         .includes("flightRef.current = null;") &&
-      near("rot.current.zoom = clamp(rot.current.zoom * Math.exp", 200)
+      near("rot.current.zoom = clamp(z0 * Math.exp(clamp(-dy * 0.01,", 200) /* #238 capped form */
         .includes("flightRef.current = null;") &&
       near("setDragging(true);", 200)
         .includes("flightRef.current = null;");
@@ -10336,15 +10394,16 @@ describe("TWO HANDS, ONE FIELD (#228, wave 100, 2026-12-26)", () => {
       // single-pointer factor untouched
       map.includes("(twoHand ? 0.9 + 0.25 * clamp(sep / R, 0, 1)") &&
       map.includes(": pointers.current.size ? 1.15 : 1);") &&
-      // query/reduced fence preserved ahead of the factor
-      map.includes("f.target = reduced.current || query.current.phase") &&
-      map.includes('query.current.phase === "flash" ? 0') &&
+      // reduced fence ahead of the factor; query armed/flash
+      // overwritten by draw's entropy field (#240 supersedes
+      // the pointermove query-zero: centroid must not leak)
+      map.includes("f.target = reduced.current ? 0") &&
       // focusMag clear first, ahead of the two-hand compose
       map.indexOf("focusMagRef.current = null;") >= 0 &&
       map.indexOf("focusMagRef.current = null;") <
         map.indexOf("const twoHand =") &&
       map.indexOf("const twoHand =") <
-        map.indexOf("f.target = reduced.current || query.current.phase") &&
+        map.indexOf("f.target = reduced.current ? 0") &&
       // pointer/dwell read the (possibly centroid) nx/ny
       map.includes("pointer.current = { x: nx, y: ny, t: performance.now() };") &&
       map.includes("if (Math.hypot(nx - dwell.current.x, ny - dwell.current.y) > 16)");
@@ -10381,10 +10440,13 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
     const map = mapSrc();
     const fluid = fluidSrc();
     const g = (d: number) => d * Math.exp(-2.6 * d * d);
-    const shaderK = /exp\(-md \* md \* ([\d.]+)\)/.exec(fluid)?.[1];
-    const pullK = /Math\.exp\(-([\d.]+) \* d \* d\)/.exec(map)?.[1];
+    /* #240 supersedes: magnet width k is the query-entropy
+       width (2.6 at rest); gradient g = d*sqrt(2k)*exp(-k d^2+0.5)
+       exact-normalised (max 1 at d=1/sqrt(2k), MAG_GRAD_MAX
+       retired), ord locality in the shader stays literal 2.6 */
+    const shaderK = /float ord = uOrder \* exp\(-md \* md \* ([\d.]+)\)/.exec(fluid)?.[1];
     const m = map.match(
-      /const MAG_GRAD_MAX[\s\S]*?const magnetPull[\s\S]*?\n\};/);
+      /const magnetPull[\s\S]*?\n\};/);
     let peak = { x: 0, y: 1 }, press = { x: 0, y: 0 },
       far = { x: 0, y: 0 }, centred = { x: 1, y: 1 },
       gated = { x: 1, y: 1 }, dived = { x: 1, y: 1 },
@@ -10394,16 +10456,16 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
       const mp = new Function(
         "const LAG_CAP_R = 0.017;\n" + js +
         "; return magnetPull;")() as (dx: number, dy: number,
-          R: number, s: number, dk: number) =>
+          R: number, s: number, dk: number, k: number) =>
           { x: number; y: number };
-      peak = mp(0.4385 * 340, 0, 340, 1, 1);
-      press = mp(0.4385 * 340, 0, 340, 1.15, 1);
-      far = mp(340, 0, 340, 1, 1);
-      centred = mp(0, 0, 340, 1, 1);
-      gated = mp(0.4385 * 340, 0, 340, 0.001, 1);
-      dived = mp(0.4385 * 340, 0, 340, 1, 0);
-      rest = mp(0.4385 * 340, 0, 340, 0, 1);
-      left = mp(-0.4385 * 340, 0, 340, 1, 1);
+      peak = mp(0.4385 * 340, 0, 340, 1, 1, 2.6);
+      press = mp(0.4385 * 340, 0, 340, 1.15, 1, 2.6);
+      far = mp(340, 0, 340, 1, 1, 2.6);
+      centred = mp(0, 0, 340, 1, 1, 2.6);
+      gated = mp(0.4385 * 340, 0, 340, 0.001, 1, 2.6);
+      dived = mp(0.4385 * 340, 0, 340, 1, 0, 2.6);
+      rest = mp(0.4385 * 340, 0, 340, 0, 1, 2.6);
+      left = mp(-0.4385 * 340, 0, 340, 1, 1, 2.6);
     }
     const ok =
       // gradient table, normalised by the 0.2660 max
@@ -10414,7 +10476,7 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
       +(1 / Math.sqrt(5.2)).toFixed(4) === 0.4385 &&
       +g(1 / Math.sqrt(5.2)).toFixed(4) === 0.2660 &&
       // 2.6 tied to the shader's magnet constant
-      shaderK === "2.6" && pullK === shaderK &&
+      shaderK === "2.6" && fluid.includes("exp(-md * md * uMagK)") &&
       // helper extracted and evaluated: cap-scale peak pull,
       // press 1.15, d=1 falloff, centred/gated/dived/rest
       // exact 0, direction toward the magnet
@@ -10429,9 +10491,9 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
       left.x < 0 && Math.abs(left.x + peak.x) < 1e-9 &&
       // gradient form (d*exp, not exp alone), cap reuse,
       // strength x diveK, 0.01px gate, toward-magnet return
-      map.includes("const MAG_GRAD_MAX = 0.2660;") &&
+      !map.includes("MAG_GRAD_MAX") /* #240 retired */ &&
       map.includes(
-        "const g = d * Math.exp(-2.6 * d * d) / MAG_GRAD_MAX;") &&
+        "const g = d * Math.sqrt(2 * k) * Math.exp(-k * d * d + 0.5);") &&
       map.includes(
         "const pull = Math.min(9, R * LAG_CAP_R) * strength * diveK * g;") &&
       map.includes("const LAG_CAP_R = 0.017;") &&
@@ -10443,14 +10505,16 @@ describe("THE SKYLINE LEANS INTO THE FIELD (#229, wave 101, 2026-12-26)", () => 
       map.includes(
         "const mp = magnetPull(ferro.current.x - (cx + p.x * R),") &&
       map.includes("ferro.current.y - (cy - p.y * R), R,") &&
-      map.includes("ferro.current.strength, diveK);") &&
+      map.includes("ferro.current.strength /") /* #240: strength/sqrt(k/2.6) */ &&
+      map.includes("Math.sqrt(ferro.current.k / 2.6)") &&
+      map.includes("diveK, ferro.current.k);") &&
       !map.includes("magnetPull(ferro.current.x - (cx + p.x * R),\n" +
         "            ferro.current.y - (cy - p.y * R), R,\n" +
         "            fStr") &&
       map.includes("t.x += mp.x; t.y += mp.y;");
     if (!ok)
       violation(
-        `skyline field-lean drifted (peak=${peak.x} press=${press.x} far=${far.x} shaderK=${shaderK} pullK=${pullK})`,
+        `skyline field-lean drifted (peak=${peak.x} press=${press.x} far=${far.x} shaderK=${shaderK})`,
         "keep magnetPull gradient g(d)=d*exp(-2.6d^2)/0.2660 with 2.6 tied to Ferrofluid.ts exp(-md*md*2.6), scale min(9, R*LAG_CAP_R) x ferro.current.strength (not dwell fStr) x diveK, pull<0.01 gated to exact 0, direction city->magnet added to the lag spring target (#229)",
         "app/experimental/MapPage.tsx",
       );
@@ -10556,7 +10620,7 @@ describe("DWELL ORDERS THE LATTICE (#231, wave 102, 2026-12-26)", () => {
       // locality from the shader's own 2.6
       loc(0) === 1 && loc(0.3) === 0.7914 && loc(0.62) === 0.3681 &&
       loc(1) === 0.0743 &&
-      fluid.includes("float mag = uMagStr * exp(-md * md * 2.6);") &&
+      fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") /* #240: mag width is entropy; ord locality below stays literal 2.6 */ &&
       // plumbing: order is dwellF itself, never gain/strength
       map.includes("order: dwellF,") &&
       !map.includes("order: fStr") &&
@@ -10573,9 +10637,9 @@ describe("DWELL ORDERS THE LATTICE (#231, wave 102, 2026-12-26)", () => {
         "vec2 seed = c + 0.5 + 0.58 * (1.0 - 0.75 * ord) * (hash2(c) - 0.5);") &&
       fluid.includes(
         "float amp = 0.75 + 0.45 * (1.0 - 0.6 * ord) * sin(t * 0.7 + ph);") &&
-      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, tip1);") &&
+      fluid.includes("float c1 = cones(q, mix(4.3, 5.2, uVisc), t, ord, mag, tip1);") &&
       fluid.includes(
-        "float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, tip2);") &&
+        "float c2 = cones(q * 1.9 + 3.1, mix(4.3, 5.2, uVisc), t * 1.3, ord, mag, tip2);") &&
       !fluid.includes("(1.0 - 1.0 * ord)");
     if (!ok)
       violation(
@@ -10614,14 +10678,15 @@ describe("ARRIVAL ECHOES ITS EVIDENCE (#232, wave 102, 2026-12-26)", () => {
         "ucsc-research"].every((id) => degrees[id] === 2) &&
       ["tutor", "genplay", "vitae"].every((id) => degrees[id] === 1) &&
       islands.join(",") === "trustd,retention,discord,skills,contact" &&
-      // generated from SEE_ALSO, screen-only, both surfaces
-      tsx.includes("const echoCss = `@media screen{${[...SEE_ALSO].map(([id, ns]) =>") &&
+      // generated from SEE_ALSO, screen-only, both surfaces;
+      // wave 121 supersede: per-neighbour graded rules (#271)
+      tsx.includes("const echoCss = `@media screen{${[...SEE_ALSO].flatMap(([id, ns]) =>") &&
       tsx.includes(
-        "`.idx-wrap:has(#idx-${id}:target) :is(${ns.map((n) => `#idx-${n}`).join(\",\")}) .idx-strand-dot{background:var(--ink);box-shadow:0 0 0 4px rgba(107,167,255,.28)}`") &&
+        "return `.idx-wrap:has(#idx-${id}:target) #idx-${n} .idx-strand-dot{background:${ink};box-shadow:0 0 0 4px rgba(107,167,255,${(0.12 + 0.16 * t).toFixed(3)})}` +") &&
       tsx.includes(
-        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id=\"${n}\"]`).join(\",\")}) path{stroke:var(--ink)}`") &&
+        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes a[data-id=\"${n}\"] path{stroke:${ink}}` +") &&
       tsx.includes(
-        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes :is(${ns.map((n) => `a[data-id=\"${n}\"]`).join(\",\")}) text{fill:var(--ink);font-weight:700}`") &&
+        "`.idx-wrap:has(#idx-${id}:target) .idx-lanes a[data-id=\"${n}\"] text{fill:${ink};font-weight:${400 + 300 * t}}`;") &&
       tsx.includes("<style>{echoCss}</style>") &&
       // no hardcoded entry id in the echo generation
       !/echoCss[\s\S]{0,900}#idx-(algoverse|orchestrade|grokset)/.test(tsx);
@@ -10801,18 +10866,23 @@ describe("EXCHANGE PAYS THE FLUID (#235, wave 104, 2026-12-26)", () => {
       map.includes("return str < 0.004 ? 0 : str;") &&
       map.includes("if (payStrength(payRef.current, nowMs) >= 0.004) busy = true;") &&
       map.includes("const payStr = reduced.current ? 0 : payStrength(pay, now);") &&
-      map.includes("pay: [pay?.x ?? 0, pay?.y ?? 0, payStr],") &&
+      map.includes("pay: [pay?.x ?? 0, pay?.y ?? 0, payStr, pay ? now - pay.at : 0],") /* #262 supersedes: age rides uPay.w */ &&
       /* shader: splash terms present, lean/order untouched */
-      fluid.includes("uniform vec3 uPay;") &&
-      fluid.includes("float pay = uPay.z * exp(-pd * pd * 4.2);") &&
-      fluid.includes("spikeAmp += 0.42 * pay;") &&
-      fluid.includes("zone += 0.55 * pay;") &&
-      !/pay[^;]*ord|ord[^;]*pay/.test(fluid) &&
-      fluid.includes("gl!.uniform3f(uPay, f.pay[0], f.pay[1], f.pay[2]);");
+      fluid.includes("uniform vec4 uPay;") /* #262 supersedes: vec4 age */ &&
+      fluid.includes("float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));") /* #262 supersedes: diffusion */ /* #243 supersedes: pay anchor warped gPay */ &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") /* #249 supersedes: pay folded once */ &&
+      fluid.includes("float zone = zone0 + mag * 1.1 + pay * 0.55;") /* #249 supersedes */ &&
+      /* #276 supersedes: pay divisor now reads ord/leanRen to
+         repay their deposit tax (compensation, not coupling) —
+         fence narrowed to pay never entering the lean warp or
+         the ord definition itself */
+      !fluid.includes("float ord = uOrder * exp(-md * md * 2.6) + pay") &&
+      !/vec2 q =[^;]*pay/.test(fluid) &&
+      fluid.includes("gl!.uniform4f(uPay, f.pay[0], f.pay[1], f.pay[2], f.pay[3]);") /* #262 supersedes */;
     if (!ok)
       violation(
         `exchange payment drifted (home=${home} floorRatio=${floor / home} flickRatio=${flick / home})`,
-        "keep turnStep returning pre-floor loss 0.5*TURN_MU*(1-e*e)*rel*rel, rim clamp 0.92 + frontness 0.30+0.70*sin + cap 1.25, decay exp(-age/850) gated exact 0 below 0.004, shader pay in spikeAmp/zone only never lean/ord, uPay.z=0 at rest (#235)",
+        "keep turnStep returning pre-floor loss 0.5*TURN_MU*(1-e*e)*rel*rel, rim clamp 0.92 + frontness 0.30+0.70*sin + cap 1.25, decay exp(-age/850) gated exact 0 below 0.004, shader pay in spikeAmp/zone, divisor tax-compensation only (#276), never lean warp/ord definition, uPay.z=0 at rest (#235)",
         "app/experimental/MapPage.tsx + Ferrofluid.ts",
       );
   });
@@ -10860,6 +10930,5419 @@ describe("THE BRAID BREAKS AT THE NON-SEQUITUR (#236, wave 104, 2026-12-26)", ()
         `braid seam masks drifted (seams=${vals.length} zero=${zeros} one=${ones} strong=${strong})`,
         "keep seam-0 foot dissolve 34px->6px + sibling top fade 6px->34px, seam-1 45% foot, composition masks for seam-0 successors ending in seam-0/seam-1, no mask on seam-strong/finale (#236)",
         "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("EIGHT-POINT GRID + FOUR-SIZE UI TYPE (#237, reel 25, 2026-12-26)", () => {
+  /* Reel DhbUZHMgvhZ (@zeeuiux): don't ask "make it modern" —
+     8-point grid + type scale cut to four. Audit: spacing was
+     240/417 values off even a 4px grid, ~30 font sizes. Tokens
+     now enforce the grid/scale on UI chrome (nav/panel/Index
+     column); display type (backdrop name, titles, genres) is
+     hierarchy, exempt. Failures: token drift off-grid, a fifth
+     UI size, core surfaces back to ad-hoc px. */
+  it("tokens on-grid, exactly four UI sizes, core surfaces use them", () => {
+    const css = read("app/experimental/experimental.css");
+    const space = [...css.matchAll(/--space-\d+:(\d+)px/g)].map((m) => +m[1]);
+    const text = [...css.matchAll(/--text-[a-z]+:(\d+)px/g)].map((m) => +m[1]);
+    const ok =
+      JSON.stringify(space) === JSON.stringify([4, 8, 16, 24, 32, 40, 48, 64]) &&
+      space.every((v) => v % 4 === 0) &&
+      JSON.stringify(text) === JSON.stringify([11, 14, 16, 21]) &&
+      css.includes("font-size:var(--text-body)") &&
+      css.includes(".map-nav{position:absolute;top:var(--space-3);") &&
+      css.includes("padding:0 var(--space-2) 0 var(--space-4)") &&
+      css.includes("bottom:var(--space-4);right:var(--space-4)") &&
+      css.includes("padding:var(--space-4) var(--space-5) 0") &&
+      css.includes("margin:var(--space-4) calc(-1 * var(--space-5)) 0") &&
+      css.includes(".idx-wrap{max-width:1180px;margin:0 auto;padding:0 var(--space-5) var(--space-6)}") &&
+      css.includes("font-size:var(--text-micro)") &&
+      css.includes("font-size:var(--text-ui)");
+    if (!ok)
+      violation(
+        `8pt grid / four-size type drifted (space=${space} text=${text})`,
+        "keep --space-* = 4/8/16/24/32/40/48/64 and --text-* = 11/14/16/21 exactly, nav/panel/Index column on tokens, no fifth UI size (reel 25, #237)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("ZOOM KEEPS ITS POINT + NOTCH CAP (#238, wave 105, 2026-12-26)", () => {
+  /* Ctrl-wheel/pinch zoomed about disc centre wherever the
+     hand pointed: a city at 0.8R drifted 64.8px per x1.25
+     dive (R=324) and exited the disc by zoom 1.5; one mouse
+     notch (dy=100, Firefox 99, page ~800) spent e^1 of log —
+     136% of the whole 0.72-1.5 range — slamming 1 -> 1.5 in
+     one tick, while keyboard +/- steps x1.25 and plain-wheel
+     crank already spends one key step per notch. Now both
+     zoom verbs cap at ZOOM_STEP=1.25 (notch == key press)
+     and zoomAnchor exact-solves yaw/pitch so the surface
+     point under cursor / pinch centroid stays under it:
+     drift 0.00px inner disc, limb fade w=min(1,pz/0.5)
+     leaves 28.9px at (0.95,0), zoom-out anchors only the
+     inner disc (fade (0.85-r)/0.2: (0.8,0) k=0.8 w=0.25
+     drift 38.9 of 51.8, (0.9,0) w=0 recentres fully).
+     k comes from the CLAMPED zoom at both call sites or
+     zoom at its bound phantom-spins. Failures: cap dropped
+     (notch slams again), dyaw sign flipped (point flees 2x),
+     k unclamped, zoom-out/limb fade dropped, pinch raw
+     ratio restored, axis 0/0 NaN poisoning yaw. */
+  it("notch + anchor drift tables recomputed; cap/anchor wiring pinned", () => {
+    const map = mapSrc();
+    const clamp = (v: number, a: number, b: number) =>
+      Math.min(b, Math.max(a, v));
+    const ZOOM_STEP = 1.25;
+    const capK = (dy: number) => Math.exp(clamp(dy * 0.01,
+      -Math.log(ZOOM_STEP), Math.log(ZOOM_STEP)));
+    const anchor = (px: number, py: number, k: number, pitch: number) => {
+      const r2 = px * px + py * py;
+      if (k === 1 || r2 >= 1) return { dyaw: 0, dpitch: 0 };
+      const pz = Math.sqrt(1 - r2), r = Math.sqrt(r2);
+      const w = Math.min(1, pz / 0.5) *
+        (k >= 1 ? 1 : clamp((0.85 - r) / 0.2, 0, 1));
+      if (!w) return { dyaw: 0, dpitch: 0 };
+      const tx = px * (k - w * (k - 1)), ty = py * (k - w * (k - 1));
+      let qx = tx / k, qy = ty / k;
+      const qr = Math.hypot(qx, qy);
+      if (qr > 0.98) { qx *= 0.98 / qr; qy *= 0.98 / qr; }
+      const y = py * Math.cos(pitch) + pz * Math.sin(pitch);
+      const z1 = -py * Math.sin(pitch) + pz * Math.cos(pitch);
+      const Rr = Math.hypot(px, z1), phi = Math.atan2(px, z1);
+      const a = Math.asin(clamp(qx / Rr, -1, 1));
+      const dyaw = Rr < 1e-9 ? 0 :
+        Math.abs(a - phi) < Math.abs(Math.PI - a - phi)
+          ? a - phi : Math.PI - a - phi;
+      const z1n = -px * Math.sin(dyaw) + z1 * Math.cos(dyaw);
+      const Rr2 = Math.hypot(y, z1n), psi = Math.atan2(z1n, y);
+      const b = Math.acos(clamp(qy / Rr2, -1, 1));
+      const dpitch = Rr2 < 1e-9 ? 0 :
+        Math.abs(b - psi - pitch) < Math.abs(-b - psi - pitch)
+          ? b - psi - pitch : -b - psi - pitch;
+      return { dyaw, dpitch };
+    };
+    /* drift of the pointed surface point, px at R=324,
+       pitch 0.26 (HOME), project() yaw-then-pitch */
+    const pitch = 0.26, R = 324;
+    const drift = (px: number, py: number, k: number) => {
+      const pz = Math.sqrt(1 - px * px - py * py);
+      const v = { x: px,
+        y: py * Math.cos(pitch) + pz * Math.sin(pitch),
+        z: -py * Math.sin(pitch) + pz * Math.cos(pitch) };
+      const { dyaw, dpitch } = anchor(px, py, k, pitch);
+      const x1 = v.x * Math.cos(dyaw) + v.z * Math.sin(dyaw);
+      const z1 = -v.x * Math.sin(dyaw) + v.z * Math.cos(dyaw);
+      const y2 = v.y * Math.cos(pitch + dpitch) -
+        z1 * Math.sin(pitch + dpitch);
+      return Math.hypot(x1 * k - px, y2 * k - py) * R;
+    };
+    const cot = Math.cos(pitch) / Math.sin(pitch);
+    const axis = anchor(0, cot / Math.sqrt(1 + cot * cot), 1.25, pitch);
+    const count = (sub: string) => map.split(sub).length - 1;
+    const ok =
+      /* notch table: 99/100/800 capped at the key step,
+         trackpad ticks under it untouched */
+      capK(99) === 1.25 && capK(100) === 1.25 && capK(800) === 1.25 &&
+      +capK(10).toFixed(3) === 1.105 && +capK(-100).toFixed(3) === 0.8 &&
+      /* anchor table: inner disc pinned exactly */
+      drift(0, 0, 1.25) <= 0.01 && drift(0.4, 0, 1.25) <= 0.01 &&
+      drift(0.8, 0, 1.25) <= 0.01 && drift(0.6, 0.6, 1.25) <= 0.01 &&
+      drift(0, 0.8, 1.25) <= 0.01 && drift(-0.7, 0.5, 1.05) <= 0.01 &&
+      drift(0.4, 0, 0.8) <= 0.01 &&
+      /* declared fades: limb partial, zoom-out partial then none */
+      +drift(0.95, 0, 1.25).toFixed(1) === 28.9 &&
+      +drift(0.8, 0, 0.8).toFixed(1) === 38.9 &&
+      +drift(0.9, 0, 0.8).toFixed(1) === 58.3 &&
+      /* fences: at-bound k, outside disc, rotation axis */
+      anchor(0.5, 0.5, 1, pitch).dyaw === 0 &&
+      anchor(1.1, 0, 1.25, pitch).dpitch === 0 &&
+      Number.isFinite(axis.dyaw) && Number.isFinite(axis.dpitch) &&
+      /* helper form + fades + axis guards */
+      map.includes("const ZOOM_STEP = 1.25;") &&
+      map.includes("const zoomAnchor = (px: number, py: number, k: number, pitch: number) => {") &&
+      map.includes("if (k === 1 || r2 >= 1) return { dyaw: 0, dpitch: 0 };") &&
+      map.includes("const w = Math.min(1, pz / 0.5) *") &&
+      map.includes("(k >= 1 ? 1 : clamp((0.85 - r) / 0.2, 0, 1));") &&
+      map.includes("const tx = px * (k - w * (k - 1)), ty = py * (k - w * (k - 1));") &&
+      map.includes("if (qr > 0.98) { qx *= 0.98 / qr; qy *= 0.98 / qr; }") &&
+      map.includes("const dyaw = Rr < 1e-9 ? 0 :") &&
+      map.includes("const dpitch = Rr2 < 1e-9 ? 0 :") &&
+      map.includes("return { dyaw, dpitch };") &&
+      /* both call sites: capped verb, k from clamped zoom,
+         pitch clamp on apply; uncapped forms gone */
+      map.includes("-Math.log(ZOOM_STEP), Math.log(ZOOM_STEP))), 0.72, 1.5);") &&
+      map.includes("1 / ZOOM_STEP, ZOOM_STEP), 0.72, 1.5);") &&
+      count("rot.current.zoom / z0, rot.current.pitch);") === 2 &&
+      count("clamp(rot.current.pitch + anch.dpitch, -1.15, 1.15)") === 2 &&
+      count("rot.current.yaw += anch.dyaw;") === 2 &&
+      !map.includes("Math.exp(-dy * 0.01)") &&
+      !map.includes("rot.current.zoom * (d / lastPinch.current)") &&
+      /* keyboard zoom centre-anchored, unchanged */
+      map.includes("rot.current.zoom * 1.25, 520") &&
+      map.includes("rot.current.zoom / 1.25, 520");
+    if (!ok)
+      violation(
+        `zoom anchor/notch cap drifted (notch=${capK(100)} limb=${drift(0.8, 0, 1.25)} fade=${drift(0.95, 0, 1.25)} out=${drift(0.8, 0, 0.8)})`,
+        "keep ZOOM_STEP=1.25 capping ctrl-wheel exp and pinch ratio, zoomAnchor exact solve with limb + zoom-out fades, k from clamped zoom at both call sites, pitch clamp on apply, keyboard zoom untouched (#238)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE MARGIN APPARATUS — tags take the rail (#239, wave 105, 2026-12-26)", () => {
+  /* At >=1101 the tag register leaves the prose column for the
+     margin rail under the skyline (apparatus under its figure,
+     edges flush with the 276px ghost plate); links stay with
+     the text. Plate fenced (thread+skyline ghost is taller
+     than the rail budget), skills/contact render no tags.
+     Screen fence keeps print/phone/no-JS byte-identical;
+     forced-colors hides the ghost, so the rail restores to
+     static flow. Failures: screen fence dropped (rail prints),
+     :not(.plate) dropped (plate tags hit the thread ghost),
+     rail width off the skyline's 276 (edges unflush), top
+     without the 32px skyline half-height (tags under the
+     figure), forced-colors restore dropped (tags float alone
+     in a margin whose figure was removed), ad-hoc px spacing
+     in the rail block (276/32 are the skyline's own box). */
+  it("spread census recomputed; rail geometry + fences pinned", async () => {
+    const css = read("app/experimental/experimental.css");
+    const { NODES, JOIN_ORDER } =
+      await import("../../app/experimental/data");
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const rendered = NODES.filter(
+      (n) => n.id !== "skills" && n.id !== "contact",
+    );
+    const spread = JOIN_ORDER.filter((id) => !byId.get(id)?.plate);
+    const tagLens = spread.map(
+      (id) => byId.get(id)!.tags.join(" · ").length,
+    );
+    const skylineW = css.match(
+      /\.idx-ghost \.idx-skyline\{width:(\d+)px;height:64px\}/,
+    )?.[1];
+    const rail = css.match(
+      /@media screen and \(min-width:1101px\)\{\s*\.idx-entry:not\(\.plate\) \.idx-tags\{([^}]*)\}/,
+    )?.[1] ?? "";
+    const railPx = [...rail.matchAll(/(\d+)px/g)].map((m) => +m[1]);
+    const ok =
+      NODES.length === 14 &&
+      NODES.filter((n) => n.plate).map((n) => n.id).join() === "grokset" &&
+      rendered.length === 12 &&
+      spread.join() ===
+        "discord,education,trustd,tutor,algoverse,retention,skillopt,ucsc-research,vitae,genplay,orchestrade" &&
+      Math.max(...tagLens) === 50 &&
+      /* render fence the census rests on */
+      expSrc().includes('n.id !== "skills" && n.id !== "contact"') &&
+      /* rail: screen-fenced, plate-fenced, flush with skyline */
+      rail.includes("position:absolute") &&
+      rail.includes("right:var(--space-1)") &&
+      rail.includes(`width:${skylineW}px`) &&
+      skylineW === "276" &&
+      rail.includes("top:calc(50% + 32px + var(--space-3))") &&
+      rail.includes("margin:0") &&
+      rail.includes("padding-top:var(--space-2)") &&
+      rail.includes("border-top:1px solid var(--line)") &&
+      /* token-clean: only the skyline box (276/32) + hairline */
+      railPx.every((v) => [276, 32, 1].includes(v)) &&
+      /* exactly two rail selectors: the rail + its restore */
+      css.split(".idx-entry:not(.plate) .idx-tags").length - 1 === 2 &&
+      /* forced-colors restores static flow, margin included */
+      /@media \(forced-colors:active\)\{\s*\.idx-entry:not\(\.plate\) \.idx-tags\{position:static;width:auto;\s*margin-top:20px;border-top:0;padding-top:0\}/.test(
+        css,
+      );
+    if (!ok)
+      violation(
+        `margin apparatus drifted (spread=${spread.length} maxTag=${Math.max(...tagLens)} skylineW=${skylineW} railPx=${railPx})`,
+        "keep the >=1101 screen-fenced rail .idx-entry:not(.plate) .idx-tags{position:absolute;right:var(--space-1);width:276px (= skyline width);top:calc(50% + 32px + var(--space-3));margin:0;padding-top:var(--space-2);border-top:1px solid var(--line)} + forced-colors static restore with margin-top:20px; plate/skills/contact stay out of the rail (#239)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("PANEL SLAB CASTS ITS SUN — honest glass, sun-vector cast (#241, wave 106, 2026-12-26)", () => {
+  /* The panel escaped every material law: tint 0.68 (calm cap) on a
+     .70 CSS face = 0.904 composite opacity vs his specced panel
+     0.56, a stale .97 face rule above it, a straight-down shadow
+     while reel-24's one sun casts everything else along
+     SUN_SHADOW (0.588,0.810) ratio 1.38, and the 0-3-0 face rule
+     beat the reduced-transparency (0-2-0) and forced-colors
+     (0-1-0) fences. Now: tint 0.56 + single .45 face = 0.758,
+     two-tap penumbra on the sun vector lengthening with --dive
+     (landing tap keeps 24px/.28), fence re-asserts at .mapsec
+     specificity. Failures: face/tint creep (composite > 0.76),
+     second face rule returns, shadow x -> 0 (straight-down
+     relapse), fence prefix dropped (specificity escape). */
+  it("composite recomputed; single face; sun ratio; fences pinned", () => {
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const src = mapSrc();
+    const faceRules = [...css.matchAll(/\.map-panel \.panel-card\[class\]\{background-color:rgba\(25,36,64,([\d.]+)\) !important\}/g)];
+    const face = faceRules.length === 1 ? parseFloat(faceRules[0][1]) : NaN;
+    const tint = /tint=\{(0\.\d+)\} blur=\{22\}[^>]*className="panel-card"/.test(src)
+      ? parseFloat(src.match(/tint=\{(0\.\d+)\} blur=\{22\}[^>]*className="panel-card"/)![1])
+      : NaN;
+    const composite = 1 - (1 - tint) * (1 - face);
+    const shadow = css.match(/\.map-panel \.panel-card\[class\]\{box-shadow:([^}]*)\}/)?.[1] ?? "";
+    const taps = [...shadow.matchAll(/calc\(([\d.]+)px \+ ([\d.]+)px\*var\(--dive,0\)\) calc\(([\d.]+)px \+ ([\d.]+)px\*var\(--dive,0\)\)/g)]
+      .map((m) => [+m[1], +m[2], +m[3], +m[4]]);
+    const ratio = (t: number[], dive: number) => (t[2] + t[3] * dive) / (t[0] + t[1] * dive);
+    const ok =
+      face === 0.45 &&
+      tint === 0.56 &&
+      Math.abs(composite - 0.758) < 0.001 &&
+      composite <= 0.76 &&
+      !css.includes("rgba(25,36,64,.97)") &&
+      !css.includes("box-shadow:0 24px 60px") &&
+      taps.length === 2 &&
+      taps.every((t) => Math.abs(ratio(t, 0) - 1.38) < 0.01 && Math.abs(ratio(t, 1) - 1.38) < 0.01) &&
+      Math.abs(taps[0][2] + taps[0][3] - 24) < 0.01 &&
+      shadow.includes("60px rgba(6,11,26,calc(.20 + .08*var(--dive,0)))") &&
+      shadow.includes("inset 1px 1px 0 rgba(203,234,251,.12)") &&
+      css.includes(".mapsec .map-panel .panel-card[class]{background-color:#182344 !important}") &&
+      css.includes(".mapsec .map-panel .panel-card[class]{background:Canvas !important;box-shadow:none !important}");
+    if (!ok)
+      violation(
+        `panel slab drifted (face=${face} tint=${tint} composite=${composite.toFixed(3)} taps=${JSON.stringify(taps)})`,
+        "keep panel tint={0.56} + single .45 face (composite 0.758 <= 0.76), two-tap sun-vector shadow ratio 1.38 lengthening with --dive (landing 24px/.28), .mapsec fence re-asserts in reduced-transparency + forced-colors (#241)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("QUERY ENTROPY — uncertainty is a broad low field, certainty tall narrow (#240, wave 106, 2026-12-26)", () => {
+  /* Armed/flash forced ferro target 0, so the fluid decayed
+     x0.945/frame under the query fan (half-life 204ms; x0.36
+     after the 300ms flash) — arcs over dead fluid in a world
+     that is entirely ferrofluid — and sqrt(p/maxP) arcs hid
+     absolute confidence (max arc identical at p_max .143 and
+     .629). Now normalised entropy h=H(p)/ln(max(2,n)) shapes
+     the magnet energy-conservingly: ratio=1.5^(1-2h),
+     k=2.6*ratio (uMagK), target s0*ratio, integral str*pi/k
+     held at s0*pi/2.6; flash collapses h=0 and loser arcs/dots
+     fade x(1-prog). Rest k=2.6 exact (snap), dwell/stale/focus
+     fenced, ord locality stays literal 2.6. Failures: exponent
+     sign flip (uncertain tall), ratio dropped from target
+     (integral not conserved), mag back to literal / ord onto
+     uMagK, flash h from p / loser fade dropped. */
+  it("entropy table recomputed; conservation + fences pinned", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const m = map.match(
+      /const QUERY_ENTROPY_F = 1\.5;[\s\S]*?function queryField[\s\S]*?\n\}/);
+    let qf: ((ps: number[], flash: boolean) =>
+      { h: number; k: number; ratio: number }) | null = null;
+    if (m) {
+      const js = m[0]
+        .replace(/: number\[\]/g, "").replace(/: boolean/g, "")
+        .replace(/:\s*\{ h: number; k: number; ratio: number \}/g, "");
+      qf = new Function(js + "; return queryField;")() as typeof qf;
+    }
+    const t = (ps: number[], flash = false) => {
+      const f = (qf as unknown as (ps: number[], flash: boolean) => { h: number; k: number; ratio: number })(ps, flash);
+      return [f.h, f.ratio, f.k].map((v) => +v.toFixed(4)).join();
+    };
+    const ok =
+      m !== null && qf !== null &&
+      // uniform / one-hot / binary tables
+      t(Array(7).fill(1 / 7)) === "1,0.6667,1.7333" &&
+      t([1, 0, 0]) === "0,1.5,3.9" &&
+      t([0.75, 0.25]) === "0.8113,0.7769,2.02" &&
+      // flash collapses h to 0 whatever p says
+      t([0.2, 0.3, 0.5], true) === "0,1.5,3.9" &&
+      // integral conserved: ratio/k = 1/2.6 at every h
+      [[1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7],
+       [0.75, 0.25], [1, 0, 0]].every((ps) => {
+        const f = (qf as unknown as (ps: number[], flash: boolean) => { h: number; k: number; ratio: number })(ps, false);
+        return Math.abs(f.ratio / f.k - 1 / 2.6) < 1e-12;
+      }) &&
+      // shader: mag width is uMagK, ord locality literal 2.6
+      fluid.includes("uniform float uMagK;") &&
+      fluid.includes("float mag = uMagStr * exp(-md * md * uMagK);") &&
+      fluid.includes("float ord = uOrder * exp(-md * md * 2.6);") &&
+      !fluid.includes("exp(-md * md * uMagK) *") &&
+      fluid.includes("magK: number;") &&
+      fluid.includes('uMagK = U("uMagK");') &&
+      fluid.includes("gl!.uniform1f(uMagK, f.magK);") &&
+      // draw owns armed/flash: same distribution as the fan
+      map.split("queryDistribution(entries, q.qx, q.qy, R, q.temp)")
+        .length - 1 === 2 &&
+      map.includes("const field = queryField(dist.map((d) => d.p),") &&
+      map.includes("f.x = q.qx; f.y = q.qy;") &&
+      map.includes(": s0 * field.ratio;") &&
+      map.includes("f.target = reduced.current || selectedRef.current ? 0") &&
+      map.includes("canvas.dataset.queryEntropy = field.h.toFixed(3);") &&
+      map.includes("magK: ferro.current.k,") &&
+      // k eases, rest snaps exact 2.6
+      map.includes("if (Math.abs(f.k - 2.6) < 0.001) f.k = 2.6;") &&
+      // fences: focus skipped, dwell + stale gated
+      map.includes("if (focusMagRef.current && !queryLive) {") &&
+      map.includes("queryLive ? 0") &&
+      map.includes('query.current.phase !== "armed" &&') &&
+      map.includes('query.current.phase !== "flash" &&') &&
+      // flash collapse: latch + loser fade, winner untouched
+      map.includes("q.flashAt = performance.now();") &&
+      map.includes("const loserK = win ? 1 : 1 - queryFlashProg;") &&
+      map.includes("clamp((now - q.flashAt) / QUERY_FLASH_MS, 0, 1) : 0;");
+    if (!ok)
+      violation(
+        "query entropy field drifted (h/k/ratio, conservation, or fences)",
+        "keep queryField ratio=1.5^(1-2h) k=2.6*ratio target s0*ratio (integral s0*pi/2.6), uMagK mag width with ord literal 2.6, flash h=0 + loser x(1-prog) fade, focus/dwell/stale fenced, rest k=2.6 snap (#240)",
+        "app/experimental/MapPage.tsx + Ferrofluid.ts",
+      );
+  });
+});
+
+describe("PREFIX IS THE PRIOR — typed evidence conditions QUERY (#242, wave 107, 2026-12-26)", () => {
+  /* Arming QUERY discarded the typed prefix: pool was front
+     hemisphere only and setPrefixBoth("") erased the strongest
+     evidence given, so a unique typed match on the far side had
+     p=0 exactly and an in-pool singleton 1.5R from the aim lost
+     0.019 vs 0.624 to a non-match. Keyboard q mid-prefix was a
+     literal that always refused (no title contains q). Now the
+     prefix latches as the prior at arm: ids join the pool, each
+     prior base gains QUERY_K_DIST (one radius of aim, outside
+     the [-0.9,1.2] clamp), far-side entries land on the limb
+     bead, q arms QUERY, cancel hands the prefix back. Empty
+     prefix is byte-identical. Failures: bonus sign/scale drift,
+     pool union dropped (far match p=0 again), q literal again,
+     bonus inside the clamp, restore dropped. */
+  it("prior table recomputed; latch/union/bonus/q/restore pinned", async () => {
+    const { NODES, prefixMatches, prefixNorm } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const kDist = parseFloat(
+      map.match(/const QUERY_K_DIST = ([\d.]+), QUERY_TEMP = ([\d.]+);/)?.[1] ?? "NaN");
+    const temp = parseFloat(
+      map.match(/const QUERY_K_DIST = ([\d.]+), QUERY_TEMP = ([\d.]+);/)?.[2] ?? "NaN");
+    const dist = (bases: number[], ds: number[]) => {
+      const logits = bases.map((b, i) => (b - kDist * ds[i]) / temp);
+      const peak = Math.max(...logits);
+      const exps = logits.map((l) => Math.exp(l - peak));
+      const total = exps.reduce((a, b) => a + b, 0);
+      return exps.map((e) => e / total);
+    };
+    const ent = (ps: number[]) =>
+      -ps.reduce((a, p) => a + (p > 0 ? p * Math.log(p) : 0), 0) /
+      Math.log(Math.max(2, ps.length));
+    const r4 = (v: number) => +v.toFixed(4);
+    const none = dist(Array(7).fill(0), Array(7).fill(0.5));
+    const single = dist([kDist, 0, 0, 0, 0, 0, 0], Array(7).fill(0.5));
+    const pair = dist([kDist, kDist, 0, 0, 0, 0, 0], Array(7).fill(0.5));
+    const farPrior = dist([kDist, 0], [1.5, 0.2]);
+    const farNone = dist([0, 0], [1.5, 0.2]);
+    const latchAt = map.indexOf("q.prior = prefixRef.current");
+    const clearAt = map.indexOf('setPrefixBoth("");', latchAt);
+    const ok =
+      kDist === 2.3 && temp === 0.85 &&
+      /* pool-7 at d=0.5: uniform / singleton / pair + entropy */
+      none.every((p) => r4(p) === 0.1429) && r4(ent(none)) === 1 &&
+      r4(single[0]) === 0.7138 && r4(single[1]) === 0.0477 &&
+      r4(ent(single)) === 0.5711 &&
+      r4(pair[0]) === 0.4284 && r4(pair[2]) === 0.0286 &&
+      r4(ent(pair)) === 0.6346 &&
+      /* aim can still override: far match vs near non-match */
+      r4(farPrior[0]) === 0.3075 && r4(farPrior[1]) === 0.6925 &&
+      r4(farNone[0]) === 0.0288 &&
+      /* equal-aim odds are e^(K/T) = x15.0, one radius of aim */
+      Math.abs(Math.exp(kDist / temp) - 14.9675) < 0.001 &&
+      /* q can never extend a prefix: no title contains it */
+      NODES.every((n) => !/q/i.test(n.title)) &&
+      NODES.every((n) => {
+        const t = prefixNorm(n.title);
+        return [1, 2, 3].every(
+          (k) => prefixMatches(t.slice(0, k) + "q").length === 0);
+      }) &&
+      /* latch precedes the clear; union dedupes into the pool */
+      latchAt > 0 && clearAt > latchAt &&
+      map.includes("ids: prefixMatches(prefixRef.current) }") &&
+      map.includes("if (!pool.includes(id)) pool.push(id);") &&
+      /* one helper, bonus outside the clamp, limb endpoint */
+      map.split("q.pool, q.prior, learn.current, cx, cy, R, project)")
+        .length - 1 === 2 &&
+      map.includes("(priorIds?.has(id) ? QUERY_K_DIST : 0)") &&
+      map.includes("const base = queryBase(learn, id) +") &&
+      map.includes("cx + ux * R * 0.995, y: cy + uy * R * 0.995") &&
+      map.includes("if (pr.z > 0.05)") &&
+      /* q arms, b/p literal; cancel restores, completion nulls */
+      map.includes("? !/^[q]$/i.test(e.key)") &&
+      map.includes(": !/^[qbp]$/i.test(e.key)") &&
+      map.includes("if (query.current.prior && !selectedRef.current &&") &&
+      map.includes("setPrefixBoth(query.current.prior.prefix);") &&
+      map.split("prior: null").length - 1 === 3 &&
+      map.split("query.current.prior = null;").length - 1 === 2;
+    if (!ok)
+      violation(
+        `prefix prior drifted (kDist=${kDist} single=${single[0]?.toFixed(4)} pair=${pair[0]?.toFixed(4)} far=${farPrior[0]?.toFixed(4)})`,
+        "keep the prefix latched as prior at arm (before setPrefixBoth(\"\")), pool = front hemisphere union prior ids, prior base += QUERY_K_DIST outside the clamp via queryPoolEntries at both draw and commit, far-side limb bead 0.995, q always the QUERY verb with b/p literal, cancel restores the prefix (#242)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE MAGNET IS WHERE THE HAND IS — anchors warp with the surface (#243, wave 107, 2026-12-26)", () => {
+  /* main() warped the sample point (drag stretch + angular
+     wobble) but height() measured magnet/pay anchors unwarped,
+     so the field peak sat where warp(screen)=uMag — displaced
+     from the hand by the inverse warp: wobble alone ~20px at
+     r=0.8/R=340, drag stretch sl=0.5 ~58px. That contradicted
+     the centred-city magnet (gradient-zero at the city), the
+     wave-106 entropy swell centre, the pay splash rim point
+     and dwell ord locality, all of which assume centre=hand.
+     Now warp() is extracted verbatim and gMag/gPay ride it;
+     poles stay unwarped (breathing cradle). Rest identical:
+     uMagStr=0/uPay.z=0 multiply every anchor term to +0.0, and
+     the atan origin guard keeps warp(0,0)=(0,0) defined.
+     Failures: anchor left unwarped, lean reverted, pay left
+     behind, guard dropped (NaN at rest on some drivers). */
+  it("warp offset recomputed; warped anchors pinned, unwarped absent", () => {
+    const fluid = fluidSrc();
+    /* pre-fix peak displacement: solve rs*(1-wob*ss(.4,1,rs))=r */
+    const ss = (x: number) => {
+      const t = Math.min(1, Math.max(0, (x - 0.4) / 0.6));
+      return t * t * (3 - 2 * t);
+    };
+    const offsetPx = (r: number, wob: number) => {
+      let lo = 0, hi = 2;
+      for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        if (mid * (1 - wob * ss(mid)) < r) lo = mid; else hi = mid;
+      }
+      return (lo - r) * 340;
+    };
+    const ok =
+      /* the flaw was real: double-digit px off-hand near rim */
+      offsetPx(0.6, 0.08) > 4 && offsetPx(0.8, 0.08) > 15 &&
+      offsetPx(0.92, 0.1) > 30 &&
+      /* warp extracted verbatim, anchors + sample ride it */
+      fluid.includes("vec2 warp(vec2 p, float t){") &&
+      fluid.includes("vec2 gMag;") && fluid.includes("vec4 gPay;") /* #262 supersedes */ &&
+      fluid.includes("gMag = warp(uMag, t);") &&
+      fluid.includes("gPay = vec4(warp(uPay.xy, t), uPay.z, uPay.w);") /* #262 supersedes */ &&
+      fluid.includes("px = warp(px, t);") &&
+      fluid.includes("float md = length(p - gMag);") &&
+      fluid.includes("vec2 q = p + uShift - (gMag - p) * mag * 0.22;") &&
+      fluid.includes("float pd = length(p - gPay.xy);") &&
+      fluid.includes("float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));") /* #262 supersedes: diffusion */ &&
+      /* no unwarped anchor survives in height() */
+      !fluid.includes("length(p - uMag)") &&
+      !fluid.includes("(uMag - p)") &&
+      !fluid.includes("length(p - uPay.xy)") &&
+      !fluid.includes("float pay = uPay.z") &&
+      /* origin guard: warp(0,0) defined, rest frame identical */
+      fluid.includes("(p.x == 0.0 && p.y == 0.0) ? 0.0 : atan(p.y, p.x)") &&
+      /* wobble/stretch constants unchanged by the extraction */
+      fluid.includes("float aw = 1.0 - sl * 0.35;") && fluid.includes("float pw = 1.0 + sl * 0.18;") /* #251 supersedes: authored coefficients factored, Jacobian normalized */ &&
+      fluid.includes("float wob = 0.045 * sin(ang * 3.0 + t * 0.35)");
+    if (!ok)
+      violation(
+        `magnet warp drifted (offset0.8=${offsetPx(0.8, 0.08).toFixed(1)}px)`,
+        "keep warp() extracted verbatim in Ferrofluid.ts with gMag=warp(uMag,t), gPay=vec4(warp(uPay.xy,t),uPay.z,uPay.w) /* #262 supersedes */, px=warp(px,t) before the height taps; md/lean/pd/pay read gMag/gPay only, no unwarped uMag/uPay anchor in height(), atan origin guard kept (#243)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("EVIDENCE IS INK — see-also ink grades the shared count (#244, wave 108, 2026-12-26)", () => {
+  /* SEE_ALSO discarded the shared counts that ordered it, so a
+     shared-8 neighbour printed in the same ink as a shared-3
+     while the globe graded the same quantity three ways. Worse,
+     the plate entry's see-also line had no plate override:
+     label --dim 2.03:1 and refs --muted 2.62:1 on the #2160b0
+     top stop, the worst small text on the page (departure line
+     latent same bug). Now --ev-t ramps ink muted->ink and
+     weight 400->700 (weight survives forced-colors), plate
+     anchors ride --ev-a .88->1 ice, label/departure .96.
+     Failures: ramp inverted, alpha floor lowered under AA,
+     plate override dropped, weight channel dropped, count
+     printed as a numeral. */
+  it("arc census + contrast recomputed; ramp/plate/print pins", async () => {
+    const { EVIDENCE_ARCS, EVIDENCE_MAX_SHARED, SHARED_OF, SEE_ALSO, evidenceT } =
+      await import("../../app/experimental/data");
+    const tsx = expSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const dist: Record<number, number> = {};
+    for (const v of SHARED_OF.values()) dist[v] = (dist[v] ?? 0) + 1;
+    const lum = (rgb: number[]) => {
+      const f = (c: number) => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+    };
+    const ratio = (a: number[], b: number[]) => {
+      const [hi, lo] = [Math.max(lum(a), lum(b)), Math.min(lum(a), lum(b))];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const plate = [0x21, 0x60, 0xb0], ice = [238, 248, 255];
+    const midnight = [0x10, 0x15, 0x2b], muted = [0x9a, 0xa7, 0xcf], ink = ice;
+    const onPlate = (alpha: number) =>
+      ratio(ice.map((c, i) => c * alpha + plate[i] * (1 - alpha)), plate);
+    const ramp = (shared: number) =>
+      ratio(ink.map((c, i) => c * evidenceT(shared) + muted[i] * (1 - evidenceT(shared))), midnight);
+    const ok =
+      EVIDENCE_ARCS.length === 8 && EVIDENCE_MAX_SHARED === 8 &&
+      SHARED_OF.size === 16 &&
+      JSON.stringify(dist) === JSON.stringify({ 3: 4, 4: 4, 5: 2, 6: 2, 8: 4 }) &&
+      EVIDENCE_ARCS.every((a) =>
+        SHARED_OF.get(`${a.a}|${a.b}`) === a.shared &&
+        SHARED_OF.get(`${a.b}|${a.a}`) === a.shared) &&
+      [...SEE_ALSO.entries()].every(([id, refs]) =>
+        refs.every((r) => SHARED_OF.has(`${id}|${r}`))) &&
+      evidenceT(3) === 0 && evidenceT(8) === 1 &&
+      [3, 4, 5, 6, 8].every((s, i, arr) =>
+        i === 0 || evidenceT(s) > evidenceT(arr[i - 1])) &&
+      /* the bug was real, the fix clears AA with margin */
+      ratio([0x84, 0x92, 0xbd], plate) < 2.1 &&
+      ratio(muted, plate) < 2.7 &&
+      onPlate(0.88) >= 4.8 && onPlate(0.904) >= 5.0 &&
+      onPlate(0.96) >= 5.4 && onPlate(1) >= 5.7 &&
+      ramp(3) >= 7.5 && ramp(8) >= 16.7 &&
+      [4, 5, 6, 8].every((s, i, arr) => ramp(s) > ramp(i === 0 ? 3 : arr[i - 1])) &&
+      /* wiring: custom props only, no numeral, both channels */
+      tsx.includes("const t = evidenceT(SHARED_OF.get(`${n.id}|${m.id}`)!);") &&
+      tsx.includes('"--ev-t": t, "--ev-a": 0.88 + 0.12 * t') &&
+      css.includes("color:color-mix(in srgb,var(--ink) calc(var(--ev-t)*100%),var(--muted))") &&
+      css.includes("font-weight:calc(400 + 300*var(--ev-t))") &&
+      css.includes(".idx-entry.plate .idx-seealso,.idx-entry.plate .idx-departure{color:rgba(238,248,255,.96)}") &&
+      css.includes(".idx-entry.plate .idx-seealso a{color:rgba(238,248,255,var(--ev-a))}") &&
+      css.includes(".idx-entry.plate .idx-departure a{color:rgba(238,248,255,.96)}") &&
+      css.includes(".idx-seealso a{color:color-mix(in srgb,var(--ink) calc(var(--ev-t)*100%),var(--muted)) !important}") &&
+      css.includes(".idx-seealso a,.idx-entry.plate .idx-seealso a{color:LinkText}");
+    if (!ok)
+      violation(
+        `evidence ink drifted (arcs=${EVIDENCE_ARCS.length} sharedOf=${SHARED_OF.size} plateFloor=${onPlate(0.88).toFixed(2)} ramp3=${ramp(3).toFixed(2)})`,
+        "keep SHARED_OF/evidenceT derived from EVIDENCE_ARCS in data.ts, --ev-t/--ev-a (0.88+0.12t) on the see-also anchor in Experimental.tsx, color-mix ink ramp + weight 400+300t, plate label/departure .96 ice and anchor var(--ev-a), print !important mix, forced-colors LinkText (#244)",
+        "app/experimental/data.ts + Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("MENISCUS — the fluid climbs each plaza (#245, wave 108, 2026-12-26)", () => {
+  /* Pole cradles suppressed spikes and lifted the dome, but
+     the contact line had no surface tension: lift fell off as
+     a plain Gaussian, plaza laid on glass. men = u*exp(1-u),
+     u = k*d^2, rings at d = sigma (the cradle's own width,
+     no new parameter): crest lift 0.09/e + 0.045 = 0.078 of
+     amp at u=1, below the centre's 0.090 — a raised rim that
+     never craters (coefficient 0.09 would total 0.123).
+     max not sum, like pole. Failures: coefficient up to a
+     crater wall, ring peak moved to centre, rings stacking,
+     meniscus taxing spikes instead of lifting the surface. */
+  it("profile/sigma recomputed; ring form pinned, crater excluded", () => {
+    const fluid = fluidSrc();
+    const lift = (u: number, c = 0.045) => 0.09 * Math.exp(-u) + c * u * Math.exp(1 - u);
+    const sigma = (m: number) => 1 / Math.sqrt(58 - 32 * m);
+    const ok =
+      Math.abs(lift(0) - 0.09) < 1e-9 &&
+      Math.abs(lift(0.25) - 0.0939) < 0.0005 &&
+      Math.abs(lift(1) - 0.0781) < 0.0005 && lift(1) < lift(0) &&
+      Math.abs(lift(2) - 0.0453) < 0.0005 &&
+      Math.abs(lift(4) - 0.0106) < 0.0005 &&
+      /* the mutation bound: 0.09 craters, 0.045 does not */
+      lift(1, 0.09) > lift(0) &&
+      Math.abs(sigma(0.3125) - 0.144) < 0.001 &&
+      Math.abs(sigma(0.6) - 0.161) < 0.001 &&
+      Math.abs(sigma(1) - 0.196) < 0.001 &&
+      fluid.includes("float men = 0.0;") &&
+      fluid.includes("float u = dot(pd, pd) * uPoles[i].w;") &&
+      fluid.includes("pole = max(pole, uPoles[i].z * exp(-u));") &&
+      fluid.includes("men  = max(men,  uPoles[i].z * u * exp(1.0 - u));") &&
+      fluid.includes("float h = dome + pole * 0.09 + men * 0.045 +") &&
+      !fluid.includes("men +=") &&
+      !fluid.includes("uniform float uMen") &&
+      fluid.includes("(1.0 - 0.62 * pole)");
+    if (!ok)
+      violation(
+        `meniscus drifted (crest=${lift(1).toFixed(4)} centre=${lift(0).toFixed(4)})`,
+        "keep men = max over poles of amp*u*exp(1.0-u) with u = dot(pd,pd)*uPoles[i].w in Ferrofluid.ts height(), added to h as men * 0.045 beside pole * 0.09, max not sum, no new uniform, pole tax (1.0 - 0.62 * pole) unchanged (#245)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+
+describe("HUH? IS A KEY (#246, wave 109, 2026-12-26)", () => {
+  /* Repair had exactly one call site — pill re-click — but
+     opening traps Tab in the panel and the phone sheet covers
+     the pill, so keyboard/phone readers could do everything
+     except repair the turn on screen; SR heard nothing at
+     stage 1 (both ? glyphs aria-hidden). ? key + phone title
+     tap funnel into advanceRepair, clipped live span speaks
+     the stages via the aside's aria-live (no nested role).
+     Failures: ? stolen by prefix, key repeat machine-guns
+     stages, pin/compare fences dropped, tap eats dismiss,
+     nested live region double-announces, rest DOM grows. */
+  it("three call sites, fences, spoken stages pinned", () => {
+    const map = mapSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const calls = map.split("advanceRepair(").length - 1;
+    /* stage machine replay: null -> 1 -> 2 -> 3 -> 0 -> 1 */
+    const step = (r: number | null) =>
+      r === null || r === 0 ? 1 : r === 1 ? 2 : r === 2 ? 3 : 0;
+    const seq: number[] = []; let cur: number | null = null;
+    for (let i = 0; i < 5; i++) { cur = step(cur); seq.push(cur); }
+    const ok =
+      calls === 3 && seq.join(",") === "1,2,3,0,1" &&
+      map.includes('else if (e.key === "?" && !e.repeat && selectedRef.current &&') &&
+      map.includes("!pinnedRef.current && !compareRef.current && !menuOpenRef.current) {") &&
+      map.indexOf('e.key === "?"') < map.indexOf("else if ((prefixRef.current") &&
+      map.includes('title: !!t.closest(".map-panel h2"), t0: performance.now(),') &&
+      map.includes("if (s.title && Math.abs(s.dy - s.baseRaw) <= 6 && dt < BACK_TAP_MS &&") &&
+      map.includes("const advanceRepair = useCallback((id: string) => {") &&
+      map.includes('aria-keyshortcuts={selected === n.id ? "?" : undefined}') &&
+      map.includes('<span className="repair-live">{repairLive}</span>') &&
+      !map.includes('<span className="repair-live" role=') &&
+      map.includes("repairStage === 1 ? `${sel.title}?`") &&
+      map.includes("repairCur === repairEd.plain ? repairEd.from : repairEd.plain") &&
+      map.includes("repair?.id === sel.id ? sel.title : \"\"") &&
+      map.includes("repair.stage > 0 &&") &&
+      css.includes(".map-panel .repair-live{position:absolute;width:1px;height:1px;overflow:hidden;") &&
+      css.includes(".repair-q,.map-panel .repair-src,.map-panel .repair-cand{color:Highlight}");
+    if (!ok)
+      violation(
+        `repair unreachable again (calls=${calls} seq=${seq.join(",")})`,
+        "keep ? key branch before prefix with !repeat + selected/pinned/compare/menu fences, phone title tap <=6px/BACK_TAP_MS in onSheetUp, advanceRepair useCallback with exactly 3 call sites, clipped .repair-live spoken stages with NO nested role, aria-keyshortcuts on selected pill only, forced-colors Highlight (#246)",
+        "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
+
+describe("FLUID TURNS WITH THE WORLD (#247, wave 109, 2026-12-26)", () => {
+  /* Pattern is a function of q = p + uShift, so spike feature
+     velocity is -d(shift)/d(angle); project() cities move +z
+     per yaw rad, -z per pitch rad. Yaw shift INCREASED with
+     yaw: spikes counter-rotated (-0.55 vs +z, 52.7px shear per
+     0.1 rad at R340) while the header claimed the fluid turns
+     with the world. 2/3 = E[z] over the disc minimises RMS
+     slip; HOME anchor keeps rest shift (0.407, 0.117) exact.
+     Failures: sign flipped back, 0.55 kept, anchor dropped
+     (rest frame moves), pitch sign "fixed" into disagreement. */
+  it("E[z]/RMS slip recomputed; HOME-anchored shift pinned", () => {
+    const map = mapSrc();
+    /* numeric disc integrals: E[z], E[z^2], z=sqrt(1-r^2) */
+    let ez = 0, ez2 = 0; const N = 20000;
+    for (let i = 0; i < N; i++) {
+      const r = (i + 0.5) / N, z = Math.sqrt(1 - r * r);
+      ez += z * 2 * r / N; ez2 += z * z * 2 * r / N;
+    }
+    const rms = (k: number) => Math.sqrt(ez2 - 2 * k * ez + k * k);
+    const ok =
+      Math.abs(ez - 2 / 3) < 0.001 && Math.abs(ez2 - 0.5) < 0.001 &&
+      /* old yaw velocity -0.55 vs new +2/3; pitch -0.45 vs -2/3 */
+      Math.abs(rms(-0.55) - 1.239) < 0.002 &&
+      Math.abs(rms(2 / 3) - 0.236) < 0.002 &&
+      Math.abs(rms(0.45) - 0.320) < 0.002 && /* pitch slip is z-0.45: signs already agreed */
+      rms(2 / 3) < rms(0.55) && rms(2 / 3) < rms(-2 / 3) &&
+      /* rest identity: HOME shift is the pre-fix floats */
+      Math.abs(0.74 * 0.55 - 0.407) < 1e-9 &&
+      Math.abs(0.26 * 0.45 - 0.117) < 1e-9 &&
+      map.includes("shiftX: HOME.yaw * 0.55 - (2 / 3) * (rot.current.yaw - HOME.yaw),") &&
+      map.includes("shiftY: HOME.pitch * 0.45 + (2 / 3) * (rot.current.pitch - HOME.pitch),") &&
+      !map.includes("shiftX: rot.current.yaw * 0.55") &&
+      !map.includes("shiftY: rot.current.pitch * 0.45");
+    if (!ok)
+      violation(
+        `fluid counter-rotates again (Ez=${ez.toFixed(4)} rmsOld=${rms(-0.55).toFixed(3)} rmsNew=${rms(2 / 3).toFixed(3)})`,
+        "keep shiftX HOME-anchored decreasing in yaw and shiftY increasing in pitch, coefficient 2/3 = E[z] over the disc, in MapPage.tsx fluid render call; feature velocity is -d(shift)/d(angle) (#247)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("MASS IS INK PRINTED (#248, wave 110, 2026-12-27)", () => {
+  /* Pill/ghost carried mass ink (w87) but panel h2 + Index h3
+     printed flat 800: morph re-inked at landing mean +181,
+     13/14 entries, contact +275. One definition in data.ts
+     (server Index cannot import client MapPage); every title
+     surface prints --ink-w. Failures: flat 800 restored,
+     compressed second ramp, duplicate CITY_MASS, compare h2
+     or Index article var dropped, fallback drift. */
+  it("14-weight table exact; one definition; all headings print it", async () => {
+    const map = mapSrc();
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const { NODES, CITY_MASS, inkW } = await import("../../app/experimental/data");
+    const expectW: Record<string, number> = {
+      grokset: 800, skillopt: 788, orchestrade: 700, skills: 650,
+      education: 600, genplay: 600, "ucsc-research": 600, algoverse: 600,
+      trustd: 575, vitae: 575, tutor: 550, retention: 550, discord: 550,
+      contact: 525,
+    };
+    const tableOk = NODES.length === 14 && NODES.every((n) => inkW(n.id) === expectW[n.id]);
+    const meanJump = NODES.reduce((a, n) => a + (800 - inkW(n.id)), 0) / NODES.length;
+    const defs = (data + map + exp).split("const CITY_MASS").length - 1;
+    const ok =
+      tableOk && Math.abs(meanJump - 181.2) < 0.1 &&
+      CITY_MASS.grokset === 1 && defs === 1 &&
+      data.includes("export const CITY_MASS") &&
+      !map.includes("const CITY_MASS") && !map.includes("const inkW") &&
+      (map.split('"--ink-w": inkW(sel.id)').length - 1) === 2 &&
+      map.includes('"--ink-w": inkW(compareId)') &&
+      /* wave 122 supersede (#272): article style also carries
+         the strong-only --seam-t spread beside --ink-w */
+      exp.includes('style={{ "--ink-w": inkW(n.id),') &&
+      css.includes(".map-panel h2{font-size:35px;font-weight:var(--ink-w,800);") &&
+      css.includes(".idx-entry h3{font-size:clamp(26px,3.4vw,38px);font-weight:var(--ink-w,800);") &&
+      !css.includes(".map-panel h2{font-size:35px;font-weight:800") &&
+      !css.includes("font-weight:800;letter-spacing:-.015em;line-height:1.1");
+    if (!ok)
+      violation(
+        `headings re-ink again (tableOk=${tableOk} meanJump=${meanJump.toFixed(1)} defs=${defs})`,
+        "keep CITY_MASS/inkW defined once in data.ts, --ink-w on panel h2 + both compare h2s + Index article, .map-panel h2/.idx-entry h3 font-weight var(--ink-w,800) (#248)",
+        "app/experimental/data.ts + MapPage.tsx + Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("ONE FIELD, ONE COUNT (#249, wave 110, 2026-12-27)", () => {
+  /* mag/pay entered both spikeAmp and zone, so height ~
+     spikeAmp*zone carried quadratic excess 0.55m^2+0.737mp+
+     0.231p^2: query entropy deposited +20.8% more at certainty
+     than uniform (w106 claimed conserved), exchange pay rose
+     per joule (w104), dwell +35% read x1.533. Folding the
+     field by zone0/zone: spikeAmp*zone = baseAmp*zone +
+     spikeField*zone0 exactly, linear in each field, rest exact.
+     Failures: /zone dropped, zone0->zone numerator, coefficient
+     bump to compensate, zone0 absorbing a field. */
+  it("linearity/identity recomputed; folded form pinned", () => {
+    const fluid = fluidSrc();
+    const a = 0.42, Z = 0.8193;
+    const prod = (m: number, p: number) => {
+      const zone = Z + 1.1 * m + 0.55 * p;
+      const amp = a + (0.5 * m + 0.42 * p) * Z / zone;
+      return amp * zone;
+    };
+    const d = (m: number, p: number) => prod(m, p) - a * Z;
+    const ok =
+      Math.abs(d(0, 0)) < 1e-12 &&
+      Math.abs(d(0.5, 0) - 0.4358) < 0.001 &&
+      Math.abs(d(1, 0) - 0.8717) < 0.001 &&
+      Math.abs(d(1.35, 0) / d(1, 0) - 1.35) < 1e-9 &&
+      /* no cross term: joint = sum of singles */
+      Math.abs(d(1, 1) - d(1, 0) - d(0, 1)) < 1e-9 &&
+      Math.abs(d(0, 1) - 0.5751) < 0.001 &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
+      fluid.includes("float zone = zone0 + mag * 1.1 + pay * 0.55;") &&
+      fluid.includes("float spikeAmp = baseAmp + spikeField * zone0 / zone;") &&
+      fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") &&
+      !fluid.includes("spikeAmp += 0.42 * pay") &&
+      !fluid.includes("+ 0.5 * mag;");
+    if (!ok)
+      violation(
+        `fields counted twice again (d1=${d(1, 0).toFixed(4)} dwell=${(d(1.35, 0) / d(1, 0)).toFixed(3)} cross=${(d(1, 1) - d(1, 0) - d(0, 1)).toFixed(4)})`,
+        "keep spikeField folded by zone0/zone in Ferrofluid.ts height() so spikeAmp*zone is linear in mag and pay, rest exact, no compensating coefficient (#249)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("NAME THE SECOND TURN (#250, wave 111, 2026-12-27)", () => {
+  /* Pinning opens the panel and its Tab trap confines keyboard
+     focus to panel controls, so the only compare targets were
+     the footer chips = predictTargets top-2+epsilon: keyboard
+     reached <=3 of 13 second turns (2 for contact) vs pointer
+     13, arrows destroyed the pin via select(), prefix typing
+     was fenced off, and the 6s expiry was silent with no
+     keystroke re-arming it. While pinned, typing now names the
+     answering entry with the hero prefix machinery, Enter
+     completes to the front-most non-pinned match, every
+     keystroke re-arms. Failures: self-compare reachable,
+     re-arm dropped, stale prefix after expiry, typing into a
+     settled compare, bead countdown not restarted. */
+  it("13/13 name-reachable recomputed; fence/exclusion/re-arm pinned", async () => {
+    const map = mapSrc();
+    const { NODES, prefixMatches, prefixNorm } =
+      await import("../../app/experimental/data");
+    let pairs = 0, reachable = 0;
+    for (const pinned of NODES) for (const target of NODES) {
+      if (pinned.id === target.id) continue;
+      pairs++;
+      const t = prefixNorm(target.title);
+      for (let L = 1; L <= 3 && L <= t.length; L++) {
+        const ids = prefixMatches(t.slice(0, L))
+          .filter((id) => id !== pinned.id);
+        if (ids.length === 1 && ids[0] === target.id) { reachable++; break; }
+      }
+    }
+    const branch = map.slice(
+      map.indexOf("else if (pinnedRef.current && !compareRef.current"),
+      map.indexOf("else if ((prefixRef.current"),
+    );
+    const ok =
+      pairs === 182 && reachable === 182 &&
+      branch.length > 0 &&
+      branch.includes("!menuOpenRef.current") &&
+      branch.includes('query.current.phase === "idle"') &&
+      branch.includes(".filter((id) => id !== pinned)") &&
+      branch.includes(".some((id) => id !== pinned)") &&
+      branch.includes("completeCompare(front)") &&
+      branch.includes("setPrefixBoth(cand)") &&
+      !branch.includes("select(") &&
+      /* accept + refuse + Enter-refuse + Backspace re-arm:
+         Backspace, Enter-refuse, shared accept/refuse = 3 */
+      branch.split("armPinExpiry(pinned);").length - 1 === 3 &&
+      /* empty-prefix p keeps the unpin verb */
+      branch.includes("!/^[p]$/i.test(e.key)") &&
+      /* pinned first turn stays in the prefix keep-set */
+      map.includes("[...prefixIds, pinnedRef.current]") &&
+      /* bead countdown restarts with the timer */
+      map.includes("setPinEpoch((n) => n + 1)") &&
+      map.includes("key={pinEpoch}") &&
+      /* prefix cleared on every pin exit (10 clear sites) */
+      map.split('setPrefixBoth("")').length - 1 === 10;
+    if (!ok)
+      violation(
+        `second turn unnameable again (reachable=${reachable}/${pairs} branch=${branch.length} rearm=${branch.split("armPinExpiry(pinned);").length - 1})`,
+        "keep the pinned naming branch before CONDITION ON A PREFIX in MapPage.tsx: fence pinned && !compare && !menu && query idle, Enter filters id !== pinned and completeCompare(front) never select(), every keystroke armPinExpiry(pinned), empty-prefix p unpins, prefix cleared on pin exits, bead keyed by pinEpoch (#250)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("INCOMPRESSIBLE DRAG STRETCH (#251, wave 111, 2026-12-27)", () => {
+  /* warp() factors (1-0.35sl)/(1+0.18sl) have det J =
+     1-0.17sl-0.063sl^2 < 1, so screen area 1/detJ grew with
+     every drag (+2.6% brisk sl=0.14, +6.2% max yaw flick
+     sl=0.308, +8.9% diagonal sl=0.416) and height unscaled
+     meant volume grew identically — the world inflated under
+     the hand and deflated as inertia decayed. Scaling both
+     factors by inversesqrt(aw*pw) makes area/volume exactly
+     conserved, authored coefficients + anisotropy ratio kept,
+     rest byte-identical. Failures: n dropped from one term,
+     inversesqrt(aw) overcorrection, symmetric coefficients. */
+  it("area exactly 1 recomputed; normalized warp pinned", () => {
+    const fluid = fluidSrc();
+    const axes = (sl: number) => {
+      const aw = 1 - 0.35 * sl, pw = 1 + 0.18 * sl;
+      const n = 1 / Math.sqrt(aw * pw);
+      return { a: 1 / (aw * n), b: 1 / (pw * n) };
+    };
+    const table = [0.05, 0.14, 0.308, 0.416].map(axes);
+    const ok =
+      table.every(({ a, b }) => Math.abs(a * b - 1) < 1e-12) &&
+      Math.abs(table[2].a - 1.0876) < 0.001 &&
+      Math.abs(table[2].b - 0.9194) < 0.001 &&
+      /* anisotropy ratio is the authored one, unchanged */
+      Math.abs(table[2].a / table[2].b - (1 + 0.18 * 0.308) / (1 - 0.35 * 0.308)) < 1e-12 &&
+      fluid.includes("float aw = 1.0 - sl * 0.35;") &&
+      fluid.includes("float pw = 1.0 + sl * 0.18;") &&
+      fluid.includes("float n = inversesqrt(aw * pw);") &&
+      fluid.includes("p = sd * along * aw * n + perp * pw * n;") &&
+      !fluid.includes("p = sd * along * (1.0 - sl * 0.35)") &&
+      fluid.includes("if (sl > 0.001){");
+    if (!ok)
+      violation(
+        `drag creates fluid again (area@0.308=${(table[2].a * table[2].b).toFixed(4)} a=${table[2].a.toFixed(4)} b=${table[2].b.toFixed(4)})`,
+        "keep warp() in Ferrofluid.ts factoring aw=1-0.35sl, pw=1+0.18sl, n=inversesqrt(aw*pw), p = sd*along*aw*n + perp*pw*n inside the sl>0.001 gate so det J = 1 and rest is byte-identical (#251)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("BRAID WIDTH IS JOIN DEPTH (#252, wave 112, 2026-12-27)", () => {
+  /* The braid was one constant path (amp 7, width 10.5px) on all
+     14 entries: discord (depth 0, first voice) braided as wide as
+     vitae (depth 7), finale wore the loudest width with no join
+     claim, depth printed nowhere in the Index. amp(d)=1.6+5.4d/7,
+     max = old constant (only narrows), finale null = parallel.
+     Failures: constant amp, slope flip, finale ?? MAX, /8
+     normaliser, MIN widened until strands merge. */
+  it("amp table recomputes from spans; finale parallel; calm max", async () => {
+    const { NODES, JOIN_DEPTH, LANE_EXCLUDED, braidAmpOf, BRAID_AMP_MIN, BRAID_AMP_MAX, JOIN_DEPTH_MAX } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const real = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+    const depthOf = (id: string) => {
+      const n = NODES.find((m) => m.id === id)!;
+      return real.filter((m) => m.id !== id && m.span[0] < n.span[0] && n.span[0] < m.span[1]).length;
+    };
+    const width: Record<number, number> = { 0: 2.40, 1: 3.56, 2: 4.71, 5: 8.19, 6: 9.34, 7: 10.50 };
+    const ok =
+      JOIN_DEPTH_MAX === 7 && BRAID_AMP_MAX === 7 && BRAID_AMP_MIN === 1.6 &&
+      [...JOIN_DEPTH].every(([id, d]) =>
+        d === depthOf(id) &&
+        Math.abs(1.5 * (braidAmpOf(id) ?? -1) - width[d]) < 0.01) &&
+      braidAmpOf("skills") === null && braidAmpOf("contact") === null &&
+      braidAmpOf("vitae") === 7 && braidAmpOf("discord") === 1.6 &&
+      ![...JOIN_DEPTH.values()].some((d) => d === 3 || d === 4) &&
+      2 * 0.75 * BRAID_AMP_MIN > 1.2 + 1.5 - 0.31 &&
+      exp.includes("braidAmpOf(id)") &&
+      exp.includes('"M10.2 0 L10.2 100"') && exp.includes('"M7.8 0 L7.8 100"') &&
+      !exp.includes("C16 8 16 17") && !exp.includes("C2 8 2 17");
+    if (!ok)
+      violation(
+        "braid width no longer prints join depth (constant/finale-claiming/wider-than-rest)",
+        "keep braidAmpOf in data.ts (1.6 + 5.4*d/JOIN_DEPTH_MAX, finale null) and Strand templating amp with parallel finale paths in Experimental.tsx (#252)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("CONE SHARPENS (#253, wave 112, 2026-12-27)", () => {
+  /* Cone exponent was field-independent: half-max radius pinned
+     0.1873 cell, dwell made fat cones not needles. expo =
+     2.3(1+0.22fld) sharpens (d1/2 0.1576 mag1, 0.1449 dwell,
+     0.1413 query) and renorm conserves int cone^2 (sharpening
+     alone destroys 22-34% volume, w110/w111 class reversed).
+     fld = mag both octaves, never pay; rest exact. Failures:
+     0.22->0, ren dropped, fld=pay, ren coefficient drift. */
+  it("sharpening table + L2 conservation recomputed; fld pinned to mag", () => {
+    const fluid = fluidSrc();
+    const rows = [0, 0.4, 1, 1.5525, 1.725].map((m) => {
+      const expo = 2.3 * (1 + 0.22 * m);
+      const ren = Math.sqrt(1 + 0.33409 * m + 0.027709 * m * m);
+      return {
+        m, expo, ren,
+        dh: 0.72 * (1 - Math.pow(0.5, 1 / expo)),
+        l2: ren * ren * (5.6 * 6.6) / ((2 * expo + 1) * (2 * expo + 2)),
+      };
+    });
+    const ok =
+      rows.every((r) => Math.abs(r.l2 - 1) < 2e-4) &&
+      rows[0].expo === 2.3 && rows[0].ren === 1 &&
+      Math.abs(rows[0].dh - 0.1873) < 1e-3 &&
+      Math.abs(rows[2].dh - 0.1576) < 1e-3 && Math.abs(rows[2].ren - 1.167) < 1e-3 &&
+      Math.abs(rows[3].dh - 0.1449) < 1e-3 && Math.abs(rows[3].ren - 1.259) < 1e-3 &&
+      Math.abs(rows[4].dh - 0.1413) < 1e-3 && Math.abs(rows[4].ren - 1.288) < 1e-3 &&
+      fluid.includes("float expo = 2.3 * (1.0 + 0.22 * fld);") &&
+      fluid.includes("float ren = sqrt(1.0 + 0.33409 * fld + 0.027709 * fld * fld);") &&
+      fluid.includes("pow(max(0.0, 1.0 - d / 0.72), expo) * amp * ren") &&
+      fluid.includes("ord, mag, tip1") && fluid.includes("ord, mag, tip2") &&
+      !fluid.includes("pow(max(0.0, 1.0 - d / 0.72), 2.3)");
+    if (!ok)
+      violation(
+        `cones stopped sharpening or sharpening destroys fluid (d1/2@1=${rows[2].dh.toFixed(4)} L2@1=${rows[2].l2.toFixed(4)})`,
+        "keep expo=2.3(1+0.22fld) + L2 renorm in cones() with fld=mag at both call sites in Ferrofluid.ts, never pay (#253)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("TAKE IT BACK (#254, wave 113, 2026-12-27)", () => {
+  /* Prune was the only learned signal with no repair: mis-swipe
+     wrote -correctStep*(1-p) (~-0.37 first prune at p=1/3) that
+     only decayed. One-level exact restore (prev weight incl.
+     absent + prevUpdates) via chip hold / u key; any intervening
+     training kills it. Failures: prevUpdates dropped (eta ladder
+     rewound), clear-on-select dropped (stale undo), hold literal
+     drift, half-undo (exclusion kept), u stealing pinned naming,
+     click not suppressed after hold, iOS callout over the hold. */
+  it("eta/delta table + exact restore + fences/clear sites pinned", () => {
+    const map = mapSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const eta = [0, 1, 2, 3, 9].map((u) => (u < 3 ? 0.55 - u * 0.1 : 0.22));
+    const clears = (map.match(/clearTakeBack\(\);/g) ?? []).length;
+    const ok =
+      eta.every((v, i) => Math.abs(v - [0.55, 0.45, 0.35, 0.22, 0.22][i]) < 1e-9) &&
+      Math.abs(-eta[0] * (1 - 1 / 3) - -0.3667) < 1e-3 &&
+      map.includes("const prev = learn.weights.get(key);") &&
+      map.includes("const prevUpdates = learn.updates;") &&
+      map.indexOf("const prev = learn.weights.get(key);") <
+        map.indexOf("learn.weights.set(key, next);") && /* wave 147 (#326) */
+      map.includes("return { key, prev, prevUpdates, delta: next - (prev ?? 0) };") &&
+      map.includes("if (hit < 0) return null;") &&
+      map.includes("if (lp.prev === undefined) learn.current.weights.delete(lp.key);") &&
+      map.includes("else learn.current.weights.set(lp.key, lp.prev);") &&
+      map.includes("learn.current.updates = lp.prevUpdates;") &&
+      map.includes("next.delete(lp.key);") &&
+      clears >= 3 &&
+      map.includes("window.clearTimeout(takeBackTimer.current);") &&
+      map.includes("}, PIN_HOLD_MS);") &&
+      !map.includes("}, 400);") &&
+      map.includes("if (Math.hypot(dx, dy) >= PIN_MOVE_PX)") &&
+      map.includes("suppressChipClick.current = true;") &&
+      /\/\^\[u\]\$\/i\.test\(e\.key\) && !e\.repeat && selectedRef\.current &&\s+!pinnedRef\.current && !compareRef\.current/.test(map) &&
+      map.includes('query.current.phase === "idle" &&') &&
+      map.includes("!prefixRef.current && !insertionRef.current &&") &&
+      map.includes("lastPruneRef.current?.from === selectedRef.current") &&
+      map.includes("Press U or hold to restore ${byId[lastPrune.to].title}.") &&
+      map.includes("`${restored} restored`") &&
+      css.includes("-webkit-touch-callout:none");
+    if (!ok)
+      violation(
+        "prune lost its exact take-back (restore/clear/hold/u fence/callout broken)",
+        "keep pruneStep capturing prev/prevUpdates, takeBackPrune exact restore incl. prev-undefined delete + exclusion removal, clearTakeBack at select/pinEntry/completeCompare, hold PIN_HOLD_MS cancel PIN_MOVE_PX with click suppressed, u fenced !pinned/!compare/!menu/query-idle/!insertion, SR suffix + restored live text, -webkit-touch-callout:none on .pchip (#254)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("LEAN WITHOUT THICKENING (#255, wave 113, 2026-12-27)", () => {
+  /* Lean warp q=p+uShift-(gMag-p)*mag*0.22 has Jacobian
+     det=(1+a)(1+a-0.44*k*mag*md^2): pattern densification
+     manufactured +49% mean-square spike energy at mag 1 (+90%
+     query-certain) atop spikeAmp's declared deposit, undoing
+     #253 in screen space. Cone sum / sqrt(det); u=2 annulus
+     (det<1) repaid. Failures: renorm dropped, naive 1/(1+la)
+     (annulus taxed), 0.44->0.22, uMagK->2.6 (query width lost). */
+  it("det/RMS/annulus table recomputed; renorm on cone sum only", () => {
+    const fluid = fluidSrc();
+    const det = (S: number, k: number, md: number) => {
+      const mag = S * Math.exp(-k * md * md);
+      const a = 0.22 * mag;
+      return (1 + a) * (1 + a - 0.44 * k * mag * md * md);
+    };
+    const centre: [number, number][] = [
+      [0.4, 1.184], [1, 1.488], [1.15, 1.570], [1.5525, 1.800], [1.725, 1.903],
+    ];
+    const annulus: [number, number, number][] = [
+      [1, 2.6, 0.938], [1.5525, 2.6, 0.901], [1.725, 3.9, 0.889],
+    ];
+    const ok =
+      det(0, 2.6, 0) === 1 && det(0, 3.9, 1) === 1 &&
+      centre.every(([S, d]) => Math.abs(det(S, 2.6, 0) - d) < 1e-3) &&
+      Math.abs(1 / Math.sqrt(det(1, 2.6, 0)) - 0.820) < 1e-3 &&
+      Math.abs(1 / Math.sqrt(det(1.725, 3.9, 0)) - 0.725) < 1e-3 &&
+      annulus.every(([S, k, d]) =>
+        Math.abs(det(S, k, Math.sqrt(2 / k)) - d) < 2e-3) &&
+      fluid.includes("float la = 0.22 * mag;") &&
+      fluid.includes("float leanRen = inversesqrt((1.0 + la) *") &&
+      fluid.includes("(1.0 + la - 0.44 * uMagK * mag * md * md));") &&
+      fluid.includes("(c1 * 0.9 + c2 * 0.22) * leanRen * spikeAmp * zone * attach") &&
+      !fluid.includes("1.0 / (1.0 + la)") &&
+      !fluid.includes("pay * leanRen") && !fluid.includes("pole * 0.09 * leanRen");
+    if (!ok)
+      violation(
+        "lean warp thickens again (Jacobian renorm dropped/naive/query-width lost)",
+        "keep leanRen=inversesqrt((1+la)(1+la-0.44*uMagK*mag*md*md)), la=0.22*mag, multiplying the cone sum only in Ferrofluid.ts height() (#255)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("SAME SCALE EVERY CITY (#256, wave 114, 2026-12-27)", () => {
+  /* Heights absolute since wave 81, width still renormalised:
+     slot min(34,236/n) made sparse towers 31 wide vs papers'
+     13.86 (2.24x), education (6 items) inked 4672 > @GrokSet
+     (14) 4348, all 6-item entries within +-7% of papers. One
+     PRINTED_SLOT derived from the largest entry; papers
+     byte-identical. Failures: per-entry slot restored, slot
+     derived from wrong max, max hardcoded (future entry breaks
+     common scale silently), centring dropped, heights
+     renormalised, district seeded path disturbed. */
+  it("slot/ink table recomputed from NODES; one slot pinned", async () => {
+    const { NODES, PRINTED_MAX_ITEMS, PRINTED_SLOT, printedSkyline } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const ink = (id: string) => {
+      const n = NODES.find((x) => x.id === id)!;
+      return (PRINTED_SLOT - 3) *
+        printedSkyline(n).reduce((a, b) => a + b, 0);
+    };
+    const cluster = (n: number) => PRINTED_SLOT * n;
+    const ok =
+      PRINTED_MAX_ITEMS === 14 &&
+      Math.abs(PRINTED_SLOT - 236 / 14) < 1e-9 &&
+      Math.abs(PRINTED_SLOT - Math.min(34, 236 / 14)) < 1e-9 &&
+      Math.abs(cluster(14) - 236) < 1e-9 &&
+      Math.abs(cluster(6) - 101.1) < 0.1 &&
+      Math.abs(cluster(5) - 84.3) < 0.1 &&
+      Math.abs(cluster(4) - 67.4) < 0.1 &&
+      Math.abs(cluster(3) - 50.6) < 0.1 &&
+      ink("education") < ink("grokset") &&
+      Math.abs(ink("grokset") - 4348) < 2 &&
+      Math.abs(ink("education") - 2088) < 2 &&
+      Math.abs(ink("contact") / ink("grokset") - 0.228) < 0.002 &&
+      data.includes("Math.max(...NODES.map((n) => contentItemsOf(n).length))") &&
+      data.includes("export const PRINTED_SLOT = 236 / PRINTED_MAX_ITEMS;") &&
+      exp.includes("PRINTED_SLOT,") &&
+      exp.includes("const slot = PRINTED_SLOT;") &&
+      exp.includes("const startX = (248 - slot * heights.length) / 2;") &&
+      !exp.includes("236 / heights.length") &&
+      !exp.includes("Math.min(34,") &&
+      !exp.includes("while (x < 226)") && /* superseded wave 126 (#281): seeded district path deleted */
+      !exp.includes("capH");
+    if (!ok)
+      violation(
+        `Index cities left the common scale (max=${PRINTED_MAX_ITEMS} slot=${PRINTED_SLOT} eduInk=${ink("education").toFixed(0)} grokInk=${ink("grokset").toFixed(0)})`,
+        "keep PRINTED_SLOT = 236 / PRINTED_MAX_ITEMS derived from Math.max over NODES in data.ts and const slot = PRINTED_SLOT in Experimental.tsx Skyline, startX centring intact, no per-entry 236/count or 34 cap (#256)",
+        "app/experimental/data.ts + Experimental.tsx",
+      );
+  });
+});
+
+describe("ORDER CONSERVES ENERGY (#257, wave 114, 2026-12-27)", () => {
+  /* Dwell ordering narrows amp spread 0.45->0.18: E[amp^2]
+     0.66375->0.57870, -12.8% cone mean-square at full dwell,
+     masked by fStr +35%. Jitter narrowing is translation-
+     invariant, leaks nothing. renOrd restores E exactly, ord=0
+     identity. Failures: renOrd dropped, coefficient halved,
+     spread retuned without coefficients, renOrd squared. */
+  it("E[amp^2]/renOrd table recomputed; source constants pinned", () => {
+    const fluid = fluidSrc();
+    const E = (ord: number) => {
+      const A = 0.45 * (1 - 0.6 * ord);
+      return 0.75 * 0.75 + (A * A) / 2;
+    };
+    const renOrd = (ord: number) =>
+      1 / Math.sqrt(1 - 0.18305 * ord + 0.054915 * ord * ord);
+    const rows: [number, number, number][] = [
+      [0, 0.66375, 1], [0.25, 0.63565, 1.02186], [0.5, 0.61211, 1.04133],
+      [0.75, 0.59313, 1.05786], [1, 0.57870, 1.07097],
+    ];
+    const ok =
+      rows.every(([ord, e, r]) =>
+        Math.abs(E(ord) - e) < 1e-4 && Math.abs(renOrd(ord) - r) < 1e-4 &&
+        Math.abs(E(ord) * renOrd(ord) * renOrd(ord) - E(0)) < 1e-4) &&
+      Math.abs(E(1) / E(0) - 0.8719) < 1e-3 &&
+      renOrd(0) === 1 &&
+      fluid.includes(
+        "float renOrd = inversesqrt(1.0 - 0.18305 * ord + 0.054915 * ord * ord);") &&
+      fluid.includes("* amp * ren * renOrd;") &&
+      fluid.includes("0.58 * (1.0 - 0.75 * ord)") &&
+      fluid.includes("0.45 * (1.0 - 0.6 * ord)") &&
+      fluid.includes("float amp = 0.75 +");
+    if (!ok)
+      violation(
+        "dwell ordering destroys cone energy again (renOrd dropped/drifted)",
+        "keep renOrd=inversesqrt(1-0.18305ord+0.054915ord^2) multiplying cone beside ren in Ferrofluid.ts cones(), coefficients tied to amp 0.75 + 0.45(1-0.6ord) (#257)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("FOOTER KEEPS ITS MASS (#258, wave 115, 2026-12-27)", () => {
+  /* Pill/ghost/panel h2/compare h2s/Index h3 print inkW since
+     w87/w110, but footer chips — a morph origin, click spawns
+     the ghost from the chip rect — printed flat 600: 21/40 rest
+     slots re-inked mid-flight, @GrokSet +200. Chip title now
+     takes --ink-w: inkW(tid); action buttons stay flat (not
+     titles); no font-weight in the chip transition (a weight
+     tween re-inks in public). Failures: inkW(sel.id) source-mass
+     chips, var dropped, 700 cap smuggled, transition tween. */
+  it("inkW/slot census recomputed; chip var + css pins", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS, inkW } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const predict = (id: string): string[] => {
+      let pool: { id: string; prior: number }[];
+      if (id === "contact") {
+        pool = [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      } else {
+        const mine = ENTRY_TOKENS.get(id)!;
+        const linked = new Set(LINKS.flatMap(([a, b]) =>
+          a === id ? [b] : b === id ? [a] : []));
+        pool = ORDERED
+          .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+          .map((m) => {
+            let shared = 0;
+            for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+            return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+          })
+          .filter((c) => c.shared >= 1)
+          .sort((a, b) => b.shared - a.shared ||
+            Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+            a.idx - b.idx)
+          .slice(0, 5)
+          .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+      }
+      const scored = [...pool].sort((a, b) => b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      return [...scored.slice(0, 2).map((c) => c.id), scored[2].id];
+    };
+    const slots = NODES.flatMap((n) => predict(n.id));
+    const changed = slots.filter((id) => inkW(id) !== 600);
+    const meanAbs = slots.reduce((a, id) => a + Math.abs(inkW(id) - 600), 0) / slots.length;
+    const transAt = css.indexOf("transition:color .2s,box-shadow .2s,transform");
+    const ok =
+      inkW("grokset") === 800 && inkW("skillopt") === 788 &&
+      inkW("orchestrade") === 700 && inkW("contact") === 525 &&
+      NODES.filter((n) => inkW(n.id) === 600).length === 4 &&
+      slots.length === 40 && changed.length === 21 &&
+      Math.abs(meanAbs - 64.4) < 0.1 &&
+      slots.filter((id) => id === "grokset").length === 6 &&
+      map.includes('"--ink-w": inkW(tid)') &&
+      !map.includes('"--ink-w": inkW(sel.id),') &&
+      (map.match(/"--ink-w"/g) ?? []).length === 6 &&
+      css.includes(".map-panel .pchip-title{max-width:100%;overflow:hidden;" +
+        "text-overflow:ellipsis;white-space:nowrap;font-weight:var(--ink-w,600)}") &&
+      !css.includes("min(var(--ink-w)") &&
+      transAt >= 0 && !css.slice(transAt, transAt + 220).includes("font-weight");
+    if (!ok)
+      violation(
+        `footer chips lost their mass (slots=${slots.length} changed=${changed.length} meanAbs=${meanAbs.toFixed(1)})`,
+        "keep \"--ink-w\": inkW(tid) on the chip style in MapPage.tsx and font-weight:var(--ink-w,600) on .pchip-title in experimental.css, no cap, no font-weight in the chip transition, action buttons flat (#258)",
+        "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
+
+describe("TIP PAYS THE SAME TAXES (#259, wave 115, 2026-12-27)", () => {
+  /* tip read raw cone x clamp(zone): plaza spikes taxed to 0.38
+     height glinted at 1.000 (2.63x glint-per-height), detached
+     crown (attach 0.198 at r1.3) kept max 1.6, past fluid
+     glinted like present, w112 ren raised tipMean +16..29%
+     while leanRen taxed height back. Factor attach*leanRen*
+     spikeAmp/(0.42+0.05sin(t/2)) is exactly 1 on present ocean
+     r<=1.03 (rest byte-identical there); outer min(1.6) keeps
+     the ceiling — only taxes, never brightens. Failures: attach
+     or leanRen dropped, denominator retuned away from baseAmp,
+     cap dropped, spikeAmp->baseAmp (magnet credit lost). */
+  it("factor table recomputed; shader pins + identity constants", () => {
+    const fluid = fluidSrc();
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const zone0 = (r: number) =>
+      0.5 + 0.95 * sstep(0.15, 1.05, r) + 0.85 * sstep(0.85, 1.12, r);
+    const attach = (r: number) => Math.exp(-Math.max(0, r - 1.03) * 6);
+    const factor = (r: number, spikeAmp: number, leanRen = 1, zone = zone0(r)) =>
+      Math.min(1.6, Math.min(1.6, Math.max(0, zone)) *
+        attach(r) * leanRen * spikeAmp / 0.42);
+    const magZone = zone0(0.5) + 1.1;
+    const magSpike = 0.42 + 0.5 * zone0(0.5) / magZone;
+    const magUncapped = Math.min(1.6, magZone) * (1 / 1.22) * magSpike / 0.42;
+    const ok =
+      Math.abs(factor(0.5, 0.42) - 0.819) < 0.002 &&
+      Math.abs(factor(0.5, 0.42 * 0.38) / factor(0.5, 0.42) - 0.38) < 1e-9 &&
+      Math.abs(factor(1.2, 0.42) - 0.577) < 0.002 &&
+      Math.abs(attach(1.3) - 0.198) < 0.002 &&
+      Math.abs(factor(0.5, 0.30) - 0.585) < 0.002 &&
+      magUncapped > 1.9 && factor(0.5, magSpike, 1 / 1.22, magZone) === 1.6 &&
+      fluid.includes("tip = max(tip1, tip2 * 0.7) * min(1.6, clamp(zone, 0.0, 1.6)") &&
+      fluid.includes("* attach * leanRen * spikeAmp / (0.42 + 0.05 * sin(t * 0.5)));") &&
+      fluid.includes("float baseAmp = (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5)) * (1.0 - 0.62 * pole);") &&
+      fluid.includes("float attach = exp(-max(0.0, r - 1.03) * 6.0);") &&
+      !fluid.includes("tip = max(tip1, tip2 * 0.7) * clamp(zone, 0.0, 1.6);") &&
+      !fluid.includes("* baseAmp / (0.42");
+    if (!ok)
+      violation(
+        "tip glint escaped its taxes (plaza/crown/past glint untaxed again)",
+        "keep tip = max(tip1, tip2*0.7) * min(1.6, clamp(zone,0,1.6) * attach * leanRen * spikeAmp / (0.42+0.05*sin(t*0.5))) in Ferrofluid.ts height(), denominator tied to baseAmp's mix(0.30,0.42,uVisc)+0.05sin (#259)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("ANSWER FROM WHERE IT STANDS (#260, wave 116, 2026-12-27)", () => {
+  /* Sound was mono dead-centre while every other pluck channel
+     is spatial: skillopt (pan -0.557) and ucsc-research (+0.613)
+     answered from the same point. pan = 0.8*projected x from
+     cityScreen/geom (rotates with planet; static lon would
+     freeze the room), cap 0.8 (far-ear 0.156, one earbud hears
+     all), equal-power L^2+R^2 conserved, mono only quiets.
+     Graph gain->panner->bus keeps mute/duck staging; echo takes
+     partner pan; feature-detect fallback = old graph. Failures:
+     cap 1.0, pan from lon, echo reusing source pan, fallback
+     dropped, panner/bus inverted. */
+  it("HOME pan table + equal-power/mono bounds recomputed; pins", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const { NODES } = await import("../../app/experimental/data");
+    const D2R = Math.PI / 180, yaw = 0.74;
+    const panOf = (id: string) => {
+      const n = NODES.find((m) => m.id === id)!;
+      const la = n.lat * D2R, lo = n.lon * D2R;
+      const x = Math.cos(la) * Math.sin(lo), z = Math.cos(la) * Math.cos(lo);
+      return 0.8 * (x * Math.cos(yaw) + z * Math.sin(yaw));
+    };
+    const L = (pan: number) => Math.cos((pan + 1) * Math.PI / 4);
+    const R = (pan: number) => Math.sin((pan + 1) * Math.PI / 4);
+    const monoDb = (pan: number) =>
+      20 * Math.log10((L(pan) + R(pan)) / Math.SQRT2);
+    const tier1 = NODES.filter((n) => n.tier === 1);
+    const ok =
+      Math.abs(panOf("skillopt") + 0.557) < 0.01 &&
+      Math.abs(panOf("grokset") - 0.059) < 0.01 &&
+      Math.abs(panOf("ucsc-research") - 0.613) < 0.01 &&
+      Math.abs(panOf("algoverse") + 0.613) < 0.01 &&
+      Math.abs(panOf("education") - 0.354) < 0.01 &&
+      Math.abs(panOf("tutor") + 0.348) < 0.01 &&
+      NODES.every((n) => Math.abs(panOf(n.id)) <= 0.8) &&
+      tier1.every((n) => n.id === "grokset" ||
+        Math.abs(panOf(n.id)) > Math.abs(panOf("grokset"))) &&
+      [0, 0.354, 0.557, 0.613, 0.8].every((pan) =>
+        Math.abs(L(pan) ** 2 + R(pan) ** 2 - 1) < 1e-9) &&
+      Math.min(L(0.8), R(-0.8)) >= 0.15 &&
+      Math.abs(monoDb(0.613) + 1.05) < 0.05 &&
+      Math.abs(monoDb(0.8) + 1.84) < 0.05 && Math.abs(monoDb(0)) < 1e-9 &&
+      map.includes("return clamp(0.8 * (cs.x - cx) / R, -0.8, 0.8);") &&
+      map.includes("const cs = cityScreen.current.get(pid);") &&
+      !map.includes("panOf = (pid: string) => {\n        const n =") &&
+      map.includes('typeof ac.createStereoPanner === "function"') &&
+      map.includes("head.connect(panner);") /* #266 supersedes: optional far-side lowpass sits gain->lp->panner, head=gain when cutoff 0 */ &&
+      map.includes("panner.connect(gen ?? ac.destination);") &&
+      map.includes("} else head.connect(gen ?? ac.destination);") /* #266 supersedes, same */ &&
+      map.includes("voice(f1, t, 0.16 * gainScale * dep.gain, contour,\n        panOf(id) * dep.pan, dep.cutoff);") /* wave 148 supersede: turn tone under depth law (#328), front dep identity */ &&
+      map.includes("panOf(partner.id) * edep.pan, edep.cutoff);") /* wave 148: echo dep renamed edep (#328) */ /* #266 supersedes: echo pan depth-compressed */ &&
+      !map.includes("0.16 * (partner.shared / 8) * Math.pow(0.7, k), 1,\n          panOf(id));") &&
+      map.includes("cv.dataset.pluckPan =") &&
+      map.includes("pluckTone(id, stretch, false, false, contour,");
+    if (!ok)
+      violation(
+        "voices lost their place (mono centre / frozen room / staging broken)",
+        "keep panOf = clamp(0.8*(cs.x-cx)/R,-0.8,0.8) from cityScreen/geom, gain->panner->(gen ?? destination) behind createStereoPanner feature-detect with gain.connect fallback, main panOf(id), echo panOf(partner.id), dataset.pluckPan in MapPage.tsx (#260)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("STRETCH BENDS THE NORMAL (#261, wave 116, 2026-12-27)", () => {
+  /* main() finite-differences in warped space; screen gradient
+     is J^T grad, J eigenvalues aw*n / pw*n (wave 111 warp).
+     Raw warped grad: tilt x0.870 along / x1.149 across at
+     sl 0.5, aligned glints overbright ~1.5x. Transform grad
+     vector only, sl<=0.001 untouched (rest byte-identical),
+     wobble Jacobian declared residual. Failures: aw/pw swapped,
+     nrm dropped, threshold raised, taps warped instead. */
+  it("eigenvalue + facet spec table recomputed; shader pins", () => {
+    const fluid = fluidSrc();
+    const eig = (sl: number) => {
+      const aw = 1 - sl * 0.35, pw = 1 + sl * 0.18;
+      const n = 1 / Math.sqrt(aw * pw);
+      return { along: aw * n, perp: pw * n, aniso: pw / aw };
+    };
+    const specRatio = (scale: number) => {
+      const tilt = Math.atan(scale * Math.tan(23 * Math.PI / 180));
+      return Math.pow(Math.cos(tilt - 23 * Math.PI / 180), 340);
+    };
+    const count = (sub: string) => fluid.split(sub).length - 1;
+    const ok =
+      Math.abs(eig(0.1).along - 0.974) < 0.002 &&
+      Math.abs(eig(0.25).along - 0.935) < 0.002 &&
+      Math.abs(eig(0.5).along - 0.870) < 0.002 &&
+      Math.abs(eig(0.5).perp - 1.149) < 0.002 &&
+      Math.abs(eig(0.707).along - 0.817) < 0.002 &&
+      Math.abs(eig(0.707).perp - 1.224) < 0.002 &&
+      Math.abs(eig(0.5).aniso - 1.321) < 0.002 &&
+      Math.abs(eig(0.5).along * eig(0.5).perp - 1) < 1e-9 &&
+      Math.abs(specRatio(eig(0.5).along) - 0.68) < 0.02 &&
+      Math.abs(specRatio(eig(0.5).perp) - 0.63) < 0.02 &&
+      fluid.includes("vec2 grad = vec2((hx - h) / e, (hy - h) / e);") &&
+      fluid.includes("grad = sd * ga * aw * nrm + (grad - sd * ga) * pw * nrm;") &&
+      count("inversesqrt(aw * pw)") === 2 &&
+      count("if (sl > 0.001)") === 2 &&
+      fluid.includes("vec3 n = normalize(vec3(-grad * 0.16, 1.0));") &&
+      !fluid.includes("normalize(vec3(-(hx - h) / e * 0.16");
+    if (!ok)
+      violation(
+        "drag normal escaped the stretch Jacobian (tilt wrong anisotropically)",
+        "keep grad transform sd*ga*aw*nrm + (grad-sd*ga)*pw*nrm with nrm=inversesqrt(aw*pw) under sl>0.001 in Ferrofluid.ts main(), taps unwarped (#261)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("SPLASH SPREADS (#262, wave 117, 2026-12-27)", () => {
+  /* Exchange splash sigma was 0.345R at every age: integral
+     pi*str/4.2 evaporated in place. Diffusion pa=min(age/850,2):
+     sigma .345->.598R capped, peak /(1+pa), plane integral exact
+     at every age, rim spill -14..-23% declared, str=0 rest
+     byte-identical. Failures: peak divisor dropped (integral x2
+     at 850ms), cap dropped, age wired 0, tau drift shader-only. */
+  it("sigma/peak/integral table recomputed; vec4 plumbing pins", () => {
+    const fluid = fluidSrc(); const map = mapSrc();
+    const rows = [0, 425, 850, 1700, 3400].map((age) => {
+      const pa = Math.min(age / 850, 2);
+      const str = Math.exp(-age / 850);
+      return { pa, sigma: 1 / Math.sqrt(2 * 4.2 / (1 + pa)),
+        peak: str / (1 + pa), integral: Math.PI * str / 4.2 };
+    });
+    const ok =
+      rows.every((r, i) => Math.abs(r.sigma - [0.345, 0.423, 0.488, 0.598, 0.598][i]) < 0.002) &&
+      rows.every((r, i) => Math.abs(r.peak - [1, 0.404, 0.184, 0.045, 0.006][i]) < 0.002) &&
+      rows.every((r, i) => Math.abs(r.integral - [0.748, 0.454, 0.275, 0.101, 0.014][i]) < 0.002) &&
+      fluid.includes("float pa = min(gPay.w / 850.0, 2.0);") &&
+      fluid.includes("float pay = gPay.z / (1.0 + pa) * exp(-pd * pd * 4.2 / (1.0 + pa));") &&
+      fluid.includes("pay: [number, number, number, number];") &&
+      fluid.includes("uniform vec4 uPay;") && fluid.includes("vec4 gPay;") &&
+      fluid.includes("gPay = vec4(warp(uPay.xy, t), uPay.z, uPay.w);") &&
+      fluid.includes("gl!.uniform4f(uPay, f.pay[0], f.pay[1], f.pay[2], f.pay[3]);") &&
+      map.includes("pay: [pay?.x ?? 0, pay?.y ?? 0, payStr, pay ? now - pay.at : 0],") &&
+      map.includes("return str < 0.004 ? 0 : str;");
+    if (!ok)
+      violation(
+        "splash stopped diffusing (integral evaporates / cap or age wiring lost)",
+        "keep pa=min(gPay.w/850.0,2.0), pay=gPay.z/(1.0+pa)*exp(-pd*pd*4.2/(1.0+pa)), vec4 uPay/gPay plumbing, MapPage age pass pay?now-pay.at:0, 0.004 exact-zero gate (#262)",
+        "app/experimental/Ferrofluid.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("EACH GLYPH KEEPS ITS OWN INK (#263, wave 117, 2026-12-27)", () => {
+  /* Five bands flattened 935/1675 portrait cells (: denser than
+     middle dot, = denser than -). Seven bands, split alphas
+     conserve each old band's count-weighted mean ink exactly;
+     print RGB means conserved likewise. Failures: alphas swapped,
+     mean broken, print split dropped, regex re-grouped. */
+  it("census + mean conservation recomputed; band pins", () => {
+    const exp = expSrc(); const css = stripComments(read("app/experimental/experimental.css"));
+    const data = read("app/experimental/data.ts");
+    const portrait = data.slice(data.indexOf("export const PORTRAIT = `") + 25);
+    const body = portrait.slice(0, portrait.indexOf("`"));
+    const census = (ch: string) => body.split(ch).length - 1;
+    const hex = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const meanHex = (a: string, b: string, na: number, nb: number, legacy: string) =>
+      hex(a).every((v, i) => Math.abs((na * v + nb * hex(b)[i]) / (na + nb) - hex(legacy)[i]) <= 2);
+    const alphas = [0.07, 0.139, 0.34, 0.482, 0.82];
+    const ok =
+      census(":") === 548 && census("·") === 83 && census("-") === 133 &&
+      census("=") === 171 && census("+") === 108 && census("#") === 103 &&
+      census("@") === 529 && census(" ") === 181 &&
+      Math.abs((83 * 0.07 + 548 * 0.139) / 631 - 0.13) < 0.002 &&
+      Math.abs((133 * 0.34 + 171 * 0.482) / 304 - 0.42) < 0.002 &&
+      alphas.every((a, i) => i === 0 || a > alphas[i - 1]) &&
+      meanHex("dbe4f2", "c6d2e7", 83, 548, "c9d4e8") &&
+      meanHex("a9bce0", "7b90b5", 133, 171, "8fa3c8") &&
+      exp.includes("([·]+|[:]+|[-]+|[=]+|\\++|#+|@+)") &&
+      !exp.includes("[·:]+") && !exp.includes("[-=]+") &&
+      css.includes("pre.ascii .a1{color:rgba(203,234,251,.139)}") &&
+      css.includes("pre.ascii .a3{color:rgba(203,234,251,.482)}") &&
+      css.includes("pre.ascii .a6{color:#eef8ff;font-weight:700}") &&
+      css.includes("pre.ascii .a0{color:#dbe4f2}") &&
+      css.includes("pre.ascii .a6{color:#10152b}");
+    if (!ok)
+      violation(
+        "portrait glyphs lost their own ink (bands re-flattened / mean ink manufactured)",
+        "keep seven bands · : - = + # @ with alphas .07/.139/.34/.482/.82/azure/ice conserving old means .13/.42, print split dbe4f2/c6d2e7/a9bce0/7b90b5/4a6396/1d6bc6/10152b (#263)",
+        "app/experimental/Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("ANSWER SOUNDS ON ARRIVAL (#264, wave 118, 2026-12-27)", () => {
+  /* Echo voice onset was k*160ms (pulse departure), plaza ring
+     k*160+480 (arrival): every answer sounded 480ms early, decayed
+     to 5.5-8% of peak by arrival. Onset now travel+step; bus
+     stagger + ringing window carry travel; RM immediate (static
+     brighten <300ms). Failures: travel dropped from any of the
+     three sites, RM fence dropped, step/travel swapped. */
+  it("onset=arrival table recomputed; three-site pins", () => {
+    const map = mapSrc();
+    /* wave 120 supersede: travel is per-shared 720-60*shared,
+       onset still equals arrival for every partner */
+    const onset = (k: number, shared: number) => 720 - 60 * shared + k * 160;
+    const arrival = onset;
+    const decayAtArrival = Math.exp(Math.log(0.0001 / 0.16) * 0.48 / 1.2);
+    const ok =
+      [3, 4, 5, 6, 8].every((sh) => [0, 1, 2].every((k) =>
+        onset(k, sh) === arrival(k, sh))) &&
+      onset(2, 3) === 860 && onset(0, 4) === 480 &&
+      decayAtArrival > 0.04 && decayAtArrival < 0.09 &&
+      map.includes("const echoTravelMs = (shared: number) => 720 - 60 * shared;") &&
+      map.includes("t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +") &&
+      map.includes("k * ECHO_STEP_MS) / 1000,") &&
+      map.includes("const stagger = partners.length && !reduced.current") &&
+      map.includes("? echoSpanMs(partners) / 1000") &&
+      map.includes("(partners.length && !reduced.current ? echoSpanMs(partners)") &&
+      !map.includes("t + (k * ECHO_STEP_MS) / 1000,");
+    if (!ok)
+      violation(
+        "echo answer sounds before it arrives (onset/stagger/ringing travel drifted)",
+        "keep onset = (RM?0:echoTravelMs(shared))+k*ECHO_STEP_MS, stagger and ringingRef.until carrying echoSpanMs for non-RM partners (#264, wave 120 supersede)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BAR PRINTS ITS MARGIN (#265, wave 118, 2026-12-27)", () => {
+  /* Footer bar printed rank (100/55/30 + opacity) while flexGrow
+     and the w93 fan draw true softmax shares: mean |bar-rel| .220
+     over 40 rest slots, 7/7 exact ties unequal, rank-2 ink .12 vs
+     true rel floor .527. Width = share/peak, opacity flat.
+     Failures: denominator dropped, chipShare[0] as peak (breaks
+     answering ties), rank opacity restored. */
+  it("rest census recomputed; --bar-w pins", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    let slots = 0, err = 0, ties = 0, floor = 1;
+    for (const n of NODES) {
+      let pool: { id: string; prior: number }[];
+      if (n.id === "contact") {
+        pool = [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      } else {
+        const mine = ENTRY_TOKENS.get(n.id)!;
+        const linked = new Set(LINKS.flatMap(([a, b]) =>
+          a === n.id ? [b] : b === n.id ? [a] : []));
+        pool = ORDERED
+          .filter((m) => m.id !== n.id && m.id !== "skills" && m.id !== "contact")
+          .map((m) => {
+            let shared = 0;
+            for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+            return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+          })
+          .filter((c) => c.shared >= 1)
+          .sort((a, b) => b.shared - a.shared ||
+            Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+            a.idx - b.idx)
+          .slice(0, 5)
+          .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+      }
+      const scored = [...pool].sort((a, b) => b.prior - a.prior);
+      const targets = scored.length <= 2 ? scored
+        : [...scored.slice(0, 2), scored[2]];
+      const exps = targets.map((c) => Math.exp(c.prior - Math.max(...targets.map((t) => t.prior))));
+      const shares = exps.map((v) => v / exps.reduce((a, b) => a + b, 0));
+      const peak = Math.max(...shares);
+      const rankBar = [1, 0.55, 0.30];
+      targets.forEach((c, i) => {
+        slots += 1;
+        const rel = shares[i] / peak;
+        err += Math.abs(rankBar[i] - rel);
+        floor = Math.min(floor, rel);
+        for (let j = 0; j < i; j += 1) if (shares[i] === shares[j]) ties += 1;
+      });
+    }
+    const ok =
+      slots === 40 && Math.abs(err / slots - 0.220) < 0.01 &&
+      ties === 7 && Math.abs(floor - 0.527) < 0.01 &&
+      map.includes('"--bar-w": (chipShare[i] ?? 1) /') &&
+      map.includes("Math.max(...chipShare, 1e-9)") &&
+      !map.includes("pchip-bar rank") &&
+      css.includes(".map-panel .pchip-bar i{width:calc(var(--bar-w,1)*100%)}") &&
+      !css.includes(".pchip-bar.rank");
+    if (!ok)
+      violation(
+        `footer bar stopped printing its margin (slots=${slots} meanErr=${(err / slots).toFixed(3)} ties=${ties} floor=${floor.toFixed(3)})`,
+        "keep --bar-w = chipShare[i]/max(chipShare), flat opacity, no rank widths (#265)",
+        "app/experimental/MapPage.tsx + experimental.css",
+      );
+  });
+});
+
+describe("FAR SIDE SOUNDS THROUGH THE PLANET (#266, wave 119, 2026-12-27)", () => {
+  /* Ring blooms only p.z>0.05, dots skip z<=-0.02, but echo voice
+     ignored depth: 5 of 8 arcs answer from behind the planet at
+     full gain panned +-0.8, unseen. Occlusion t=(0.05-z)/1.05:
+     front identity, antipode gain x0.32 / pan x0.35 / LP 500Hz,
+     limb LP 3000 (no step). Source/crank cutoff 0 unchanged.
+     Failures: z dropped, depth applied to source, pan compression
+     dropped, cutoff step at limb. */
+  it("arc census + occlusion table recomputed; pins", async () => {
+    const { NODES, EVIDENCE_ARCS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const D2R = Math.PI / 180;
+    const vec = (id: string) => {
+      const n = NODES.find((m) => m.id === id)!;
+      const la = n.lat * D2R, lo = n.lon * D2R;
+      return [Math.cos(la) * Math.sin(lo), Math.sin(la),
+        Math.cos(la) * Math.cos(lo)];
+    };
+    /* partner behind (z<0) with source centred <=> arc angle >90 */
+    const behind = EVIDENCE_ARCS.filter((a) => {
+      const A = vec(a.a), B = vec(a.b);
+      return A[0] * B[0] + A[1] * B[1] + A[2] * B[2] < 0;
+    }).length;
+    const dep = (z: number) => {
+      const t = Math.min(1, Math.max(0, (0.05 - z) / 1.05));
+      return { gain: 1 - 0.68 * t, pan: 1 - 0.65 * t,
+        cutoff: t > 0 ? 3000 - 2500 * t : 0 };
+    };
+    const ok =
+      EVIDENCE_ARCS.length === 8 && behind === 5 &&
+      dep(1).gain === 1 && dep(0.05).gain === 1 && dep(0.05).cutoff === 0 &&
+      Math.abs(dep(-1).gain - 0.32) < 1e-9 &&
+      Math.abs(dep(-1).pan - 0.35) < 1e-9 && dep(-1).cutoff === 500 &&
+      Math.abs(20 * Math.log10(dep(-1).gain) + 9.9) < 0.2 &&
+      dep(0).cutoff > 2800 && dep(0).gain > 0.96 &&
+      map.includes("z: p.z") &&
+      map.includes("const tOcc = clamp((0.05 - z) / 1.05, 0, 1);") &&
+      map.includes("gain: 1 - 0.68 * tOcc,") &&
+      map.includes("pan: 1 - 0.65 * tOcc,") &&
+      map.includes("cutoff: tOcc > 0 ? 3000 - 2500 * tOcc : 0,") &&
+      map.includes("Math.pow(0.7, k) * edep.gain, 1,") /* wave 148 (#328) */ &&
+      map.includes("panOf(partner.id) * edep.pan, edep.cutoff);") /* wave 148: echo dep renamed edep (#328) */ &&
+      map.includes('lp.type = "lowpass";') &&
+      map.includes("voice(f1, t, 0.16 * gainScale * dep.gain, contour,\n        panOf(id) * dep.pan, dep.cutoff);") /* wave 148 supersede: turn tone under depth law (#328), front dep identity */;
+    if (!ok)
+      violation(
+        `far-side answers sound through open air (behind=${behind}/8)`,
+        "keep depthOf occlusion (0.05-z)/1.05, gain 1-0.68t, pan 1-0.65t, cutoff 3000-2500t on echo partners + turn tone (wave 148 #328 supersedes echo-only), source/crank cutoff 0 (#266)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("MAGNET BORROWS ITS FILM (#267, wave 119, 2026-12-27)", () => {
+  /* Magnet deposit (1.1*baseAmp+0.5*zone0)*mag integrated 0.205
+     at hover k=2.6 = +76% of rest spike volume 0.271, created
+     from nowhere. Borrow 0.169*uMagStr*0.25*exp(-md^2*uMagK/4):
+     profile integral pi/k (deposit's 1/k law), depth 0.042*S,
+     pay exempt, rest -0.0. Failures: coeff 0, profile halved,
+     uMagStr^2, keyed to mag. */
+  it("deposit vs borrow integrals recomputed; pins", () => {
+    const fluid = fluidSrc();
+    /* radial integral of deposit factor at k=2.6, E[cone]=0.163
+       (Monte-Carlo of cones(), lens B w119), baseAmp 0.42,
+       zone0(r)=0.5+0.95*smoothstep(.15,1.05,r)+0.85*smoothstep(.85,1.12,r),
+       spike factor (0.9+0.22)*E[cone] folded in lens census:
+       dV = 0.205, rest spike vol 0.271 (pinned census). */
+    const borrow = (k: number) => 0.169 * Math.PI / k;
+    /* wave 123 supersede (#274): flat line gained the bF tax fit;
+       k=1.3/5.2 assertions were unreachable (k in 1.733-3.9) and
+       are replaced by the reachable endpoints. */
+    const ok =
+      Math.abs(borrow(2.6) - 0.205) / 0.205 < 0.03 &&
+      Math.abs(borrow(1.733) - 0.306) / 0.306 < 0.03 &&
+      Math.abs(borrow(3.9) - 0.136) / 0.136 < 0.03 &&
+      Math.abs(0.205 / 0.271 - 0.76) < 0.02 &&
+      Math.abs(0.169 * 0.25 - 0.042) < 0.001 &&
+      fluid.includes(
+        "h -= 0.169 * bF * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);") &&
+      !fluid.includes("0.169 * mag") &&
+      !fluid.includes("0.169 * bF * uMagStr * uMagStr"); /* wave 123 supersede (#274): bF R(S) legitimately carries uMagStr^2; borrow itself stays linear */
+    if (!ok)
+      violation(
+        "magnet creates spike volume from nowhere (borrow drifted)",
+        "keep h -= 0.169*bF*uMagStr*0.25*exp(-md*md*uMagK*0.25), integral pi/k, pay exempt (#267, bF #274)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("LATENCY IS AGREEMENT (#268, wave 120, 2026-12-27)", () => {
+  /* Pitch/gain/arc/order encode shared, travel was flat 480:
+     shared-8 arrived as slowly as shared-3. Travel 720-60*shared
+     (anchor shared4=480), gaps 160+60*deltaShared >= 160.
+     Failures: slope 0, intercept drift, sign flip, RM fence
+     dropped, constant restored at any site. */
+  it("travel/onset/span tables recomputed from arcs; pins", async () => {
+    const { EVIDENCE_ARCS } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const travel = (sh: number) => 720 - 60 * sh;
+    const bySource = new Map<string, number[]>();
+    for (const a of EVIDENCE_ARCS) {
+      bySource.set(a.a, [...(bySource.get(a.a) ?? []), a.shared]);
+      bySource.set(a.b, [...(bySource.get(a.b) ?? []), a.shared]);
+    }
+    let minGap = Infinity, maxSpan = 0;
+    for (const shareds of bySource.values()) {
+      const onsets = [...shareds].sort((x, y) => y - x)
+        .map((sh, k) => k * 160 + travel(sh));
+      onsets.forEach((o, k) => {
+        if (k) minGap = Math.min(minGap, o - onsets[k - 1]);
+      });
+      maxSpan = Math.max(maxSpan, ...onsets);
+    }
+    const ok =
+      EVIDENCE_ARCS.length === 8 &&
+      travel(8) === 240 && travel(6) === 360 && travel(5) === 420 &&
+      travel(4) === 480 && travel(3) === 540 &&
+      EVIDENCE_ARCS.every((a) => travel(a.shared) >= 240 &&
+        travel(a.shared) <= 540) &&
+      minGap === 220 && maxSpan === 860 && 1200 + maxSpan === 2060 &&
+      map.includes("const echoTravelMs = (shared: number) => 720 - 60 * shared;") &&
+      map.includes("Math.max(...partners.map((p, k) => k * ECHO_STEP_MS + echoTravelMs(p.shared)))") &&
+      map.includes("const total = echoSpanMs(echo.partners) + 420;") &&
+      map.includes("const travel = echoTravelMs(partner.shared);") &&
+      map.includes("const head = clamp(local / travel, 0, 1);") &&
+      map.includes("if (local >= travel) {") &&
+      map.includes("? echoSpanMs(partners) / 1000") &&
+      map.includes("t + ((reduced.current ? 0 : echoTravelMs(partner.shared)) +") &&
+      !map.includes("ECHO_TRAVEL_MS");
+    if (!ok)
+      violation(
+        `latency stopped being agreement (minGap=${minGap} maxSpan=${maxSpan})`,
+        "keep echoTravelMs=720-60*shared at draw/onset, echoSpanMs at total/stagger/ringing, RM onset k*160, no ECHO_TRAVEL_MS (#268)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("SPLASH PAYS THE SAME EVERYWHERE (#269, wave 120, 2026-12-27)", () => {
+  /* w117 conserved the pay field integral, but deposit weight
+     (0.55*baseAmp+0.42*zone0)*attach is 0.441 centre / 1.045 rim /
+     0.237 crown: +17.7% landing spread, +7.5% created spreading
+     from centre, -25.6% destroyed from rim. Field divided by
+     its weight: deposit integral 0.5555*pi/4.2=0.4155 everywhere.
+     Failures: Wref drift, attach dropped, coeff swap, line cut. */
+  it("weight table + old drift vs new constant recomputed; pins", () => {
+    const fluid = fluidSrc();
+    const ss = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const w = (r: number) => (0.55 * 0.42 + 0.42 *
+      (0.5 + 0.95 * ss(0.15, 1.05, r) + 0.85 * ss(0.85, 1.12, r))) *
+      Math.exp(-Math.max(0, r - 1.03) * 6);
+    const integ = (r0: number, pa: number, fresh: boolean) => {
+      const N = 200, lo = -2.2, dx = 4.4 / N;
+      let tot = 0;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = lo + (i + 0.5) * dx, y = lo + (j + 0.5) * dx;
+        const pay = Math.exp(-((x - r0) ** 2 + y * y) * 4.2 / (1 + pa)) /
+          (1 + pa);
+        tot += fresh ? 0.5555 * pay : w(Math.hypot(x, y)) * pay;
+      }
+      return tot * dx * dx;
+    };
+    const ok =
+      Math.abs(w(0) - 0.441) < 0.002 && Math.abs(w(0.5) - 0.575) < 0.002 &&
+      Math.abs(w(1) - 1.045) < 0.002 && Math.abs(w(1.3) - 0.237) < 0.002 &&
+      Math.abs(integ(0, 0, false) - 0.4155) < 0.004 &&
+      Math.abs(integ(0.6, 0, false) / integ(0, 0, false) - 1.177) < 0.01 &&
+      Math.abs(integ(0, 2, false) / integ(0, 0, false) - 1.075) < 0.01 &&
+      Math.abs(integ(1, 2, false) / integ(1, 0, false) - 0.744) < 0.01 &&
+      Math.abs(0.5555 * Math.PI / 4.2 - 0.4155) < 0.001 &&
+      Math.abs(integ(0, 0, true) - 0.4155) < 0.004 &&
+      Math.abs(integ(0.6, 0, true) - 0.4155) < 0.004 &&
+      Math.abs(0.5555 / w(0) - 1.260) < 0.01 &&
+      Math.abs(0.5555 / w(1) - 0.532) < 0.01 &&
+      /* superseded in place (wave 124, #276): exact-line pin now
+         the three-line form with leanRen/Lc/ord cross-taxes;
+         weight/integral recompute above unchanged (mag=ord=0) */
+      fluid.includes(
+        "pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach\n" +
+        "    * leanRen * (1.0 - 0.088 * mag + 0.006 * mag * mag)\n" +
+        "    * (1.0 + 0.093 * ord));") &&
+      fluid.split("float attach = exp(-max(0.0, r - 1.03) * 6.0);")
+        .length === 2 &&
+      fluid.includes("float spikeField = 0.5 * mag + 0.42 * pay;") &&
+      fluid.includes("float zone = zone0 + mag * 1.1 + pay * 0.55;");
+    if (!ok)
+      violation(
+        "splash deposit depends on where it landed (weight normalization drifted)",
+        "keep pay *= 0.5555/((0.55*baseAmp+0.42*zone0)*attach) after pay, attach defined once before it (#269)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("ARROWS READ THE THREAD (#270, wave 121, 2026-12-27)", () => {
+  /* Three orders coexisted: Index/lanes JOIN_ORDER+finale, panel
+     walk + chip slide idx order (11/14 displaced, mean |d| 4.43,
+     9/13 steps backward in span-start, ArrowRight agreed with
+     thread-next 2/14, chip sign flipped 96/182), pill Tab raw
+     array order (Tab-next agreed 1/14). THREAD_ORDER is the one
+     reading order; finale derived from LANE_EXCLUDED. Panel
+     arrows also lacked the pin/compare/menu fence every other
+     verb carries — walking destroyed pin+compare silently.
+     Failures: idx-sorted THREAD_ORDER, walk/chip/pill re-pointed
+     back, finale hand-listed, fence deleted. */
+  it("order recomputed; consumers + fence pinned", async () => {
+    const { JOIN_ORDER, LANE_EXCLUDED, NODES, THREAD_ORDER } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const finale = NODES.filter((n) => LANE_EXCLUDED.has(n.id))
+      .sort((a, b) => a.idx.localeCompare(b.idx)).map((n) => n.id);
+    const idxOrder = [...NODES]
+      .sort((a, b) => a.idx.localeCompare(b.idx)).map((n) => n.id);
+    const displaced = THREAD_ORDER
+      .filter((id, i) => idxOrder[i] !== id).length;
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    const real = THREAD_ORDER.filter((id) => !LANE_EXCLUDED.has(id));
+    const backward = real.slice(1)
+      .filter((id, i) => byId[id].span[0] < byId[real[i]].span[0]).length;
+    const ok =
+      THREAD_ORDER.length === 14 &&
+      new Set(THREAD_ORDER).size === 14 &&
+      THREAD_ORDER.slice(0, JOIN_ORDER.length).join(",") ===
+        JOIN_ORDER.join(",") &&
+      THREAD_ORDER.slice(JOIN_ORDER.length).join(",") ===
+        finale.join(",") &&
+      THREAD_ORDER[0] === "discord" &&
+      THREAD_ORDER[13] === "contact" &&
+      displaced === 11 && backward === 0 &&
+      // finale derived, never hand-listed beside THREAD_ORDER
+      data.includes("export const THREAD_ORDER: string[] = [...JOIN_ORDER,") &&
+      !/THREAD_ORDER[^;]*"skills"/.test(data) &&
+      // four consumers read the thread
+      map.includes("const i = THREAD_ORDER.indexOf(selectedRef.current);") &&
+      map.includes("select(THREAD_ORDER[(i + dir + THREAD_ORDER.length) % THREAD_ORDER.length], true, dir);") &&
+      map.includes("const selIdx = sel ? THREAD_ORDER.indexOf(sel.id) : -1;") &&
+      map.includes("select(tid, true, THREAD_ORDER.indexOf(tid) >= selIdx ? 1 : -1);") &&
+      map.includes("{THREAD_ORDER.map((id) => byId[id]).map((n) => (") &&
+      exp.includes("{THREAD_ORDER.map((id) => (") &&
+      !exp.includes('[...JOIN_ORDER, "skills", "contact"]') &&
+      // pin/compare/menu fence on the panel arrow branch
+      map.includes("if (pinnedRef.current || compareRef.current || menuOpenRef.current) return;");
+    if (!ok)
+      violation(
+        `thread order drifted (displaced=${displaced} backward=${backward} order=${THREAD_ORDER})`,
+        "keep THREAD_ORDER = JOIN_ORDER ++ idx-sorted LANE_EXCLUDED in data.ts; walk/selIdx/chip/pill/Index read it; panel arrows fenced by pin/compare/menu (#270)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("ARRIVAL ECHO GRADES ITS EVIDENCE (#271, wave 121, 2026-12-27)", () => {
+  /* w102 echo lit every see-also neighbour at full ink: 16
+     directed echoes, t census {0:4,.2:4,.4:2,.6:2,1:4} — 12/16
+     printed strength they did not earn while the arrived
+     entry's own see-also anchors graded the same numbers.
+     Per-neighbour rules grade ink 45+55t, shadow .12+.16t,
+     weight 400+300t; t=1 reproduces the old echo exactly.
+     Failures: t flattened to 1, shadow slope dropped, :is()
+     grouping restored, weight flat 700, screen fence dropped. */
+  it("echo t census recomputed; graded generation pinned", async () => {
+    const { SEE_ALSO, SHARED_OF, evidenceT } =
+      await import("../../app/experimental/data");
+    const tsx = read("app/experimental/Experimental.tsx");
+    const census: Record<string, number> = {};
+    for (const [id, ns] of SEE_ALSO)
+      for (const n of ns) {
+        const t = evidenceT(SHARED_OF.get(`${id}|${n}`)!);
+        census[t] = (census[t] ?? 0) + 1;
+      }
+    const ok =
+      census[0] === 4 && census[0.2] === 4 && census[0.4] === 2 &&
+      census[0.6] === 2 && census[1] === 4 &&
+      tsx.includes("[...SEE_ALSO].flatMap(([id, ns]) =>") &&
+      tsx.includes("const t = evidenceT(SHARED_OF.get(`${id}|${n}`)!);") &&
+      tsx.includes("color-mix(in srgb,var(--ink) ${45 + 55 * t}%,var(--muted))") &&
+      tsx.includes("rgba(107,167,255,${(0.12 + 0.16 * t).toFixed(3)})") &&
+      tsx.includes("font-weight:${400 + 300 * t}") &&
+      tsx.includes("const echoCss = `@media screen{") &&
+      !tsx.includes(":is(${ns.map((n) => `#idx-${n}`)");
+    if (!ok)
+      violation(
+        `arrival echo grading drifted (census=${JSON.stringify(census)})`,
+        "keep per-neighbour echoCss graded by evidenceT(SHARED_OF): ink 45+55t, shadow .12+.16t, weight 400+300t, @media screen (#271)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("SEAMS GRADE + SHADOW/TREES FIT THEIR TOWN (#272, wave 122, 2026-12-27)", () => {
+  /* The three strong seams span shared 5/6/8 and printed one
+     ink while anchors (w108) and echo (w121) grade the same
+     number; alpha now grades .55+.45t (45% = seam-1's own
+     constant), t=1 exact. Shadow stayed 236 wide after w114
+     made town width honest (contact 4.67x) and plaza trees
+     stood outside the cluster in 12/14 entries; both take
+     clusterW, papers/districts byte-identical. Failures: slope
+     flattened, --seam-t emitted for weak seams, ink-mix formula
+     (inverts ordering), rx restored 118, diameter/radius swap,
+     throw deleted, tree scale dropped. */
+  it("seam alpha + shadow/tree tables recomputed; wiring pinned", async () => {
+    const { NODES, PRINTED_SLOT, SEAM_SHARED, SEAM_STRONG_MIN,
+      evidenceT, printedSkyline } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const strong = [...SEAM_SHARED.entries()]
+      .filter(([, v]) => v >= SEAM_STRONG_MIN)
+      .sort((a, b) => a[1] - b[1]);
+    const alphas = strong.map(([, v]) =>
+      +(0.36 * (0.55 + 0.45 * evidenceT(v))).toFixed(3));
+    const widths = NODES.map((n) => PRINTED_SLOT * printedSkyline(n).length);
+    const rx = widths.map((w) => +(w / 2).toFixed(1));
+    const ratio = widths.map((w) => +(236 / w).toFixed(2));
+    const ok =
+      strong.map(([k, v]) => `${k}:${v}`).join(",") ===
+        "skillopt:5,genplay:6,grokset:8" &&
+      alphas.join(",") === "0.263,0.295,0.36" &&
+      Math.max(...widths) === 236 && Math.min(...widths) > 50 &&
+      Math.min(...widths) < 51 &&
+      rx.filter((r) => r === 118).length === 2 &&
+      Math.max(...ratio) === 4.67 &&
+      exp.includes('"--seam-t": evidenceT(seam)') &&
+      exp.includes("seam !== undefined && seam >= SEAM_STRONG_MIN") &&
+      css.includes("calc(55% + 45%*var(--seam-t,1))") &&
+      css.includes("calc(.55*(.55 + .45*var(--seam-t,1)))") &&
+      !/seam-strong\{[^}]*var\(--ink\)/.test(css) &&
+      exp.includes("const clusterW = PRINTED_SLOT * towers.length;") && /* superseded wave 126 (#281): districts take own width */
+      exp.includes("rx={clusterW / 2}") && exp.includes("cx={130}") &&
+      !exp.includes("rx={118}") &&
+      exp.includes("const tx = 124 + (tx0 - 124) * (clusterW / 236);") &&
+      exp.includes("x1={118 - clusterW / 2}") && /* superseded wave 147 (#327): ground fits town, papers 0-248 exact */
+      exp.includes("x2={130 + clusterW / 2}");
+    if (!ok)
+      violation(
+        `seam/shadow grading drifted (strong=${strong} alphas=${alphas} rx=${rx} ratio=${ratio})`,
+        "grade strong-seam alpha by evidenceT via --seam-t (strong-only, t=1 exact); shadow rx=clusterW/2 and trees scaled about 124 by clusterW/236, papers 236 exact, districts own width since wave 126 (#272/#281)",
+        "app/experimental/Experimental.tsx + experimental.css",
+      );
+  });
+});
+
+describe("EXPOSURE IS NOT PREFERENCE (#273, wave 122, 2026-12-27)", () => {
+  /* Sampled/deep-linked arrivals grounded but never counted as
+     visited, so the epsilon slot (least-visited) could re-offer
+     a just-met elided city as exploration; compare's second
+     entry trained+visited but never grounded, re-introducing
+     itself at full ceremony. Exposure now bookkeeps on every
+     arrival that showed the entry; weights still train only on
+     committed picks. Failures: visits line dropped, compare
+     grounding dropped, sampled branch trains, contact grounds,
+     revisit read after grounding. */
+  it("epsilon census recomputed; arrival bookkeeping pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const census: Record<string, number> = {};
+    for (const n of NODES) {
+      if (n.id === "contact") continue;
+      const mine = ENTRY_TOKENS.get(n.id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === n.id ? [b] : b === n.id ? [a] : []));
+      const pool = ordered
+        .filter((m) => m.id !== n.id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }))
+        .sort((a, b) => b.prior - a.prior);
+      for (const c of pool.slice(2))
+        census[c.id] = (census[c.id] ?? 0) + 1;
+    }
+    const sampledPath = map.slice(
+      map.indexOf("if (deepLinkOpen.current || sampled)"),
+      map.indexOf("} else {", map.indexOf("if (deepLinkOpen.current || sampled)")));
+    const ok =
+      Object.values(census).reduce((a, b) => a + b, 0) === 30 &&
+      census["ucsc-research"] === 6 && census["trustd"] === 5 &&
+      census["grokset"] === 4 && census["algoverse"] === 1 &&
+      sampledPath.includes("visitStep(learn.current, id,") /* wave 133 supersede (#294): visitStep materialises ageing */ &&
+      !sampledPath.includes("learnStep") &&
+      (map.match(/groundEntry\(id\);/g) || []).length === 2 &&
+      map.includes("const groundEntry = useCallback((id: string) => {") &&
+      map.includes("if (id !== ELIDE_NEVER) {") &&
+      map.indexOf("const revisit = groundedRef.current.has(id);") <
+        map.indexOf("groundEntry(id);") &&
+      map.includes("groundEntry(id); /* shown side-by-side = met (wave 122) */");
+    if (!ok)
+      violation(
+        `exposure bookkeeping drifted (census=${JSON.stringify(census)})`,
+        "sampled/deep-linked arrivals count visits without training; groundEntry called from select + completeCompare, ELIDE_NEVER fenced, revisit read before grounding (#273)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BORROW OVER-BORROWS (#274, wave 123, 2026-12-27)", () => {
+  /* w119 borrow was position-independent but the deposit is
+     taxed by limb spill (attach), leanRen and cone L1 sharpening
+     Lc=1-.088f+.006f^2: deposit/borrow .899 centre hover, .722
+     rim press, .823 query-certain, .653 r0=1.1 — film drawn
+     down 11-53% more than spikes received. bF fits the taxed
+     deposit (max 2.68% over 132 reachable points), clamp guards
+     the -9999 sentinel, rest -0.0. Failures: bF->1, clamp
+     dropped, bL*bq interaction dropped, R sign flip, mag-keyed,
+     uOrder factor dropped. */
+  it("taxed deposit vs borrow recomputed; bF pins", () => {
+    const fluid = fluidSrc();
+    const ss = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const dep = (S: number, r0: number, k: number) => {
+      const N = 200, lo = -2.2, dx = 4.4 / N;
+      let tot = 0;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = lo + (i + 0.5) * dx, y = lo + (j + 0.5) * dx;
+        const r = Math.hypot(x, y), md2 = (x - r0) ** 2 + y * y;
+        const mag = S * Math.exp(-md2 * k), la = 0.22 * mag;
+        const lean = 1 / Math.sqrt((1 + la) *
+          (1 + la - 0.44 * k * mag * md2));
+        const zone0 = 0.5 + 0.95 * ss(0.15, 1.05, r) +
+          0.85 * ss(0.85, 1.12, r);
+        const attach = Math.exp(-Math.max(0, r - 1.03) * 6);
+        const lc = 1 - 0.088 * mag + 0.006 * mag * mag;
+        tot += 0.1826 * lc * lean * attach *
+          (1.1 * 0.42 + 0.5 * zone0) * mag;
+      }
+      return tot * dx * dx;
+    };
+    const ratio = (S: number, r0: number, k: number) =>
+      dep(S, r0, k) / (0.169 * S * Math.PI / k);
+    const bF = (S: number, r0: number, k: number) => {
+      const bq = Math.min(r0, 1.1) ** 2, bL = Math.log(k / 2.6);
+      return (0.986 - 0.108 * S + 0.023 * S * S) *
+        (1 + 0.006 * bq - 0.219 * bq * bq +
+          bL * (0.707 * bq - 0.463 * bq * bq)) *
+        (1 - 0.044 * bL - 0.070 * bL * bL);
+    };
+    const cases: [number, number, number, number][] = [
+      [1, 0, 2.6, 0.899], [0.463, 1, 2.6, 0.722],
+      [1.725, 0, 3.9, 0.823], [0.318, 1.1, 2.6, 0.653]];
+    const ok =
+      cases.every(([S, r0, k, pin]) =>
+        Math.abs(ratio(S, r0, k) - pin) < 0.01 &&
+        Math.abs(bF(S, r0, k) / pin - 1) < 0.03) &&
+      fluid.includes("float bq = min(length(gMag), 1.1); bq *= bq;") &&
+      fluid.includes("float bL = log(uMagK / 2.6);") &&
+      fluid.includes("0.986 - 0.108 * uMagStr + 0.023 * uMagStr * uMagStr") &&
+      fluid.includes("bL * (0.707 * bq - 0.463 * bq * bq)") &&
+      fluid.includes("* (1.0 + 0.04 * uOrder) * bCal;") && /* superseded wave 126 (#280): bCal factor */
+      fluid.includes(
+        "h -= 0.169 * bF * uMagStr * 0.25 * exp(-md * md * uMagK * 0.25);") &&
+      !fluid.includes("0.169 * mag") &&
+      !fluid.includes("h -= 0.169 * uMagStr");
+    if (!ok)
+      violation(
+        "borrow over-borrows again (bF tax fit drifted)",
+        "keep bF fit (clamped bq, bL interaction, uOrder factor) on the borrow line; deposit/borrow .899/.722/.823/.653 (#274)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("GRADE THE SHOWN HAND (#275, wave 123, 2026-12-27)", () => {
+  /* learnStep incremented visits[to] before predictTargets, so
+     picking the epsilon chip evicted itself from the recomputed
+     slot (9/12 epsilon picks at rest, 9/182 directed picks) and
+     penalised a fourth, never-shown city -eta*p (mean -0.094 at
+     eta 0.55). Pruned chips likewise re-penalised on the next
+     pick. predicted now snapshots before decay/visits and
+     filters pruned keys; p reads decayed scores over the graded set since #300.
+     Failures: snapshot below visits, filter dropped, call site
+     drops prunedRef, census drift. */
+  it("swap census recomputed; snapshot order + filter pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string, visits: Map<string, number>) => {
+      const scored = poolOf(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const eps = scored.slice(2).sort((a, b) =>
+        (visits.get(a.id) ?? 0) - (visits.get(b.id) ?? 0) ||
+        b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), eps.id];
+    };
+    let picks = 0, swaps = 0, epsSources = 0, epsSwaps = 0;
+    const deltas: number[] = [];
+    for (const n of NODES) {
+      const shown = predict(n.id, new Map());
+      if (shown.length === 3) epsSources += 1;
+      for (const to of ordered.map((m) => m.id)) {
+        if (to === n.id) continue;
+        picks += 1;
+        const after = predict(n.id, new Map([[to, 1]]));
+        const phantom = after.filter((id) => !shown.includes(id));
+        if (phantom.length) {
+          swaps += 1;
+          if (shown[2] === to) epsSwaps += 1;
+          const pool = poolOf(n.id);
+          const peak = Math.max(...pool.map((c) => c.prior));
+          const tot = pool.reduce(
+            (a, c) => a + Math.exp(c.prior - peak), 0);
+          for (const id of phantom) {
+            const c = pool.find((m) => m.id === id)!;
+            deltas.push(0.55 * Math.exp(c.prior - peak) / tot);
+          }
+        }
+      }
+    }
+    const mean = deltas.reduce((a, b) => a + b, 0) / deltas.length;
+    const step = map.slice(map.indexOf("function learnStep("),
+      map.indexOf("/* PRUNE THE CHIPS"));
+    const ok =
+      picks === 182 && swaps === 9 && epsSources === 12 &&
+      epsSwaps === 9 && Math.abs(mean - 0.094) < 0.002 &&
+      step.indexOf("const predicted = from && from !== to") >= 0 &&
+      step.indexOf("const predicted = from && from !== to") <
+        step.indexOf("decayWeights(learn, now);") &&
+      step.includes(".filter((id) => !pruned?.has(`${from}>${id}`))") &&
+      !step.includes("const predicted = predictTargets(from, learn);") &&
+      (map.match(/, prunedRef\.current\);/g) || []).length === 2;
+    if (!ok)
+      violation(
+        `grading penalises an unshown city (picks=${picks} swaps=${swaps} eps=${epsSwaps}/${epsSources} mean=${mean})`,
+        "snapshot predicted before decay/visits, filter pruned keys, pass prunedRef.current at both learnStep call sites (#275)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("SPLASH PAYS UNDER THE HAND (#276, wave 124, 2026-12-27)", () => {
+  /* w120 divided out the deposit weight but assumed cones and
+     leanRen = 1: a coincident hand taxes paid integral via
+     leanRen (w113), cone L1 Lc=1-.088mag+.006mag^2 (w112),
+     repaid partly by dwell order (1+.093ord) (w114) — sink
+     6-13.7% reachable, worst query-certain coincident mobile.
+     Divisor now carries the three local factors; mag=ord=0
+     each exactly 1.0, handless splash bit-identical.
+     Failures: leanRen/Lc/ord factor dropped, ord sign flip,
+     local mag/ord swapped for uMagStr/uOrder scalars. */
+  it("cross-tax factor recomputed; coefficients extracted + pinned", () => {
+    const fluid = fluidSrc();
+    const factor = (rs: number, hr: number, S: number, k: number,
+      ordAmp: number, pa = 0,
+      div?: (lean: number, lc: number, ord: number) => number) => {
+      const N = 240, lo = -1.8, dx = 3.6 / N;
+      let num = 0, den = 0;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = lo + (i + 0.5) * dx, y = lo + (j + 0.5) * dx;
+        const pd2 = (x - rs) ** 2 + y * y, md2 = (x - hr) ** 2 + y * y;
+        const pay = Math.exp(-pd2 * 4.2 / (1 + pa)) / (1 + pa);
+        const mag = S * Math.exp(-md2 * k), la = 0.22 * mag;
+        const lean = 1 / Math.sqrt((1 + la) *
+          (1 + la - 0.44 * k * mag * md2));
+        const lc = 1 - 0.088 * mag + 0.006 * mag * mag;
+        const ord = ordAmp * Math.exp(-md2 * 2.6);
+        let cross = lean * lc * (1 + 0.093 * ord);
+        if (div) cross /= div(lean, lc, ord);
+        num += pay * cross; den += pay;
+      }
+      return num / den;
+    };
+    /* coefficients parsed from the shader, not assumed: post-fix
+       cancellation is pointwise for any divisor, so the string
+       pins are load-bearing */
+    const m = fluid.match(
+      /\* leanRen \* \(1\.0 - ([\d.]+) \* mag \+ ([\d.]+) \* mag \* mag\)\s*\* \(1\.0 \+ ([\d.]+) \* ord\)\);/);
+    const coeffsOk = !!m && m[1] === "0.088" && m[2] === "0.006" &&
+      m[3] === "0.093";
+    const full = (lean: number, lc: number, ord: number) =>
+      lean * lc * (1 + 0.093 * ord);
+    let floor = 9;
+    for (let i = 0; i <= 200; i++) {
+      const md2 = (i / 100) ** 2;
+      const mag = 1.725 * Math.exp(-md2 * 3.9), la = 0.22 * mag;
+      const lean = 1 / Math.sqrt((1 + la) *
+        (1 + la - 0.44 * 3.9 * mag * md2));
+      floor = Math.min(floor, lean * (1 - 0.088 * mag + 0.006 * mag * mag));
+    }
+    const ok = coeffsOk &&
+      Math.abs(factor(0.30, 0.30, 1.7177, 3.9, 0) - 0.863) < 0.01 &&
+      Math.abs(factor(0.30, 0.30, 1.1451, 2.6, 0) - 0.868) < 0.01 &&
+      Math.abs(factor(0.36, 0.36, 1.467, 2.6, 1) - 0.884) < 0.01 &&
+      Math.abs(factor(0.60, 0.60, 1.25 - 0.60 / 1.18, 2.6, 0) - 0.909) < 0.01 &&
+      Math.abs(factor(0.92, 0.92, 1.25 - 0.92 / 1.18, 2.6, 0) - 0.939) < 0.01 &&
+      Math.abs(factor(0.36, 0.36, 1.467, 2.6, 1, 2) - 0.962) < 0.01 &&
+      Math.abs(factor(0.30, 0.30, 1.7177, 3.9, 0, 0, full) - 1) < 0.02 &&
+      Math.abs(factor(0.36, 0.36, 1.467, 2.6, 1, 0, full) - 1) < 0.02 &&
+      floor > 0.62 && floor < 0.64 &&
+      fluid.split("* leanRen * (1.0 - 0.088 * mag").length === 2 &&
+      fluid.includes("* (1.0 + 0.093 * ord));") &&
+      !fluid.includes(
+        "pay *= 0.5555 / ((0.55 * baseAmp + 0.42 * zone0) * attach);") &&
+      !fluid.includes("0.088 * uMagStr") &&
+      !fluid.includes("0.093 * uOrder") &&
+      fluid.indexOf("float mag =") < fluid.indexOf("float leanRen =") &&
+      fluid.indexOf("float leanRen =") < fluid.indexOf("float ord =") &&
+      fluid.indexOf("float ord =") < fluid.indexOf("pay *= 0.5555") &&
+      fluid.indexOf("pay *= 0.5555") <
+        fluid.indexOf("float spikeField =");
+    if (!ok)
+      violation(
+        `splash shrinks under the hand (floor=${floor})`,
+        "keep pay divisor * leanRen * (1.0-0.088mag+0.006mag^2) * (1.0+0.093ord), local mag/ord not scalars (#276)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("WARMTH ARRIVES WITH HIM (#277, wave 124, 2026-12-27)", () => {
+  /* Leg warmth snapshot counts the destination as arrived:
+     warmth[to] exactly 1.0 on 64/64 legs while travel is mean
+     75.6% of each leg — brightest ring always a plaza not yet
+     reached, true pre-arrival warmth mean 0.233, 42/64 below
+     the 0.3 draw threshold, origin never brightest (census
+     superseded wave 140 #313: thread route revisits sooner,
+     mean 0.357, 31/64 below, travel mean 0.746). Warmth
+     loop blends previous leg snapshot by travel ease te;
+     arrival/dwell/RM identical. #168 alpha-cap/route pins
+     stand; only snapshot-reading superseded, named here.
+     Failures: blend factor te->1, pleg index identity. */
+  it("pre-arrival warmth census recomputed; blend pinned", async () => {
+    const { CITY_MASS, courierRoute } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const legs = courierRoute(CITY_MASS);
+    const prev = legs.map((l, i) =>
+      legs[(i + legs.length - 1) % legs.length].warmth[l.to]);
+    const prevMean = prev.reduce((a, b) => a + b, 0) / legs.length;
+    const below = prev.filter((v) => v < 0.3).length;
+    const travelMean = legs.reduce((a, l) => a + l.travelFrac, 0) /
+      legs.length;
+    const ok =
+      legs.length === 64 &&
+      legs.every((l) => l.warmth[l.to] === 1) &&
+      Math.abs(prevMean - 0.357) < 0.01 && below === 31 &&
+      Math.abs(travelMean - 0.746) < 0.01 &&
+      map.includes("const pleg = COURIER_ROUTE[") &&
+      map.includes("(legIdx + COURIER_ROUTE.length - 1) % COURIER_ROUTE.length];") &&
+      map.includes("const warm = (pleg.warmth[n.id] ?? 0) +") &&
+      map.includes("((cleg.warmth[n.id] ?? 0) - (pleg.warmth[n.id] ?? 0)) * te;") &&
+      !map.includes("const warm = cleg.warmth[n.id] ?? 0;");
+    if (!ok)
+      violation(
+        `warmth precedes the courier (prevMean=${prevMean} below=${below})`,
+        "blend pleg.warmth into cleg.warmth by travel ease te in the warmth loop (#277)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE BEAD LISTENS (#278, wave 125, 2026-12-27)", () => {
+  /* Naming keystrokes and any globe pointerup re-armed the 6s
+     pin life, but parked focus/hover on the compare candidates
+     did not: bead died mid-choice, Enter silently flipped verb
+     compare -> open on the same chip node. Expiry now defers a
+     full life (bead refills) while a chip holds focus or
+     hover-capable hover; chip entry/departure re-arms. Rest
+     byte-identical, naive pin still self-expires. Failures:
+     deferral dropped, hover gate dropped, epoch not refilled. */
+  it("label census recomputed; deferral + handlers pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    const rel = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ORDERED
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) || a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const pred = (id: string) => {
+      const sc = rel(id).sort((a, b) => b.prior - a.prior);
+      if (sc.length <= 2) return sc.map((c) => c.id);
+      return [...sc.slice(0, 2).map((c) => c.id), sc[2].id];
+    };
+    let slots = 0;
+    const words = NODES.map((n) => {
+      const t = pred(n.id);
+      slots += t.length;
+      return t.reduce((a, tid) =>
+        a + `Compare ${n.title} with ${byId[tid].title}`.split(/\s+/).length, 0);
+    });
+    const mean = words.reduce((a, b) => a + b, 0) / words.length;
+    const map = mapSrc();
+    const count = (re: RegExp) => (map.match(re) ?? []).length;
+    const ok =
+      slots === 40 && Math.min(...words) === 8 &&
+      Math.max(...words) === 22 && Math.abs(mean - 14.5) < 0.05 &&
+      words.filter((w) => (w / 150) * 60 > 6).length === 4 &&
+      map.includes("const PIN_LIFE_MS = 6000;") &&
+      count(/armPinExpiry\(id\)/g) === 1 &&
+      count(/armPinExpiry\(pinned\)/g) === 3 &&
+      count(/armPinExpiry\(pinnedRef\.current\)/g) === 2 &&
+      map.includes("if (pinnedRef.current && !compareRef.current)") &&
+      map.includes('ae.closest(".pchips")') &&
+      map.includes('window.matchMedia("(hover: hover)").matches') &&
+      map.includes('document.querySelector(".pchip:hover")') &&
+      map.includes("pinTimer.current = window.setTimeout(tick, PIN_LIFE_MS);") &&
+      count(/onFocus=\{holdPin\}/g) === 1 &&
+      count(/onPointerEnter=\{holdPin\}/g) === 1 &&
+      count(/onBlur=\{holdPin\}/g) === 1 &&
+      count(/onPointerLeave=\{holdPin\}/g) === 1;
+    if (!ok)
+      violation(
+        `bead deaf to engagement (slots=${slots} mean=${mean})`,
+        "defer pin expiry while a compare chip holds focus/hover, refill bead epoch, holdPin on chip focus/enter/blur/leave (#278)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("HAPAX AREA IS LINEAR (#279, wave 125, 2026-12-27)", () => {
+  /* Linear point size made ink area quadratic: Python x4
+     printed 9.49x hapax ink (+137%) at 17.71px, over the 16.5px
+     Index prose. Area now steps by HAPAX_STEP (sqrt), excess
+     exactly 0.18*(count-1); dead .tag sup CSS deleted. Hero and
+     39 hapax instances byte-identical. #136 >1.5 ratio pin
+     superseded in place. Failures: sqrt dropped, sup returns. */
+  it("corpus + area table recomputed; sqrt pinned, sup gone", async () => {
+    const { NODES, HAPAX_BASE, HAPAX_STEP, tagRegister } =
+      await import("../../app/experimental/data");
+    const freq = new Map<string, number>();
+    for (const n of NODES)
+      for (const t of n.tags) {
+        const k = t.trim().toLowerCase();
+        freq.set(k, (freq.get(k) ?? 0) + 1);
+      }
+    const counts = [...freq.values()];
+    const sizeByCount = new Map<number, number>();
+    for (const n of NODES)
+      for (const t of n.tags) {
+        const r = tagRegister(t);
+        sizeByCount.set(r.count, r.fontSize);
+      }
+    const sizes = [1, 2, 3, 4].map((c) => sizeByCount.get(c) ?? NaN);
+    const data = read("app/experimental/data.ts");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const ok =
+      NODES.reduce((a, n) => a + n.tags.length, 0) === 48 &&
+      counts.length === 42 &&
+      counts.filter((c) => c === 1).length === 39 &&
+      JSON.stringify([...new Set(counts.filter((c) => c > 1))].sort()) ===
+        JSON.stringify([2, 3, 4]) &&
+      sizes[0] === HAPAX_BASE &&
+      sizes.every((sz, i) =>
+        Math.abs((sz / HAPAX_BASE) ** 2 - (1 + HAPAX_STEP * i)) < 1e-9) &&
+      Math.abs(sizes[3] - 14.27) < 0.01 && sizes[3] < 16.5 &&
+      data.includes("Math.sqrt(1 + HAPAX_STEP * (count - 1))") &&
+      !css.includes(".tag sup");
+    if (!ok)
+      violation(
+        `hapax area superlinear again (sizes=${sizes.join("/")})`,
+        "fontSize = HAPAX_BASE * sqrt(1 + HAPAX_STEP*(count-1)) in data.ts, no .tag sup rule in experimental.css (#279)",
+        "app/experimental/data.ts + experimental.css",
+      );
+  });
+});
+
+describe("BORROW READS THE CALENDAR (#280, wave 126, 2026-12-27)", () => {
+  /* bF calibrated at present baseAmp 0.42 but deposit coeff is
+     1.1*baseAmp+0.5*zone0, baseAmp=B in [0.25,0.47] over the
+     calendar: cranked POP_T0 over-borrow 11-18%, B=0.25 15-27%,
+     breathing alone .938-1.062 at present. bCal = exact deposit
+     ratio with bZ fitting taxed zone0 mean (err <=0.56%; zbar=1
+     sketch 5.7% rim/crown). Failures: bCal dropped, sketch form,
+     sin/mix swap, denom 0.962, pole enters bCal. */
+  it("deposit ratio vs bCal recomputed over calendar; pins", () => {
+    const fluid = fluidSrc();
+    const ss = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    /* dep(B) linear in B: A=int w, C=int w*zone0 once per case */
+    const integrals = (S: number, r0: number, k: number) => {
+      const N = 200, lo = -2.2, dx = 4.4 / N;
+      let A = 0, C = 0;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const x = lo + (i + 0.5) * dx, y = lo + (j + 0.5) * dx;
+        const r = Math.hypot(x, y), md2 = (x - r0) ** 2 + y * y;
+        const mag = S * Math.exp(-md2 * k), la = 0.22 * mag;
+        const lean = 1 / Math.sqrt((1 + la) *
+          (1 + la - 0.44 * k * mag * md2));
+        const zone0 = 0.5 + 0.95 * ss(0.15, 1.05, r) +
+          0.85 * ss(0.85, 1.12, r);
+        const attach = Math.exp(-Math.max(0, r - 1.03) * 6);
+        const lc = 1 - 0.088 * mag + 0.006 * mag * mag;
+        const w = 0.1826 * lc * lean * attach * mag;
+        A += w; C += w * zone0;
+      }
+      return [A, C];
+    };
+    const bCalOf = (r0: number, k: number, B: number) => {
+      const bq = Math.min(r0, 1.1) ** 2, bL = Math.log(k / 2.6);
+      const bZ = 0.9636 + 0.7034 * bq - 0.1813 * bq * bq +
+        bL * (-0.2949 + 0.4381 * bq);
+      return (1.1 * B + 0.5 * bZ) / (0.462 + 0.5 * bZ);
+    };
+    const cases: [number, number, number, number][] = [
+      [1, 0, 2.6, 0.802], [0.463, 1, 2.6, 0.845],
+      [1.725, 0, 3.9, 0.788], [0.318, 1.1, 2.6, 0.850],
+      [1, 0.6, 2.6, 0.824], [1.35, 0, 1.733, 0.816]];
+    const gridOk = cases.every(([S, r0, k, pin25]) => {
+      const [A, C] = integrals(S, r0, k);
+      const ratio = (B: number) =>
+        (1.1 * B * A + 0.5 * C) / (1.1 * 0.42 * A + 0.5 * C);
+      return Math.abs(ratio(0.25) - pin25) < 0.01 &&
+        [0.25, 0.30, 0.37, 0.47].every((B) =>
+          Math.abs(ratio(B) / bCalOf(r0, k, B) - 1) < 0.01) &&
+        bCalOf(r0, k, 0.42) === 1;
+    });
+    const bCalLine = fluid.split("\n")
+      .filter((l) => l.includes("bCal") || l.includes("bZ ="))
+      .join("\n");
+    const ok = gridOk &&
+      fluid.includes("float bZ = 0.9636 + 0.7034 * bq - 0.1813 * bq * bq") &&
+      fluid.includes("bL * (-0.2949 + 0.4381 * bq);") &&
+      fluid.includes(
+        "float bCal = (1.1 * (mix(0.30, 0.42, uVisc) + 0.05 * sin(t * 0.5))") &&
+      fluid.includes("+ 0.5 * bZ) / (0.462 + 0.5 * bZ);") &&
+      fluid.includes("* (1.0 + 0.04 * uOrder) * bCal;") &&
+      !bCalLine.includes("pole");
+    if (!ok)
+      violation(
+        "borrow calendar-blind again (bCal drifted)",
+        "keep bZ/bCal calendar ratio on bF (mix 0.30/0.42, +0.05 sin(t*0.5), denom 0.462+0.5*bZ, no pole), bCal=1 at present mid-breath, deposit ratios .788-.850 at B=0.25 (#280)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("DISTRICTS PRINT THEIR CITATIONS (#281, wave 126, 2026-12-27)", () => {
+  /* Districts ran seeded fiction (29 towers/17 skills, AI
+     tallest 38 mean 28.7 over Tools cited-most mean 26.5) above
+     honest citation rows. skillSkyline: one tower per skill,
+     14+26*refs/SKILL_MAX_REFS (derived max 4), common slot,
+     clusters 101.1/84.3/101.1. Failures: constant/name-length
+     heights, renormalised slot, seeded branch returns. */
+  it("citation tables recomputed; seeded generator gone", async () => {
+    const { SKILLS, SKILL_REFS, SKILL_MAX_REFS, skillSkyline,
+      PRINTED_SLOT } = await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const data = read("app/experimental/data.ts");
+    const refs = SKILLS.map((s) =>
+      s.items.map((i) => SKILL_REFS.get(i)?.length ?? 0));
+    const heights = SKILLS.map((s) => skillSkyline(s.items));
+    const ok =
+      SKILL_MAX_REFS === 4 &&
+      JSON.stringify(refs) ===
+        JSON.stringify([[4, 1, 1, 0, 0, 0], [2, 0, 0, 2, 1],
+          [1, 1, 1, 2, 1, 1]]) &&
+      JSON.stringify(heights) ===
+        JSON.stringify([[40, 20.5, 20.5, 14, 14, 14],
+          [27, 14, 14, 27, 20.5],
+          [20.5, 20.5, 20.5, 27, 20.5, 20.5]]) &&
+      heights.every((hs, gi) => hs.length === SKILLS[gi].items.length &&
+        hs.every((h) => h >= 14 && h <= 40)) &&
+      Math.abs(PRINTED_SLOT * 6 - 101.1) < 0.1 &&
+      Math.abs(PRINTED_SLOT * 5 - 84.3) < 0.1 &&
+      data.includes("export const SKILL_MAX_REFS = Math.max(") &&
+      data.includes("14 + 26 * (SKILL_REFS.get(i)?.length ?? 0)") &&
+      exp.includes("heights={skillSkyline(s.items)}") &&
+      exp.includes("const clusterW = PRINTED_SLOT * towers.length;") &&
+      !exp.includes("while (x < 226)") &&
+      !exp.includes("14 + rand() * 34") &&
+      !stripComments(exp).includes("capH");
+    if (!ok)
+      violation(
+        `districts fictional again (refs=${JSON.stringify(refs)} heights=${JSON.stringify(heights)})`,
+        "skillSkyline one tower per skill 14+26*refs/SKILL_MAX_REFS derived max, common PRINTED_SLOT, no seeded while/capH renormalisation (#281)",
+        "app/experimental/data.ts + Experimental.tsx",
+      );
+  });
+});
+
+describe("HOLDING IS NOT PRUNING (#282, wave 127, 2026-12-27)", () => {
+  /* Chip flick was the last per-event EMA read stale at release:
+     0.6px/ms read .384/.470/.583/.600 at 30/60/120/240Hz
+     (springs <=60Hz), min pruning hand dx48 never@30Hz /
+     0.638@60Hz vs stated 0.5, flick-hold-release pruned stale.
+     chipVx = releaseVel/sheetVy law verbatim in x. Failures:
+     EMA returns, stale/empty-window velocity, window drift,
+     seed/push-order dropped, denominator floor dropped. */
+  it("windowed law reads true velocity; EMA table stays the warning", () => {
+    const map = mapSrc();
+    const WIN = 90;
+    const chipVx = (samples: { t: number; x: number }[], now: number, x: number) => {
+      const win = samples.filter((sm) => sm.t >= now - WIN);
+      if (!win.length) return 0;
+      const s0 = win[0];
+      return (x - s0.x) / Math.max(16, now - s0.t);
+    };
+    /* steady hand v to dx=48: moves at hz, axis lock 12px,
+       EMA seeded at down (dt from down on first x move) */
+    const sim = (v: number, hz: number) => {
+      const dur = 48 / v, step = 1000 / hz;
+      let vx = 0, lastX = 0, lastT = 0, axis = false;
+      const samples = [{ t: 0, x: 0 }];
+      for (let t = step; t < dur; t += step) {
+        const x = v * t;
+        samples.push({ t, x });
+        while (samples.length && samples[0].t < t - WIN) samples.shift();
+        if (!axis && Math.abs(x) >= 12) axis = true;
+        if (!axis) continue;
+        const dt = Math.max(1, t - lastT);
+        vx = vx * 0.6 + ((x - lastX) / dt) * 0.4;
+        lastX = x; lastT = t;
+      }
+      return { ema: vx, win: chipVx(samples, dur, 48), samples, dur };
+    };
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.002;
+    const move = map.slice(map.indexOf("const onChipMove"),
+      map.indexOf("const onChipUp"));
+    const ok =
+      near(sim(0.6, 30).ema, 0.384) && near(sim(0.6, 60).ema, 0.470) &&
+      near(sim(0.6, 120).ema, 0.583) && near(sim(0.6, 240).ema, 0.600) &&
+      near(sim(0.75, 30).ema, 0.300) && near(sim(0.75, 60).ema, 0.588) &&
+      [30, 60, 120, 240].every((hz) =>
+        near(sim(0.6, hz).win, 0.6) && near(sim(0.75, hz).win, 0.75) &&
+        near(sim(0.5, hz).win, 0.5)) &&
+      /* flick .75->48 @60Hz then hold: EMA stale .588 prunes,
+         windowed springs at 30ms hold, 0 at >=90ms */
+      near(sim(0.75, 60).ema, 0.588) &&
+      near(chipVx(sim(0.75, 60).samples, sim(0.75, 60).dur + 30, 48), 0.459) &&
+      chipVx(sim(0.75, 60).samples, sim(0.75, 60).dur + 120, 48) === 0 &&
+      /* declared edges: creep-then-burst dilutes (springs),
+         burst-then-creep inside window commits */
+      near(chipVx([{ t: 450, x: 17.76 }], 540, 48), 0.336) &&
+      near(chipVx([{ t: 0, x: 0 }], 90, 48), 0.533) &&
+      map.includes("const chipVx = (") &&
+      map.includes("samples.filter((sm) => sm.t >= now - RELEASE_WINDOW_MS)") &&
+      map.includes("return (x - s0.x) / Math.max(16, now - s0.t);") &&
+      map.includes("samples: [{ t: e.timeStamp, x: e.clientX }]") &&
+      map.includes("const vx = chipVx(g.samples, e.timeStamp, e.clientX);") &&
+      map.includes("Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(vx) >= PRUNE_FLICK_V") &&
+      move.indexOf("g.samples.push") > -1 &&
+      move.indexOf("g.samples.push") < move.indexOf("PRUNE_AXIS_PX") &&
+      !/g\.vx|\blastX\b|\blastT\b/.test(map) &&
+      (map.match(/const RELEASE_WINDOW_MS = 90;/g) ?? []).length === 1;
+    if (!ok)
+      violation(
+        "chip flick classifier rate-dependent or stale again",
+        "chipVx windowed law (RELEASE_WINDOW_MS, empty=0, floor 16), seed on down, push+prune before axis lock, no g.vx/lastX/lastT EMA (#282)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("A MONTH IS NOT A DEGREE (#283, wave 127, 2026-12-27)", () => {
+  /* Lanes concurrency binary over overlaps 0.08-1.74yr (41
+     undirected pairs): education hover lit tutor (1.74yr) and
+     discord (0.08yr) identically. laneOpacityOf grades ink
+     0.34+0.66*sqrt(ov/max): .482@0.08 -> 1.000@1.74, floor
+     categorically above the .16 dim. Failures: constant lit,
+     sqrt dropped, hardcoded max, focus twin dropped, floor
+     collapsed to dim. No superseded pins. */
+  it("overlap census + opacity table recomputed; graded rules generated", async () => {
+    const { NODES, CONCURRENT, LANE_EXCLUDED, OVERLAP_OF,
+      OVERLAP_MAX_YEARS, LANE_LIT_FLOOR, laneOpacityOf } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const counts = new Map<string, number>();
+    for (const v of OVERLAP_OF.values())
+      counts.set(v.toFixed(2), (counts.get(v.toFixed(2)) ?? 0) + 1);
+    const census = [...counts].sort((a, b) => +a[0] - +b[0])
+      .map(([k, c]) => `${k}x${c}`).join(" ");
+    const table = [0.08, 0.09, 0.25, 0.33, 0.41, 0.42, 0.5, 0.66,
+      0.75, 1.24, 1.57, 1.74].map((v) => laneOpacityOf(v).toFixed(3));
+    const concPairs = [...CONCURRENT].flatMap(([a, set]) =>
+      [...set].filter((b) => b !== a).map((b) => `${a}|${b}`));
+    const ok =
+      OVERLAP_OF.size === 82 &&
+      Math.abs(OVERLAP_MAX_YEARS - 1.74) < 1e-9 &&
+      census === "0.08x6 0.09x2 0.25x4 0.33x8 0.41x8 0.42x10 " +
+        "0.50x10 0.66x14 0.75x8 1.24x6 1.57x4 1.74x2" &&
+      [...OVERLAP_OF].every(([k, v]) => {
+        const [a, b] = k.split("|");
+        return OVERLAP_OF.get(`${b}|${a}`) === v &&
+          !LANE_EXCLUDED.has(a) && !LANE_EXCLUDED.has(b);
+      }) &&
+      JSON.stringify([...OVERLAP_OF.keys()].sort()) ===
+        JSON.stringify(concPairs.sort()) &&
+      JSON.stringify(table) === JSON.stringify(["0.482", "0.490",
+        "0.590", "0.627", "0.660", "0.664", "0.694", "0.746",
+        "0.773", "0.897", "0.967", "1.000"]) &&
+      LANE_LIT_FLOOR === 0.34 && laneOpacityOf(0.08) > 2 * 0.16 &&
+      NODES.length === 14 &&
+      exp.includes("OVERLAP_OF, laneOpacityOf") &&
+      exp.includes("laneOpacityOf(ov).toFixed(3)") &&
+      exp.includes(':hover) a[data-id="${b}"]') &&
+      exp.includes(':focus-visible) a[data-id="${b}"]') &&
+      exp.includes("{opacity:.16}") &&
+      !exp.includes("const month") && !exp.includes("LANE_MAX_AT");
+    if (!ok)
+      violation(
+        `lanes lit binary again (size=${OVERLAP_OF.size} census=${census} table=${table})`,
+        "OVERLAP_OF 82 directed pairs, derived max 1.74, laneOpacityOf 0.34+0.66*sqrt(ov/max), grouped hover+focus rules, dim .16 stands (#283)",
+        "app/experimental/data.ts + Experimental.tsx",
+      );
+  });
+});
+
+describe("THE STRING VIBRATES AT ITS PITCH (#284, wave 128, 2026-12-27)", () => {
+  /* Spring dots oscillated sin(age/55) flat (345.6ms) while the
+     voice spans 344..733Hz. Rate = pluckHz(id,amp)/392, uniform
+     135.5x slow-mo; anchor mass .5/stretch 56 bit-identical.
+     Failures: rate dropped, ref halved, amp frozen at fire px. */
+  it("pitch/rate table recomputed; draw site reads the sounded pitch", async () => {
+    const { CITY_MASS } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const base = Number(map.match(/const PLUCK_BASE_HZ = (\d+);/)?.[1]);
+    const fire = Number(map.match(/const PLUCK_FIRE_PX = (\d+);/)?.[1]);
+    const hz = (m: number, s: number) =>
+      base * Math.pow(2, m) * Math.sqrt(1 + s / fire);
+    const allMass = Object.values(CITY_MASS);
+    const masses = [0.3125, 0.5, 0.75, 1];
+    const rows = masses.flatMap((m) => [56, 140].map((s) => hz(m, s)));
+    const near = (a: number, b: number, e = 0.15) => Math.abs(a - b) < e;
+    const ok =
+      base === 196 && fire === 56 &&
+      Math.min(...allMass) === 0.3125 && Math.max(...allMass) === 1 &&
+      masses.every((m) => allMass.includes(m)) &&
+      allMass.filter((m) => m === 0.5).length === 4 &&
+      rows.every((v, i) => near(v,
+        [344.2, 455.4, 392.0, 518.6, 466.2, 616.7, 554.4, 733.4][i])) &&
+      near(hz(0.5, 56), base * 2, 1e-9) &&
+      near(rows[7] / rows[0], 2.13, 0.01) &&
+      rows.every((v) => near(v / ((v / (base * 2)) / (2 * Math.PI * 0.055)),
+        135.5, 0.1)) &&
+      map.includes("const PLUCK_VIS_REF_HZ = PLUCK_BASE_HZ * 2;") &&
+      map.includes("const visRate = pluckHz(sp.id, sp.amp) / PLUCK_VIS_REF_HZ;") &&
+      map.includes("Math.sin(age / 55 * visRate)") &&
+      !map.includes("Math.sin(age / 55)") &&
+      (map.match(/visRate/g) ?? []).length === 2;
+    if (!ok)
+      violation(
+        `string vibrates flat again (rows=${rows.map((v) => v.toFixed(1))})`,
+        "visRate = pluckHz(sp.id, sp.amp) / PLUCK_VIS_REF_HZ (PLUCK_BASE_HZ*2), sin(age/55*visRate), no bare sin(age/55) (#284)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE COURIER'S FEET TOUCH THE GROUND (#285, wave 128, 2026-12-27)", () => {
+  /* Gait was wall-clock sin(now*0.011) 1.75Hz on every leg while
+     ground speed spans 5.12x (leg angle 0.614..pi, travel time
+     constant; census superseded wave 140 #313: thread legs
+     0.971..2.760, cycle 106.084, cadence 1.11-3.14Hz median
+     1.84Hz declared); limbs swung in place panel-open; footprints
+     stepped 0.013 of te. Phase from cumulative arc, stride
+     cycle/894 (seamless, median cadence unchanged), env
+     4t(1-t), prints half-stride. Failures: hardcoded stride,
+     phase from travel, env dropped, 0.013 restored. */
+  it("leg-angle census + stride/cadence/seam recomputed; gait rides arc", async () => {
+    const { NODES, CITY_MASS, courierRoute, COURIER_TRAVEL } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const D = Math.PI / 180;
+    const vec = new Map(NODES.map((n) => [n.id, [
+      Math.cos(n.lat * D) * Math.sin(n.lon * D), Math.sin(n.lat * D),
+      Math.cos(n.lat * D) * Math.cos(n.lon * D)]]));
+    const route = courierRoute(CITY_MASS);
+    const angs = route.map((l) => {
+      const a = vec.get(l.from)!, b = vec.get(l.to)!;
+      return Math.acos(Math.max(-1, Math.min(1,
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+    });
+    const sorted = [...angs].sort((a, b) => a - b);
+    const total = angs.reduce((s, x) => s + x, 0);
+    const stride = total / 894;
+    const travelS = COURIER_TRAVEL / (0.0016 * 60 * 9);
+    const cad = (a: number) => a / stride / travelS;
+    const near = (a: number, b: number, e = 0.01) => Math.abs(a - b) < e;
+    const ok =
+      route.length === 64 &&
+      near(sorted[0], 0.971, 0.001) && near(sorted[32], 1.619, 0.001) &&
+      near(sorted[63], 2.760, 0.001) && near(total, 106.084, 0.001) &&
+      near(stride, 0.11866, 0.00001) &&
+      Number.isInteger(Math.round(total / stride)) &&
+      Math.round(total / stride) === 894 &&
+      near(cad(sorted[0]), 1.11) && near(cad(sorted[63]), 3.14) &&
+      near(cad(sorted[32]), 1.84, 0.01) &&
+      near(stride / 2 * 340, 20.1, 0.1) &&
+      [0, 0.25, 0.5].every((t) =>
+        near(4 * t * (1 - t), 6 * t * (1 - t) / 1.5, 1e-12)) &&
+      map.includes("const COURIER_STRIDE_RAD = COURIER_CYCLE_ANG / 894;") &&
+      map.includes("COURIER_CUM_ANG[legIdx] +") &&
+      map.includes("COURIER_LEG_ANG[legIdx] * te) / COURIER_STRIDE_RAD") &&
+      map.includes("const gaitEnv = clamp(4 * travel * (1 - travel), 0, 1);") &&
+      map.includes("Math.sin(gaitPhase) * gaitEnv") &&
+      map.includes("Math.abs(Math.sin(gaitPhase)) * H * 0.05 * gaitEnv") &&
+      map.includes("Math.sin(gaitPhase + 1.2)") &&
+      map.includes("te - k * (COURIER_STRIDE_RAD / 2) / COURIER_LEG_ANG[legIdx]") &&
+      !map.includes("now * 0.011") && !map.includes("te - k * 0.013");
+    if (!ok)
+      violation(
+        `gait metronome again (min=${sorted[0]} med=${sorted[32]} total=${total})`,
+        "gaitPhase from COURIER_CUM_ANG + leg angle*te over COURIER_STRIDE_RAD=cycle/894, gaitEnv 4t(1-t), half-stride footprints, no now*0.011 (#285)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE NO IS SILENT (#286, wave 129, 2026-12-27)", () => {
+  /* Prune (negative CORRECT step) and its exact-restore repair
+     were mute while every positive verb sounds. Turn tone =
+     pluckTone(id,0,false,false,contour,0,0.5), contour the
+     crank's ending crankContour(1,POP_RUIN)=0.9 and its inverse.
+     Calls sit after every guard: a refused no stays silent.
+     Failures: contour swapped, gain 1, call above guard,
+     echo true, stretch borrowed. */
+  it("contour/gain/pitch recomputed; calls after guards only", async () => {
+    const { CITY_MASS } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const ruin = Number(map.match(/POP_RUIN = ([\d.]+)/)?.[1]);
+    const base = Number(map.match(/const PLUCK_BASE_HZ = (\d+);/)?.[1]);
+    const fall = Math.sqrt((1 + ruin) / 2);
+    const masses = Object.values(CITY_MASS);
+    const hz = masses.map((m) => base * Math.pow(2, m));
+    const near = (a: number, b: number, e = 0.001) =>
+      Math.abs(a - b) < e;
+    const pruneAt = map.indexOf("const commitPrune");
+    const guardAt = map.indexOf(
+      "if (targets.length <= 1 || !targets.includes(to)) return false;",
+      pruneAt);
+    const callAt = map.indexOf("turnToneRef.current(to, -1,", pruneAt); /* superseded wave 147 (#326): gain weighs applied step, tone at landing inside apply */
+    const applyAt = map.indexOf("const apply = () => {", pruneAt);
+    const tbAt = map.indexOf("const takeBackPrune");
+    const tbCallAt = map.indexOf("turnToneRef.current(lp.to, 1,", tbAt); /* superseded wave 147 (#326) */
+    const tbRestoreAt = map.indexOf("learn.current.weights", tbAt);
+    const ok =
+      ruin === 0.62 && base === 196 &&
+      near(fall, 0.9) && near(1 / fall, 1.1111) &&
+      near(12 * Math.log2(fall), -1.82, 0.01) &&
+      near(Math.min(...hz), 243.4, 0.1) &&
+      near(Math.max(...hz), 392.0, 0.1) &&
+      map.includes("turnToneRef.current = (id, dir, gainScale) => pluckTone(id, 0,") && /* superseded wave 147 (#326): flat 0.5 -> applied-step gain */
+      map.includes("false, false, dir < 0 ? crankContour(1, POP_RUIN)") &&
+      map.includes(": crankContour(POP_RUIN, 1), 0, gainScale, true);") && /* wave 148 supersede: turn tone depth=true (#328) */
+      (map.match(/turnToneRef\.current\(/g) ?? []).length === 2 &&
+      guardAt > pruneAt && callAt > applyAt &&
+      tbCallAt > tbAt && tbCallAt < tbRestoreAt &&
+      (map.match(/pluckTone\(/g) ?? []).length === 4;
+    if (!ok)
+      violation(
+        `the no went silent or a fenced no sounds (fall=${fall} hz=${Math.min(...hz)}..${Math.max(...hz)})`,
+        "turnToneRef pluckTone(id,0,false,false,dir<0?crankContour(1,POP_RUIN):crankContour(POP_RUIN,1),0,gainScale,true); prune call inside apply after guards, take-back before restore (#286/#326/#328)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE FALLBACK DOESN'T DIVE (#287, wave 129, 2026-12-27)", () => {
+  /* WebGL dims the fluid 1-0.5*dive*0.45 (x0.775 full dive);
+     fallback blob/plinth/spec painted full-bright at any dive,
+     1.29x brighter descended. dimK = 1-0.225*dive in all three
+     painters, integer stops exact at dive 0. Failures: 0.45
+     double-dim, painter unscaled, dimK from raw zoom. */
+  it("dim product + stop table recomputed; all painters dimK", () => {
+    const map = mapSrc();
+    const fluid = fluidSrc();
+    const raw = read("app/experimental/MapPage.tsx");
+    const mapDim = Number(map.match(/dim: dive \* ([\d.]+)/)?.[1]);
+    const shaderDim = Number(
+      fluid.match(/1\.0 - uDim \* ([\d.]+)/)?.[1]);
+    const dimK = (dive: number) => 1 - mapDim * shaderDim * dive;
+    const stops: [number, number, number][] =
+      [[27, 44, 82], [10, 18, 38], [4, 6, 15]];
+    const scaled = (dive: number) => stops.map((rgb) =>
+      rgb.map((v) => Math.round(v * dimK(dive))));
+    const near = (a: number, b: number, e = 1e-9) => Math.abs(a - b) < e;
+    const fb = map.slice(map.indexOf("if (!fluidOk) {"));
+    const ok =
+      mapDim === 0.5 && shaderDim === 0.45 &&
+      near(mapDim * shaderDim, 0.225) &&
+      near(dimK(0), 1) && near(dimK(0.75), 0.83125) &&
+      near(dimK(1), 0.775) && near(1 / dimK(1), 1.29, 0.001) &&
+      JSON.stringify(scaled(0)) ===
+        JSON.stringify([[27, 44, 82], [10, 18, 38], [4, 6, 15]]) &&
+      JSON.stringify(scaled(1)) ===
+        JSON.stringify([[21, 34, 64], [8, 14, 29], [3, 5, 12]]) &&
+      scaled(1).every(([r, g]) => g > r) &&
+      fb.includes("const dimK = 1 - 0.225 * dive;") &&
+      (fb.match(/dimK/g) ?? []).length >= 8 &&
+      fb.includes("0.09 * amp * dimK") &&
+      fb.includes("0.09 * amp * 0.3679 * dimK") &&
+      fb.includes("0.09 * amp * 0.0183 * dimK") &&
+      fb.includes("`rgba(203,234,251,${0.35 * dimK})`") &&
+      !raw.includes("Dive\n         dim ignored") &&
+      !fb.includes('"#1b2c52"') && !fb.includes('".35)"');
+    if (!ok)
+      violation(
+        `fallback bright again at dive (mapDim=${mapDim} shaderDim=${shaderDim} scaled=${JSON.stringify(scaled(1))})`,
+        "dimK = 1 - 0.225*dive (0.5*0.45) scaling blob stops, plinth alphas and spec alpha in the fallback block (#287)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PLUCK LOUDNESS IS STRETCH (#288, wave 130, 2026-12-27)", () => {
+  /* Pitch + spring amplitude scaled with stretch (8.96->22.4px)
+     but peak was flat 0.16: max pull = 6.25x energy (+7.96dB)
+     unheard. gainScale = stretch/PLUCK_FIRE_PX (pressure linear
+     in displacement), threshold bit-identical, echo scaled by
+     the same factor. Failures: sqrt law, MAX denominator, echo
+     unscaled, readout dropped. */
+  it("gain table + headroom recomputed; firePluck/echo/readout pinned", () => {
+    const map = mapSrc();
+    const fire = Number(map.match(/PLUCK_FIRE_PX = (\d+)/)?.[1]);
+    const max = Number(map.match(/PLUCK_MAX_PX = (\d+)/)?.[1]);
+    const step = Number(map.match(/ECHO_STEP_MS = (\d+)/)?.[1]);
+    const near = (a: number, b: number, e = 1e-9) => Math.abs(a - b) < e;
+    const stretches = [fire, 84, 112, max];
+    const gains = stretches.map((s) => s / fire);
+    const peaks = gains.map((g) => 0.16 * g);
+    const dbs = gains.map((g) => 20 * Math.log10(g));
+    /* exact voice envelope: exp ramp 0.0001->peak in 12ms,
+       peak->0.0001 at 1.2s; worst unreachable bound = max pull
+       + 3 front partners shared=8 (real degree <=3, shared
+       in {3,4,5,6,8}), onsets travel 720-60*8=240 +160k */
+    const env = (dt: number, peak: number) =>
+      dt < 0 ? 0
+      : dt < 0.012 ? 0.0001 * Math.pow(peak / 0.0001, dt / 0.012)
+      : peak * Math.pow(0.0001 / peak, (dt - 0.012) / 1.188);
+    const voices: [number, number][] = [
+      [0, peaks[3]], [0.24, peaks[3]],
+      [0.24 + step / 1000, peaks[3] * 0.7],
+      [0.24 + (2 * step) / 1000, peaks[3] * 0.49],
+    ];
+    let bound = 0;
+    for (let t = 0; t < 1800; t++)
+      bound = Math.max(bound,
+        voices.reduce((a, [o, pk]) => a + env(t / 1000 - o, pk), 0));
+    bound *= 1.35; /* triangle voice 0.35, worst phase */
+    const ok =
+      fire === 56 && max === 140 && step === 160 &&
+      JSON.stringify(gains) === JSON.stringify([1, 1.5, 2, 2.5]) &&
+      peaks.every((p, i) => near(p, [0.16, 0.24, 0.32, 0.4][i])) &&
+      dbs.every((d, i) => near(d, [0, 3.52, 6.02, 7.96][i], 0.01)) &&
+      near((max / fire) ** 2, 6.25) &&
+      near(fire * 0.16, 8.96) && near(max * 0.16, 22.4) &&
+      bound > 0.6 && bound < 0.65 &&
+      map.includes("pluckTone(pk.id, pk.stretch, true, true, 1, 0,\n        pk.stretch / PLUCK_FIRE_PX);") &&
+      /* #319 supersede: gain denominator derived, loudness intent unchanged */
+      map.includes("0.16 * gainScale * (partner.shared / EVIDENCE_MAX_SHARED) * Math.pow(0.7, k) * edep.gain") /* wave 148 (#328) */ &&
+      map.includes("cv.dataset.pluckGain = (gainScale * dep.gain).toFixed(3);") /* wave 148 supersede: effective readout (#328) */ &&
+      (map.match(/pluckTone\(/g) ?? []).length === 4 &&
+      !map.includes("Math.sqrt(pk.stretch / PLUCK_FIRE_PX)") &&
+      !map.includes("pk.stretch / PLUCK_MAX_PX");
+    if (!ok)
+      violation(
+        `pluck loudness flat or clipping (gains=${gains} bound=${bound.toFixed(3)})`,
+        "firePluck gainScale = pk.stretch / PLUCK_FIRE_PX (threshold 1.000 bit-identical, max 2.500), echo peak 0.16 * gainScale * (shared/max) * 0.7^k * dep.gain, dataset.pluckGain readout (#288)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("ONE TERM ONE SPELLING + CASE IS CONTENT (#289, wave 130, 2026-12-27)", () => {
+  /* Tag register counted ci (one x3 term) but printed two
+     spellings; kicker uppercase flattened arXiv/iOS to
+     ARXIV/IOS while compare/cover/BibTeX printed them right.
+     Failures: re-cased tag, regex widened, helper dropped from
+     one surface, .case-keep deleted, uppercase register removed
+     instead of exempting the names. */
+  it("tag/kicker census recomputed; CaseKeep on both surfaces", async () => {
+    const { NODES, RESULT_META, caseKeepParts, stripHtml } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const isl = read("app/experimental/islands.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const tags = NODES.flatMap((n) => n.tags);
+    const exact = new Set(tags);
+    const ci = new Map<string, Set<string>>();
+    for (const t of tags) {
+      const k = t.trim().toLowerCase();
+      ci.set(k, (ci.get(k) ?? new Set()).add(t));
+    }
+    const freq = new Map<string, number>();
+    for (const t of tags)
+      freq.set(t.toLowerCase(), (freq.get(t.toLowerCase()) ?? 0) + 1);
+    const fields: [string, string, string][] = [
+      ...NODES.map((n) => ["kind", n.id, n.kind] as [string, string, string]),
+      ...NODES.map((n) => ["when", n.id, n.when] as [string, string, string]),
+      ...NODES.filter((n) => n.zone === "work")
+        .map((n) => ["role", n.id, stripHtml(n.meta[0] ?? "")] as [string, string, string]),
+      ...NODES.filter((n) => RESULT_META.has(n.id))
+        .map((n) => ["result", n.id, stripHtml(n.meta[1] ?? "")] as [string, string, string]),
+    ];
+    const toks = fields.flatMap(([f, id, s]) =>
+      (s.match(/[A-Za-z]+/g) ?? []).map((t) => [f, id, t] as const));
+    const keep = toks.filter(([, , t]) => /^[a-z]+[A-Z]/.test(t));
+    const unit = (s: string) => caseKeepParts(s).some((p) => p.keep);
+    const ok =
+      tags.length === 48 && exact.size === 42 && ci.size === 42 &&
+      [...ci.values()].every((v) => v.size === 1) &&
+      [...freq.values()].filter((v) => v === 1).length === 39 &&
+      JSON.stringify([...freq.values()].filter((v) => v > 1).sort()) ===
+        JSON.stringify([2, 3, 4]) &&
+      !read("app/experimental/data.ts").includes('"LLM Evaluation"') &&
+      fields.length === 37 && toks.length === 75 &&
+      JSON.stringify(keep) === JSON.stringify(
+        [["when", "grokset", "arXiv"], ["when", "retention", "iOS"]]) &&
+      unit("arXiv") && unit("iOS") &&
+      !unit("Sep") && !unit("Paper") && !unit("AIWILD") &&
+      !unit("ICML") && !unit("LLM") &&
+      NODES.every((n) =>
+        caseKeepParts(n.when).map((p) => p.text).join("") === n.when) &&
+      (map.match(/<CaseKeep text=\{seg\} \/>/g) ?? []).length === 2 &&
+      (exp.match(/<CaseKeep text=\{seg\} \/>/g) ?? []).length === 2 &&
+      isl.includes('className="case-keep"') &&
+      css.includes(".case-keep{text-transform:none}") &&
+      css.includes("text-transform:uppercase") &&
+      map.includes('<span className="seg">{sel.kind}</span>');
+    if (!ok)
+      violation(
+        `orthography split again (exact=${exact.size} ci=${ci.size} keep=${JSON.stringify(keep)})`,
+        "one spelling per tag term (exact types === ci types === 42) and caseKeepParts/CaseKeep exempting arXiv+iOS from kicker uppercase on Index + panel, register kept (#289)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("THE STEP-BACK TAXES THE TALLEST TOWERS + cover counts posts (#290)", () => {
+  /* Wave 131: tiered towers (h>=32, tier 0.4h at 0.66w) inked
+     0.864*w*h while short towers inked w*h — 62 taller-but-
+     less-ink pairs, Algoverse (sum-h 134.0) out-inking GenPlay
+     (143.2). Short towers pay the derived tax, centred;
+     tiered byte-identical. Cover claimed "millions of real
+     conversations" over 182K conversations / 1.09M tweets. */
+  it("ink proportional to height for all 108 towers; cover honest", async () => {
+    const { NODES, PRINTED_SLOT, PRINTED_TIER_AREA_K, PRINTED_TIER_MIN,
+      SKILLS, printedSkyline, printedTowerW, skillSkyline } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const entryH = NODES.map((n) => printedSkyline(n));
+    const districtH = SKILLS.map((g) => skillSkyline(g.items));
+    const all = [...entryH.flat(), ...districtH.flat()];
+    const tiered = all.filter((h) => h >= PRINTED_TIER_MIN);
+    const area = (h: number) => PRINTED_TIER_AREA_K *
+      (PRINTED_SLOT - 3) * h;
+    const inversions = all.flatMap((a) => all.filter((b) =>
+      b > a && area(b) < area(a))).length;
+    const inkOf = (hs: number[]) => hs.reduce((s, h) => s + area(h), 0);
+    const byId = Object.fromEntries(NODES.map((n, i) => [n.id, entryH[i]]));
+    const ok =
+      all.length === 108 && tiered.length === 17 &&
+      Math.abs(PRINTED_TIER_AREA_K - 0.864) < 1e-12 &&
+      PRINTED_TIER_MIN === 32 &&
+      all.every((h) => Math.abs(
+        printedTowerW(h) / (PRINTED_SLOT - 3) -
+        (h >= 32 ? 1 : PRINTED_TIER_AREA_K)) < 1e-12) &&
+      inversions === 0 &&
+      inkOf(byId.algoverse) < inkOf(byId.genplay) &&
+      Math.abs(inkOf(byId.algoverse) / inkOf(byId.genplay) -
+        byId.algoverse.reduce((a, b) => a + b, 0) /
+        byId.genplay.reduce((a, b) => a + b, 0)) < 1e-9 &&
+      exp.includes("const tw = printedTowerW(h);") &&
+      exp.includes("x: startX + i * slot + (slot - tw) / 2, w: tw, h,") &&
+      !exp.includes("w: slot - 3") &&
+      exp.includes("Across a million real posts, where people say what") &&
+      !exp.includes("millions of real conversations");
+    if (!ok)
+      violation(
+        `step-back tax returned (towers=${all.length} tiered=${tiered.length} inversions=${inversions})`,
+        "printedTowerW pays PRINTED_TIER_AREA_K=0.864 on short towers centred in slot, tiered full width; cover says a million real posts (1.09M tweets / 182K conversations) (#290)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("READING IS A REPLY, anneal reads the entry (#291)", () => {
+  /* Wave 131: flat 10s anneal over bodies of 14..52 words;
+     reply fired on arrival. Per-entry readMsOf anchored at
+     derived median 36 words; scroll boost half of full
+     (anneal 0.75, never crosses 1); first full read re-fires
+     the reply wave once, visual only, never trains. */
+  it("word census, read table, reply guard recomputed", async () => {
+    const { NODES, READ_WORDS, READ_REF_WORDS, readMsOf, stripHtml } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const census = Object.fromEntries(NODES.map((n) => [n.id,
+      n.body.map(stripHtml).join(" ").split(/\s+/).filter(Boolean).length]));
+    const table: Record<string, number> = {
+      contact: 14, algoverse: 22, discord: 24, retention: 28,
+      trustd: 29, tutor: 32, vitae: 35, "ucsc-research": 37,
+      skills: 39, orchestrade: 42, skillopt: 48, genplay: 49,
+      education: 52, grokset: 52,
+    };
+    const tick = map.slice(map.indexOf("const readRepliedRef"),
+      map.indexOf("const onPanelScroll"));
+    const ok =
+      Object.keys(table).length === 14 &&
+      Object.entries(table).every(([id, w]) =>
+        census[id] === w && READ_WORDS[id] === w) &&
+      READ_REF_WORDS === 36 &&
+      Math.round(readMsOf("contact")) === 3889 &&
+      Math.round(readMsOf("grokset")) === 14444 &&
+      Math.abs(readMsOf("vitae") / 10000 - 1) < 0.03 &&
+      Math.abs(readMsOf("ucsc-research") / 10000 - 1) < 0.03 &&
+      map.includes("const fullMs = readMsOf(selected);") &&
+      map.includes("(el.scrollTop / range) * readMsOf(id) / 2") &&
+      map.includes("annealOf(dwell, readMsOf(id))") &&
+      tick.includes("!readRepliedRef.current.has(selected) && !reduced.current") &&
+      tick.includes("hits: replyWave(selected)") &&
+      tick.includes("canvasRef.current.dataset.readReply = selected") &&
+      !tick.includes("learnStep") && !tick.includes("turnTone") &&
+      !map.includes("ANNEAL_SCROLL_MS");
+    if (!ok)
+      violation(
+        `reading-is-a-reply drifted (ref=${READ_REF_WORDS} contact=${readMsOf("contact")} grokset=${readMsOf("grokset")})`,
+        "readMsOf derives from body word census anchored at median 36 (contact 3889ms, grokset 14444ms), scroll boost readMsOf(id)/2, full-read reply re-fire guarded once-per-city + not reduced-motion, no training/sound in tick (#291)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("FORGETTING ONLY WHEN YOU SPEAK, readers decay (#292)", () => {
+  /* Wave 132: decay materialised only on writes; scoreOf,
+     queryBase and the learn-union read raw weights however old
+     (shown/true 32x at 20 idle minutes, ranking flip at 176.9s
+     never shown). Pure weightOf/decayFactor route all three
+     readers; writers unchanged, fresh session identical. */
+  it("factor/error/flip recomputed, three readers routed, one half-life", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const hl = Number(map.match(/LEARN_HALF_LIFE_MS = (\d+)/)?.[1]);
+    const factor = (t: number) => Math.pow(0.5, t / hl);
+    const table: [number, number][] = [
+      [60000, 0.841], [240000, 0.5], [480000, 0.25],
+      [720000, 0.125], [1200000, 0.03125],
+    ];
+    const err12 = 1.2 * (1 - factor(720000));
+    const crossing = hl * Math.log2(0.55 / 0.33) / 1000;
+    const rawGets = map.split(".weights.get(").length - 1;
+    const ok =
+      hl === 240000 &&
+      table.every(([t, f]) => Math.abs(factor(t) - f) < 0.001) &&
+      Math.abs(err12 - 1.05) < 0.001 && err12 > 0.64 &&
+      Math.abs(crossing - 176.9) < 0.5 &&
+      0.47 + 0.55 > 0.8 && 0.47 + 0.55 * factor(240000) < 0.8 &&
+      map.split("240000").length - 1 === 1 &&
+      map.includes("const LEARN_FORGET_EPS = 0.001;") &&
+      map.includes("Math.pow(0.5, (now - at) / LEARN_HALF_LIFE_MS)") /* wave 133 supersede (#294): ageFactor one definition for weights+visits */ &&
+      map.includes("Math.abs(weightOf(learn, key)) >= LEARN_FORGET_EPS") &&
+      map.includes("learn ? weightOf(learn, `${id}>${cand}`) : 0") &&
+      map.includes(".reduce((a, k) => a + weightOf(learn, k), 0)") &&
+      map.includes("const decay = decayFactor(learn, now);") &&
+      rawGets === 3 &&
+      !map.includes("learn?.weights.get") &&
+      !map.includes(".reduce((a, [, w]) => a + w, 0)");
+    if (!ok)
+      violation(
+        `forgetting-only-when-you-speak returned (hl=${hl} err12=${err12} crossing=${crossing} rawGets=${rawGets})`,
+        "weightOf/decayFactor route scoreOf, queryBase and the learn-union gate; LEARN_HALF_LIFE_MS named once, LEARN_FORGET_EPS gates pool+read, writers materialise via decayFactor (#292)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("MASS PRINTS ON COVER+COLOPHON, skill rows cite (#293)", () => {
+  /* Wave 132: colophon dots binary over 3.2x mass (19/26 front
+     pairs tied), cover contents titles flat (mean |delta| 176),
+     skill rows flat 600 over 0..4 citations. Area ~ mass anchored
+     at plate 4.6, --ink-w on lanes/finale (echo stylesheet still
+     wins), skillRowW anchored Python 600. Nothing grows. */
+  it("projection census, area law, ink tables recomputed", async () => {
+    const {
+      CITY_MASS, COLOPHON_R_MAX, JOIN_ORDER, NODES, SKILLS,
+      SKILL_MAX_REFS, SKILL_REFS, colophonHaloR, colophonR,
+      inkW, skillRowW,
+    } = await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = read("app/experimental/experimental.css");
+    const phi0 = (15 * Math.PI) / 180, lam0 = (-42 * Math.PI) / 180;
+    const zOf = (lat: number, lon: number) => {
+      const phi = (lat * Math.PI) / 180;
+      const dl = (lon * Math.PI) / 180 - lam0;
+      return Math.sin(phi0) * Math.sin(phi) +
+        Math.cos(phi0) * Math.cos(phi) * Math.cos(dl);
+    };
+    const front = NODES.filter((n) => zOf(n.lat, n.lon) > -0.05);
+    const back = NODES.filter((n) => zOf(n.lat, n.lon) <= -0.05);
+    const backMax = Math.max(...back.map((n) => CITY_MASS[n.id]));
+    const frontInk = front.reduce((a, n) =>
+      a + Math.PI * colophonR(n.id) ** 2, 0);
+    const monotone = (ids: string[], r: (id: string) => number) =>
+      ids.every((a) => ids.every((b) =>
+        CITY_MASS[a] <= CITY_MASS[b] || r(a) > r(b)));
+    const skills = SKILLS.flatMap((g) => g.items);
+    const dist = [0, 1, 2, 3, 4].map((c) => skills.filter((i) =>
+      (SKILL_REFS.get(i)?.length ?? 0) === c).length);
+    const lanes = exp.slice(exp.indexOf("function LanesPlate"),
+      exp.indexOf("function IndexSection"));
+    const ok =
+      front.length === 8 && back.length === 6 &&
+      COLOPHON_R_MAX === 4.6 &&
+      colophonR("grokset") === 4.6 && colophonHaloR("grokset") === 10 &&
+      Math.abs(colophonR("skillopt") - 4.53) < 0.01 &&
+      Math.abs(colophonR("contact") - 2.57) < 0.01 &&
+      front.every((n) => Math.abs(
+        colophonR(n.id) ** 2 / CITY_MASS[n.id] - 4.6 ** 2) < 1e-9) &&
+      monotone(front.map((n) => n.id), colophonR) &&
+      monotone(back.map((n) => n.id),
+        (id) => 2.4 * Math.sqrt(CITY_MASS[id] / backMax)) &&
+      backMax === CITY_MASS.orchestrade &&
+      Math.abs(2.4 * Math.sqrt(CITY_MASS.retention / backMax) - 1.7) < 0.01 &&
+      frontInk < 367.5 && frontInk > 300 &&
+      JOIN_ORDER.length === 12 &&
+      inkW("grokset") === 800 && inkW("orchestrade") === 700 &&
+      inkW("skills") === 650 && inkW("contact") === 525 &&
+      exp.split('"--ink-w": inkW(id)').length - 1 === 2 &&
+      lanes.includes('"--ink-w": inkW(id)') &&
+      !lanes.includes("fontWeight") &&
+      css.includes(".idx-lanes text{font-family:var(--mono);font-size:10.5px;fill:var(--muted);font-weight:var(--ink-w,400)}") &&
+      css.includes("font-weight:var(--ink-w,600)") &&
+      css.includes(".idx-lanes .lane-now-seg text{fill:var(--ink)}") &&
+      !css.includes(".lane-now-seg text{fill:var(--ink);font-weight:700}") &&
+      exp.includes("font-weight:${400 + 300 * t}") &&
+      skills.length === 17 && SKILL_MAX_REFS === 4 &&
+      dist.join(",") === "5,8,3,0,1" &&
+      skillRowW("Python") === 600 &&
+      skills.every((i) => skillRowW(i) ===
+        400 + 50 * (SKILL_REFS.get(i)?.length ?? 0)) &&
+      exp.includes("style={{ fontWeight: skillRowW(i) }}") &&
+      exp.includes("r={colophonR(n.id)}") &&
+      exp.includes("r={colophonHaloR(n.id)}") &&
+      !exp.includes("r={n.plate ? 4.6 : 3.7}");
+    if (!ok)
+      violation(
+        `mass-prints drifted (front=${front.length} back=${back.length} ink=${frontInk} dist=${dist})`,
+        "colophon area ~ mass anchored 4.6/10 plate, back scaled to derived backMax, lanes/finale --ink-w var (echo wins), skillRowW 400+200*refs/SKILL_MAX_REFS anchored Python 600 (#293)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("VISITS AGE LIKE WEIGHTS (#294, wave 133)", () => {
+  /* Weights forgot in every reader (w132) but integer visit
+     counts remembered all session: just-met ties older and
+     score re-offers it (14/54 pairs), ancient counts allocate
+     exploration forever. visitStep materialises per-visit
+     ageing on the same half-life; visitsOf reads purely. */
+  it("epsilon tie census + crossings + materialise equivalence recomputed", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const hl = Number(map.match(/LEARN_HALF_LIFE_MS = (\d+)/)?.[1]);
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    let sources = 0, slots = 0, multi = 0, pairs = 0, justWins = 0;
+    let maxRange = 0;
+    const census: Record<string, number> = {};
+    for (const n of NODES) {
+      if (n.id === "contact") continue;
+      const mine = ENTRY_TOKENS.get(n.id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === n.id ? [b] : b === n.id ? [a] : []));
+      const pool = ordered
+        .filter((m) => m.id !== n.id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }))
+        .sort((a, b) => b.prior - a.prior);
+      const eps = pool.slice(2);
+      if (!eps.length) continue;
+      sources += 1; slots += eps.length;
+      if (eps.length > 1) multi += 1;
+      maxRange = Math.max(maxRange,
+        Math.max(...eps.map((c) => c.prior)) -
+        Math.min(...eps.map((c) => c.prior)));
+      for (const c of eps) census[c.id] = (census[c.id] ?? 0) + 1;
+      for (const just of eps) for (const older of eps) {
+        if (just.id === older.id) continue;
+        pairs += 1;
+        if (just.prior > older.prior) justWins += 1;
+      }
+    }
+    const f = (t: number) => Math.pow(0.5, t / hl);
+    const cross = (n: number, m: number) => hl * Math.log2(n / m) / 60000;
+    /* materialise equivalence: fixed visit times through the
+       visitStep formula vs sum of per-visit decays */
+    const times = [1000, 91000, 301000, 306000, 901000];
+    let stored = 0, at = 0;
+    for (const t of times) {
+      if (at) stored *= f(t - at);
+      stored += 1; at = t;
+    }
+    const now = 1501000;
+    const viaStep = stored * f(now - at);
+    const viaSum = times.reduce((a, t) => a + f(now - t), 0);
+    const learnStepBody = map.slice(map.indexOf("function learnStep"),
+      map.indexOf("function pruneStep") > 0
+        ? map.indexOf("function pruneStep")
+        : map.indexOf("function learnStep") + 3000);
+    const sampledPath = map.slice(
+      map.indexOf("if (deepLinkOpen.current || sampled)"),
+      map.indexOf("} else {", map.indexOf("if (deepLinkOpen.current || sampled)")));
+    const ok =
+      hl === 240000 && map.split("240000").length - 1 === 1 &&
+      sources === 12 && slots === 30 && multi === 9 &&
+      census["ucsc-research"] === 6 && census["trustd"] === 5 &&
+      census["grokset"] === 4 && census["algoverse"] === 1 &&
+      pairs === 54 && justWins === 14 &&
+      Math.abs(maxRange - 0.22) < 1e-6 &&
+      /* effective counts: just-met 1.0 always beats older 1 aged */
+      [60000, 240000, 1200000].every((t) => f(t) < 1) &&
+      Math.abs(cross(3, 2) - 2.34) < 0.01 &&
+      Math.abs(cross(2, 1) - 4.0) < 0.01 &&
+      Math.abs(cross(3, 1) - 6.34) < 0.01 &&
+      Math.abs(cross(5, 1) - 9.29) < 0.01 &&
+      Math.abs(hl * Math.log2(1 / 0.001) / 60000 - 39.9) < 0.1 &&
+      3 * f(39 * 60000) < 2 &&
+      Math.abs(viaStep - viaSum) < 1e-12 &&
+      /* global scaling preserves ordering (naive fix red) */
+      [3, 2, 1].every((v, i, a) => i === 0 || a[i - 1] * 0.5 > v * 0.5) &&
+      map.includes("visitsAt: number;") &&
+      map.includes("visitsAt: 0,") &&
+      map.includes("const ageFactor = (at: number, now = performance.now()) =>") &&
+      map.includes("return ageFactor(learn.decayedAt, now);") &&
+      map.includes("visitsOf(learn, a.id) - visitsOf(learn, b.id)") &&
+      map.includes("const f = ageFactor(learn.visitsAt, now);") &&
+      map.includes("learn.visitsAt = now;") &&
+      map.includes("if (next < LEARN_FORGET_EPS) learn.visits.delete(k);") &&
+      (map.match(/visitStep\(/g) || []).length === 3 &&
+      map.includes("visitStep(learn, to, now);") &&
+      sampledPath.includes("visitStep(learn.current, id, performance.now());") &&
+      !sampledPath.includes("learnStep") &&
+      learnStepBody.indexOf("const predicted") <
+        learnStepBody.indexOf("visitStep(learn, to, now);") &&
+      !map.includes("learn?.visits.get") &&
+      !map.includes("learn.current.visits.set") &&
+      !map.includes("learn.visits.set(to,");
+    if (!ok)
+      violation(
+        `visits-age drifted (sources=${sources} slots=${slots} pairs=${pairs} justWins=${justWins} maxRange=${maxRange} viaStep=${viaStep} viaSum=${viaSum})`,
+        "visits age on LEARN_HALF_LIFE_MS via ageFactor/visitsOf/visitStep at exactly learnStep+sampled sites, epsilon reads visitsOf, snapshot before visitStep, 240000 once (#294)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE HERO DOORS SAY WHERE THEY GO (#295, wave 133)", () => {
+  /* Wave 103 (#234) labelled Index new-tab doors; hero/panel
+     half left behind: 0/6 sites, 0/8 instances, two Paper
+     doors identical names, 3 bare glyphs incl mailto Email.
+     Mirror Index strings verbatim; pixels byte-identical. */
+  it("hero/panel door census recomputed; label parity pinned", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const { NODES } = await import("../../app/experimental/data");
+    const doors = NODES.filter((n) => n.link && n.id !== "contact");
+    const papers = doors.filter((n) => n.link!.label === "Paper");
+    const hosts = papers.map((n) => new URL(n.link!.href).hostname);
+    const count = (s: string, sub: string) => s.split(sub).length - 1;
+    const ok =
+      doors.length === 3 && papers.length === 2 &&
+      hosts.join(",") === "openreview.net,arxiv.org" &&
+      /* 5 static _blank + 1 dynamic panel door = 6 sites,
+         6 suffixes (5 static labels + 1 template) */
+      count(map, 'target="_blank"') === 5 &&
+      count(map, "opens in new tab") === 6 &&
+      count(map, 'aria-label="Resume, opens in new tab"') === 1 &&
+      count(map, 'aria-label="GitHub, opens in new tab"') === 2 &&
+      count(map, 'aria-label="LinkedIn, opens in new tab"') === 2 &&
+      map.includes('aria-label={sel.link.href.startsWith("mailto") ? undefined : `${sel.link.label} on ${new URL(sel.link.href).hostname.replace(/^www\\./, "")}, opens in new tab`}') &&
+      !map.includes("openreview.net") && !map.includes("arxiv.org") &&
+      /* cross-surface parity: one door, one name */
+      exp.includes('aria-label="Resume, opens in new tab"') &&
+      exp.includes('aria-label="GitHub, opens in new tab"') &&
+      exp.includes('aria-label="LinkedIn, opens in new tab"') &&
+      /* 3 menu glyphs aria-hidden, none bare; mailto unlabelled */
+      count(map, '<span aria-hidden="true">↗</span>') === 3 &&
+      !map.includes("GitHub ↗") && !map.includes("LinkedIn ↗") &&
+      !map.includes("Email ↗") &&
+      !/<a href=\{EMAIL_HREF\}[^>]*aria-label/.test(map);
+    if (!ok)
+      violation(
+        `hero-door labels drifted (blank=${count(map, 'target="_blank"')} suffixes=${count(map, "opens in new tab")} glyphs=${count(map, '<span aria-hidden="true">↗</span>')} hosts=${hosts})`,
+        "hero/panel new-tab doors carry Index-identical labels (5 static + host-derived panel template, mailto fenced, no hardcoded host), 3 menu glyphs aria-hidden (#295)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE WORLD DRAINS, THE NAME STAYS (#296, reel 26)", () => {
+  /* Reel 26 page transitions: route changes were hard cuts and no
+     door existed either way. Cross-document VT opt-in + drain/flood
+     in globals (loads on both routes), name shared element, one
+     plain-<a> door per nav surface (document navigation is what
+     fires it; <Link> SPA nav would not). */
+  it("VT opt-in, drain/flood, shared name, exactly-one doors pinned", () => {
+    const globals = read("app/globals.css");
+    const css = read("app/experimental/experimental.css");
+    const map = read("app/experimental/MapPage.tsx");
+    const header = read("components/sections/hero.tsx");
+    const count = (s: string, sub: string) => s.split(sub).length - 1;
+    const ok =
+      globals.includes("@view-transition") &&
+      globals.includes("navigation: auto") &&
+      count(globals, "@keyframes fluid-drain") === 1 &&
+      count(globals, "@keyframes fluid-flood") === 1 &&
+      globals.includes("::view-transition-old(root)") &&
+      globals.includes("::view-transition-new(root)") &&
+      /* drain and flood share centre + radius so the world leaves
+         and returns through the same point */
+      count(globals, "circle(125% at 50% 45%)") === 2 &&
+      count(globals, "circle(0% at 50% 45%)") === 2 &&
+      count(globals, "620ms cubic-bezier(0.22, 1, 0.36, 1)") === 2 &&
+      /* one shared name, named once per route */
+      count(globals, "view-transition-name: berat-name") === 1 &&
+      count(css, "view-transition-name:berat-name") === 1 &&
+      globals.includes("::view-transition-group(berat-name)") &&
+      /* reduced motion kills every VT animation */
+      /prefers-reduced-motion: reduce\) \{\s*::view-transition-old\(root\)/.test(globals) &&
+      /* exactly one Classic door per experimental nav surface
+         (desktop links + phone menu), plain <a>, quiet register */
+      count(map, '<a href="/" className="nav-index nav-classic">Classic</a>') === 1 &&
+      count(map, '<span className="m-label">Classic</span>') === 1 &&
+      /* exactly one Experimental door on the root masthead */
+      count(header, '<a href="/experimental" className="journey-experimental-door">Experimental</a>') === 1 &&
+      !header.includes("next/link") &&
+      globals.includes("[data-hero-name-fallback]");
+    if (!ok)
+      violation(
+        `page-transition drifted (optin=${globals.includes("navigation: auto")} drain=${count(globals, "@keyframes fluid-drain")} names=${count(globals, "view-transition-name: berat-name")}/${count(css, "view-transition-name:berat-name")} classic=${count(map, "nav-classic")} door=${count(header, "journey-experimental-door")})`,
+        "cross-document VT: @view-transition navigation:auto + fluid-drain/flood 620ms same centre/radius + berat-name named once per route + RM kill + one plain-<a> Classic door per nav surface and one Experimental door in root hero meta, fallback name band named (#296)",
+        "app/globals.css",
+      );
+  });
+});
+
+describe("THE SEAM HANDS OFF, THE PORTRAIT CONDENSES (#297, reel 26)", () => {
+  /* Reel 26 section/media: hero->Index stacked, portrait arrived
+     flat. Fluid recedes on hero exit (scale/translate compose with
+     parallax transform + load-in), cover unclips (clip only, prose
+     never hidden, -48px inset so plate shadow survives rest),
+     portrait bands condense faint-first dense-last with ranges
+     staggered by density rank. */
+  it("recede/unclip/condense ranges recomputed and pinned", () => {
+    const css = read("app/experimental/experimental.css");
+    const count = (s: string, sub: string) => s.split(sub).length - 1;
+    /* band ranges: start 8*i, end 38+8*i — monotone in density */
+    const bands = [...css.matchAll(/pre\.ascii \.a(\d)\{animation-range:entry (\d+)% entry (\d+)%\}/g)]
+      .map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+    const ok =
+      css.includes(".mapsec{view-timeline-name:--hero-exit}") &&
+      css.includes("animation:fluid-recede linear both,unslop-globe 1s ease-out backwards") &&
+      css.includes("animation-timeline:--hero-exit,auto") &&
+      css.includes("animation-range:exit 0% exit 100%,normal") &&
+      css.includes("to{scale:.9;translate:0 7vh;opacity:.3}") &&
+      css.includes("animation:cover-unclip linear both") &&
+      css.includes("from{clip-path:inset(9% -48px -48px -48px);translate:0 34px}") &&
+      css.includes("to{clip-path:inset(-48px);translate:0 0}") &&
+      /* cover carries prose: clip/translate only, never opacity */
+      !/cover-unclip\{[^}]*opacity/.test(css) &&
+      css.includes(".plate-fig{view-timeline-name:--portrait}") &&
+      count(css, "@keyframes band-condense") === 1 &&
+      bands.length === 7 &&
+      bands.every(([i, a, b]) => a === 8 * i && b === 38 + 8 * i) &&
+      /* gated: supports + no-preference + print static */
+      css.includes("@supports (animation-timeline:view())") &&
+      css.includes(".globe-layer,.idx-cover,pre.ascii span{animation:none}");
+    if (!ok)
+      violation(
+        `seam/portrait drifted (bands=${JSON.stringify(bands)} recede=${css.includes("fluid-recede")} unclip=${css.includes("cover-unclip")})`,
+        "hero exit recedes fluid (scale .9/7vh/.3, compositor props composing with parallax+load-in), cover unclips clip-only with -48px rest inset, portrait bands condense entry 8i%..38+8i% faint-first dense-last, supports/RM/print gated (#297)",
+        "app/experimental/experimental.css",
+      );
+  });
+});
+
+describe("ONE SUN IN THE FLUID (#298, wave 134)", () => {
+  /* The fluid lit itself from five directions (diffuse 3.75deg,
+     sheen 3.28deg, env azure 8.17deg off LIGHT_DIR, plus a SE sun
+     97.4deg away glinting facets the canonical sun leaves dark)
+     while every cast shadow/city face/solar obeyed LIGHT_DIR.
+     Diffuse/spec/env/sheen now share LIGHT_DIR exactly, SE sun
+     deleted, tip floor sun-gated, 5 canvas offsets sun-aligned
+     magnitude-preserving. Declared rest change, A/B judged. */
+  it("one literal light direction = LIGHT_DIR, offsets + tip floor recomputed", () => {
+    const fluid = fluidSrc();
+    const map = mapSrc();
+    const sun = map.match(/const LIGHT_DIR = \{ x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+) \}/);
+    const dirs = [...fluid.matchAll(/normalize\(vec3\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)\)/g)]
+      .map((m) => [Number(m[1]), Number(m[2]), Number(m[3])]);
+    const ratio = 0.621 / 0.451;
+    const offsets: [number, number, number][] = [
+      [0.312, 0.43, 0.5315], [0.36, 0.495, 0.6122],
+      [0.316, 0.435, 0.5374], [0.393, 0.541, 0.6685],
+      [0.151, 0.207, 0.2561],
+    ];
+    const floor = (dif: number) => 0.1 * dif / 0.641;
+    const ok =
+      !!sun &&
+      /* exactly the diffuse/env/sheen literals, all the one sun */
+      dirs.length === 3 &&
+      dirs.every((d) =>
+        Math.abs(d[0] - Number(sun[1])) < 1e-9 &&
+        Math.abs(d[1] - Number(sun[2])) < 1e-9 &&
+        Math.abs(d[2] - Number(sun[3])) < 1e-9) &&
+      !/\bL2\b/.test(fluid) && !fluid.includes("spec2") &&
+      Math.abs(ratio - 1.3769) < 0.001 &&
+      offsets.every(([x, y, mag]) =>
+        Math.abs(y / x - ratio) < 0.01 &&
+        Math.abs(Math.hypot(x, y) / mag - 1) < 0.01) &&
+      map.includes("cx - R * 0.312, cy - R * 0.43") &&
+      map.includes("ctx.ellipse(cx - R * 0.36, cy - R * 0.495") &&
+      map.includes("ctx.arc(tx + dr * 0.151, ty + dr * 0.207") &&
+      map.includes("tx - dr * 0.316, ty - dr * 0.435") &&
+      map.includes("dx - dr * 0.393, dy - dr * 0.541") &&
+      fluid.includes("0.10 * dif / 0.641") &&
+      floor(0) === 0 && Math.abs(floor(0.641) - 0.1) < 1e-12 &&
+      Math.abs(floor(1) - 0.156) < 0.001;
+    if (!ok)
+      violation(
+        `fluid suns drifted (dirs=${JSON.stringify(dirs)} sun=${sun?.slice(1)} ratio=${ratio.toFixed(4)})`,
+        "one sun: diffuse/spec/env/sheen all normalize(vec3(-0.451, 0.621, 0.641))=LIGHT_DIR, no SE sun/spec2, tip floor 0.10*dif/0.641, canvas offsets sun-aligned ratio 1.3769 magnitude-preserving in Ferrofluid.ts/MapPage.tsx (#298)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("BREATHING PAYS ITS FILM (#299, wave 134)", () => {
+  /* baseAmp breathes +-0.05*sin(t*0.5) (+-11.9% spike volume)
+     from nowhere; disc spike volume V=0.273, dV=0.0324 (MC,
+     visc-invariant). Dome film (volume 0.6*pi) repays anti-phase
+     K=0.0172 on the r<1 branch only; skirt/silhouette exact. */
+  it("K*0.6pi=dV, branch-only scale, phase locked to baseAmp", () => {
+    const fluid = fluidSrc();
+    const k = fluid.match(/\* \(1\.0 - ([\d.]+) \* sin\(t \* 0\.5\)\)/);
+    const amp = fluid.match(/mix\(0\.30, 0\.42, uVisc\) \+ ([\d.]+) \* sin\(t \* 0\.5\)/);
+    const domeVol = 0.6 * Math.PI;
+    const ok =
+      !!k && !!amp &&
+      Math.abs(Number(k[1]) * domeVol / 0.0324 - 1) < 0.01 &&
+      Number(amp[1]) === 0.05 &&
+      fluid.includes("float dome = r < 1.0 ? sqrt(max(0.0, 1.0 - r * r)) * 0.9") &&
+      /* skirt line carries no breathing scale */
+      /: -\(r - 1\.0\) \* 1\.7;/.test(fluid) &&
+      !/-\(r - 1\.0\) \* 1\.7[^;]*sin/.test(fluid) &&
+      /* centre anti-phase amplitude ~5px at R=340, rim exact */
+      Math.abs(0.9 * Number(k[1]) - 0.0155) < 0.0005;
+    if (!ok)
+      violation(
+        `breathing repayment drifted (K=${k?.[1]} repaid=${k ? (Number(k[1]) * domeVol).toFixed(4) : "?"} amp=${amp?.[1]})`,
+        "dome r<1 branch *(1.0 - 0.0172*sin(t*0.5)) repaying dV=0.0324 (K*0.6pi), skirt -(r-1.0)*1.7 unscaled, baseAmp 0.05*sin(t*0.5) phase-locked in Ferrofluid.ts (#299); never retune K, kill whole if jelly",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("THE DENOMINATOR GRADES THE SHOWN HAND (#300, wave 135)", () => {
+  /* Wave 123 graded the shown hand but the softmax denominator
+     still summed over the whole retrieved pool (<=5) while
+     deltas land only on shown+pick: ungraded cities held mass
+     nobody could win, every pick injected net eta*p_ungraded
+     phantom weight (117/182 directed picks at rest, median
+     +0.154 at eta 0.55), forgetting the only drain. Prune had
+     the same leak against chipShares' renormalised widths;
+     second prunes overstated |delta| median 0.150. Exps now
+     live only on the graded set; pruneStep takes the shown
+     hand at commit time. Pool<=3 sources bit-identical.
+     Failures: graded filter dropped, pick excluded, shown arg
+     dropped, survivors-after-removal denominator. */
+  it("injection census recomputed; graded exps + shown prune pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string) => {
+      const scored = poolOf(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const eps = scored.slice(2).sort((a, b) =>
+        b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), eps.id];
+    };
+    const softmax = (pool: { id: string; prior: number }[],
+        set: Set<string>) => {
+      const peak = Math.max(...pool.map((c) => c.prior));
+      const exps = pool.map((c) =>
+        set.has(c.id) ? Math.exp(c.prior - peak) : 0);
+      const tot = exps.reduce((a, b) => a + b, 0);
+      return new Map(pool.map((c, i) => [c.id, exps[i] / tot]));
+    };
+    const eta = 0.55;
+    const poolSizes = NODES.map((n) => poolOf(n.id).length);
+    let picks = 0, injected = 0, poolPicks = 0, poolInjected = 0;
+    let maxNet = 0, maxGradedNet = 0, smallIdentical = true;
+    const poolNets: number[] = [], ratios: number[] = [];
+    const pruneRatios: number[] = [], secondOver: number[] = [];
+    let shownSlots = 0;
+    for (const n of NODES) {
+      const pool = poolOf(n.id);
+      const shown = predict(n.id);
+      shownSlots += shown.length;
+      const pPool = softmax(pool, new Set(pool.map((c) => c.id)));
+      const pShown = softmax(pool, new Set(shown));
+      for (const id of shown)
+        pruneRatios.push(pShown.get(id)! / pPool.get(id)!);
+      if (shown.length === 3)
+        for (const gone of shown) {
+          const survivors = shown.filter((id) => id !== gone);
+          const pTwo = softmax(pool, new Set(survivors));
+          for (const id of survivors)
+            secondOver.push(Math.abs(
+              -eta * (1 - pPool.get(id)!) + eta * (1 - pTwo.get(id)!)));
+        }
+      for (const to of ordered.map((m) => m.id)) {
+        if (to === n.id) continue;
+        picks += 1;
+        const ext = pool.some((c) => c.id === to)
+          ? pool : [...pool, { id: to, prior: 0.1 }];
+        const graded = new Set([...shown, to]);
+        const pOld = softmax(ext, new Set(ext.map((c) => c.id)));
+        const pNew = softmax(ext, graded);
+        let netOld = 0, netNew = 0;
+        for (const c of ext) {
+          const d = (p: Map<string, number>) => c.id === to
+            ? eta * (1 - p.get(c.id)!)
+            : shown.includes(c.id) ? -eta * p.get(c.id)! : 0;
+          netOld += d(pOld); netNew += d(pNew);
+          if (pool.length <= 3 && d(pOld) !== d(pNew))
+            smallIdentical = false;
+        }
+        if (netOld > 1e-12) injected += 1;
+        maxNet = Math.max(maxNet, netOld);
+        maxGradedNet = Math.max(maxGradedNet, Math.abs(netNew));
+        if (pool.some((c) => c.id === to)) {
+          poolPicks += 1;
+          if (netOld > 1e-12) poolInjected += 1;
+          poolNets.push(netOld);
+          ratios.push(pNew.get(to)! / pOld.get(to)!);
+        }
+      }
+    }
+    const upperMed = (xs: number[]) =>
+      [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    const med = (xs: number[]) => {
+      const s = [...xs].sort((a, b) => a - b);
+      return s.length % 2 ? s[(s.length - 1) / 2]
+        : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+    };
+    const step = map.slice(map.indexOf("function learnStep("),
+      map.indexOf("/* PRUNE THE CHIPS"));
+    const prune = map.slice(map.indexOf("function pruneStep("),
+      map.indexOf("function chipShares("));
+    const ok =
+      poolSizes.filter((x) => x === 5).length === 9 &&
+      poolSizes.filter((x) => x === 3).length === 3 &&
+      poolSizes.filter((x) => x === 2).length === 2 &&
+      shownSlots === 40 && picks === 182 && injected === 117 &&
+      poolPicks === 58 && poolInjected === 45 &&
+      Math.abs(upperMed(poolNets) - 0.103) < 0.002 &&
+      Math.abs(maxNet - 0.206) < 0.002 && maxGradedNet < 1e-12 &&
+      Math.abs(upperMed(ratios) - 1.23) < 0.01 &&
+      Math.abs(Math.max(...ratios) - 1.60) < 0.01 &&
+      Math.abs(med(pruneRatios) - 1.48) < 0.01 &&
+      secondOver.length === 72 &&
+      Math.abs(med(secondOver) - 0.150) < 0.002 &&
+      Math.abs(Math.max(...secondOver) - 0.188) < 0.002 &&
+      smallIdentical &&
+      step.includes("pool[i].id === to || predicted.includes(pool[i].id)") &&
+      step.includes("? Math.exp(v - peak) : 0);") &&
+      step.includes("eta * (1 - p)") && step.includes("-eta * p") &&
+      prune.includes("shown: readonly string[])") &&
+      prune.includes("exps[shown.indexOf(to)]") &&
+      prune.includes("const delta = -correctStep(learn) * (1 - p);") &&
+      (map.match(/pruneStep\(learn\.current, from, to, performance\.now\(\), targets\)/g) || []).length === 1 &&
+      (map.match(/pruneStep\(/g) || []).length === 2;
+    if (!ok)
+      violation(
+        `denominator grades unshown cities (picks=${picks} injected=${injected} poolInj=${poolInjected}/${poolPicks} maxNet=${maxNet.toFixed(3)} gradedNet=${maxGradedNet} secondMed=${med(secondOver).toFixed(3)})`,
+        "exps only on graded set (pick + predicted) in learnStep, pruneStep(..., shown) with commitPrune passing targets, delta formulas unchanged in MapPage.tsx (#300)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PRINTED WINDOWS KEEP THE CALENDAR (#301, wave 135)", () => {
+  /* Index skyline windows obeyed neither hero law: voice
+     (r+c+i)%4 gave 7/56 lit azure (12.5%) against the hero's
+     50/50 human/model, 8/14 entries zero azure; lit fraction
+     calendar-blind (departed 22/45 vs live 34/65, GenPlay
+     ended 2026.67 at 83% lit, live Tutor 20%). Voice is
+     parity (27/56 azure, superset), brightness carries
+     popLife ruin at the authored present: human h=life,
+     model m=0.35+0.65*life (occH/occM forms), full ruin
+     0.62/0.753, seven live/open/finale exactly 1, hero
+     byte-identical, districts keep %4 and no vars.
+     Failures: %2 back to %4, fence dropped, h/m swapped or
+     flattened, svg vars dropped. Twinkle + printedSkyline
+     pins survive verbatim. */
+  it("window census + ruin table recomputed; voice/vars/css pinned", async () => {
+    const { NODES, PRINTED_RUIN, PRINTED_SLOT, printedSkyline,
+      printedTowerW, printedWinOf } =
+      await import("../../app/experimental/data");
+    const map = read("app/experimental/MapPage.tsx");
+    const exp = read("app/experimental/Experimental.tsx");
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const popRuin = map.match(/POP_RUIN = ([\d.]+)/);
+    let lit = 0, azure2 = 0, azure4 = 0;
+    for (const n of NODES) {
+      let seed = Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7;
+      const rand = () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed / 2147483648;
+      };
+      const heights = printedSkyline(n);
+      const startX = (248 - PRINTED_SLOT * heights.length) / 2;
+      const towers = heights.map((h, i) => {
+        const tw = printedTowerW(h);
+        return { x: startX + i * PRINTED_SLOT + (PRINTED_SLOT - tw) / 2,
+          w: tw, h, tone: Math.floor(rand() * 3) };
+      });
+      towers.forEach((t, i) => {
+        const tier = t.h >= 32;
+        const tierH = tier ? t.h * 0.4 : 0;
+        const tierW = t.w * 0.66;
+        const tierX = t.x + (t.w - tierW) / 2;
+        const bodyY = 52 - t.h + tierH;
+        const rows = Math.floor((t.h - 8) / 7);
+        const cols = Math.max(1, Math.floor((t.w - 4) / 6));
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++) {
+            const isLit = rand() > 0.42;
+            const wx = t.x + 3 + c * 6;
+            const wy = 52 - t.h + 5 + r * 7;
+            if (!isLit || (tier && wy < bodyY &&
+                (wx < tierX + 1 || wx + 2.6 > tierX + tierW - 1)))
+              continue;
+            lit += 1;
+            if ((r + c + i) % 2 === 0) azure2 += 1;
+            if ((r + c + i) % 4 === 0) azure4 += 1;
+          }
+      });
+    }
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const win = (id: string, year?: number) =>
+      printedWinOf(byId.get(id)!, year);
+    const live = ["skillopt", "grokset", "education", "orchestrade",
+      "tutor", "skills", "contact"];
+    const ok =
+      lit === 56 && azure4 === 7 && azure2 === 27 &&
+      azure2 / lit > 0.4 && azure2 / lit < 0.6 &&
+      !!popRuin && Number(popRuin[1]) === PRINTED_RUIN &&
+      live.every((id) => win(id).h === 1 && win(id).m === 1) &&
+      Math.abs(win("genplay").h - 0.7323) < 0.001 &&
+      Math.abs(win("genplay").m - 0.8260) < 0.001 &&
+      Math.abs(win("ucsc-research").h - 0.6204) < 0.001 &&
+      Math.abs(win("vitae").m - 0.7533) < 0.001 &&
+      ["algoverse", "retention", "trustd", "discord"].every((id) =>
+        Math.abs(win(id).h - 0.62) < 1e-9 &&
+        Math.abs(win(id).m - 0.753) < 1e-9) &&
+      /* fence: open/finale never ruin, even past the present */
+      win("grokset", 2027.5).h === 1 && win("skills", 2027.5).h === 1 &&
+      Math.abs(win("genplay", 2027.5).h - 0.62) < 1e-9 &&
+      exp.includes("(r + c + i) % (node ? 2 : 4) === 0") &&
+      exp.includes("const win = node ? printedWinOf(node) : null;") &&
+      exp.includes('"--win-h": win.h, "--win-m": win.m') &&
+      css.includes(".idx-skyline .sky-win{fill-opacity:var(--win-h,1)}") &&
+      css.indexOf(".idx-skyline .sky-win-g{fill-opacity:var(--win-m,1)}") >
+        css.indexOf(".idx-skyline .sky-win{fill-opacity:var(--win-h,1)}") &&
+      /\.idx-skyline \.sky-win\{fill:#124d96;animation:none;opacity:1\}/.test(css);
+    if (!ok)
+      violation(
+        `printed windows drifted (lit=${lit} azure2=${azure2} azure4=${azure4} genplay=${JSON.stringify(win("genplay"))})`,
+        "voice parity for entries (%2, districts %4), printedWinOf ruin factors as --win-h/--win-m fill-opacity vars, PRINTED_RUIN=POP_RUIN=0.62, open/finale fenced in data.ts/Experimental.tsx/experimental.css (#301)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("STRONGEST ANSWER NEVER DROPS AN OCTAVE (wave 136, #302)", () => {
+  it("ceiling saturates: 1/16 crossing, ordering preserved, 15/16 fold-identical", async () => {
+    const { EVIDENCE_ARCS, CITY_MASS } = await import("../../app/experimental/data");
+    const src = read("app/experimental/MapPage.tsx");
+    const ceil = Number(src.match(/ECHO_CEIL_HZ = ([\d.]+)/)?.[1]);
+    const base = Number(src.match(/PLUCK_BASE_HZ = ([\d.]+)/)?.[1]);
+    const fire = Number(src.match(/PLUCK_FIRE_PX = ([\d.]+)/)?.[1]);
+    const max = Number(src.match(/PLUCK_MAX_PX = ([\d.]+)/)?.[1]);
+    const directed = EVIDENCE_ARCS.flatMap((a) => [
+      { from: a.a, to: a.b, shared: a.shared }, { from: a.b, to: a.a, shared: a.shared }]);
+    const f1 = (id: string, s: number) => base * Math.pow(2, CITY_MASS[id] ?? 0.5) * Math.sqrt(1 + s / fire);
+    const cap = (id: string, sh: number, s: number) => Math.min(f1(id, s) * Math.pow(2, sh / 12), ceil);
+    const fold = (id: string, sh: number, s: number) => { const f = f1(id, s) * Math.pow(2, sh / 12); return f > ceil ? f / 2 : f; };
+    /* crossing stretch where raw answer hits ceiling, per directed partner */
+    const crossings = directed.map((d) => {
+      const k = ceil / (base * Math.pow(2, CITY_MASS[d.from] ?? 0.5) * Math.pow(2, d.shared / 12));
+      return fire * (k * k - 1);
+    }).sort((a, b) => a - b);
+    let laws = directed.length === 16 && ceil === 990 &&
+      Math.abs(crossings[0] - 85.7) < 0.5 && crossings[1] > max &&
+      Math.abs(crossings[1] - 153.3) < 0.5 && Math.abs(crossings[2] - 169.0) < 0.5;
+    for (let s = fire; s <= max; s += 4) {
+      for (const d of directed) {
+        const ans = cap(d.from, d.shared, s);
+        if (!(ans >= f1(d.from, s) - 1e-9 && ans <= ceil)) laws = false;
+        if (s > fire && ans < cap(d.from, d.shared, s - 4) - 1e-9) laws = false;
+        const same = Math.abs(ans - fold(d.from, d.shared, s)) < 1e-9;
+        const foldedOne = d.from === "grokset" && d.to === "algoverse" && s > crossings[0];
+        if (same === foldedOne) laws = false;
+      }
+      /* within-source pitch sorted by shared (no inversion) */
+      for (const d of directed) for (const e of directed)
+        if (d.from === e.from && d.shared > e.shared &&
+            cap(d.from, d.shared, s) < cap(e.from, e.shared, s) - 1e-9) laws = false;
+    }
+    const table = Math.abs(cap("grokset", 8, 56) - 880.0) < 0.5 &&
+      cap("grokset", 8, 112) === 990 && cap("grokset", 8, 140) === 990 &&
+      Math.abs(cap("grokset", 4, 140) - 924.0) < 0.5 &&
+      Math.abs(f1("grokset", 140) - 733.4) < 0.5;
+    const pins = src.includes("return Math.min(f, ECHO_CEIL_HZ);") &&
+      !src.includes("ECHO_FOLD_HZ") &&
+      src.split("echoHz(f1, partner.shared)").length === 2 &&
+      src.includes("dataset.pluckEcho");
+    if (!laws || !table || !pins)
+      violation(
+        `octave-drop returned (laws=${laws} table=${table} pins=${pins} crossings=${crossings.slice(0,3).map((c)=>c.toFixed(1))})`,
+        "echo answer saturates at ECHO_CEIL_HZ=990, never folds: answer >= source, <= ceiling, monotonic, shared-ordered, 15/16 fold-identical in MapPage.tsx (#302)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("ONE SCALE FOR THE FIGURE (wave 136, #303)", () => {
+  it("track=40% cells {8,36,4,17}, likes anchor, one datum definition", async () => {
+    const { ENGAGEMENT_FIG, figCells, figRow, REPLY_DECAY } =
+      await import("../../app/experimental/data");
+    const data = read("app/experimental/data.ts");
+    const exp = read("app/experimental/Experimental.tsx");
+    const cells = [figCells(ENGAGEMENT_FIG.likes, 38), figCells(ENGAGEMENT_FIG.replies, 38),
+      figCells(ENGAGEMENT_FIG.likes, 18), figCells(ENGAGEMENT_FIG.replies, 18)];
+    let scale = ENGAGEMENT_FIG.full === 40 && ENGAGEMENT_FIG.full > ENGAGEMENT_FIG.replies &&
+      JSON.stringify(cells) === "[8,36,4,17]" && REPLY_DECAY === 0.625;
+    for (const track of [38, 18]) for (const pct of [ENGAGEMENT_FIG.likes, ENGAGEMENT_FIG.replies])
+      if (Math.abs(figCells(pct, track) / track * ENGAGEMENT_FIG.full - pct) >
+          ENGAGEMENT_FIG.full / (2 * track) + 1e-9) scale = false;
+    const rows = figRow("LIKES", ENGAGEMENT_FIG.likes, 38).length === 54 &&
+      figRow("REPLIES", ENGAGEMENT_FIG.replies, 38).length === 55 &&
+      figRow("LIKES", ENGAGEMENT_FIG.likes, 18).length === 34 &&
+      figRow("REPLIES", ENGAGEMENT_FIG.replies, 18).length === 35 &&
+      figRow("REPLIES", ENGAGEMENT_FIG.replies, 38).includes("\u00b7\u00b7  \u221237.5%");
+    const pins = data.includes("export const ENGAGEMENT_FIG = { full: 40, likes: 8.3, replies: 37.5 } as const;") &&
+      data.includes("Math.round(track * pct / ENGAGEMENT_FIG.full)") &&
+      data.includes("export const REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies / 100;") &&
+      data.includes("8.3% fewer likes") && data.includes("37.5% fewer replies") &&
+      exp.includes('figRow("LIKES", ENGAGEMENT_FIG.likes, 38)') &&
+      exp.includes('figRow("REPLIES", ENGAGEMENT_FIG.replies, 18)') &&
+      exp.includes("(track = 40%)") &&
+      !/\u2593{4,}/.test(exp);
+    if (!scale || !rows || !pins)
+      violation(
+        `figure scale drifted (scale=${scale} rows=${rows} pins=${pins} cells=${cells})`,
+        "one axis track=40%: ENGAGEMENT_FIG {40,8.3,37.5}, cells round(track*pct/40)={8,36,4,17}, likes anchor, figRow-rendered (no hand-counted bars), caption axis, REPLY_DECAY derives (#303)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("SATELLITE GRADIENTS OBEY THE SUN (wave 137, #304)", () => {
+  /* The panel/bus linear gradients were the only fixed-axis
+     shading left: rot saturates +-0.45 (sweeping through 0 at
+     the centre crossing since wave 139 #310), so panel axis sat
+     +4.24/-47.32deg and bus +22.68/-28.89deg off SUN_SHADOW,
+     worst (-47.32) in the parked/RM load frame. Counter-rotate
+     onto SUN_SHADOW; stops/lengths/centres unchanged so mean
+     colour is preserved. Slate-bus pin survives verbatim. */
+  it("axis error 0 at both leans, stops/lengths anchored", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const ld = map.match(/LIGHT_DIR = \{ x: (-?[\d.]+), y: (-?[\d.]+)/);
+    const sun = Math.atan2(Number(ld![2]), -Number(ld![1]));
+    const deg = (r: number) => r * 180 / Math.PI;
+    const oldErr = [Math.atan2(14, 22) + 0.45 - sun,
+      Math.atan2(14, 22) - 0.45 - sun,
+      Math.atan2(16, 13) + 0.45 - sun,
+      Math.atan2(16, 13) - 0.45 - sun].map(deg);
+    const before = Math.abs(oldErr[0] - 4.24) < 0.01 &&
+      Math.abs(oldErr[1] + 47.32) < 0.01 &&
+      Math.abs(oldErr[2] - 22.68) < 0.01 &&
+      Math.abs(oldErr[3] + 28.89) < 0.01;
+    /* new local axis sunA = sun - rot; screen axis sunA + rot = sun */
+    const after = [0.45, -0.45].every((rot) =>
+      Math.abs(deg(sun - rot + rot - sun)) < 1e-9);
+    const stops = ["#3f517a", "#2b3b5e", "#1c2844",
+      "#8ba3c9", "#5d739c", "#3c4e73"].every((h) => map.includes(h));
+    const pins = map.includes(
+        "const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;") &&
+      map.includes("px + 11 - Math.hypot(11, 7) * sunX") &&
+      map.includes("-Math.hypot(6.5, 8) * sunX") &&
+      !map.includes("createLinearGradient(px, -7, px + 22, 7)") &&
+      !map.includes("createLinearGradient(-6.5, -8, 6.5, 8)") &&
+      Math.abs(Math.hypot(11, 7) - 13.0384) < 0.001 &&
+      Math.abs(Math.hypot(6.5, 8) - 10.3078) < 0.001;
+    if (!before || !after || !stops || !pins)
+      violation(
+        `satellite gradients off-sun (before=${before} after=${after} stops=${stops} pins=${pins} oldErr=${oldErr.map((e) => e.toFixed(2))})`,
+        "counter-rotate panel/bus gradient axes onto SUN_SHADOW (sunA = atan2(SUN_SHADOW.y,SUN_SHADOW.x) - rot, hypot half-lengths, stops unchanged) in MapPage.tsx drawSat (#304)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BEACON + DISH ANCHORS RIDE THE ROTATION (wave 137, #305)", () => {
+  /* Beacon dot local (0,-13.4), glow emitted unrotated: centre
+     5.979*sc px off the dot (39.9% of glow radius) 100% of the
+     time at the saturated leans (rot sweeps through 0 at the
+     centre crossing since wave 139 #310; anchors exact at
+     every lean). Dish tip local (0,17.4),
+     beam origin assumed unrotated: 7.81*sc off. Both anchors
+     now rotate with the bus (dish x sign is negative: local
+     +y rotates toward -x for positive rot). */
+  it("anchor offsets 0 at both leans, old offsets documented", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const off = (lx: number, ly: number, rot: number,
+        ax: number, ay: number) => Math.hypot(
+      lx * Math.cos(rot) - ly * Math.sin(rot) - ax,
+      lx * Math.sin(rot) + ly * Math.cos(rot) - ay);
+    let ok = true;
+    for (const rot of [0.45, -0.45]) {
+      if (off(0, -13.4, rot, 13.4 * Math.sin(rot),
+          -13.4 * Math.cos(rot)) > 1e-9) ok = false;
+      if (off(0, 17.4, rot, -17.4 * Math.sin(rot),
+          17.4 * Math.cos(rot)) > 1e-9) ok = false;
+      if (Math.abs(off(0, -13.4, rot, 0, -13.4) - 5.979) > 0.001)
+        ok = false;
+      if (Math.abs(off(0, 17.4, rot, 0, 17.4) - 7.766) > 0.01)
+        ok = false;
+    }
+    const pins = map.includes(
+        "emit(sx + 13.4 * Math.sin(rot) * sc, sy - 13.4 * Math.cos(rot) * sc") &&
+      map.includes(
+        "const dishX = sx - 17.4 * Math.sin(rot) * sc, dishY = sy + 17.4 * Math.cos(rot) * sc;") &&
+      !map.includes("const dishX = sx, dishY = sy + 17.4 * sc;");
+    if (!ok || !pins)
+      violation(
+        `satellite anchors detached (ok=${ok} pins=${pins})`,
+        "beacon glow at sx+13.4*sin(rot)*sc, sy-13.4*cos(rot)*sc and dish origin sx-17.4*sin(rot)*sc, sy+17.4*cos(rot)*sc in MapPage.tsx drawSat (#305)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PRINTED TOWERS KEEP THEIR RING (wave 137, #306)", () => {
+  /* Hero cities zone items by genre in rings; the printed
+     flattening kept the order but diced tone (body/tag/author
+     each wore all three shades, 38/61 same-genre adjacencies
+     differed, districts diced too). Tone is genre: body t0,
+     tags t1 darkest, authors t2 lightest; districts uniform
+     t0. The rand draw is consumed so windows/trees keep their
+     seeded sequence byte-identical. */
+  it("genre census, adjacency, seeded anchors recomputed", async () => {
+    const { NODES, printedSkyline, printedToneOf } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const genre = [0, 0, 0], tones = [0, 0, 0];
+    let within = 0, withinSame = 0, boundary = 0, boundaryDiff = 0;
+    let anchors = 0, total = 0;
+    for (const n of NODES) {
+      let seed = Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7;
+      const rand = () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed / 2147483648;
+      };
+      const count = printedSkyline(n).length;
+      let prevGenre = -1, prevTone = -1;
+      for (let i = 0; i < count; i++) {
+        const seeded = Math.floor(rand() * 3);
+        const tone = printedToneOf(n, i);
+        genre[tone] += 1; tones[tone] += 1; total += 1;
+        if (seeded === tone) anchors += 1;
+        if (prevGenre === tone) {
+          within += 1; if (prevTone === tone) withinSame += 1;
+        } else if (prevGenre >= 0) {
+          boundary += 1; if (prevTone !== tone) boundaryDiff += 1;
+        }
+        prevGenre = tone; prevTone = tone;
+      }
+    }
+    const ok = total === 91 &&
+      JSON.stringify(genre) === "[26,48,17]" &&
+      JSON.stringify(tones) === "[26,48,17]" &&
+      within === 61 && withinSame === 61 &&
+      boundary === 16 && boundaryDiff === 16 &&
+      anchors === 35 &&
+      exp.includes("tone: node ? printedToneOf(node, i) : 0") &&
+      exp.includes("rand(); /* consumed:") &&
+      !exp.includes("Math.floor(rand() * 3)");
+    if (!ok)
+      violation(
+        `printed tone drifted (total=${total} genre=${genre} within=${withinSame}/${within} boundary=${boundaryDiff}/${boundary} anchors=${anchors})`,
+        "printedToneOf body t0/tags t1/authors t2, districts t0, rand draw consumed in Experimental.tsx Skyline (#306)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("VALLEY AO READS THE SPIKES (wave 138, #307)", () => {
+  /* AO took raw h, dome included: saturated 1.000 over 54.9%
+     of the disc (mean 0.928), encoding radius not occlusion.
+     Argument is h-domeM (breathing factor included), LO=-0.10
+     is h's own offset so zero-spike valleys floor at every
+     radius, HI=0.20 fitted (disc mean 0.525). */
+  it("AO table, radius-independence, breathing pinned", () => {
+    const fluid = fluidSrc();
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const ao = (hd: number) => 0.38 + 0.62 * sstep(-0.10, 0.20, hd);
+    const table = Math.abs(ao(-0.10) - 0.380) < 1e-9 &&
+      Math.abs(ao(0) - 0.541) < 0.001 &&
+      Math.abs(ao(0.05) - 0.690) < 1e-9 &&
+      Math.abs(ao(0.20) - 1.000) < 1e-9;
+    /* same spike height above film => same AO at r=0 and r=0.9,
+       breathing included; old law saturated centre regardless */
+    const dome = (r: number, s: number) =>
+      Math.sqrt(Math.max(0, 1 - r * r)) * 0.9 * (1 - 0.0172 * s);
+    let radiusFree = true;
+    for (const s of [-1, 0, 1])
+      for (const spike of [-0.10, 0, 0.05, 0.20]) {
+        const a0 = ao(dome(0, s) + spike - dome(0, s));
+        const a9 = ao(dome(0.9, s) + spike - dome(0.9, s));
+        if (Math.abs(a0 - a9) > 1e-12) radiusFree = false;
+      }
+    const pins = fluid.includes(
+        "col *= 0.38 + 0.62 * smoothstep(-0.10, 0.20, h - domeM);") &&
+      fluid.includes("float domeM = rr < 1.0 ? sqrt(max(0.0, 1.0 - rr * rr)) * 0.9") &&
+      (fluid.match(/\(1\.0 - 0\.0172 \* sin\(t \* 0\.5\)\)/g) ?? [])
+        .length === 2 /* dome in height() + domeM here */ &&
+      fluid.includes(": -(rr - 1.0) * 1.7;") &&
+      !fluid.includes("smoothstep(-0.05, 0.6, h)");
+    if (!table || !radiusFree || !pins)
+      violation(
+        `valley AO off-law (table=${table} radiusFree=${radiusFree} pins=${pins})`,
+        "AO argument h-domeM with breathing factor, smoothstep(-0.10,0.20), skirt -(rr-1.0)*1.7 in Ferrofluid.ts (#307)",
+        "app/experimental/Ferrofluid.ts",
+      );
+  });
+});
+
+describe("ETA AGES TOO (wave 138, #308)", () => {
+  /* Weights and visits forgot on the half-life; the step
+     counter never did. Return after 8 idle min: near-prior
+     weights, eta still 0.22 vs fresh 0.55. updates now
+     materialises on the same factor+eps in decayWeights. */
+  it("eta table, crossings, equilibrium recomputed; census pinned", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const hl = Number(map.match(/LEARN_HALF_LIFE_MS = (\d+)/)![1]);
+    const eps = Number(map.match(/LEARN_FORGET_EPS = ([\d.]+)/)![1]);
+    const eta = (u: number, idleMin: number) => {
+      let eff = u * Math.pow(0.5, idleMin * 60000 / hl);
+      if (eff < eps) eff = 0;
+      return eff < 3 ? 0.55 - eff * 0.1 : 0.22;
+    };
+    const table: [number, number, number][] = [
+      [4, 0, 0.22], [4, 4, 0.35], [4, 8, 0.45], [4, 12, 0.50],
+      [4, 20, 0.5375], [10, 4, 0.22], [10, 8, 0.30],
+      [10, 12, 0.425], [10, 20, 0.5188], [20, 8, 0.22],
+      [20, 12, 0.30], [20, 20, 0.4875],
+    ];
+    const tableOk = table.every(([u, m, e]) =>
+      Math.abs(eta(u, m) - e) < 0.0001);
+    /* eff<3 crossings and eps snaps, minutes */
+    const cross = (u: number) => 4 * Math.log2(u / 3);
+    const snap = (u: number) => 4 * Math.log2(u / eps);
+    const horizons = Math.abs(cross(4) - 1.66) < 0.01 &&
+      Math.abs(cross(10) - 6.95) < 0.01 &&
+      Math.abs(cross(20) - 10.95) < 0.01 &&
+      Math.abs(snap(4) - 47.86) < 0.01 &&
+      Math.abs(snap(20) - 57.15) < 0.01 &&
+      eta(20, 60) === 0.55 && eta(3, 1) > 0.29 && eta(3, 1) < 0.30;
+    /* spaced picks: 2-min spacing never settles, eta 0.3086 */
+    const f = Math.pow(0.5, 2 / 4);
+    const effEq = f / (1 - f);
+    const equilibrium = Math.abs(0.55 - effEq * 0.1 - 0.3086) < 0.001;
+    const dw = map.slice(map.indexOf("function decayWeights"),
+      map.indexOf("function learnStep"));
+    const pins = dw.includes("learn.updates *= decay;") &&
+      dw.includes("if (learn.updates < LEARN_FORGET_EPS) learn.updates = 0;") &&
+      dw.indexOf("learn.updates *= decay;") <
+        dw.indexOf("learn.decayedAt = now;") &&
+      map.includes(
+        "return learn.updates < 3 ? 0.55 - learn.updates * 0.1 : 0.22;") &&
+      (map.match(/240000/g) ?? []).length === 1 &&
+      (map.match(/learn\.updates \+= 1;/g) ?? []).length === 2;
+    if (!tableOk || !horizons || !equilibrium || !pins)
+      violation(
+        `eta ageing drifted (table=${tableOk} horizons=${horizons} eq=${equilibrium} pins=${pins})`,
+        "learn.updates *= decay + eps snap inside decayWeights before decayedAt=now, correctStep formula unchanged, half-life literal once in MapPage.tsx (#308)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("BARGE_DUCK DERIVES (wave 138, #309)", () => {
+  /* Last literal spelling of the engagement datum: duck
+     claimed the reply-wave decay identity while spelling
+     0.625, defended by pin #187 (superseded in place). */
+  it("derivation chain intact, literal absent, value anchored", async () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const data = read("app/experimental/data.ts");
+    const { REPLY_DECAY } = await import("../../app/experimental/data");
+    const ok = map.includes("const BARGE_DUCK = REPLY_DECAY;") &&
+      !map.includes("const BARGE_DUCK = 0.625;") &&
+      map.includes("REPLY_DECAY, replyWave") &&
+      data.includes(
+        "export const REPLY_DECAY = 1 - ENGAGEMENT_FIG.replies / 100;") &&
+      REPLY_DECAY === 0.625;
+    if (!ok)
+      violation(
+        "BARGE_DUCK derivation severed",
+        "const BARGE_DUCK = REPLY_DECAY imported from data.ts, never a literal, in MapPage.tsx (#309)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE LEAN NEVER SNAPS (wave 139, #310)", () => {
+  /* Screen offset is one fixed line, so the atan2 aim was
+     bang-bang (+60/-120deg clamped +-0.45): a 51.57deg one-frame
+     snap at disc centre, peak scale/alpha, first at 17.59s idle.
+     Lean is now odd/continuous in sd.x, saturated |cos u|>=1/4,
+     83.91% of orbit (park/RM included) byte-identical. #304/#305
+     rationale comments superseded in place named; their pins
+     survive verbatim and compose at every intermediate lean. */
+  it("continuous lean recomputed on orbit grid, snap documented", () => {
+    const map = read("app/experimental/MapPage.tsx");
+    const e1 = Number(map.match(
+      /SAT_E1: \[number, number, number\] = \[([\d.]+),/)![1]);
+    const rate = Number(map.match(/const SAT_RATE = ([\d.]+);/)![1]);
+    const rotLine = map.match(
+      /const rot = ([\d.]+) \* clamp\(sd\.x \/ \(SAT_E1\[0\] \/ ([\d.]+)\), -1, 1\);/);
+    const sat = Number(rotLine![1]), div = Number(rotLine![2]);
+    const clampN = (v: number) => Math.max(-1, Math.min(1, v));
+    const oldLaw = (cu: number) => Math.max(-0.45, Math.min(0.45,
+      Math.atan2(1.42 * e1 * cu, 0.71 * cu)));
+    const newLaw = (cu: number) => sat * clampN(cu * div);
+    let identical = 0, maxStep = 0, oldMaxStep = 0;
+    const N = 7200, du = 0.0016 * rate;
+    for (let i = 0; i < N; i++) {
+      const u = (i / N) * Math.PI * 2;
+      const cu = Math.cos(u), cu2 = Math.cos(u - du);
+      if (Math.abs(newLaw(cu) - oldLaw(cu)) < 1e-12) identical++;
+      maxStep = Math.max(maxStep, Math.abs(newLaw(cu) - newLaw(cu2)));
+      oldMaxStep = Math.max(oldMaxStep,
+        Math.abs(oldLaw(cu) - oldLaw(cu2)));
+    }
+    const deg = (r: number) => r * 180 / Math.PI;
+    const rampS = 2 * Math.asin(1 / div) / (0.0016 * rate * 60);
+    const ok = Math.abs(e1 - 0.8660254) < 1e-9 && sat === 0.45 &&
+      div === 4 &&
+      Math.abs(newLaw(-0.86603) + 0.45) < 1e-9 &&
+      newLaw(0) === 0 &&
+      Math.abs(newLaw(0.86603) - 0.45) < 1e-9 &&
+      Math.abs(identical / N - 0.8391) < 0.001 &&
+      deg(maxStep) <= 0.1024 && deg(maxStep * 15) <= 1.535 &&
+      Math.abs(rampS - 8.49) < 0.01 &&
+      Math.abs(deg(oldMaxStep) - 51.57) < 0.01 &&
+      !map.includes("clamp(Math.atan2(-(cx - sx)") &&
+      map.includes(
+        "const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;");
+    if (!ok)
+      violation(
+        `satellite lean snaps (sat=${sat} div=${div} identical=${(identical / N).toFixed(4)} maxStepDeg=${deg(maxStep).toFixed(4)} rampS=${rampS.toFixed(2)} oldSnapDeg=${deg(oldMaxStep).toFixed(2)})`,
+        "const rot = 0.45 * clamp(sd.x / (SAT_E1[0] / 4), -1, 1) in MapPage.tsx drawSat — odd/continuous lean, saturated |cos u|>=1/4, never the atan2 bang-bang aim (#310)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE PLAZA FITS ITS TOWN, COUNT INCLUDED (wave 139, #311)", () => {
+  /* Wave 122 scaled tree positions to cluster width but every
+     skyline planted 4 trees: contact's 50.6-wide town wore 64%
+     canopy vs papers' 15% (seed state after window draws). Count scales at the
+     papers' density (4 per PRINTED_MAX_ITEMS, derived);
+     survivors keep ti-indexed seed bits, papers byte-identical.
+     #272 tx pin survives verbatim; no pins superseded. */
+  it("tree count/canopy census recomputed for all 17 skylines", async () => {
+    const { NODES, SKILLS, PRINTED_MAX_ITEMS, PRINTED_SLOT,
+      printedSkyline, printedTowerW, skillSkyline } =
+      await import("../../app/experimental/data");
+    const exp = read("app/experimental/Experimental.tsx");
+    const census = (seedIn: number, heights: number[]) => {
+      const n = heights.length;
+      let seed = seedIn;
+      const draw = () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+      };
+      heights.forEach(() => draw()); /* tower-loop rand */
+      heights.forEach((h) => { /* window-cell rand, pre-trees */
+        const cells = Math.floor((h - 8) / 7) *
+          Math.max(1, Math.floor((printedTowerW(h) - 4) / 6));
+        for (let i = 0; i < cells; i++) draw();
+      });
+      const count = Math.max(1,
+        Math.round(n / (PRINTED_MAX_ITEMS / 4)));
+      const idx = count >= 4 ? [0, 1, 2, 3]
+        : count === 2 ? [1, 2] : [1];
+      const clusterW = PRINTED_SLOT * n;
+      const trees = idx.map((ti) => {
+        const tx = 124 + ([28, 96, 168, 228][ti] - 124) *
+          (clusterW / 236);
+        const cx = tx + ((seed >> (ti * 3)) % 5);
+        const s = 0.85 + ((seed >> (ti * 5 + 1)) % 4) * 0.14;
+        return { ti, cx, canopy: 9.5 * s };
+      });
+      return { count, trees,
+        frac: trees.reduce((a, t) => a + t.canopy, 0) / clusterW };
+    };
+    const entries = NODES.map((n) => ({ id: n.id,
+      ...census(Math.abs(Math.round(n.lat * 131 + n.lon * 17)) + 7,
+        printedSkyline(n)) }));
+    const districts = SKILLS.map((s, ci) => ({ id: s.head,
+      ...census([...s.head].reduce(
+        (a, c) => a + c.charCodeAt(0) * 31, 7) + ci * 977,
+        skillSkyline(s.items)) }));
+    const all = [...entries, ...districts];
+    const byId = Object.fromEntries(all.map((e) => [e.id, e]));
+    const total = all.reduce((a, e) => a + e.count, 0);
+    const fracs = all.map((e) => e.frac);
+    const paperCx = (id: string) =>
+      byId[id].trees.map((t) => Math.round(t.cx));
+    const ok = all.length === 17 && total === 31 &&
+      byId.skillopt.count === 4 && byId.grokset.count === 4 &&
+      byId.skills?.count !== 4 &&
+      all.every((e) => e.frac >= 0.09 && e.frac <= 0.20) &&
+      Math.abs(Math.min(...fracs) - 0.096) < 0.002 &&
+      Math.abs(Math.max(...fracs) - 0.199) < 0.002 &&
+      JSON.stringify(paperCx("skillopt")) === "[32,99,169,230]" &&
+      JSON.stringify(paperCx("grokset")) === "[32,99,169,232]" &&
+      exp.includes("PRINTED_MAX_ITEMS, PRINTED_SLOT,") &&
+      exp.includes(
+        "Math.round(towers.length / (PRINTED_MAX_ITEMS / 4))") &&
+      exp.includes("const treeIdx = treeCount >= 4 ? [0, 1, 2, 3]\n    : treeCount === 2 ? [1, 2] : [1];") &&
+      exp.includes("const tx0 = [28, 96, 168, 228][ti];") &&
+      exp.includes("const cx = tx + ((seed >> (ti * 3)) % 5);") &&
+      exp.includes(
+        "const s = 0.85 + ((seed >> (ti * 5 + 1)) % 4) * 0.14;") &&
+      !exp.includes("{[28, 96, 168, 228].map((tx0, ti)");
+    if (!ok)
+      violation(
+        `plaza count drifted (total=${total} frac=${Math.min(...fracs).toFixed(3)}-${Math.max(...fracs).toFixed(3)} counts=${all.map((e) => e.id + ":" + e.count).join(",")} skilloptCx=${paperCx("skillopt")} groksetCx=${paperCx("grokset")})`,
+        "treeCount = max(1, round(towers.length / (PRINTED_MAX_ITEMS / 4))), treeIdx subsets [0,1,2,3]/[1,2]/[1], ti-indexed seed bits in Experimental.tsx Skyline (#311)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("CONTEXT AGES TOO (wave 140, #312)", () => {
+  /* Weights (w132), visits (w133), eta (w138) forgot on the one
+     half-life; prev never did — 12/132 rank-1 flips at full
+     strength 40 idle minutes later. Carry ages from arrival,
+     eps snap load-bearing (trustd 0.47^3 tie plateau).
+     Failures: factor dropped, snap dropped, prevAt write
+     missing at a site, prevAt before learnStep, ageing from
+     decayedAt, half-life literal duplicated. */
+  it("flip table/plateau/crossing recomputed; prevAt wiring pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS, transferBonus } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const ORDERED = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ORDERED
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ORDERED.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (prev: string | null, curr: string, f: number) => {
+      const scored = poolOf(curr)
+        .map((c) => ({ ...c,
+          score: c.prior + f * transferBonus(prev, curr, c.id) }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const epsilon = scored.slice(2)
+        .sort((a, b) => b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), epsilon.id];
+    };
+    const real = NODES.map((n) => n.id)
+      .filter((id) => id !== "skills" && id !== "contact");
+    let slots = 0, nonzero = 0, one = 0, two = 0, maxBonus = 0;
+    for (const a of real) for (const b of real) {
+      if (a === b) continue;
+      for (const c of poolOf(b)) {
+        slots += 1;
+        const bonus = transferBonus(a, b, c.id);
+        if (bonus > 0) nonzero += 1;
+        if (Math.abs(bonus - 0.1375) < 1e-12) one += 1;
+        if (Math.abs(bonus - 0.275) < 1e-12) two += 1;
+        maxBonus = Math.max(maxBonus, bonus);
+      }
+    }
+    const table = (f: number) => {
+      let flips = 0, top3 = 0;
+      const flipInto: string[] = [];
+      for (const a of real) for (const b of real) {
+        if (a === b) continue;
+        const aged = predict(a, b, f), nul = predict(null, b, 1);
+        if (aged[0] !== nul[0]) { flips += 1; flipInto.push(b); }
+        if (JSON.stringify(aged) !== JSON.stringify(nul)) top3 += 1;
+      }
+      return { flips, top3, flipInto };
+    };
+    const horizonMin = Math.log2(1000) * 4;
+    const writes = [...map.matchAll(
+      /learn\.current\.prevAt = performance\.now\(\);/g)].length;
+    const prevWrites = ["learn.current.prev = learn.current.last;",
+      "learn.current.prev = transferFrom;",
+      "learn.current.prev = pinned;"];
+    const ok =
+      slots === 561 && nonzero === 95 && one === 89 && two === 6 &&
+      Math.abs(maxBonus - 0.275) < 1e-12 &&
+      table(1).flips === 12 && table(1).top3 === 24 &&
+      table(0.81).flips === 12 && table(0.80).flips === 4 &&
+      table(0.5).flips === 4 && table(0.5).top3 === 10 &&
+      table(0.25).flips === 4 && table(0.25).top3 === 9 &&
+      table(0.0005).flips === 4 &&
+      table(0.0005).flipInto.every((id) => id === "trustd") &&
+      table(0).flips === 0 && table(0).top3 === 0 &&
+      Math.abs(horizonMin - 39.86) < 0.01 &&
+      map.includes("prevAt: number;") &&
+      map.includes("prev: null, prevAt: 0,") &&
+      writes === 3 &&
+      prevWrites.every((w) => {
+        const i = map.indexOf(w);
+        return i >= 0 && map.indexOf(
+          "learn.current.prevAt = performance.now();", i) > i &&
+          map.indexOf("learn.current.prevAt = performance.now();", i) <
+            i + w.length + 60;
+      }) &&
+      map.indexOf("learnStep(learn.current, transferFrom, id") <
+        map.indexOf("learn.current.prevAt = performance.now();",
+          map.indexOf("learn.current.prev = transferFrom;")) &&
+      map.includes("const ctx = learn ? ageFactor(learn.prevAt) : 1;") &&
+      map.includes("ctx < LEARN_FORGET_EPS ? 0") &&
+      (map.match(/240000/g) ?? []).length === 1 &&
+      (map.match(/scoreOf\(/g) ?? []).length === 5;
+    if (!ok)
+      violation(
+        `context immortal again (slots=${slots} nonzero=${nonzero} f1=${table(1).flips}/${table(1).top3} f025=${table(0.25).flips}/${table(0.25).top3} plateau=${table(0.0005).flips} writes=${writes})`,
+        "age the transfer carry from arrival: prevAt set after all 3 prev writes (committed/compare after learnStep), scoreOf ctx=ageFactor(learn.prevAt) with LEARN_FORGET_EPS snap, half-life literal once (#312)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE COURIER WALKS THE THREAD (wave 140, #313)", () => {
+  /* Pool was every other city: 32/64 zero-token legs, 16/64
+     reply edges, 8/64 to fenced skills/contact, dwell ghosts
+     lied 43/64 (chosen in top-3 on 21/64, mean p 0.052).
+     Pool = REPLY_GRAPH neighbours minus prev, degree-1
+     fallback; park offset 348->377 keeps #25 bounds unmoved.
+     Failures: all-NODES pool, fence dropped, skills/contact
+     unioned, seed shopped, offset left at 348, fallback cut. */
+  it("thread census recomputed; pool/offset pinned", async () => {
+    const { NODES, CITY_MASS, courierRoute, REPLY_GRAPH, ENTRY_TOKENS,
+      COURIER_SEED, COURIER_TEMP, COURIER_TABU, COURIER_HEAT_TAU_LEGS,
+      COURIER_DIST_K } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const route = courierRoute(CITY_MASS);
+    const shared = (a: string, b: string) => {
+      let n = 0;
+      for (const t of ENTRY_TOKENS.get(b)!)
+        if (ENTRY_TOKENS.get(a)!.has(t)) n += 1;
+      return n;
+    };
+    const hist: Record<number, number> = {};
+    for (const l of route) hist[shared(l.from, l.to)] =
+      (hist[shared(l.from, l.to)] ?? 0) + 1;
+    const backtracks = route.filter((l, i) => i > 0 &&
+      route[i - 1].from === l.to);
+    const visitedAt = new Map<string, number>();
+    route.forEach((l, i) => {
+      if (!visitedAt.has(l.from)) visitedAt.set(l.from, i);
+      if (!visitedAt.has(l.to)) visitedAt.set(l.to, i + 1);
+    });
+    const dest = new Map<string, number>();
+    for (const l of route) dest.set(l.to, (dest.get(l.to) ?? 0) + 1);
+    const D = Math.PI / 180;
+    const vec = new Map(NODES.map((n) => [n.id, [
+      Math.cos(n.lat * D) * Math.sin(n.lon * D), Math.sin(n.lat * D),
+      Math.cos(n.lat * D) * Math.cos(n.lon * D)]]));
+    const meanLeg = route.reduce((s, l) => {
+      const a = vec.get(l.from)!, b = vec.get(l.to)!;
+      return s + Math.acos(Math.max(-1, Math.min(1,
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) / D;
+    }, 0) / route.length;
+    const chosenIn = route.filter((l) =>
+      l.cands.some((c) => c.id === l.to)).length;
+    const candTotal = route.reduce((s, l) => s + l.cands.length, 0);
+    const ok =
+      route.length === 64 &&
+      route.every((l) => REPLY_GRAPH.get(l.from)?.includes(l.to)) &&
+      JSON.stringify(hist) ===
+        JSON.stringify({ 2: 31, 3: 4, 4: 11, 5: 3, 6: 5, 8: 10 }) &&
+      route.every((l) => l.to !== "skills" && l.to !== "contact" &&
+        l.cands.every((c) => c.id !== "skills" && c.id !== "contact" &&
+          shared(l.from, c.id) >= 2)) &&
+      backtracks.length === 5 &&
+      backtracks.every((l) => REPLY_GRAPH.get(l.from)!.length === 1) &&
+      visitedAt.size === 12 &&
+      Math.max(...visitedAt.values()) <= 31 &&
+      Math.max(...dest.values()) === 10 &&
+      Math.abs(meanLeg - 94.97) < 0.1 &&
+      chosenIn === 63 && candTotal === 149 &&
+      COURIER_SEED === 20251225 && COURIER_TEMP === 0.5 &&
+      COURIER_TABU === 0.85 && COURIER_HEAT_TAU_LEGS === 6 &&
+      COURIER_DIST_K === 0.35 &&
+      data.includes("const nb = REPLY_GRAPH.get(cur) ?? [];") &&
+      data.includes("const pool = nb.filter((id) => id !== prev);") &&
+      data.includes("(pool.length ? pool : nb)") &&
+      data.includes("prev = cur;") &&
+      !data.includes("NODES.filter((n) => n.id !== cur)") &&
+      map.includes("const wt = orbit.current.ang * 9 + 377;");
+    if (!ok)
+      violation(
+        `courier off-thread (hist=${JSON.stringify(hist)} back=${backtracks.length} visited=${visitedAt.size} chosenIn=${chosenIn} cands=${candTotal} meanLeg=${meanLeg.toFixed(2)})`,
+        "courierRoute pool = REPLY_GRAPH neighbours minus prev with degree-1 fallback, seed/constants unchanged, MapPage park offset 377 (#313, #25 bounds unmoved)",
+        "app/experimental/data.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("TRAFFIC FOLLOWS THE EVIDENCE (wave 141, #314)", () => {
+  /* Ambient pulses chose arcs uniformly (shared-3 overweighted
+     1.708x, shared-8 at 0.641x of evidence share) and travelled
+     voice-coupled array order, landing model pulses on the
+     earlier-joining end on 4/8 arcs. Route now samples
+     proportional to shared, direction follows dir to the
+     answering end, ties keep the coin, burst/predict fenced.
+     Failures: uniform restored, shared^2, total spelled,
+     flip=!loud, dir sign flipped, tie coin dropped. */
+  it("distribution + direction census recomputed; fences pinned", async () => {
+    const { NODES, EVIDENCE_ARCS, AMBIENT_TOTAL, ambientArcIndex } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const shared = EVIDENCE_ARCS.map((a) => a.shared);
+    const byId = new Map(NODES.map((n) => [n.id, n]));
+    const dirs = EVIDENCE_ARCS.map((a) => {
+      const sa = byId.get(a.a)!.span[0], sb = byId.get(a.b)!.span[0];
+      return sa < sb ? 1 : sa > sb ? -1 : 0;
+    });
+    let cum = 0;
+    const mids = shared.map((sh) => {
+      const r = (cum + sh / 2) / AMBIENT_TOTAL; cum += sh; return r;
+    });
+    const bounds = [8, 16, 22, 27, 31, 35, 38].map((c) => c / 41);
+    const ok =
+      JSON.stringify(shared) === JSON.stringify([8, 8, 6, 5, 4, 4, 3, 3]) &&
+      AMBIENT_TOTAL === 41 &&
+      mids.every((r, i) => ambientArcIndex(r) === i) &&
+      bounds.every((b, i) =>
+        ambientArcIndex(b - 1e-9) === i && ambientArcIndex(b + 1e-9) === i + 1) &&
+      ambientArcIndex(0) === 0 && ambientArcIndex(0.999999) === 7 &&
+      JSON.stringify(dirs) ===
+        JSON.stringify([1, 0, -1, 0, -1, -1, 1, -1]) &&
+      data.includes("EVIDENCE_ARCS.reduce((sum, a) => sum + a.shared, 0)") &&
+      map.includes("ARCS[ambientArcIndex(Math.random())]") &&
+      !map.includes("Math.floor(Math.random() * ARCS.length)") &&
+      map.includes("flip: flip ?? (a.dir < 0 ? true : a.dir > 0 ? false : Math.random() > 0.5)") &&
+      map.includes("const tt = p.flip ? 1 - p.t + k * 0.014 : p.t - k * 0.014;") &&
+      !map.includes("p.loud ? p.t") &&
+      map.includes("spawnPulse(arc, true, false); spawnPulse(arc, false, true);") &&
+      map.includes("t: 0, v: 0.007, loud: true, flip: false,") &&
+      map.includes("v: pulseSpeedOf(a.copres)");
+    if (!ok)
+      violation(
+        `ambient traffic off-evidence (shared=${shared} total=${AMBIENT_TOTAL} dirs=${dirs})`,
+        "ambientArcIndex samples proportional to shared (derived total), flip follows dir to answering end, tie coin kept, burst/predict fenced (#314)",
+        "app/experimental/data.ts + MapPage.tsx",
+      );
+  });
+});
+
+describe("PACKET SHADOW LEANS WITH THE BUBBLE (wave 141, #315)", () => {
+  /* Packet shadow offset sat inside the lean rotate: screen
+     direction 54.011deg + prot, mean error 12.15deg desktop,
+     max lateral 1.122px — last of 5 SUN_SHADOW consumers
+     breaking k*SUN_SHADOW in screen space. Counter-rotated
+     (satellite law #304), magnitude 3.1 preserved; census
+     pins close the class. Failures: -prot dropped, sign
+     flipped, clamp widened, magnitude scaled, old line back. */
+  it("orbit census recomputed; five-site census pinned", () => {
+    const map = mapSrc();
+    const lm = map.match(/const LIGHT_DIR = \{ x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+) \};/)!;
+    const sx = -Number(lm[1]), sy = Number(lm[2]);
+    const sl = Math.hypot(sx, sy);
+    const sun = { x: sx / sl, y: sy / sl };
+    const sunA = Math.atan2(sun.y, sun.x);
+    const clamp = (v: number, a: number, b: number) =>
+      Math.max(a, Math.min(b, v));
+    const census = (w: number) => {
+      const R = 340, tilt = -0.28;
+      const pt = (t: number) => {
+        const rx = R * (w < 760 ? 1.07 : 1.24), ry = R * (w < 760 ? 0.3 : 0.36);
+        const ex = Math.cos(t) * rx, ey = Math.sin(t) * ry;
+        return { x: ex * Math.cos(tilt) - ey * Math.sin(tilt),
+          y: ex * Math.sin(tilt) + ey * Math.cos(tilt),
+          depth: Math.sin(t) };
+      };
+      let meanErr = 0, maxErr = 0, clamped = 0, maxLat = 0;
+      const N = 7200;
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        const pos = pt(t), ahead = pt(t + 0.05);
+        const tang = Math.atan2(ahead.y - pos.y, ahead.x - pos.x);
+        const raw = Math.sin(tang) * 0.5;
+        const prot = clamp(raw, -0.45, 0.45);
+        if (Math.abs(raw) > 0.45) clamped++;
+        const sc = (0.72 + 0.4 * Math.max(0, pos.depth)) * (w < 760 ? 0.8 : 1);
+        meanErr += Math.abs(prot); maxErr = Math.max(maxErr, Math.abs(prot));
+        maxLat = Math.max(maxLat, 2 * 3.1 * sc * Math.sin(Math.abs(prot) / 2));
+        const shA = sunA - prot;
+        if (Math.abs(prot + shA - sunA) > 1e-12) return null;
+        if (Math.abs(Math.hypot(3.1 * Math.cos(shA), 3.1 * Math.sin(shA)) - 3.1) > 1e-12)
+          return null;
+      }
+      const D = 180 / Math.PI;
+      return { mean: meanErr / N * D, max: maxErr * D,
+        clampFrac: clamped / N, maxLat };
+    };
+    const desk = census(1440)!, mob = census(390)!;
+    const ok =
+      Math.abs(sunA * 180 / Math.PI - 54.011) < 0.01 &&
+      Math.abs(desk.mean - 12.15) < 0.05 && Math.abs(desk.max - 25.78) < 0.05 &&
+      Math.abs(desk.clampFrac - 0.097) < 0.005 &&
+      Math.abs(desk.maxLat - 1.122) < 0.01 &&
+      Math.abs(mob.mean - 12.03) < 0.05 && Math.abs(mob.maxLat - 0.894) < 0.01 &&
+      map.includes("const prot = clamp(Math.sin(tang) * 0.5, -0.45, 0.45);") &&
+      map.includes("ctx.rotate(prot);") &&
+      map.includes("const shA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - prot;") &&
+      map.includes("bubble(3.1 * Math.cos(shA), 3.1 * Math.sin(shA));") &&
+      !map.includes("bubble(3.1 * SUN_SHADOW.x") &&
+      map.includes("ctx.translate(cx + R * 0.12 * SUN_SHADOW.x") &&
+      map.includes("ground(pr * 0.42 * SUN_SHADOW.x, pr * 0.42 * SUN_SHADOW.y);") &&
+      map.includes("ctx.translate(fx + H * 0.15 * SUN_SHADOW.x") &&
+      map.includes("const sunA = Math.atan2(SUN_SHADOW.y, SUN_SHADOW.x) - rot;");
+    if (!ok)
+      violation(
+        `packet shadow off-sun (desk mean=${desk.mean.toFixed(2)} max=${desk.max.toFixed(2)} lat=${desk.maxLat.toFixed(3)} mob lat=${mob.maxLat.toFixed(3)})`,
+        "counter-rotate packet shadow by prot (shA = sunA - prot), magnitude 3.1, five SUN_SHADOW consumers screen-exact (#315)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("GATHER LEANS BY MASS (wave 142, #316)", () => {
+  /* Arrival lean span was mass-blind; sqrt(mass) span makes
+     displaced area proportional to mass. Viewport floor applies
+     BEFORE mass or 6/14 cities tie on desktop and all tie at
+     390px. Grokset anchor byte-identical, min span above the
+     vendored 120 floor. Failures: floor restored after scaling,
+     sqrt dropped, one call site bare, mass swapped for ink. */
+  it("span table recomputed at 3 widths; both sites pass id", async () => {
+    const { NODES, CITY_MASS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const base = (w: number) => Math.min(320, Math.max(220, w * 0.55));
+    const span = (w: number, id: string) =>
+      base(w) * Math.sqrt(CITY_MASS[id]);
+    const widths = [390, 768, 1440];
+    const sorted = [...NODES].sort(
+      (a, b) => CITY_MASS[a.id] - CITY_MASS[b.id]);
+    const monotone = widths.every((w) =>
+      sorted.every((n, i) => i === 0 ||
+        span(w, n.id) >= span(w, sorted[i - 1].id)));
+    const ok =
+      NODES.length === 14 &&
+      CITY_MASS.grokset === 1 && CITY_MASS.contact === 0.3125 &&
+      widths.every((w) => span(w, "grokset") === base(w)) &&
+      monotone &&
+      Math.abs(span(390, "contact") - 123.0) < 0.05 &&
+      span(390, "contact") > 120 &&
+      span(390, "contact") !== span(390, "grokset") &&
+      Math.abs(span(1440, "grokset") / span(1440, "contact") -
+        1 / Math.sqrt(0.3125)) < 1e-9 &&
+      Math.abs(span(1440, "contact") - 178.9) < 0.05 &&
+      map.includes("const gatherSpan = (id: string) =>") &&
+      map.includes("Math.min(320, Math.max(220, window.innerWidth * 0.55)) *\n  Math.sqrt(CITY_MASS[id]);") &&
+      map.includes("{ span: gatherSpan(hover), skip: gatherSkip }") &&
+      map.includes("span: gatherSpan(id),") &&
+      !map.includes("gatherSpan()");
+    if (!ok)
+      violation(
+        `gather span off-mass (phone contact=${span(390, "contact").toFixed(1)} desk=${span(1440, "contact").toFixed(1)})`,
+        "gatherSpan(id) = viewport base * sqrt(CITY_MASS[id]), floor before mass, both sites pass id (#316)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("PRINTED THREAD DECAYS (wave 142, #317)", () => {
+  /* Second human turn was 44% (0.759 retention, unmeasured)
+     beside the figure measuring REPLY_DECAY=0.625. Only the
+     human turn decays — replies TO Grok dampen, model anchor
+     66% untouched (asymmetry pin). Failures: decay dropped,
+     both voices decay, anchor moved, REPLY_DECAY respelled. */
+  it("thread widths recomputed from REPLY_DECAY; anchors pinned", async () => {
+    const { REPLY_DECAY, ENGAGEMENT_FIG } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const h2 = 58 * REPLY_DECAY;
+    const ok =
+      ENGAGEMENT_FIG.replies === 37.5 &&
+      REPLY_DECAY === 1 - 37.5 / 100 && REPLY_DECAY === 0.625 &&
+      h2 === 36.25 &&
+      Math.abs(66 / h2 - 1.821) < 0.001 &&
+      Math.abs(h2 / (h2 + 66) - 0.354) < 0.001 &&
+      Math.abs(66 / 82 - 0.805) < 0.001 &&
+      exp.includes("REPLY_DECAY, figRow,") &&
+      exp.includes('className="th-b h" style={{ width: "58%" }}') &&
+      exp.includes('className="th-b m" style={{ width: "82%" }}') &&
+      exp.includes("width: `${58 * REPLY_DECAY}%`") &&
+      exp.includes('className="th-b m" style={{ width: "66%" }}') &&
+      !exp.includes('className="th-b h" style={{ width: "44%" }}');
+    if (!ok)
+      violation(
+        `printed thread off-decay (REPLY_DECAY=${REPLY_DECAY} h2=${h2})`,
+        "h2 = 58 * REPLY_DECAY (36.25%), anchors 58/82/66 byte-identical, model never decays (#317)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("COLOPHON PACKETS LEAN (wave 143, #318)", () => {
+  /* Printed packets sat at orbit tilt, both voices leaning against
+     travel 35.5/29.8deg (past hero clamp 25.78). Hero lean law
+     derived on printed ellipse. Failures: sign flip, dirs swapped/
+     equal, tilt restored, ORBIT respelled as literals. */
+  it("leans recomputed from parsed ORBIT; hero law pinned", () => {
+    const exp = expSrc(), map = mapSrc();
+    const m = exp.match(/const ORBIT = \{ rx: ([\d.]+), ry: ([\d.]+), tilt: (-?[\d.]+) \}/);
+    const rx = Number(m?.[1]), ry = Number(m?.[2]), tilt = Number(m?.[3]);
+    const lean = (dx: number, dy: number, dir: number) => {
+      const t = (tilt * Math.PI) / 180;
+      const u = dx * Math.cos(t) + dy * Math.sin(t);
+      const v = -dx * Math.sin(t) + dy * Math.cos(t);
+      const th = Math.atan2(v / ry, u / rx);
+      const du = -rx * Math.sin(th) * dir, dv = ry * Math.cos(th) * dir;
+      const tang = Math.atan2(du * Math.sin(t) + dv * Math.cos(t),
+        du * Math.cos(t) - dv * Math.sin(t));
+      return (Math.max(-0.45, Math.min(0.45, Math.sin(tang) * 0.5)) * 180) / Math.PI;
+    };
+    const resid = (dx: number, dy: number) => {
+      const t = (tilt * Math.PI) / 180;
+      const u = dx * Math.cos(t) + dy * Math.sin(t);
+      const v = -dx * Math.sin(t) + dy * Math.cos(t);
+      const th = Math.atan2(v / ry, u / rx);
+      return Math.hypot(u - rx * Math.cos(th), v - ry * Math.sin(th));
+    };
+    const h = lean(118, -40, 1), mo = lean(-112, 42, -1);
+    const ok =
+      rx === 128 && ry === 36 && tilt === -16 &&
+      Math.abs(h - 19.52) < 0.05 && Math.abs(mo - 13.80) < 0.05 &&
+      Math.abs(h - mo - 5.72) < 0.05 &&
+      Math.abs(resid(118, -40) - 1.75) < 0.05 &&
+      Math.abs(resid(-112, 42) - 3.93) < 0.05 &&
+      Math.abs(-16 - h + 35.52) < 0.05 && Math.abs(-16 - mo + 29.80) < 0.05 &&
+      exp.includes("packetLean(118, -40, 1)") &&
+      exp.includes("packetLean(-112, 42, -1)") &&
+      exp.includes("Math.max(-0.45, Math.min(0.45, Math.sin(tang) * 0.5))") &&
+      !exp.includes("rotate(-16") &&
+      map.includes("clamp(Math.sin(tang) * 0.5, -0.45, 0.45)");
+    if (!ok)
+      violation(
+        `colophon packets off-lean (h=${h.toFixed(2)} m=${mo.toFixed(2)})`,
+        "packetLean derives hero clamp(sin(tang)*0.5,+/-0.45) on ORBIT ellipse, dirs +1/-1, no printed tilt literal (#318)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("THE ANSWER'S INK MATCHES ITS VOICE (wave 143, #319)", () => {
+  /* Gain scaled shared/max, visual alpha flat 0.45: shared-3
+     bloomed 2.67x its voice muted. Ink = gain ratio, shared-8
+     anchor exact, under 0.55 prediction ceiling. Failures: flat
+     restored, denominator spelled 8, cap raised, site missed. */
+  it("alpha table recomputed from arc census; 3 sites graded", async () => {
+    const { EVIDENCE_ARCS, EVIDENCE_MAX_SHARED } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const census = EVIDENCE_ARCS.map((a) => a.shared).sort((x, y) => y - x);
+    const alpha = (sh: number) => 0.45 * sh / EVIDENCE_MAX_SHARED;
+    const table: Record<number, number> =
+      { 8: 0.45, 6: 0.3375, 5: 0.28125, 4: 0.225, 3: 0.16875 };
+    const ok =
+      JSON.stringify(census) === JSON.stringify([8, 8, 6, 5, 4, 4, 3, 3]) &&
+      EVIDENCE_MAX_SHARED === 8 &&
+      Object.entries(table).every(([sh, a]) =>
+        Math.abs(alpha(Number(sh)) - a) < 0.0001) &&
+      alpha(8) === 0.45 && alpha(8) < 0.55 &&
+      map.includes("const ECHO_ALPHA = 0.45;") &&
+      census.filter((sh) => sh < 8).length * 2 === 12 &&
+      map.includes("const echoAlphaOf = (shared: number) =>\n  ECHO_ALPHA * shared / EVIDENCE_MAX_SHARED;") &&
+      (map.match(/echoAlphaOf\(partner\.shared\)/g) ?? []).length === 3 &&
+      !map.includes("ECHO_ALPHA * (1 -") &&
+      map.includes("partner.shared / EVIDENCE_MAX_SHARED") &&
+      !map.includes("partner.shared / 8");
+    if (!ok)
+      violation(
+        `answer ink off-voice (census=${census} max=${EVIDENCE_MAX_SHARED})`,
+        "echoAlphaOf = ECHO_ALPHA*shared/EVIDENCE_MAX_SHARED at all 3 visual sites, gain denominator derived, shared-8 = 0.45 (#319)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE LINE DROPS WHERE THE RECORD IS DEEPEST (wave 144, #320)", () => {
+  /* Midpoint line crossed 68 simultaneous of 94 concurrent-lit;
+     deepest-plateau line crosses 81, 8 entries share Jan 2026,
+     trustd anchor unchanged. Failures: midpoint restored,
+     plateau start, closed interval, global deepest, table. */
+  it("deep table recomputed from spans; line wired to it", async () => {
+    const { NODES, LANE_EXCLUDED, LANE_DEEP_AT, CONCURRENT } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const laned = NODES.filter((n) => !LANE_EXCLUDED.has(n.id));
+    const aliveAt = (t: number) =>
+      laned.filter((m) => m.span[0] <= t && t < m.span[1]);
+    const table: Record<string, number> = {
+      skillopt: 2026.04, grokset: 2026.04, education: 2026.04,
+      orchestrade: 2026.625, genplay: 2026.375,
+      "ucsc-research": 2026.04, algoverse: 2026.04, tutor: 2026.04,
+      trustd: 2024.96, vitae: 2026.04, retention: 2026.04,
+      discord: 2024.71,
+    };
+    const midTotal = laned.reduce((sum, n) =>
+      sum + aliveAt((n.span[0] + n.span[1]) / 2).length, 0);
+    const deepTotal = laned.reduce((sum, n) =>
+      sum + aliveAt(LANE_DEEP_AT.get(n.id)!).length, 0);
+    const concTotal = laned.reduce((sum, n) =>
+      sum + (CONCURRENT.get(n.id)?.size ?? 0), 0);
+    const trustd = laned.find((n) => n.id === "trustd")!;
+    const ok =
+      laned.length === 12 && LANE_DEEP_AT.size === 12 &&
+      Object.entries(table).every(([id, t]) =>
+        Math.abs(LANE_DEEP_AT.get(id)! - t) < 0.001) &&
+      midTotal === 68 && deepTotal === 81 && concTotal === 94 &&
+      Object.values(table).filter((t) => Math.abs(t - 2026.04) < 0.001)
+        .length === 8 &&
+      Math.abs(LANE_DEEP_AT.get("trustd")! -
+        (trustd.span[0] + trustd.span[1]) / 2) < 0.001 &&
+      laned.every((n) => {
+        const t = LANE_DEEP_AT.get(n.id)!;
+        return n.span[0] <= t && t < n.span[1] &&
+          aliveAt(t).every((m) => CONCURRENT.get(n.id)!.has(m.id));
+      }) &&
+      exp.includes("x(LANE_DEEP_AT.get(id)!)") &&
+      !exp.includes("(x1 + x2) / 2") &&
+      data.includes("LANE_DEEP_AT.set(n.id, (best[0] + best[1]) / 2)") &&
+      !data.includes("2026.04");
+    if (!ok)
+      violation(
+        `lane line off-depth (mid=${midTotal} deep=${deepTotal} conc=${concTotal})`,
+        "LANE_DEEP_AT derived deepest-plateau midpoint per entry, line uses it, no midpoint/table (#320)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("THE LAMPS KEEP LOCAL TIME (wave 144, #321)", () => {
+  /* Lamps full alpha at noon/in ruins; lampK night-mirrors occM
+     over SOLAR_DAWN_*: live night 1 exact, live noon 0.35,
+     outside Nolli min (descended noon 0.35 not 0.63).
+     Failures: one site dropped, inside min, fresh literals,
+     life dropped, sign flip, floor 0. */
+  it("lamp table recomputed; both sites gated outside the min", () => {
+    const map = mapSrc();
+    const sstep = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const lampK = (solar: number, life: number) =>
+      (0.35 + 0.65 * (1 - sstep(-0.55, -0.05, solar))) *
+      (0.35 + 0.65 * life);
+    const rows: [number, number, number][] = [
+      [-1, 1, 1], [-0.55, 1, 1], [-0.3, 1, 0.675], [-0.05, 1, 0.35],
+      [1, 1, 0.35], [-1, 0.62, 0.753], [1, 0.62, 0.264],
+      [-1, 0.35, 0.578], [1, 0.35, 0.202],
+    ];
+    const site = "Math.min(1, 0.5 * streetK) * fade * lampFlick * lamp";
+    const ok =
+      rows.every(([so, li, v]) => Math.abs(lampK(so, li) - v) < 0.001) &&
+      lampK(-1, 1) === 1 &&
+      Math.abs(Math.min(1, 0.5 * 3.6) * lampK(1, 1) - 0.35) < 0.001 &&
+      Math.abs(Math.min(1, 0.5 * 3.6 * lampK(1, 1)) - 0.63) < 0.001 &&
+      [-1, -0.3, 0, 1].every((so, i, arr) =>
+        i === 0 || lampK(so, 1) <= lampK(arr[i - 1], 1)) &&
+      map.includes("const lampK = (solar: number, life: number) =>\n  (0.35 + 0.65 * (1 - sstep(SOLAR_DAWN_LO, SOLAR_DAWN_HI, solar))) *\n  (0.35 + 0.65 * life);") &&
+      map.includes("const lamp = lampK(solar, life);") &&
+      (map.match(new RegExp(site.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? []).length === 2 &&
+      !map.includes("lampFlick})");
+    if (!ok)
+      violation(
+        "lamps off local time",
+        "lampK(solar,life) dawn-band night mirror at both lamp sites outside the Nolli min (#321)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE FLUID REMEMBERS ATTENTION (wave 145, #322)", () => {
+  /* Sinter heating ran with zero consumers after the dot body
+     was deleted: fused/temp dead, SINTER_RADIUS unreferenced,
+     rAF burning through the ramp to heat nothing. eff now lerps
+     the pole amp to its zfade ceiling; rest/RM bit-identical.
+     Failures: eff dropped, invR2 coupling (sign flip by mass),
+     selected factor inside the lerp, step below render. */
+  it("amp census recomputed; step precedes pole fill; formula pinned", async () => {
+    const { CITY_MASS, NODES } = await import("../../app/experimental/data");
+    const map = mapSrc();
+    const amp0 = (id: string) => 0.45 + 0.55 * CITY_MASS[id];
+    const ids = NODES.map((n) => n.id);
+    const saturated = ids.filter((id) => amp0(id) >= 1 - 1e-9);
+    const material = ids.filter((id) => amp0(id) <= 0.87);
+    const contact = Math.min(...ids.map(amp0));
+    const ok =
+      ids.length === 14 &&
+      saturated.length === 1 && saturated[0] === "grokset" &&
+      Math.abs(amp0("grokset") - 1) < 1e-9 &&
+      Math.abs(amp0("skillopt") - 0.9828) < 0.001 &&
+      material.length === 12 &&
+      Math.abs(contact - 0.621875) < 1e-9 &&
+      Math.abs((1 - 0.62 * contact) - 0.6144375) < 1e-9 &&
+      Math.abs((1 - 0.62 * 1) - 0.38) < 1e-9 &&
+      /* full dive + eff 1 keeps today's selected amp exactly */
+      Math.abs(1 * (1 - 0.62 * 1) - 0.38) < 1e-9 &&
+      map.indexOf("const sinterEff = new Map<string, number>();") > 0 &&
+      map.indexOf("const sinterEff = new Map<string, number>();") <
+        map.indexOf("const pb = poleBuf.current;") &&
+      map.includes("const amp0 = zfade * (0.45 + 0.55 * m);") &&
+      map.includes("const eff = sinterEff.get(n.id) ?? 0;") &&
+      map.includes("pb[i * 4 + 2] = (amp0 + (zfade - amp0) * eff) *") &&
+      map.includes("(selectedRef.current === n.id ? 1 - 0.62 * dive : 1);") &&
+      map.includes("sinterEff.set(id, eff);") &&
+      map.includes("canvas.dataset.sinter = sinterReadout;") &&
+      !/\bfused\b/.test(map) &&
+      !map.includes("SINTER_RADIUS") &&
+      !map.includes("58 - 32 * m) * eff") &&
+      !map.includes("(0.45 + 0.55 * m) * eff");
+    if (!ok)
+      violation(
+        "fluid forgot attention (sinter eff uncoupled or misordered)",
+        "sinter step above pole fill, amp = (amp0 + (zfade-amp0)*eff) then selected factor, no fused/SINTER_RADIUS (#322)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("STRAND RING GRADES ITS EVIDENCE (wave 145, #323)", () => {
+  /* Ring was binary r=4.6: shared-5 pair wore the shared-8 ring
+     (1.6x area overstatement). Area proportional to shared,
+     anchored 4.6 at max; not evidenceT (vanishes at arc gate).
+     Failures: sqrt dropped, anchor moved, binary restored,
+     evidenceT substituted, denominator spelled. */
+  it("shared census + radius table recomputed; sqrt form pinned", async () => {
+    const { LINKS, SHARED_OF, EVIDENCE_MAX_SHARED } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const fmt = (x: number) => String(Math.round(x * 100) / 100);
+    const sharedOf = LINKS.map(([a, b]) => SHARED_OF.get(`${a}|${b}`));
+    const ringed = new Set(LINKS.flat());
+    const r = (shared: number) => 4.6 * Math.sqrt(shared / EVIDENCE_MAX_SHARED);
+    const ok =
+      LINKS.length === 3 &&
+      JSON.stringify(sharedOf) === JSON.stringify([8, 5, 8]) &&
+      ringed.size === 6 &&
+      EVIDENCE_MAX_SHARED === 8 &&
+      fmt(r(8)) === "4.6" && fmt(r(5)) === "3.64" &&
+      Math.abs((r(5) / r(8)) ** 2 - 0.625) < 1e-12 &&
+      Math.abs(1 / 0.625 - 1.6) < 1e-12 &&
+      exp.includes("r={fmt(4.6 * Math.sqrt(shared / EVIDENCE_MAX_SHARED))}") &&
+      exp.includes("const partner = LINKS.find(([a, b]) => a === id || b === id);") &&
+      exp.includes("SHARED_OF.get(`${id}|${partner[0] === id ? partner[1] : partner[0]}`)") &&
+      exp.includes("EVIDENCE_MAX_SHARED") &&
+      !exp.includes('r="4.6"') &&
+      !exp.includes("evidenceT(shared") &&
+      !exp.includes("Math.sqrt(shared / 8)");
+    if (!ok)
+      violation(
+        "strand ring off evidence",
+        "ring area proportional to shared via 4.6*sqrt(shared/EVIDENCE_MAX_SHARED), partner lookup (#323)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("THE COURIER SHADOW KEEPS LOCAL TIME (wave 146, #324)", () => {
+  /* Courier shadow direction obeyed SUN_SHADOW but strength was
+     flat 0.32*fadeW: full shadow on the night side where the
+     city incident law says mean 0.51, a tenth of the disc none.
+     incidentOf hoisted, exactly 2 consumers. Failures: incidentW
+     dropped, offset respelled, solar sign flip, fadeW dropped,
+     z-term dropped. */
+  it("incident table + cap census recomputed; two consumers pinned", () => {
+    const map = mapSrc();
+    const m = map.match(/const LIGHT_DIR = \{ x: (-?[\d.]+), y: (-?[\d.]+), z: (-?[\d.]+) \}/)!;
+    const L = { x: +m[1], y: +m[2], z: +m[3] };
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+    const incidentOf = (v: { x: number; y: number; z: number }) =>
+      clamp(v.z * 1.4, 0, 1) *
+      clamp(0.25 + v.x * L.x + v.y * L.y + v.z * L.z, 0, 1);
+    /* cap census: z uniform [0.22,1] x phi grid */
+    let zero = 0, sum = 0, n = 0;
+    for (let zi = 0; zi < 200; zi++) {
+      const z = 0.22 + 0.78 * (zi + 0.5) / 200;
+      const r = Math.sqrt(1 - z * z);
+      for (let pi = 0; pi < 360; pi++) {
+        const phi = pi / 360 * Math.PI * 2;
+        const inc = incidentOf({ x: r * Math.cos(phi), y: r * Math.sin(phi), z });
+        if (inc === 0) zero++;
+        sum += inc; n++;
+      }
+    }
+    const ok =
+      Math.abs(incidentOf(L) - 0.8974) < 0.001 &&
+      incidentOf({ x: 0, y: 0, z: 0.99 }) > 0 &&
+      /* night: solar <= -0.25 kills at any z */
+      incidentOf({ x: -2 * L.x, y: -2 * L.y, z: 0.22 }) === 0 &&
+      /* solar >= 0.75 and z >= 0.714 saturates exact */
+      incidentOf({ x: L.x * 0.5, y: L.y * 0.5, z: 0.99 }) === 1 &&
+      Math.abs(zero / n - 0.1058) < 0.01 &&
+      Math.abs(sum / n - 0.5089) < 0.01 &&
+      map.includes("const incidentOf = (v: Vec) => clamp(v.z * 1.4, 0, 1) *") &&
+      map.includes("clamp(0.25 + v.x * LIGHT_DIR.x + v.y * LIGHT_DIR.y") &&
+      (map.match(/incidentOf\(/g) ?? []).length === 2 &&
+      map.includes("const incident = incidentOf(cp);") &&
+      map.includes("const incidentW = incidentOf(wp);") &&
+      map.includes("0.32 * fadeW * incidentW") &&
+      !map.includes("0.32 * fadeW}") &&
+      (map.match(/rgba\(5,9,20/g) ?? []).length === 8;
+    if (!ok)
+      violation(
+        "courier shadow off local time",
+        "incidentOf hoisted once, city+courier consumers, alpha 0.32*fadeW*incidentW (#324)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("TITLE INK FOLLOWS THE TITLE (wave 146, #325)", () => {
+  /* Departure + skill-ref anchors printed flat 400 while the
+     same titles print inkW(destination) in h3/lanes/pill:
+     24/24 under-inked, combined mean exactly 625. See-also
+     anchors grade by evidence, untouched. Failures: one site
+     dropped, capped ramp, source-id, flat spelled. */
+  it("anchor census recomputed; both sites pinned before aria-label", async () => {
+    const { DEPARTURES, SKILL_REFS, inkW } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const isl = stripComments(read("app/experimental/islands.tsx"));
+    const dep = [...DEPARTURES.values()].filter((v) => v !== null) as string[];
+    const depW = dep.map(inkW);
+    const refs = [...SKILL_REFS.values()].flat();
+    const refW = refs.map(inkW);
+    const all = [...depW, ...refW];
+    const ok =
+      dep.length === 6 &&
+      JSON.stringify(depW) === JSON.stringify([700, 600, 550, 700, 600, 575]) &&
+      depW.reduce((a, b) => a + b, 0) === 3725 &&
+      SKILL_REFS.size === 12 && refs.length === 18 &&
+      Math.min(...refW) === 550 && Math.max(...refW) === 800 &&
+      refW.reduce((a, b) => a + b, 0) === 11275 &&
+      all.length === 24 && Math.min(...all) > 400 &&
+      all.reduce((a, b) => a + b, 0) / 24 === 625 &&
+      isl.includes("style={{ fontWeight: inkW(next.id) }}") &&
+      isl.includes("inkW, presentOf,") &&
+      exp.includes("style={{ fontWeight: inkW(m.id) }}") &&
+      isl.indexOf("fontWeight: inkW(next.id)") <
+        isl.indexOf("aria-label={`Next to join after") &&
+      exp.indexOf("fontWeight: inkW(m.id)") <
+        exp.indexOf("aria-label={`${m.title}, where ${i} was used`}");
+    if (!ok)
+      violation(
+        "title anchor ink off mass",
+        "departure inkW(next.id) + skill-ref inkW(m.id), style before aria-label (#325)",
+        "app/experimental/islands.tsx",
+      );
+  });
+});
+
+describe("THE PRUNE TONE WEIGHS ITS STEP (wave 147, #326)", () => {
+  /* Prune/take-back voiced flat gainScale 0.5 while the applied
+     CORRECT step spans 3.97x across eta/p (40 chip slots, p in
+     [0.253485, 0.529964], median exactly 1/3). Gain now
+     0.5*|applied|/PRUNE_TONE_REF, ref = 0.55*2/3 (median chip,
+     first prune — anchor keeps 0.5 exact), ceiling 0.75.
+     Applied, not raw: at the -0.9 clamp re-prunes move
+     0.12 then 0 while raw delta reads 0.30/0.19. Tone moved
+     inside apply() at landing; refused/unapplied stays silent.
+     Failures: flat 0.5, sqrt, raw delta, take-back recomputed,
+     ref spelled, tone above apply. */
+  it("p census + clamp sequence recomputed; applied-step wiring pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string) => {
+      const scored = poolOf(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const eps = scored.slice(2).sort((a, b) => b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), eps.id];
+    };
+    const ps: number[] = [];
+    for (const n of NODES) {
+      const pool = poolOf(n.id);
+      const shown = predict(n.id);
+      const scores = shown.map((id) =>
+        pool.find((c) => c.id === id)?.prior ?? 0.1);
+      const peak = Math.max(...scores);
+      const exps = scores.map((v) => Math.exp(v - peak));
+      const tot = exps.reduce((a, b) => a + b, 0);
+      shown.forEach((_, i) => ps.push(exps[i] / tot));
+    }
+    const sorted = [...ps].sort((a, b) => a - b);
+    const REF = 0.55 * 2 / 3;
+    const gain = (eta: number, p: number) => 0.5 * eta * (1 - p) / REF;
+    /* clamp sequence: grokset hand priors {1, 0.69, 0.47},
+       re-prune ucsc-research, eta ladder 0.55/0.45/0.35/0.22 */
+    const hand = [1, 0.69, 0.47];
+    let w = 0;
+    const applied: number[] = [];
+    [0.55, 0.45, 0.35, 0.22].forEach((eta) => {
+      const scores = [hand[0], hand[1], hand[2] + w];
+      const peak = Math.max(...scores);
+      const exps = scores.map((v) => Math.exp(v - peak));
+      const p = exps[2] / exps.reduce((a, b) => a + b, 0);
+      const next = Math.max(-0.9, Math.min(1.2, w - eta * (1 - p)));
+      applied.push(next - w);
+      w = next;
+    });
+    const near = (a: number, b: number, e = 1e-4) => Math.abs(a - b) < e;
+    const pruneAt = map.indexOf("const commitPrune");
+    const stepAt = map.indexOf("const undone = pruneStep(", pruneAt);
+    const toneAt = map.indexOf("turnToneRef.current(to, -1,", pruneAt);
+    const ok =
+      ps.length === 40 &&
+      near(sorted[0], 0.253485, 1e-6) && near(sorted[39], 0.529964, 1e-6) &&
+      near((sorted[19] + sorted[20]) / 2, 1 / 3, 1e-9) &&
+      near(gain(0.55, 1 / 3), 0.5, 1e-12) &&
+      near(gain(0.55, sorted[39]), 0.3525) &&
+      near(gain(0.55, sorted[0]), 0.5599) &&
+      near(gain(0.22, sorted[39]), 0.1410) &&
+      near(gain(0.22, sorted[0]), 0.2240) &&
+      near(gain(0.55, sorted[0]) / gain(0.22, sorted[39]), 3.9705, 1e-3) &&
+      near(0.5 * 0.55 / REF, 0.75, 1e-12) &&
+      applied.length === 4 &&
+      near(applied[0], -0.4106) && near(applied[1], -0.3673) &&
+      near(applied[2], -0.1221) && applied[3] === 0 &&
+      map.includes("const PRUNE_TONE_REF = 0.55 * 2 / 3;") &&
+      !map.includes("0.3667") &&
+      map.includes("delta: next - (prev ?? 0)") &&
+      map.includes("0.5 * Math.abs(undone.delta) / PRUNE_TONE_REF") &&
+      map.includes("0.5 * Math.abs(lp.delta) / PRUNE_TONE_REF") &&
+      map.includes("prevUpdates: number; delta: number;") &&
+      !map.includes(": crankContour(POP_RUIN, 1), 0, 0.5);") &&
+      (map.match(/turnToneRef\.current\(/g) ?? []).length === 2 &&
+      stepAt > pruneAt && toneAt > stepAt;
+    if (!ok)
+      violation(
+        `prune tone off its step (slots=${ps.length} p=${sorted[0]}..${sorted[39]} applied=${applied})`,
+        "gain 0.5*|applied|/PRUNE_TONE_REF (ref 0.55*2/3 derived), pruneStep returns applied delta, tone inside apply, take-back reads lp.delta (#326)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE GROUND RULE FITS ITS TOWN (wave 147, #327)", () => {
+  /* Shadow/trees fit clusterW since w122/w139; the ground line
+     stayed full 248 for all 16 rendered skylines — 14 towns on
+     a rule 2.45-4.90x their cluster, contact 79.6% empty.
+     Width clusterW+12 centred on 124; 12 = papers' margin
+     (248-236) so papers stay 0-248 exact. x2's 130 is 124+6,
+     not the shadow's cx=130. Failures: full width restored,
+     margin dropped, centred on shadow. */
+  it("16-skyline census recomputed; derived ground pinned", async () => {
+    const { NODES, SKILLS, PRINTED_SLOT, printedSkyline, skillSkyline } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const entries = NODES.filter((n) => n.id !== "skills")
+      .map((n) => printedSkyline(n).length);
+    const districts = SKILLS.map((s) => skillSkyline(s.items).length);
+    const items = [...entries, ...districts];
+    const census: Record<number, number> = {};
+    for (const k of items) census[k] = (census[k] ?? 0) + 1;
+    const widths = items.map((k) => PRINTED_SLOT * k);
+    const grounds = widths.map((w) => w + 12);
+    const ratios = grounds.map((g, i) => g / widths[i]);
+    const near = (a: number, b: number, e = 0.01) => Math.abs(a - b) < e;
+    const ok =
+      items.length === 16 &&
+      JSON.stringify(census) ===
+        JSON.stringify({ 3: 1, 4: 3, 5: 3, 6: 7, 14: 2 }) &&
+      near(Math.max(...widths), 236, 1e-9) &&
+      near(Math.max(...grounds), 248, 1e-9) &&
+      grounds.filter((g) => near(g, 248, 1e-9)).length === 2 &&
+      near(Math.min(...grounds), 62.57) &&
+      near(Math.max(...ratios), 1.237, 0.001) &&
+      near(248 / Math.min(...widths), 4.904, 0.001) &&
+      exp.includes("x1={118 - clusterW / 2}") &&
+      exp.includes("x2={130 + clusterW / 2}") &&
+      !exp.includes('<line className="sky-ground" x1={0}') &&
+      exp.includes("cx={130}") && exp.includes("rx={clusterW / 2}");
+    if (!ok)
+      violation(
+        `ground rule off its town (items=${items} census=${JSON.stringify(census)} maxRatio=${Math.max(...ratios)})`,
+        "sky-ground x1=118-clusterW/2 x2=130+clusterW/2 (clusterW+12 centred 124, papers 0-248 exact) (#327)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("NO SOUNDS THROUGH THE PLANET (wave 148, #328)", () => {
+  /* Turn tone voices the chip TARGET city depth-free while echo
+     partners obey depthOf since w119 — 21/40 rest chip slots
+     sit at cos<0.05 from the selected city (worst -0.9282) and
+     sounded full gain, hard pan, unfiltered from behind the
+     planet. depth=true on turnTone only; front dep={1,1,0}
+     exact so w147's step table is bit-identical front-side.
+     Crank/source stay exempt (held w149 / under the hand).
+     Failures: depth arg dropped, crank/firePluck given depth,
+     pan unscaled, second depthOf, readout raw. */
+  it("chip-slot cos census + law table recomputed; depth wiring pinned", async () => {
+    const { NODES, ENTRY_TOKENS, LINKS } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const ordered = [...NODES].sort((a, b) => a.idx.localeCompare(b.idx));
+    const poolOf = (id: string) => {
+      if (id === "contact")
+        return [{ id: "skillopt", prior: 0.4 }, { id: "skills", prior: 0.28 }];
+      const mine = ENTRY_TOKENS.get(id)!;
+      const linked = new Set(LINKS.flatMap(([a, b]) =>
+        a === id ? [b] : b === id ? [a] : []));
+      return ordered
+        .filter((m) => m.id !== id && m.id !== "skills" && m.id !== "contact")
+        .map((m) => {
+          let shared = 0;
+          for (const t of ENTRY_TOKENS.get(m.id)!) if (mine.has(t)) shared += 1;
+          return { id: m.id, shared, idx: ordered.indexOf(m) };
+        })
+        .filter((c) => c.shared >= 1)
+        .sort((a, b) => b.shared - a.shared ||
+          Number(linked.has(b.id)) - Number(linked.has(a.id)) ||
+          a.idx - b.idx)
+        .slice(0, 5)
+        .map((c) => ({ id: c.id, prior: Math.min(1, 0.25 + 0.11 * c.shared) }));
+    };
+    const predict = (id: string) => {
+      const scored = poolOf(id)
+        .map((c) => ({ ...c, score: c.prior }))
+        .sort((a, b) => b.score - a.score || b.prior - a.prior);
+      if (scored.length <= 2) return scored.map((c) => c.id);
+      const eps = scored.slice(2).sort((a, b) => b.score - a.score)[0];
+      return [...scored.slice(0, 2).map((c) => c.id), eps.id];
+    };
+    const vec = (id: string) => {
+      const n = NODES.find((m) => m.id === id)!;
+      const la = n.lat * Math.PI / 180, lo = n.lon * Math.PI / 180;
+      return [Math.cos(la) * Math.cos(lo), Math.sin(la),
+        Math.cos(la) * Math.sin(lo)];
+    };
+    const slots: { from: string; to: string; cos: number }[] = [];
+    for (const n of NODES) {
+      const a = vec(n.id);
+      for (const to of predict(n.id)) {
+        const b = vec(to);
+        slots.push({ from: n.id, to,
+          cos: a[0] * b[0] + a[1] * b[1] + a[2] * b[2] });
+      }
+    }
+    const back = slots.filter((s) => s.cos < 0.05);
+    const front = slots.filter((s) => s.cos >= 0.05);
+    const worst = [...slots].sort((a, b) => a.cos - b.cos)[0];
+    const dep = (z: number) => {
+      const t = Math.max(0, Math.min(1, (0.05 - z) / 1.05));
+      return { gain: 1 - 0.68 * t, pan: 1 - 0.65 * t,
+        cutoff: t > 0 ? 3000 - 2500 * t : 0 };
+    };
+    const backGains = back.map((s) => dep(s.cos).gain);
+    const near = (a: number, b: number, e = 1e-4) => Math.abs(a - b) < e;
+    const ok =
+      slots.length === 40 && back.length === 21 && front.length === 19 &&
+      near(worst.cos, -0.9282) &&
+      [worst.from, worst.to].sort().join() === "skillopt,ucsc-research" &&
+      near(Math.min(...front.map((s) => s.cos)), 0.0644) &&
+      near(Math.min(...backGains), 0.367, 0.001) &&
+      near(Math.max(...backGains), 0.936, 0.001) &&
+      dep(1).gain === 1 && dep(1).pan === 1 && dep(1).cutoff === 0 &&
+      dep(0.05).gain === 1 && dep(0.05).cutoff === 0 &&
+      near(dep(-1).gain, 0.32, 1e-12) && near(dep(-1).pan, 0.35, 1e-12) &&
+      dep(-1).cutoff === 500 &&
+      near(0.1410 * dep(-1).gain, 0.0451, 0.0001) &&
+      (map.match(/const depthOf/g) ?? []).length === 1 &&
+      (map.match(/depthOf\(/g) ?? []).length === 2 &&
+      map.includes("depth = false) => {") &&
+      map.includes("delayMs, gainScale, depth);") &&
+      map.includes("const dep = depth ? depthOf(id) : { gain: 1, pan: 1, cutoff: 0 };") &&
+      map.includes(": crankContour(POP_RUIN, 1), 0, gainScale, true);") &&
+      map.includes("index * 40, 1 / Math.sqrt(count));") &&
+      map.includes("pk.stretch / PLUCK_FIRE_PX);") &&
+      map.includes("cv.dataset.pluckGain = (gainScale * dep.gain).toFixed(3);") &&
+      map.includes("${id}:${(panOf(id) * dep.pan).toFixed(2)}");
+    if (!ok)
+      violation(
+        `turn tone sounds through the planet (slots=${slots.length} back=${back.length} worst=${worst.from}>${worst.to} ${worst.cos})`,
+        "depth=true on turnTone only, one depthOf (2 consumers: main dep + echo edep), front dep identity, effective pluckGain/pluckPan readout, crank/firePluck depth-free (#328)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE YEAR TICK KNOWS THE CROWD (wave 148, #329)", () => {
+  /* Year ticks printed flat 400 while alive-at-Jan-1 (half-open,
+     LANE_EXCLUDED fenced) is {2025:2, 2026:8=LANES.length,
+     2027:0} — 2026, when the record runs eight-deep, inked no
+     heavier than empty 2027. 400+400*alive/LANES.length ->
+     {500,800,400}, 2027 anchor. Failures: fence dropped
+     ({4,10,0}, alive exceeds lanes), ramp respelled, spelled
+     denominator, flat restored. */
+  it("alive census recomputed; derived tick ink pinned", async () => {
+    const { NODES, LANES, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const aliveAt = (yr: number, fenced: boolean) => NODES.filter((n) =>
+      (!fenced || !LANE_EXCLUDED.has(n.id)) &&
+      n.span[0] <= yr && yr < n.span[1]).length;
+    const years = [2025, 2026, 2027];
+    const alive = years.map((y) => aliveAt(y, true));
+    const unfenced = years.map((y) => aliveAt(y, false));
+    const weights = alive.map((a) => 400 + 400 * a / LANES.length);
+    const ok =
+      LANES.length === 8 &&
+      JSON.stringify(alive) === JSON.stringify([2, 8, 0]) &&
+      JSON.stringify(unfenced) === JSON.stringify([4, 10, 0]) &&
+      alive.every((a) => a <= LANES.length) &&
+      JSON.stringify(weights) === JSON.stringify([500, 800, 400]) &&
+      exp.includes("const aliveAt = (yr: number) => NODES.filter((n) =>") &&
+      exp.includes("!LANE_EXCLUDED.has(n.id) && n.span[0] <= yr && yr < n.span[1]).length;") &&
+      exp.includes('"--ink-w": 400 + 400 * aliveAt(yr) / LANES.length') &&
+      !exp.includes("400 + 400 * aliveAt(yr) / 8");
+    if (!ok)
+      violation(
+        `year tick blind to the crowd (alive=${alive} weights=${weights})`,
+        "--ink-w 400+400*aliveAt(yr)/LANES.length on lane-tick g, aliveAt half-open + LANE_EXCLUDED fenced, derived denominator (#329)",
+        "app/experimental/Experimental.tsx",
+      );
+  });
+});
+
+describe("THE QUOTE IS A TURN, IT TRAVELS (wave 149, #330)", () => {
+  /* Quoting rang matched cities in place but the turn never
+     travelled: 100 quote-hit instances over 26 body bullets
+     (median 4, max 7), 73 on no authored arc. Each NEW hit now
+     spawns one ice pulse source->hit, copres derived from span
+     overlap/min-span (0 on 15/100, 1 on 68/100 — fallback 0
+     would slow 85 to the 167-frame floor), gain n/maxN scaled
+     at all 3 draw sites with ?? 1 so existing pulses are exact.
+     Failures: dedupe dropped, loud true, copres fallback, gain
+     flat/sqrt, core unscaled. */
+  it("quote census recomputed; dedupe/copres/gain pinned", async () => {
+    const { NODES, quoteMatches, pulseSpeedOf, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    let bullets = 0, inst = 0, cop0 = 0, cop1 = 0, finS = 0, finL = 0;
+    const per: number[] = [], nd: Record<number, number> = {};
+    const frames = new Set<number>();
+    for (const n of NODES) for (const b of n.body) {
+      bullets++;
+      const h = quoteMatches(b, n.id);
+      per.push(h.size);
+      for (const [hit, hh] of h) {
+        inst++; nd[hh.n] = (nd[hh.n] ?? 0) + 1;
+        const c = byId[hit];
+        const ov = Math.max(0, Math.min(n.span[1], c.span[1]) -
+          Math.max(n.span[0], c.span[0]));
+        const cop = Math.max(0, Math.min(1, ov / Math.min(
+          n.span[1] - n.span[0], c.span[1] - c.span[0])));
+        if (cop === 0) cop0++;
+        if (cop === 1) cop1++;
+        frames.add(Math.round(1 / pulseSpeedOf(cop)));
+        if (LANE_EXCLUDED.has(n.id)) finS++;
+        if (LANE_EXCLUDED.has(hit)) finL++;
+      }
+    }
+    per.sort((x, y) => x - y);
+    const ok =
+      bullets === 26 && per[13] === 4 && Math.max(...per) === 7 &&
+      inst === 100 && cop0 === 15 && cop1 === 68 &&
+      finS === 19 && finL === 15 &&
+      JSON.stringify(nd) === JSON.stringify({ 1: 67, 2: 19, 3: 8, 4: 4, 5: 2 }) &&
+      JSON.stringify([...frames].sort((x, y) => x - y)) ===
+        JSON.stringify([100, 119, 125, 127, 145, 151, 167]) &&
+      map.includes("if (source) quotePulseRef.current(source, hits, prev.source, prev.hits);") &&
+      map.includes("if (prevSource === source && prevHits.has(hit)) continue;") &&
+      map.includes("shared: h.n, dir: 0, copres }, false, false, h.n / maxN);") &&
+      !map.includes("copres: 0") &&
+      map.includes("gain: gain ?? 1,") &&
+      (map.match(/p\.gain \?\? 1/g) ?? []).length === 3 &&
+      map.includes("const fade = (1 - k / 5) * 0.95 * (p.gain ?? 1);") &&
+      map.includes("0.8 * (p.gain ?? 1));") &&
+      map.includes("0.95 * (p.gain ?? 1)})`");
+    if (!ok)
+      violation(
+        `quote turn does not travel (bullets=${bullets} inst=${inst} cop0=${cop0} cop1=${cop1})`,
+        "one deduped ice pulse per new quote hit, copres overlap/min-span derived, gain n/maxN at 3 draw sites ?? 1 (#330)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE KICKER KEEPS THE SPAN (wave 149, #331)", () => {
+  /* Index kicker printed flat 400: 2.32yr degree = 0.17yr bot.
+     kickerW 400+300*span/KICKER_MAX_SPAN (derived max closed
+     span), open/fenced 400 anchors. Failures: fence dropped
+     (contact 2.41 becomes max, education 700->688), ramp 400,
+     spelled denominator, flat restored. */
+  it("duration census recomputed; derived kicker ink pinned", async () => {
+    const { NODES, kickerW, KICKER_MAX_SPAN, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const weights = Object.fromEntries(NODES.map((n) => [n.id, kickerW(n)]));
+    const unfencedMax = Math.max(...NODES.map((n) => n.span[1] - n.span[0]));
+    const ok =
+      Math.abs(KICKER_MAX_SPAN - 2.32) < 1e-9 &&
+      Math.abs(unfencedMax - 2.41) < 1e-9 &&
+      JSON.stringify(weights) === JSON.stringify({
+        skillopt: 400, grokset: 400, education: 700, orchestrade: 453,
+        genplay: 454, "ucsc-research": 497, algoverse: 485, tutor: 625,
+        trustd: 454, vitae: 465, retention: 485, discord: 422,
+        skills: 400, contact: 400 }) &&
+      data.includes("n.open || LANE_EXCLUDED.has(n.id) ? 400") &&
+      data.includes("Math.round(400 + 300 * (n.span[1] - n.span[0]) / KICKER_MAX_SPAN)") &&
+      !data.includes("/ 2.32") &&
+      exp.includes('<div className="idx-when" style={{ fontWeight: kickerW(n) }}>') &&
+      !/\.idx-when\{[^}]*font-weight/.test(css) &&
+      LANE_EXCLUDED.size === 2;
+    if (!ok)
+      violation(
+        `kicker blind to span (max=${KICKER_MAX_SPAN} weights=${JSON.stringify(weights)})`,
+        "kickerW 400+300*span/KICKER_MAX_SPAN derived, open||LANE_EXCLUDED fence, fontWeight on idx-when only (#331)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("THE CHIP FLIES FROM WHERE YOU THREW IT (wave 150, #332)", () => {
+  /* Fixed dir*190 target: travel 190-|dx| shrank with throw,
+     hung at 190, reversed past it. fromDx anchors flat 190.
+     Failures: fixed restored, sign flip, keyboard offset,
+     nonzero default, onChipUp drops dx. */
+  it("travel census flat; fly form and call sites pinned", () => {
+    const map = mapSrc();
+    const commit = Number(map.match(/PRUNE_COMMIT_PX = (\d+)/)?.[1]);
+    const flick = Number(map.match(/PRUNE_FLICK_PX = (\d+)/)?.[1]);
+    const releases = [0, flick, commit, 100, 150, 190, 250, 320];
+    const today = releases.map((dx) => 190 - dx);
+    const shipped = releases.map((dx) => (dx + 190) - dx);
+    const calls = (map.match(/commitPrune\(/g) ?? []).length;
+    const ok =
+      commit === 56 && flick === 40 &&
+      JSON.stringify(today) === JSON.stringify([190, 150, 134, 90, 40, 0, -60, -130]) &&
+      shipped.every((t) => t === 190) &&
+      map.includes("viaKeyboard: boolean, fromDx = 0") &&
+      map.includes('dx: fromDx + dir * 190, phase: "fly"') &&
+      !map.includes("dx: dir * 190") &&
+      map.includes("commitPrune(g.id, dx >= 0 ? 1 : -1, false, dx)") &&
+      map.includes("commitPrune(tid, 1, true);") &&
+      calls === 2 &&
+      map.includes("window.setTimeout(apply, 190)") &&
+      map.indexOf("if (reduced.current) { apply(); return true; }") <
+        map.indexOf('dx: fromDx + dir * 190, phase: "fly"');
+    if (!ok)
+      violation(
+        `chip flies from fixed target (calls=${calls} today=${today})`,
+        "fly dx fromDx + dir*190, fromDx=0 default, gesture passes dx, keyboard bare, RM before fly (#332)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE HANDOVER WAITS ITS GAP (wave 150, #333)", () => {
+  /* Departure arrow flat 400 for 0mo and 2.04mo waits alike.
+     handoverW 700->400 over derived HANDOVER_MAX_GAP, arrow
+     span only. Failures: ramp inverted, spelled denominator,
+     whole-line weight, flat restored, gap from span starts. */
+  it("gap census recomputed; arrow ink pinned", async () => {
+    const { NODES, DEPARTURES, HANDOVER_MAX_GAP, handoverW } =
+      await import("../../app/experimental/data");
+    const data = stripComments(read("app/experimental/data.ts"));
+    const islands = stripComments(read("app/experimental/islands.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const weights = Object.fromEntries(
+      [...DEPARTURES].filter(([, next]) => next !== null).map(([id, next]) => [
+        id,
+        handoverW(
+          NODES.find((n) => n.id === next)!.span[0] -
+          NODES.find((n) => n.id === id)!.span[1]),
+      ]),
+    );
+    const ok =
+      Math.abs(HANDOVER_MAX_GAP - 0.17) < 1e-6 &&
+      weights.discord === 700 && weights.trustd === 559 &&
+      weights["ucsc-research"] === 559 && weights.vitae === 559 &&
+      weights.algoverse === 400 && weights.retention === 400 &&
+      Object.keys(weights).length === 6 &&
+      data.includes("Math.round(400 + 300 * (1 - gapYears / HANDOVER_MAX_GAP))") &&
+      !data.includes("/ 0.17") &&
+      islands.includes("handoverW(next.span[0] - source.span[1])") &&
+      islands.includes("fontWeight: inkW(next.id)") &&
+      !/\.idx-departure\{[^}]*font-weight/.test(css);
+    if (!ok)
+      violation(
+        `handover blind to gap (max=${HANDOVER_MAX_GAP} weights=${JSON.stringify(weights)})`,
+        "handoverW 400+300*(1-gap/HANDOVER_MAX_GAP) derived, arrow span only, css flat (#333)",
+        "app/experimental/data.ts",
       );
   });
 });

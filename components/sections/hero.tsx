@@ -47,6 +47,10 @@ export function Hero({ content }: { content: HeroContent }) {
               <span>{identity.role}</span>
               <span data-hero-meta-sep>·</span>
               <span>Santa Cruz, CA</span>
+              <span data-hero-meta-sep>·</span>
+              {/* Reel 26: one quiet door to /experimental; plain <a>
+                  so the cross-document view transition fires. */}
+              <a href="/experimental" className="journey-experimental-door">Experimental</a>
             </div>
 
             {hero.tagline ? <p data-hero-tagline>{hero.tagline}</p> : null}
