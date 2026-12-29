@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AUTHORED_PRESENT, NODES, caseKeepParts, clockYearOf, departuresOf,
-  inkW, presentOf,
+  handoverW, inkW, presentOf,
 } from "./data";
 import { CalmButton } from "./CalmButton";
 
@@ -110,7 +110,7 @@ export function DepartureLine({ id }: { id: string }) {
   return (
     <div className="idx-departure">
       {next ? (
-        <>next to join →{" "}
+        <>next to join <span style={{ fontWeight: handoverW(next.span[0] - source.span[1]) }}>→</span>{" "}
           {/* title ink (wave 146): destination mass, as its h3 */}
           <a href={`#idx-${next.id}`} style={{ fontWeight: inkW(next.id) }}
             aria-label={`Next to join after ${source.title}: ${next.title}`}>

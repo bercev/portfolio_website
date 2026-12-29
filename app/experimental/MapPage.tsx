@@ -9365,7 +9365,11 @@ export default function MapPage() {
     if (pinnedRef.current && !compareRef.current)
       armPinExpiry(pinnedRef.current);
   };
-  const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean) => {
+  /* THE CHIP FLIES FROM WHERE YOU THREW IT (wave 150): fly target
+     was fixed dir*190, so travel shrank with throw strength,
+     hung at 190, flew backwards past it. fromDx anchors travel
+     at flat dir*190 from the release point; keyboard defaults 0. */
+  const commitPrune = (to: string, dir: 1 | -1, viaKeyboard: boolean, fromDx = 0) => {
     const from = selectedRef.current;
     /* while pinned the footer is compare candidates, not TOP-K:
        prune is fenced off until unpin; same fence while the
@@ -9415,7 +9419,7 @@ export default function MapPage() {
     };
     if (reduced.current) { apply(); return true; }
     chipFlying.current = true;
-    setChipDrag({ id: to, dx: dir * 190, phase: "fly" });
+    setChipDrag({ id: to, dx: fromDx + dir * 190, phase: "fly" });
     window.clearTimeout(pruneTimer.current);
     pruneTimer.current = window.setTimeout(apply, 190);
     return true;
@@ -9487,7 +9491,7 @@ export default function MapPage() {
     const commit = g.axis === "x" &&
       (Math.abs(dx) >= PRUNE_COMMIT_PX ||
         (Math.abs(dx) >= PRUNE_FLICK_PX && Math.abs(vx) >= PRUNE_FLICK_V));
-    if (!commit || !commitPrune(g.id, dx >= 0 ? 1 : -1, false))
+    if (!commit || !commitPrune(g.id, dx >= 0 ? 1 : -1, false, dx))
       setChipDrag(null); /* springs back unpruned (incl. last chip) */
   };
   const onChipCancel = (e: React.PointerEvent) => {

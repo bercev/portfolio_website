@@ -1219,6 +1219,18 @@ export const departuresOf = (present: number) =>
   );
 export const DEPARTURES = departuresOf(AUTHORED_PRESENT);
 
+/* THE HANDOVER WAITS ITS GAP (wave 150): departure arrow printed
+   flat 400 whether the next role joined the same month or after
+   a two-month silence. Arrow ink ramps 700 (no wait) to the 400
+   anchor at the longest authored gap; denominator derived. */
+export const HANDOVER_MAX_GAP = Math.max(
+  ...[...DEPARTURES].filter(([, next]) => next !== null).map(([id, next]) =>
+    NODES.find((n) => n.id === next)!.span[0] -
+    NODES.find((n) => n.id === id)!.span[1]),
+);
+export const handoverW = (gapYears: number) =>
+  Math.round(400 + 300 * (1 - gapYears / HANDOVER_MAX_GAP));
+
 /* NON-SEQUITUR SEAMS (swarm wave 78): the Index braid claims one
    continuous conversation, but consecutive join-order turns often
    share no vocabulary at all. Audit with the one matcher over the

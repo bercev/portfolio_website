@@ -6930,7 +6930,9 @@ describe("DEPARTURES, next to join (wave 73)", () => {
        pins move to departuresOf(present) + the DepartureLine
        island (islands.tsx) — the authored table above survives
        via the DEPARTURES alias, and #223 covers the 2027
-       table this pin could not see. Strictly stronger. */
+       table this pin could not see. Strictly stronger.
+       Wave 150 supersession, named: "next to join →" pin moves
+       to the handoverW arrow span (#333); label unchanged. */
     const data = read("app/experimental/data.ts");
     const page = read("app/experimental/Experimental.tsx");
     const islands = read("app/experimental/islands.tsx");
@@ -6942,7 +6944,7 @@ describe("DEPARTURES, next to join (wave 73)", () => {
       data.includes("n.span[1] < present") &&
       !data.includes("n.span[1] < 2026.99") &&
       islands.includes('className="idx-departure"') &&
-      islands.includes("next to join →") &&
+      islands.includes("next to join ") && islands.includes("handoverW(next.span[0] - source.span[1])") &&
       islands.includes('"last departure"') &&
       islands.includes("href={`#idx-${next.id}`}") &&
       page.includes("{!LANE_EXCLUDED.has(n.id) && <DepartureLine id={n.id} />}") &&
@@ -16266,6 +16268,80 @@ describe("THE KICKER KEEPS THE SPAN (wave 149, #331)", () => {
       violation(
         `kicker blind to span (max=${KICKER_MAX_SPAN} weights=${JSON.stringify(weights)})`,
         "kickerW 400+300*span/KICKER_MAX_SPAN derived, open||LANE_EXCLUDED fence, fontWeight on idx-when only (#331)",
+        "app/experimental/data.ts",
+      );
+  });
+});
+
+describe("THE CHIP FLIES FROM WHERE YOU THREW IT (wave 150, #332)", () => {
+  /* Fixed dir*190 target: travel 190-|dx| shrank with throw,
+     hung at 190, reversed past it. fromDx anchors flat 190.
+     Failures: fixed restored, sign flip, keyboard offset,
+     nonzero default, onChipUp drops dx. */
+  it("travel census flat; fly form and call sites pinned", () => {
+    const map = mapSrc();
+    const commit = Number(map.match(/PRUNE_COMMIT_PX = (\d+)/)?.[1]);
+    const flick = Number(map.match(/PRUNE_FLICK_PX = (\d+)/)?.[1]);
+    const releases = [0, flick, commit, 100, 150, 190, 250, 320];
+    const today = releases.map((dx) => 190 - dx);
+    const shipped = releases.map((dx) => (dx + 190) - dx);
+    const calls = (map.match(/commitPrune\(/g) ?? []).length;
+    const ok =
+      commit === 56 && flick === 40 &&
+      JSON.stringify(today) === JSON.stringify([190, 150, 134, 90, 40, 0, -60, -130]) &&
+      shipped.every((t) => t === 190) &&
+      map.includes("viaKeyboard: boolean, fromDx = 0") &&
+      map.includes('dx: fromDx + dir * 190, phase: "fly"') &&
+      !map.includes("dx: dir * 190") &&
+      map.includes("commitPrune(g.id, dx >= 0 ? 1 : -1, false, dx)") &&
+      map.includes("commitPrune(tid, 1, true);") &&
+      calls === 2 &&
+      map.includes("window.setTimeout(apply, 190)") &&
+      map.indexOf("if (reduced.current) { apply(); return true; }") <
+        map.indexOf('dx: fromDx + dir * 190, phase: "fly"');
+    if (!ok)
+      violation(
+        `chip flies from fixed target (calls=${calls} today=${today})`,
+        "fly dx fromDx + dir*190, fromDx=0 default, gesture passes dx, keyboard bare, RM before fly (#332)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE HANDOVER WAITS ITS GAP (wave 150, #333)", () => {
+  /* Departure arrow flat 400 for 0mo and 2.04mo waits alike.
+     handoverW 700->400 over derived HANDOVER_MAX_GAP, arrow
+     span only. Failures: ramp inverted, spelled denominator,
+     whole-line weight, flat restored, gap from span starts. */
+  it("gap census recomputed; arrow ink pinned", async () => {
+    const { NODES, DEPARTURES, HANDOVER_MAX_GAP, handoverW } =
+      await import("../../app/experimental/data");
+    const data = stripComments(read("app/experimental/data.ts"));
+    const islands = stripComments(read("app/experimental/islands.tsx"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const weights = Object.fromEntries(
+      [...DEPARTURES].filter(([, next]) => next !== null).map(([id, next]) => [
+        id,
+        handoverW(
+          NODES.find((n) => n.id === next)!.span[0] -
+          NODES.find((n) => n.id === id)!.span[1]),
+      ]),
+    );
+    const ok =
+      Math.abs(HANDOVER_MAX_GAP - 0.17) < 1e-6 &&
+      weights.discord === 700 && weights.trustd === 559 &&
+      weights["ucsc-research"] === 559 && weights.vitae === 559 &&
+      weights.algoverse === 400 && weights.retention === 400 &&
+      Object.keys(weights).length === 6 &&
+      data.includes("Math.round(400 + 300 * (1 - gapYears / HANDOVER_MAX_GAP))") &&
+      !data.includes("/ 0.17") &&
+      islands.includes("handoverW(next.span[0] - source.span[1])") &&
+      islands.includes("fontWeight: inkW(next.id)") &&
+      !/\.idx-departure\{[^}]*font-weight/.test(css);
+    if (!ok)
+      violation(
+        `handover blind to gap (max=${HANDOVER_MAX_GAP} weights=${JSON.stringify(weights)})`,
+        "handoverW 400+300*(1-gap/HANDOVER_MAX_GAP) derived, arrow span only, css flat (#333)",
         "app/experimental/data.ts",
       );
   });
