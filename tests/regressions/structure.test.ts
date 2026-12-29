@@ -16171,3 +16171,102 @@ describe("THE YEAR TICK KNOWS THE CROWD (wave 148, #329)", () => {
       );
   });
 });
+
+describe("THE QUOTE IS A TURN, IT TRAVELS (wave 149, #330)", () => {
+  /* Quoting rang matched cities in place but the turn never
+     travelled: 100 quote-hit instances over 26 body bullets
+     (median 4, max 7), 73 on no authored arc. Each NEW hit now
+     spawns one ice pulse source->hit, copres derived from span
+     overlap/min-span (0 on 15/100, 1 on 68/100 — fallback 0
+     would slow 85 to the 167-frame floor), gain n/maxN scaled
+     at all 3 draw sites with ?? 1 so existing pulses are exact.
+     Failures: dedupe dropped, loud true, copres fallback, gain
+     flat/sqrt, core unscaled. */
+  it("quote census recomputed; dedupe/copres/gain pinned", async () => {
+    const { NODES, quoteMatches, pulseSpeedOf, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const map = mapSrc();
+    const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
+    let bullets = 0, inst = 0, cop0 = 0, cop1 = 0, finS = 0, finL = 0;
+    const per: number[] = [], nd: Record<number, number> = {};
+    const frames = new Set<number>();
+    for (const n of NODES) for (const b of n.body) {
+      bullets++;
+      const h = quoteMatches(b, n.id);
+      per.push(h.size);
+      for (const [hit, hh] of h) {
+        inst++; nd[hh.n] = (nd[hh.n] ?? 0) + 1;
+        const c = byId[hit];
+        const ov = Math.max(0, Math.min(n.span[1], c.span[1]) -
+          Math.max(n.span[0], c.span[0]));
+        const cop = Math.max(0, Math.min(1, ov / Math.min(
+          n.span[1] - n.span[0], c.span[1] - c.span[0])));
+        if (cop === 0) cop0++;
+        if (cop === 1) cop1++;
+        frames.add(Math.round(1 / pulseSpeedOf(cop)));
+        if (LANE_EXCLUDED.has(n.id)) finS++;
+        if (LANE_EXCLUDED.has(hit)) finL++;
+      }
+    }
+    per.sort((x, y) => x - y);
+    const ok =
+      bullets === 26 && per[13] === 4 && Math.max(...per) === 7 &&
+      inst === 100 && cop0 === 15 && cop1 === 68 &&
+      finS === 19 && finL === 15 &&
+      JSON.stringify(nd) === JSON.stringify({ 1: 67, 2: 19, 3: 8, 4: 4, 5: 2 }) &&
+      JSON.stringify([...frames].sort((x, y) => x - y)) ===
+        JSON.stringify([100, 119, 125, 127, 145, 151, 167]) &&
+      map.includes("if (source) quotePulseRef.current(source, hits, prev.source, prev.hits);") &&
+      map.includes("if (prevSource === source && prevHits.has(hit)) continue;") &&
+      map.includes("shared: h.n, dir: 0, copres }, false, false, h.n / maxN);") &&
+      !map.includes("copres: 0") &&
+      map.includes("gain: gain ?? 1,") &&
+      (map.match(/p\.gain \?\? 1/g) ?? []).length === 3 &&
+      map.includes("const fade = (1 - k / 5) * 0.95 * (p.gain ?? 1);") &&
+      map.includes("0.8 * (p.gain ?? 1));") &&
+      map.includes("0.95 * (p.gain ?? 1)})`");
+    if (!ok)
+      violation(
+        `quote turn does not travel (bullets=${bullets} inst=${inst} cop0=${cop0} cop1=${cop1})`,
+        "one deduped ice pulse per new quote hit, copres overlap/min-span derived, gain n/maxN at 3 draw sites ?? 1 (#330)",
+        "app/experimental/MapPage.tsx",
+      );
+  });
+});
+
+describe("THE KICKER KEEPS THE SPAN (wave 149, #331)", () => {
+  /* Index kicker printed flat 400: 2.32yr degree = 0.17yr bot.
+     kickerW 400+300*span/KICKER_MAX_SPAN (derived max closed
+     span), open/fenced 400 anchors. Failures: fence dropped
+     (contact 2.41 becomes max, education 700->688), ramp 400,
+     spelled denominator, flat restored. */
+  it("duration census recomputed; derived kicker ink pinned", async () => {
+    const { NODES, kickerW, KICKER_MAX_SPAN, LANE_EXCLUDED } =
+      await import("../../app/experimental/data");
+    const exp = expSrc();
+    const data = stripComments(read("app/experimental/data.ts"));
+    const css = stripComments(read("app/experimental/experimental.css"));
+    const weights = Object.fromEntries(NODES.map((n) => [n.id, kickerW(n)]));
+    const unfencedMax = Math.max(...NODES.map((n) => n.span[1] - n.span[0]));
+    const ok =
+      Math.abs(KICKER_MAX_SPAN - 2.32) < 1e-9 &&
+      Math.abs(unfencedMax - 2.41) < 1e-9 &&
+      JSON.stringify(weights) === JSON.stringify({
+        skillopt: 400, grokset: 400, education: 700, orchestrade: 453,
+        genplay: 454, "ucsc-research": 497, algoverse: 485, tutor: 625,
+        trustd: 454, vitae: 465, retention: 485, discord: 422,
+        skills: 400, contact: 400 }) &&
+      data.includes("n.open || LANE_EXCLUDED.has(n.id) ? 400") &&
+      data.includes("Math.round(400 + 300 * (n.span[1] - n.span[0]) / KICKER_MAX_SPAN)") &&
+      !data.includes("/ 2.32") &&
+      exp.includes('<div className="idx-when" style={{ fontWeight: kickerW(n) }}>') &&
+      !/\.idx-when\{[^}]*font-weight/.test(css) &&
+      LANE_EXCLUDED.size === 2;
+    if (!ok)
+      violation(
+        `kicker blind to span (max=${KICKER_MAX_SPAN} weights=${JSON.stringify(weights)})`,
+        "kickerW 400+300*span/KICKER_MAX_SPAN derived, open||LANE_EXCLUDED fence, fontWeight on idx-when only (#331)",
+        "app/experimental/data.ts",
+      );
+  });
+});

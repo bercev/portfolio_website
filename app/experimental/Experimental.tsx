@@ -18,7 +18,7 @@ import {
   OVERLAP_OF, laneOpacityOf,
   LINKEDIN_HREF, NODES, PORTRAIT, SEAM_SHARED, SEAM_STRONG_MIN,
   RESUME_HREF, RESULT_META, SEE_ALSO, SHARED_OF, SKILLS, SKILL_REFS, THREAD_ORDER,
-  CITY_MASS, ENGAGEMENT_FIG, EVIDENCE_MAX_SHARED, REPLY_DECAY, figRow, PRINTED_MAX_ITEMS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW,
+  CITY_MASS, ENGAGEMENT_FIG, EVIDENCE_MAX_SHARED, REPLY_DECAY, figRow, PRINTED_MAX_ITEMS, PRINTED_SLOT, colophonHaloR, colophonR, evidenceT, inkW, kickerW,
   printedSkyline, printedToneOf, printedTowerW, printedWinOf, skillRowW, skillSkyline, tagClass, tagRegister,
   type MapNode,
 } from "./data";
@@ -293,7 +293,7 @@ function Entry({ n }: { n: MapNode }) {
             The kind/when separator is its own span so the
             narrow band can drop it; later when segments keep
             theirs inside the seg span (#89). */}
-        <div className="idx-when">
+        <div className="idx-when" style={{ fontWeight: kickerW(n) }}>
           <span className="seg">{n.kind}</span>
           <span className="idx-when-rest">
             <span className="idx-sep"> · </span>

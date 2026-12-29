@@ -2990,10 +2990,28 @@ export default function MapPage() {
     source: string | null; panel: boolean;
     hits: ReadonlyMap<string, QuoteHit>;
   }>({ source: null, panel: false, hits: new Map() });
+  /* THE QUOTE IS A TURN, IT TRAVELS (swarm wave 149): quoting a
+     bullet rang the matched cities in place, but the turn itself
+     never travelled — 73/100 quote hits sit on no authored arc,
+     so most matches had no path at all. Each NEW hit now gets one
+     ice pulse source->hit on a synthetic arc (predict precedent),
+     speed from span co-presence (never fallback 0: that would
+     slow 85/100 hits to the 167-frame floor), gain n/maxN so a
+     5-token match arrives louder than a 1-token one. Dedupe vs
+     the previous quote is load-bearing against the 250ms
+     selectionchange debounce re-firing on drag-extend. Finale
+     hits travel like any node. spawnPulse is out of scope here,
+     so the spawner rides a ref assigned beside burstRef. RM:
+     spawnPulse returns, rings stay static. Rest byte-identical. */
+  const quotePulseRef = useRef<(source: string,
+    hits: ReadonlyMap<string, QuoteHit>, prevSource: string | null,
+    prevHits: ReadonlyMap<string, QuoteHit>) => void>(() => {});
   const setQuote = useCallback(
     (source: string | null, hits: ReadonlyMap<string, QuoteHit>,
      panel = false) => {
+      const prev = quoteRef.current;
       quoteRef.current = { source, panel, hits };
+      if (source) quotePulseRef.current(source, hits, prev.source, prev.hits);
       setQuoteHits(hits);
       setQuoteSrc(source ? { id: source, panel } : null);
     }, []);
@@ -3442,7 +3460,7 @@ export default function MapPage() {
     };
   }, [selected]);
 
-  const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean; flip: boolean }[]>([]);
+  const pulses = useRef<{ arc: Arc; t: number; v: number; loud: boolean; flip: boolean; gain?: number }[]>([]);
   const pointer = useRef({ x: -9999, y: -9999, t: 0 });
   /* Ferrofluid state: strength eases toward its target with a liquid
      lag (and overshoots slightly on the way back), velocity smears the
@@ -4783,11 +4801,11 @@ export default function MapPage() {
         const v = arcPoint(NODE_VEC[p.arc.a], NODE_VEC[p.arc.b], tt);
         const pr = project(v);
         if (pr.z <= 0) continue;
-        const fade = (1 - k / 5) * 0.95;
+        const fade = (1 - k / 5) * 0.95 * (p.gain ?? 1);
         if (k === 0) {
           /* emissive head (reel 24 #11): the painted halo disc is
              deleted; the registry blooms the head instead */
-          emit(cx + pr.x * R, cy - pr.y * R, 16, p.loud ? LOUD : INK, 0.8);
+          emit(cx + pr.x * R, cy - pr.y * R, 16, p.loud ? LOUD : INK, 0.8 * (p.gain ?? 1));
         }
         ctx.beginPath();
         ctx.arc(cx + pr.x * R, cy - pr.y * R, k === 0 ? 3.6 : 2.4, 0, Math.PI * 2);
@@ -4796,7 +4814,7 @@ export default function MapPage() {
         if (k === 0) {
           ctx.beginPath();
           ctx.arc(cx + pr.x * R, cy - pr.y * R, 1.5, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(238,248,255,.95)";
+          ctx.fillStyle = `rgba(238,248,255,${0.95 * (p.gain ?? 1)})`;
           ctx.fill();
         }
       }
@@ -7152,10 +7170,11 @@ export default function MapPage() {
      share. Tie arcs (dir 0, same-month starts) keep the
      coin — honest absence of order. Burst passes explicit
      flips preserving the open-exchange exactly. */
-  const spawnPulse = useCallback((arc?: Arc, loud?: boolean, flip?: boolean) => {
+  const spawnPulse = useCallback((arc?: Arc, loud?: boolean, flip?: boolean, gain?: number) => {
     if (reduced.current) return;
     const a = arc || ARCS[ambientArcIndex(Math.random())];
     pulses.current.push({ arc: a, t: 0, v: pulseSpeedOf(a.copres),
+      gain: gain ?? 1,
       loud: loud ?? Math.random() > 0.5,
       flip: flip ?? (a.dir < 0 ? true : a.dir > 0 ? false : Math.random() > 0.5) });
     kick();
@@ -7166,7 +7185,24 @@ export default function MapPage() {
       if (arc.a === id || arc.b === id) { spawnPulse(arc, true, false); spawnPulse(arc, false, true); }
     }
   }, [spawnPulse]);
-  useEffect(() => { burstRef.current = burst; }, [burst]);
+  const quotePulse = useCallback((source: string,
+    hits: ReadonlyMap<string, QuoteHit>, prevSource: string | null,
+    prevHits: ReadonlyMap<string, QuoteHit>) => {
+    const maxN = Math.max(1, ...[...hits.values()].map((h) => h.n));
+    for (const [hit, h] of hits) {
+      if (prevSource === source && prevHits.has(hit)) continue;
+      const a = byId[source], b = byId[hit];
+      if (!a || !b) continue;
+      const overlap = Math.max(0,
+        Math.min(a.span[1], b.span[1]) - Math.max(a.span[0], b.span[0]));
+      const copres = Math.max(0, Math.min(1, overlap /
+        Math.min(a.span[1] - a.span[0], b.span[1] - b.span[0])));
+      spawnPulse({ id: `quote>${hit}`, a: source, b: hit, cross: false,
+        shared: h.n, dir: 0, copres }, false, false, h.n / maxN);
+    }
+  }, [spawnPulse]);
+  useEffect(() => { burstRef.current = burst; quotePulseRef.current = quotePulse; },
+    [burst, quotePulse]);
 
   /* ---------- camera flights ---------- */
   const flyTo = useCallback((yaw: number, pitch: number, zoom: number, dur = 1150, dive = false) => {

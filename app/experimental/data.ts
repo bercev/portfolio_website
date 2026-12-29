@@ -926,6 +926,22 @@ export function mediatorOf(a: string, b: string): string | null {
    trustd starts), so lane-mates only ever claim "never
    overlapped" — no succession arrows, no merge glyphs. */
 export const LANE_EXCLUDED = new Set(["skills", "contact"]);
+/* THE KICKER KEEPS THE SPAN (swarm wave 149): the Index kicker
+   (kind/when/role) printed flat 400 for every entry — a 2.32yr
+   degree and a 0.17yr Discord bot claimed equal duration.
+   Kicker weight now 400+300*span/max-closed-span (education
+   700, tutor 625, discord 422); open/fenced entries keep the
+   400 anchor (their spans run to the authored present, not an
+   ending — contact's 2.41 would otherwise become the max).
+   Mono advance is weight-invariant, so the phone kicker fit
+   model cannot break. Two named inversions: education kicker
+   700 > title inkW 600, tutor 625 > 550 — long quiet entries. */
+export const KICKER_MAX_SPAN = Math.max(...NODES
+  .filter((n) => !n.open && !LANE_EXCLUDED.has(n.id))
+  .map((n) => n.span[1] - n.span[0]));
+export const kickerW = (n: MapNode) =>
+  n.open || LANE_EXCLUDED.has(n.id) ? 400
+    : Math.round(400 + 300 * (n.span[1] - n.span[0]) / KICKER_MAX_SPAN);
 export const LANE_DOMAIN: [number, number] = [2024.5, 2027.0];
 export const LANES: string[][] = [];
 export const LANE_OF = new Map<string, number>();
