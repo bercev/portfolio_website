@@ -747,11 +747,11 @@ function IndexSection() {
               I write software first. And I study how large language models
               behave <em>in the wild</em> — not in a lab, not in a benchmark.
               Across millions of real conversations, where people say what
-              they actually mean. Currently a Software Developer Intern at
+              they actually mean. Most recently a Software Developer Intern at
               Orchestrade; before that, AI systems at GenPlay AI,
               agent-evaluation research at UC Santa Cruz, and two papers
               (ICML 2026 AIWILD, arXiv) — alongside a 4.0 CS degree
-              finishing December 2026.
+              from UC Santa Cruz.
             </p>
             <div className="idx-linkrows">
               <a href={RESUME_HREF} target="_blank" rel="noreferrer" aria-label="Resume (PDF), opens in new tab">

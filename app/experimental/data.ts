@@ -170,7 +170,7 @@ export const NODES: MapNode[] = [
     lat: 34, lon: 78,
     meta: ["Software Developer Intern", "<b>−30% manual patching · recall@3 +40%</b>"],
     body: [
-      "Building a .NET desktop tool that resolves merge conflicts across tickets and SVN changes — manual patching time down <b>30%</b> so far.",
+      "Built a .NET desktop tool that resolves merge conflicts across tickets and SVN changes — manual patching time down <b>30%</b>.",
       "Improved a <b>LightGBM root-cause model</b> for failed test suites, lifting recall@3 by <b>40%</b>, with inference wired into automated build reports.",
     ],
     tags: ["C#", ".NET", "LightGBM", "Python"],
@@ -226,7 +226,7 @@ export const NODES: MapNode[] = [
     lat: -20, lon: -70,
     meta: ["UC Santa Cruz", "<b>100+ students / quarter</b>"],
     body: [
-      "Support CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving <b>100+ students per quarter</b>.",
+      "Supported CSE 101 (Data Structures &amp; Algorithms), CSE 140 (AI), CSE 120 (Computer Architecture), and CSE 114A (Functional Programming) — group tutoring, grading, and rubrics for courses serving <b>100+ students per quarter</b>.",
     ],
     tags: ["Teaching", "Algorithms", "Grading"],
     edit: { bullet: 0, from: "100+ students per quarter", plain: "over a hundred students each term", dense: "100+ students/quarter" },
